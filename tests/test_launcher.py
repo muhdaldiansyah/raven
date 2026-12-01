@@ -1,11 +1,15 @@
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout, suppress
+import fcntl
 import io
 import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
+import time
 import unittest
 from unittest.mock import Mock, call, patch
 
@@ -254,3 +258,405 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(_recent(turns, "a" * 2000), turns[1:])
         self.assertEqual(_recent(turns, "a" * 12001), ())
         self.assertEqual(len(_recent((("q", "a"),) * 10)), 8)
+
+
+_FAKE_SERVER = """#!{python}
+import http.server, json, os, signal, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+port = int(args[args.index("--port") + 1])
+alias = args[args.index("--alias") + 1]
+if os.environ.get("RAVEN_TEST_IGNORE_TERM") == "1":
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+if out := os.environ.get("RAVEN_TEST_PID_FILE"):
+    Path(out).write_text(str(os.getpid()))
+if os.environ.get("RAVEN_TEST_EXIT_EARLY") == "1":
+    sys.exit(5)
+served_alias = os.environ.get("RAVEN_TEST_WRONG_ALIAS") or alias
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        return
+
+    def do_GET(self):
+        if self.path == "/health":
+            payload = {{"status": "ok"}}
+        else:
+            payload = {{"data": [{{"id": served_alias, "active": True}}]}}
+        body = json.dumps(payload).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        payload = {{
+            "model": served_alias,
+            "choices": [{{"message": {{"content": "OK"}}, "finish_reason": "stop"}}],
+            "usage": {{"prompt_tokens": 10, "completion_tokens": 1}},
+        }}
+        body = json.dumps(payload).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+"""
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+class LifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.gguf = self.root / "model.gguf"
+        self.gguf.write_text("fixture")
+        self.server = self.root / "fake_server.py"
+        self.server.write_text(_FAKE_SERVER.format(python=sys.executable))
+        self.server.chmod(0o700)
+        self.repo_root = str(Path(__file__).resolve().parent.parent)
+        self._cleanup_pids = []
+        self._cleanup_procs = []
+
+    def tearDown(self):
+        for proc in self._cleanup_procs:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream is not None:
+                    stream.close()
+        for pid in self._cleanup_pids:
+            with suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+
+    def _spawn_raven(self, body: str, *, extra_env: dict | None = None) -> subprocess.Popen:
+        code = (
+            f"import signal, sys\nfrom pathlib import Path\n"
+            f"sys.path.insert(0, {self.repo_root!r})\n"
+            f"from raven import launcher\n"
+            f"launcher._ROOT = Path({str(self.root)!r})\n"
+            f"def _term(s, _f): raise SystemExit(128 + s)\n"
+            f"signal.signal(signal.SIGTERM, _term)\n"
+            f"signal.signal(signal.SIGHUP, _term)\n"
+            f"{body}"
+        )
+        env = os.environ | (extra_env or {})
+        proc = subprocess.Popen([sys.executable, "-B", "-c", code], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        self._cleanup_procs.append(proc)
+        return proc
+
+    def _wait_dead(self, pid: int, timeout: float = 3.0) -> bool:
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if not _alive(pid):
+                return True
+            time.sleep(0.02)
+        return not _alive(pid)
+
+    def _expect_line(self, proc: subprocess.Popen, expected: str) -> None:
+        line = proc.stdout.readline().strip()
+        if line != expected:
+            self.fail(f"Expected {expected!r}, got {line!r}; stderr={proc.stderr.read()!r}")
+
+    def test_normal_exit_eof_sigterm_sighup_and_startup_failures_leave_no_child(self):
+        # Normal context exit, EOF, SIGTERM, and SIGHUP all shut down the managed child cleanly
+        for mode in ("normal", "eof", "sigterm", "sighup"):
+            pid_file = self.root / f"{mode}.pid"
+            if mode == "normal":
+                body = (f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                        "    print('READY', flush=True)\n")
+            elif mode == "eof":
+                body = (f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                        "    print('READY', flush=True)\n"
+                        "    sys.stdin.read()\n")
+            else:
+                body = (f"import time\n"
+                        f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                        "    print('READY', flush=True)\n"
+                        "    time.sleep(30)\n")
+            proc = self._spawn_raven(body, extra_env={"RAVEN_TEST_PID_FILE": str(pid_file)})
+            self._expect_line(proc, "READY")
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            if mode == "eof":
+                proc.stdin.close()
+            elif mode == "sigterm":
+                proc.send_signal(signal.SIGTERM)
+            elif mode == "sighup":
+                proc.send_signal(signal.SIGHUP)
+            proc.wait(timeout=5)
+            with self.subTest(mode=mode):
+                self.assertTrue(self._wait_dead(child_pid))
+                self.assertFalse((self.root / ".raven/server.json").exists())
+
+        # Startup exit failure, readiness mismatch, and KeyboardInterrupt during startup leave no child
+        with patch.object(launcher, "_ROOT", self.root):
+            with patch.dict(os.environ, {"RAVEN_TEST_EXIT_EARLY": "1"}):
+                with self.assertRaises(RavenError) as err:
+                    with launcher.managed("llama", self.gguf, self.server):
+                        pass
+                self.assertEqual(err.exception.code, "runtime")
+                self.assertFalse((self.root / ".raven/server.json").exists())
+
+            pid_file = self.root / "bad_alias.pid"
+            with patch.dict(os.environ, {"RAVEN_TEST_WRONG_ALIAS": "wrong-model", "RAVEN_TEST_PID_FILE": str(pid_file)}):
+                with self.assertRaises(RavenError) as err:
+                    with launcher.managed("llama", self.gguf, self.server):
+                        pass
+                self.assertEqual(err.exception.code, "model_mismatch")
+                child_pid = int(pid_file.read_text())
+                self._cleanup_pids.append(child_pid)
+                self.assertTrue(self._wait_dead(child_pid))
+                self.assertFalse((self.root / ".raven/server.json").exists())
+
+            pid_file = self.root / "cancel_start.pid"
+
+            def cancel_after_spawn(child, _model):
+                end = time.monotonic() + 2.0
+                while not pid_file.exists() and time.monotonic() < end:
+                    time.sleep(0.01)
+                raise KeyboardInterrupt
+
+            with (patch.dict(os.environ, {"RAVEN_TEST_PID_FILE": str(pid_file)}),
+                  patch.object(launcher, "_wait_ready", side_effect=cancel_after_spawn)):
+                with self.assertRaises(KeyboardInterrupt):
+                    with launcher.managed("llama", self.gguf, self.server):
+                        pass
+                child_pid = int(pid_file.read_text())
+                self._cleanup_pids.append(child_pid)
+                self.assertTrue(self._wait_dead(child_pid))
+                self.assertFalse((self.root / ".raven/server.json").exists())
+
+            # Cancellation during active inference also shuts down the child cleanly
+            pid_file = self.root / "cancel_infer.pid"
+            with patch.dict(os.environ, {"RAVEN_TEST_PID_FILE": str(pid_file)}):
+                with self.assertRaises(KeyboardInterrupt):
+                    with launcher.managed("llama", self.gguf, self.server) as (model, _, _):
+                        model.verify()
+                        raise KeyboardInterrupt
+                child_pid = int(pid_file.read_text())
+                self._cleanup_pids.append(child_pid)
+                self.assertTrue(self._wait_dead(child_pid))
+                self.assertFalse((self.root / ".raven/server.json").exists())
+
+    def test_sigkill_orphan_recovered_on_next_start_including_sigkill_escalation(self):
+        for ignore_term in (False, True):
+            pid1_file = self.root / f"orphan_{ignore_term}.pid"
+            pid2_file = self.root / f"next_{ignore_term}.pid"
+            body = (f"import time\n"
+                    f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                    "    print('READY', flush=True)\n"
+                    "    time.sleep(30)\n")
+            env1 = {"RAVEN_TEST_PID_FILE": str(pid1_file)}
+            if ignore_term:
+                env1["RAVEN_TEST_IGNORE_TERM"] = "1"
+            p1 = self._spawn_raven(body, extra_env=env1)
+            self._expect_line(p1, "READY")
+            orphan_pid = int(pid1_file.read_text())
+            self._cleanup_pids.append(orphan_pid)
+
+            os.kill(p1.pid, signal.SIGKILL)
+            p1.wait(timeout=5)
+            time.sleep(0.1)
+            self.assertTrue(_alive(orphan_pid))
+            self.assertTrue((self.root / ".raven/server.json").is_file())
+
+            with (self.subTest(ignore_term=ignore_term),
+                  patch.object(launcher, "_ROOT", self.root),
+                  patch.object(launcher, "_STOP_SECONDS", 0.3),
+                  patch.dict(os.environ, {"RAVEN_TEST_PID_FILE": str(pid2_file)})):
+                with launcher.managed("llama", self.gguf, self.server) as (model, _, _):
+                    self.assertTrue(self._wait_dead(orphan_pid))
+                    new_pid = int(pid2_file.read_text())
+                    self._cleanup_pids.append(new_pid)
+                    self.assertNotEqual(new_pid, orphan_pid)
+                    model.verify()
+                self.assertTrue(self._wait_dead(new_pid))
+                self.assertFalse((self.root / ".raven/server.json").exists())
+
+    def test_concurrent_active_session_rejects_duplicate_without_touching_server(self):
+        pid_file = self.root / "active.pid"
+        body = (f"import time\n"
+                f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                "    print('READY', flush=True)\n"
+                "    time.sleep(30)\n")
+        p1 = self._spawn_raven(body, extra_env={"RAVEN_TEST_PID_FILE": str(pid_file)})
+        self._expect_line(p1, "READY")
+        active_pid = int(pid_file.read_text())
+        self._cleanup_pids.append(active_pid)
+        try:
+            with patch.object(launcher, "_ROOT", self.root), self.assertRaises(RavenError) as err:
+                with launcher.managed("llama", self.gguf, self.server):
+                    pass
+            self.assertEqual(err.exception.code, "conflict")
+            self.assertTrue(_alive(active_pid))
+        finally:
+            p1.send_signal(signal.SIGTERM)
+            p1.wait(timeout=5)
+            self.assertTrue(self._wait_dead(active_pid))
+
+    def test_stale_record_never_signals_unrelated_or_pid_reused_process(self):
+        # Start an unrelated process (simulating a reused PID or external server)
+        unrelated = subprocess.Popen([sys.executable, "-B", "-c", "import time; time.sleep(30)"])
+        self._cleanup_procs.append(unrelated)
+        private = self.root / ".raven"
+        private.mkdir(mode=0o700, exist_ok=True)
+        # Write a stale server.json pointing to the live unrelated PID while server.lock is UNLOCKED
+        stale = {"pid": unrelated.pid, "pgid": unrelated.pid, "uid": os.getuid(), "start_time": "1.0",
+                 "exe": sys.executable, "engine": "llama", "port": 9999, "alias": "raven-stale"}
+        launcher._write_record(private, stale)
+        real_kill = os.kill
+        signaled = []
+
+        def guarded_kill(pid, sig):
+            signaled.append((pid, sig))
+            return real_kill(pid, sig)
+
+        with patch.object(launcher, "_ROOT", self.root), patch("raven.launcher.os.kill", side_effect=guarded_kill):
+            with launcher.managed("llama", self.gguf, self.server):
+                pass
+        self.assertFalse(any(pid == unrelated.pid for pid, _ in signaled))
+        self.assertIsNone(unrelated.poll())
+
+    def test_locked_server_fails_closed_on_missing_corrupt_symlink_or_mismatched_identity(self):
+        # Hold server.lock from a separate child to simulate an unverified orphan holding the lock
+        (self.root / ".raven").mkdir(mode=0o700, exist_ok=True)
+        holder = subprocess.Popen(
+            [sys.executable, "-B", "-c",
+             "import fcntl, os, sys, time\n"
+             "fd = os.open(sys.argv[1], os.O_CREAT | os.O_RDWR, 0o600)\n"
+             "fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+             "print('LOCKED', flush=True)\n"
+             "time.sleep(30)\n",
+             str(self.root / ".raven/server.lock")],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
+        )
+        self._cleanup_procs.append(holder)
+        self._expect_line(holder, "LOCKED")
+
+        # Unrelated process using the same executable script (simulating PID reuse / same binary name)
+        unrelated = subprocess.Popen(
+            [str(self.server), "--port", "0", "--alias", "unrelated-external-alias"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+        self._cleanup_procs.append(unrelated)
+        time.sleep(0.15)
+        uinfo = launcher._inspect_process(unrelated.pid)
+        self.assertIsNotNone(uinfo)
+
+        record_path = self.root / ".raven/server.json"
+        decoy = self.root / "decoy.json"
+        decoy.write_text("{}")
+
+        def set_missing():
+            record_path.unlink(missing_ok=True)
+
+        def set_corrupt():
+            record_path.unlink(missing_ok=True)
+            record_path.write_text("{not valid json")
+            record_path.chmod(0o600)
+
+        def set_symlink():
+            record_path.unlink(missing_ok=True)
+            record_path.symlink_to(decoy)
+
+        def set_pid_reuse():
+            record_path.unlink(missing_ok=True)
+            # Matches pid/exe/pgid/uid of unrelated process, but wrong start_time & alias
+            launcher._write_record(self.root / ".raven", {
+                "pid": uinfo["pid"], "pgid": uinfo["pgid"], "uid": uinfo["uid"], "start_time": "0.000001",
+                "exe": uinfo["exe"], "engine": "llama", "port": 65000, "alias": "raven-different-session",
+            })
+
+        def set_wrong_alias_only():
+            record_path.unlink(missing_ok=True)
+            # Even with exact start_time and exe, missing raven alias rejects termination
+            launcher._write_record(self.root / ".raven", {
+                "pid": uinfo["pid"], "pgid": uinfo["pgid"], "uid": uinfo["uid"], "start_time": uinfo["start_time"],
+                "exe": uinfo["exe"], "engine": "llama", "port": 65000, "alias": "raven-not-in-argv",
+            })
+
+        for label, prepare in (("missing", set_missing), ("corrupt", set_corrupt), ("symlink", set_symlink),
+                               ("pid_reuse", set_pid_reuse), ("wrong_alias", set_wrong_alias_only)):
+            prepare()
+            with (self.subTest(case=label), patch.object(launcher, "_ROOT", self.root),
+                  patch("raven.launcher._signal_process") as sig):
+                with self.assertRaises(RavenError) as err:
+                    with launcher.managed("llama", self.gguf, self.server):
+                        pass
+                self.assertEqual(err.exception.code, "conflict")
+                sig.assert_not_called()
+            self.assertIsNone(unrelated.poll())
+            self.assertIsNone(holder.poll())
+
+    def test_recovery_handles_permission_error_and_cancellation_safely(self):
+        private = self.root / ".raven"
+        private.mkdir(mode=0o700, exist_ok=True)
+        holder = subprocess.Popen(
+            [sys.executable, "-B", "-c",
+             "import fcntl, os, sys, time\n"
+             "fd = os.open(sys.argv[1], os.O_CREAT | os.O_RDWR, 0o600)\n"
+             "fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+             "print('LOCKED', flush=True)\n"
+             "time.sleep(30)\n",
+             str(private / "server.lock"), "--port", "61111", "--alias", "raven-permtest1234"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
+        )
+        self._cleanup_procs.append(holder)
+        self._expect_line(holder, "LOCKED")
+        info = launcher._inspect_process(holder.pid)
+        launcher._write_record(private, {
+            "pid": info["pid"], "pgid": info["pgid"], "uid": info["uid"], "start_time": info["start_time"],
+            "exe": info["exe"], "engine": "llama", "port": 61111, "alias": "raven-permtest1234",
+        })
+
+        # PermissionError during signaling fails closed with conflict and keeps record intact
+        with (patch.object(launcher, "_ROOT", self.root),
+              patch("raven.launcher._signal_process", side_effect=PermissionError("denied"))):
+            with self.assertRaises(RavenError) as err:
+                with launcher.managed("llama", self.gguf, self.server):
+                    pass
+            self.assertEqual(err.exception.code, "conflict")
+            self.assertTrue((private / "server.json").is_file())
+
+        # Cancellation during recovery aborts cleanly without deleting record or starting duplicate
+        with (patch.object(launcher, "_ROOT", self.root),
+              patch("raven.launcher._signal_process"),
+              patch("raven.launcher._wait_lock", side_effect=KeyboardInterrupt)):
+            with self.assertRaises(KeyboardInterrupt):
+                with launcher.managed("llama", self.gguf, self.server):
+                    pass
+            self.assertTrue((private / "server.json").is_file())
+            self.assertIsNone(holder.poll())
+
+    def test_external_server_remains_running_and_untouched(self):
+        # Start an independent external server on a real loopback port
+        import socket
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        external = subprocess.Popen(
+            [str(self.server), "--port", str(port), "--alias", "external-server"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+        self._cleanup_procs.append(external)
+        time.sleep(0.25)
+        with (patch.object(launcher, "_ROOT", self.root), redirect_stdout(io.StringIO()) as out):
+            status = main(["--endpoint", f"http://127.0.0.1:{port}/v1/chat/completions",
+                           "--model", "external-server", "Say OK"])
+        self.assertEqual((status, out.getvalue().strip()), (0, "OK"))
+        self.assertIsNone(external.poll())
+        self.assertFalse((self.root / ".raven").exists())

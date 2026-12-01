@@ -40,7 +40,7 @@ raven --engine llama
 raven --gguf models/another-model.gguf
 ```
 
-Raven starts a managed server on loopback and shuts it down when the session closes. Each workspace permits one managed server at a time. Ordinary prompts stream in interactive chat and when you run a single `raven "..."` prompt at a terminal. A single prompt sent to a pipe is buffered.
+Raven starts a managed server on loopback and shuts it down when the session closes (including normal exit, EOF, `SIGTERM`, `SIGHUP`, startup failure, or cancellation). Each workspace permits one managed server at a time without running a separate monitoring daemon or watchdog process. The managed server inherits `.raven/server.lock` and Raven writes a private ownership record to `.raven/server.json`. If Raven is forcibly killed (`SIGKILL`), the surviving server keeps `.raven/server.lock` held and continues running until you stop it manually or start Raven again; orphan recovery occurs on the next managed Raven startup (not immediately after the crash). On that next startup, Raven prevents duplicate loading and verifies the recorded PID, session PGID, UID, kernel creation timestamp, executable path, port, and random session alias before stopping the confirmed orphan (using `pidfd_open`/`pidfd_send_signal` on Linux, and immediate re-verification before signaling on macOS), or fails closed with a conflict error if ownership cannot be proven. Ordinary prompts stream in interactive chat and when you run a single `raven "..."` prompt at a terminal. A single prompt sent to a pipe is buffered.
 
 Ordinary chat uses a default output limit of 2,048 tokens (configurable with `--max-tokens N` from 1 to 4,096) and a 180-second deadline. If a chat reply reaches that token limit, Raven preserves any safe generated text, marks the reply as truncated on stderr, exits non-zero, and does not save the turn into conversation history. Completed terminal replies show elapsed time, input and output token counts, and cached input tokens when reused. The tested llama.cpp build also supplies decode speed in `tok/s`. Ctrl-C cancels an active reply or exits at the prompt. Interrupted streams are marked incomplete. Use `/help` for commands and `/quit` or `/exit` to leave.
 
@@ -100,10 +100,10 @@ GitHub mode buffers the proposal (keeping the 384-token tool-selection limit) an
 
 | Environment | Verified |
 |---|---|
-| macOS Apple Silicon | 66 offline tests (including PTY confirmation tests). Live Qwen3.5-4B checks with Kapitsa v0.2.40 and llama.cpp `c94333133` (short, long >384-token, and truncated chat; GitHub read-only checks against native `gh`), and mutation fixtures |
-| Ubuntu 24.04.4 LTS ARM64 in Colima | 66 offline tests (Python 3.12.3, including Linux PTY confirmation tests) and an earlier live llama.cpp b12755 launch, prompt, and shutdown |
+| macOS Apple Silicon | 73 offline tests (including PTY confirmation and crash-recovery/ownership-safety tests). Live Qwen3.5-4B checks with Kapitsa v0.2.40 and llama.cpp `c94333133` (normal lifecycle, `SIGKILL` orphan recovery, external-server preservation, long/truncated chat, GitHub read-only checks against native `gh`), and mutation fixtures |
+| Ubuntu 24.04.4 LTS ARM64 in Colima | 73 offline tests (Python 3.12.3, including Linux `/proc` crash-recovery and PTY confirmation tests) and an earlier live llama.cpp b12755 launch, prompt, and shutdown |
 
-The Ubuntu test used the ARM64 CPU release and required `libgomp1`. macOS Intel, other Linux environments, and native Windows were outside this test scope.
+The Ubuntu test used the ARM64 CPU release and required `libgomp1`. Automatic orphan verification uses native kernel APIs on macOS and `/proc` on Linux; other Unix platforms fail closed on `.raven/server.lock` without terminating unverified processes. macOS Intel, other Linux environments, and native Windows were outside this test scope.
 
 ```sh
 python3 -B -m unittest discover -s tests
