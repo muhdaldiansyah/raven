@@ -34,6 +34,7 @@ On Apple Silicon, Raven selects Kapitsa when its local executable is present. Ot
 ```sh
 raven
 raven "Explain gravity in simple terms."
+raven --max-tokens 1024 "Explain how TCP/IP works."
 raven --engine kapitsa
 raven --engine llama
 raven --gguf models/another-model.gguf
@@ -41,7 +42,7 @@ raven --gguf models/another-model.gguf
 
 Raven starts a managed server on loopback and shuts it down when the session closes. Each workspace permits one managed server at a time. Ordinary prompts stream in interactive chat and when you run a single `raven "..."` prompt at a terminal. A single prompt sent to a pipe is buffered.
 
-Completed terminal replies show elapsed time, input and output token counts, and cached input tokens when reused. The tested llama.cpp build also supplies decode speed in `tok/s`. Ctrl-C cancels an active reply or exits at the prompt. Partial replies are marked incomplete. Use `/help` for commands and `/quit` or `/exit` to leave.
+Ordinary chat uses a default output limit of 2,048 tokens (configurable with `--max-tokens N` from 1 to 4,096) and a 180-second deadline. If a chat reply reaches that token limit, Raven preserves any safe generated text, marks the reply as truncated on stderr, exits non-zero, and does not save the turn into conversation history. Completed terminal replies show elapsed time, input and output token counts, and cached input tokens when reused. The tested llama.cpp build also supplies decode speed in `tok/s`. Ctrl-C cancels an active reply or exits at the prompt. Interrupted streams are marked incomplete. Use `/help` for commands and `/quit` or `/exit` to leave.
 
 On color terminals, Markdown headings, bullets, bold text, and code get simple formatting as the reply streams. Set `NO_COLOR=1` to display the literal Markdown.
 
@@ -78,12 +79,29 @@ Run `raven --request request.json` or use `--request -` to read stdin. Standard 
 
 For an `ask` request with file grants, set `files.root` to an absolute directory. List allowed relative read paths in `files.read`, or authorize a new file with `files.write.path` and `files.write.exact`. Raven also accepts exact-response contracts. Operations such as `calculate`, `select`, `correct`, `recall`, and `ack` run without a model. Checkpointed model requests require an explicit endpoint and stable model ID across invocations. A saved result can be replayed while that endpoint is offline.
 
+## GitHub
+
+GitHub mode uses the optional GitHub CLI. Install `gh` and authenticate with `gh auth login --hostname github.com`. Start Raven with the grants you want to use.
+
+| Command | Example request |
+|---|---|
+| `raven --github-owner YOUR-LOGIN` | List my GitHub repositories. How many repositories do I own? |
+| `raven --github-repo OWNER/REPO` | Tell me about this repository. |
+| `raven --github-repo OWNER/REPO` | Which pull requests are open in this repository? |
+| `raven --github-create YOUR-LOGIN` | Create a private repository named ai-experiment. |
+
+The owner grant uses `gh repo list` to list up to 200 visible repositories owned by the granted account (marking partial results when GitHub has more). Asking how many repositories there are queries only the owned total without downloading the list. The repository grant reads metadata through `gh repo view` and up to 20 open pull requests for one repository (without following renames), including review status when GitHub supplies it. Partial lists are marked. Subprocess stderr is read within a 16 KiB bound only for internal error classification and is never echoed.
+
+Creation requires your active GitHub.com personal login and an interactive terminal. Raven shows the exact owner, name, and private visibility before reading one fresh line directly from the terminal descriptor under a separate confirmation timeout (up to 60 seconds), then starts a fresh bounded time budget (up to 20 seconds) for the confirmed GraphQL mutation and independent `gh repo view` readback. Because confirmation and mutation execution use separate time budgets, total wall time for a confirmed creation can exceed the initial request deadline. If remaining time is insufficient, Raven declines to send the mutation. An uncertain attempt is reconciled without an automatic retry. Creation has been tested with fixtures and PTY checks.
+
+GitHub mode buffers the proposal (keeping the 384-token tool-selection limit) and displays validated results. Use `/help` to see the grants, `/chat` for streaming conversation, and `/github` to switch back. Ordinary `raven` sessions work without `gh`.
+
 ## Verification
 
 | Environment | Verified |
 |---|---|
-| macOS Apple Silicon | 47 offline tests and live terminal streaming, cancellation, and request contract checks with Kapitsa v0.2.40 and llama.cpp `c94333133` using Qwen3.5-4B |
-| Ubuntu 24.04 ARM64 in Colima | 47 offline tests and an earlier live llama.cpp b12755 launch, prompt, and shutdown |
+| macOS Apple Silicon | 66 offline tests (including PTY confirmation tests). Live Qwen3.5-4B checks with Kapitsa v0.2.40 and llama.cpp `c94333133` (short, long >384-token, and truncated chat; GitHub read-only checks against native `gh`), and mutation fixtures |
+| Ubuntu 24.04.4 LTS ARM64 in Colima | 66 offline tests (Python 3.12.3, including Linux PTY confirmation tests) and an earlier live llama.cpp b12755 launch, prompt, and shutdown |
 
 The Ubuntu test used the ARM64 CPU release and required `libgomp1`. macOS Intel, other Linux environments, and native Windows were outside this test scope.
 

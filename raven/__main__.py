@@ -6,13 +6,16 @@ import json
 import os
 from pathlib import Path
 import re
+from select import select
 import signal
 import sys
+from termios import TCIFLUSH, tcflush
 from time import monotonic
 from unicodedata import category
 
 from .contracts import RavenError, calculate, decode, fields, invalid, select_record
 from .files import Artifact, Scope
+from .github import GitHub, render as render_github
 from .launcher import managed
 from .model import LocalModel
 from .runtime import Limits, outcome, recall, run
@@ -21,6 +24,10 @@ from .state import Journal
 _INPUT_BYTES = 65_536
 _HISTORY_BYTES = 12_000
 _HISTORY_TURNS = 8
+_CHAT_TOKENS = 2048
+_CHAT_SECONDS = 180
+_CONFIRM_BYTES = 32
+_CONFIRM_DRAIN = 4_096
 _FENCE = re.compile(r" {0,3}(`{3,})([^`]*)")
 _BLOCK_START = re.compile(r" {0,3}(?:`{1,2}|#{1,6} *|[-+*] *)?")
 _HEADING = re.compile(r" {0,3}#{1,6} +(?=\S)")
@@ -201,6 +208,10 @@ def _present(result: dict, *, as_json: bool = False) -> int:
         if not result["output"].endswith("\n"):
             sys.stdout.write("\n")
     else:
+        if result["status"] == "truncated" and isinstance(result.get("output"), str):
+            sys.stdout.write(_terminal(result["output"]))
+            if not result["output"].endswith("\n"):
+                sys.stdout.write("\n")
         print(_terminal(f"{result['status']} - {result.get('detail', 'request failed')}"), file=sys.stderr)
     return 0 if success else 130 if result["status"] == "cancelled" else 1
 
@@ -216,7 +227,8 @@ def _recent(turns: tuple[tuple[str, str], ...], prompt: str = "") -> tuple[tuple
 
 
 def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
-             conversation: tuple[tuple[str, str], ...] = (), interactive: bool = False) -> tuple[dict, int]:
+             conversation: tuple[tuple[str, str], ...] = (), interactive: bool = False,
+             github: GitHub | None = None, chat_tokens: int = _CHAT_TOKENS) -> tuple[dict, int]:
     terminal = sys.stdout.isatty()
     styled = terminal and os.getenv("TERM") != "dumb" and "NO_COLOR" not in os.environ
     markdown = _TerminalMarkdown() if styled else None
@@ -238,19 +250,34 @@ def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
         emit(markdown.feed(clean) if markdown else clean)
 
     started = monotonic()
-    result = run(model, prompt, conversation=conversation, on_text=show if terminal else None, chat=session)
+    limits = (Limits(requests=1, output_tokens=chat_tokens, response_tokens=chat_tokens, seconds=_CHAT_SECONDS)
+              if github is None else Limits())
+    result = run(model, prompt, limits=limits, conversation=conversation,
+                 on_text=show if terminal and github is None else None, chat=session, github=github)
     elapsed = monotonic() - started
     answered = result["status"] == "answered"
-    if answered and terminal and not streamed:
+    truncated = result["status"] == "truncated" and isinstance(result.get("output"), str)
+    verified = github is not None and result["status"] == "verified"
+    if verified:
+        emit(_terminal(render_github(result["output"])))
+    if (answered or truncated) and terminal and not streamed:
         show(result["output"])
     if markdown and streamed:
         emit(markdown.feed("", finish=True))
     if last and last != "\n":
         print(flush=True)
-    if last and not answered:
+    if truncated and terminal:
+        print(_terminal(f"[Truncated response] {result.get('detail', 'output limit reached')}"),
+              file=sys.stderr, flush=True)
+    elif streamed and last and not answered:
         print("[Incomplete response]", file=sys.stderr, flush=True)
-    status = 0 if streamed and answered else _present(result)
-    if answered and (terminal or interactive):
+    if (streamed and answered) or verified:
+        status = 0
+    elif truncated and terminal:
+        status = 1
+    else:
+        status = _present(result)
+    if (answered or truncated or verified) and (terminal or interactive):
         usage = result["usage"]
         summary = [f"{elapsed:.2f}s"]
         if (speed := result.get("decode_tps")) is not None:
@@ -258,18 +285,25 @@ def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
         summary.extend((f"{usage['input_tokens']} in", f"{usage['charged_output_tokens']} out"))
         if usage["cached_tokens"]:
             summary.append(f"{usage['cached_tokens']} cached")
+        if verified:
+            calls = usage["tool_attempts"]
+            summary.append(f"{calls} GitHub call" + ("s" if calls != 1 else ""))
         footer = " · ".join(summary)
         print("\n" + (_styled(footer, "2") if styled else footer) + "\n")
     return result, status
 
 
-def _interactive(model: LocalModel, label: str, provider: str | None) -> int:
+def _interactive(model: LocalModel, label: str, provider: str | None, github: GitHub | None = None,
+                 *, chat_tokens: int = _CHAT_TOKENS) -> int:
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
     # macOS editline can block shutdown while input() is waiting at a terminal.
     if terminal and sys.platform != "darwin":
         with suppress(ImportError):
             import readline  # Enable line editing and in-process input history.
     print(f"Raven\n{_terminal(label)} · {provider or 'External loopback'}\n\nType /help for commands.\n")
+    active = github
+    if active is not None:
+        print("GitHub mode. Use /chat for ordinary conversation.\n")
     turns = ()
     while True:
         try:
@@ -282,6 +316,16 @@ def _interactive(model: LocalModel, label: str, provider: str | None) -> int:
         if command == "/help":
             print("/reset clears this conversation. /quit or /exit closes Raven.\n"
                   "Ctrl-C cancels a response or exits at the prompt.\n")
+            if github is not None:
+                print("/chat switches to conversation. /github enables the granted GitHub tools.")
+                print("GitHub CLI is available. Raven checks authentication when a GitHub tool runs.")
+                for tool in github.tools():
+                    print(tool["function"]["description"])
+                print()
+            continue
+        if github is not None and command in ("/chat", "/github"):
+            active = github if command == "/github" else None
+            print("GitHub mode.\n" if active is not None else "Chat mode.\n")
             continue
         if command == "/reset":
             turns = ()
@@ -290,13 +334,53 @@ def _interactive(model: LocalModel, label: str, provider: str | None) -> int:
         if not command:
             continue
         recent = _recent(turns, prompt)
-        result, _ = _respond(model, prompt, (label, provider), conversation=recent, interactive=True)
+        result, _ = _respond(model, prompt, (label, provider), conversation=recent, interactive=True,
+                             github=active, chat_tokens=chat_tokens)
         if result["status"] == "answered":
             turns = _recent((*recent, (prompt, result["output"])))
 
 
 def _terminate(signum, _frame):
     raise SystemExit(128 + signum)
+
+
+def _confirm_github(owner: str, name: str, check) -> bool:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return False
+    check()
+    fd = sys.stdin.fileno()
+    tcflush(fd, TCIFLUSH)
+    print(f"\nCreate GitHub repository\nHost: github.com\nOwner: {owner}\nName: {name}\nVisibility: private\n"
+          "Proceed? [y/N] ", end="", flush=True)
+    line = bytearray()
+    too_long = False
+    drained = 0
+    try:
+        while True:
+            if not select([fd], [], [], check())[0]:
+                tcflush(fd, TCIFLUSH)
+                raise RavenError("timeout", "GitHub confirmation timed out")
+            chunk = os.read(fd, 1)
+            if not chunk:
+                return False
+            if chunk == b"\n":
+                break
+            drained += 1
+            if len(line) < _CONFIRM_BYTES:
+                line.extend(chunk)
+            else:
+                too_long = True
+            if drained >= _CONFIRM_DRAIN:
+                tcflush(fd, TCIFLUSH)
+                return False
+    except OSError:
+        return False
+    if too_long:
+        return False
+    try:
+        return line.decode("ascii").strip().lower() in ("y", "yes")
+    except UnicodeDecodeError:
+        return False
 
 
 def main(argv=None, *, default_engine: str | None = None) -> int:
@@ -309,6 +393,11 @@ def main(argv=None, *, default_engine: str | None = None) -> int:
     parser.add_argument("--endpoint", metavar="URL", help="use an external loopback chat completion endpoint")
     parser.add_argument("--model", metavar="NAME", help="active model ID at the external endpoint")
     parser.add_argument("--cache", action="store_true", help="request prefix reuse for eligible JSON requests")
+    parser.add_argument("--max-tokens", type=int, metavar="N",
+                        help="maximum output tokens for ordinary chat (1-4096, default 2048)")
+    parser.add_argument("--github-owner", metavar="OWNER", help="grant repository inventory for one GitHub.com owner")
+    parser.add_argument("--github-repo", metavar="OWNER/REPO", help="grant GitHub.com metadata and open PR reads")
+    parser.add_argument("--github-create", metavar="OWNER", help="enable confirmed private repos for your GitHub.com account")
     args = parser.parse_args(argv)
     if args.prompt is not None and args.request is not None:
         parser.error("choose a prompt or --request")
@@ -318,17 +407,29 @@ def main(argv=None, *, default_engine: str | None = None) -> int:
         parser.error("--endpoint selects an external server and cannot be combined with managed runtime options")
     if args.engine == "kapitsa" and (args.gguf is not None or args.server is not None):
         parser.error("--gguf and --server select llama.cpp")
+    if args.max_tokens is not None:
+        if args.request is not None:
+            parser.error("--max-tokens applies to ordinary chat; set limits in the JSON request")
+        if not 1 <= args.max_tokens <= 4096:
+            parser.error("--max-tokens must be between 1 and 4096")
+    grants = (args.github_owner, args.github_repo, args.github_create)
+    if args.request is not None and any(value is not None for value in grants):
+        parser.error("GitHub grants apply to natural-language turns")
+    if args.github_create is not None and (args.prompt is not None or not (sys.stdin.isatty() and sys.stdout.isatty())):
+        parser.error("--github-create requires an interactive terminal")
     args.engine = args.engine or default_engine
+    chat_tokens = _CHAT_TOKENS if args.max_tokens is None else args.max_tokens
 
     handlers = {sig: signal.signal(sig, _terminate) for sig in (signal.SIGTERM, signal.SIGHUP)}
     try:
         if args.request is not None:
             result = execute(_input(args.request), args)
         else:
+            github = GitHub(*grants, confirm=_confirm_github) if any(value is not None for value in grants) else None
             with _connect(args) as (model, label, provider):
                 if args.prompt is None:
-                    return _interactive(model, label, provider)
-                return _respond(model, args.prompt, (label, provider))[1]
+                    return _interactive(model, label, provider, github, chat_tokens=chat_tokens)
+                return _respond(model, args.prompt, (label, provider), github=github, chat_tokens=chat_tokens)[1]
     except RavenError as error:
         result = outcome(error.code, detail=str(error))
     except OSError as error:

@@ -99,6 +99,14 @@ class RunTests(unittest.TestCase):
                 self.assertFalse(outcome["verified"])
         matched = run(Scripted(reply("READY")), "Deliver the token.", exact="READY")
         self.assertEqual(matched["checks"], ["exact_response"])
+        # Ordinary chat preserves safe truncated text with status='truncated' while keeping contracts strict
+        chat_trunc = run(Scripted(reply("Partial chat answer", "length")), "Essay", chat=("qwen3.5-4b", "Kapitsa"))
+        self.assertEqual((chat_trunc["status"], chat_trunc["output"], chat_trunc["verified"]),
+                         ("truncated", "Partial chat answer", False))
+        chat_empty = run(Scripted(reply("", "length")), "Essay", chat=("qwen3.5-4b", "Kapitsa"))
+        self.assertEqual((chat_empty["status"], chat_empty["output"]), ("incomplete", None))
+        schema_trunc = run(Scripted(reply('{"count":1,"ready":true}', "length")), "Count", schema=_SCHEMA)
+        self.assertEqual((schema_trunc["status"], schema_trunc["output"]), ("incomplete", None))
 
     def test_closed_schema_checks_structure_without_semantic_claim(self):
         model = Scripted(reply('{"count":100,"ready":true}'))
