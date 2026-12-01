@@ -1,257 +1,92 @@
 # Raven
 
-Raven is a lightweight local AI agent written in Python.
+Raven is a lightweight local AI agent written in Python. It supports conversation, scoped file access, structured output, and deterministic operations. Inference runs on your computer through Kapitsa or llama.cpp.
 
-It uses local language models and tools to answer questions and perform supported tasks. Local inference runs through llama.cpp without requiring a cloud AI API.
+## Install
 
-## Purpose
+Use Python 3.11 or later. From the repository root, install Raven into a virtual environment in editable mode so it can find the assets in this checkout.
 
-Raven aims to become a general-purpose AI agent that runs on a user's own computer.
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+```
 
-Its development focuses on practical usefulness, simplicity, computational efficiency, and reliable execution.
+To run `raven` from any directory, link the entry point into a directory on your PATH. This example uses `~/.local/bin`.
 
-New capabilities are developed incrementally through experimentation and evaluation, with an emphasis on minimizing unnecessary software complexity.
+```sh
+mkdir -p "$HOME/.local/bin"
+ln -s "$PWD/.venv/bin/raven" "$HOME/.local/bin/raven"
+```
 
-## Features
+### Local models and runtimes
 
-- Local language model interaction.
-- Automatic model server startup and shutdown.
-- Interactive terminal interface.
-- Controlled file access.
-- Structured output validation.
-- Deterministic computation.
-- Persistent facts and checkpoint recovery for tool-free requests.
-- Execution time, token, and tool limits.
+Supply one compatible runtime and model. Raven keeps these files in the Git-ignored `bin/` and `models/` directories.
 
-A direct prompt requires one model call. File access, structured output, and persistent state require explicit grants or contracts.
-
-## Requirements
-
-- Python 3.11 or later.
-- For model-backed requests, llama.cpp with the `llama-server` executable and a compatible GGUF model.
-
-### Platform compatibility
-
-| Platform | Status |
+| Runtime | Workspace setup |
 |---|---|
-| macOS (Apple Silicon) | Tested |
-| macOS (Intel) | Not tested |
-| Ubuntu 24.04 (ARM64) | Tested in Colima |
-| Other Linux environments | Not tested |
-| Windows (WSL) | Not tested |
-| Windows (native) | Not supported yet |
+| llama.cpp | Place `llama-server` and its required libraries under `bin/`. Put a GGUF file in `models/`. The reference model is Qwen3.5-4B Q4_K_M. |
+| Kapitsa | On Apple Silicon, place the executable at `bin/kapitsa/kapitsa`. Put the Qwen3.5-4B MLX 4-bit pack in `models/kapitsa/models/qwen3.5-4b-4bit/`, with its configuration, tokenizer, chat template, MTP sidecar, and `dflash2/` directory. |
 
-## Quickstart
-
-### 1. Install llama.cpp
-
-On macOS, llama.cpp can be installed using Homebrew:
-
-```bash
-brew install llama.cpp
-```
-
-Alternatively, obtain a compatible build from the [llama.cpp releases page](https://github.com/ggml-org/llama.cpp/releases).
-
-On Linux, extract the archive for your architecture and keep the bundled libraries alongside `llama-server`. If the Ubuntu CPU build reports a missing `libgomp.so.1`, install it with:
-
-```bash
-sudo apt install libgomp1
-```
-
-Raven searches for `llama-server` in the following locations:
-
-- The local `bin/` directory.
-- The system PATH.
-- `~/llama.cpp/build/bin/`.
-
-### 2. Prepare a model
-
-The reference model used during development is Qwen3.5-4B Q4_K_M.
-
-Create the model directory from the repository root:
-
-```bash
-mkdir -p models
-```
-
-Place the GGUF file inside it:
-
-```text
-models/
-└── Qwen3.5-4B-Q4_K_M.gguf
-```
-
-Model files must be obtained separately.
-
-The `models/` and `bin/` directories are excluded from Git.
-
-### 3. Run Raven
-
-From the repository root:
-
-```bash
-python3 run.py
-```
-
-Raven automatically starts the model server and waits until the model is ready.
-
-```text
-Loading Qwen3.5-4B-Q4_K_M.gguf...
-Ready. Enter a prompt or type /quit.
-Raven>
-```
-
-Enter a question to begin. Type `/quit` to exit and stop the model server started by Raven.
-
-Each prompt is currently an independent request. Conversation history is not automatically carried between prompts.
+On Apple Silicon, Raven selects Kapitsa when its local executable is present. Otherwise it selects llama.cpp. An explicit engine flag or GGUF path overrides that choice. Missing assets produce a startup error. Kapitsa uses `models/kapitsa/` for its home and cache. GGUF and MLX are separate model formats. [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) · [Kapitsa v0.2.40](https://github.com/nace-ai/kapitsa/releases/tag/v0.2.40)
 
 ## Usage
 
-### Single prompt
-
-```bash
-python3 run.py "Explain gravity in simple terms."
+```sh
+raven
+raven "Explain gravity in simple terms."
+raven --engine kapitsa
+raven --engine llama
+raven --gguf models/another-model.gguf
 ```
 
-### Select a model
+Raven starts a managed server on loopback and shuts it down when the session closes. Each workspace permits one managed server at a time. Ordinary prompts stream in interactive chat and when you run a single `raven "..."` prompt at a terminal. A single prompt sent to a pipe is buffered.
 
-```bash
-python3 run.py --gguf models/another-model.gguf
+Completed terminal replies show elapsed time, input and output token counts, and cached input tokens when reused. The tested llama.cpp build also supplies decode speed in `tok/s`. Ctrl-C cancels an active reply or exits at the prompt. Partial replies are marked incomplete. Use `/help` for commands and `/quit` or `/exit` to leave.
+
+On color terminals, Markdown headings, bullets, bold text, and code get simple formatting as the reply streams. Set `NO_COLOR=1` to display the literal Markdown.
+
+A session keeps up to eight completed user and assistant pairs in memory. Raven keeps earlier turns only when the retained text and current prompt fit within a 12,000-byte history budget. Failed turns are discarded. `/reset` clears conversation history. Server caches follow the inference runtime's retention settings. Ordinary chat uses supplied text. Scoped file access uses a separate JSON request.
+
+From the checkout, `python3 -m raven` uses the same CLI. `python3 run.py` defaults to llama.cpp for compatibility. Use `--server PATH` to select an explicit llama-server executable.
+
+### Existing model server
+
+An explicitly selected external server stays under its original owner's control. Supply a literal HTTP loopback endpoint and the active model ID. This mode expects a server that accepts local requests without credentials.
+
+```sh
+raven --endpoint http://127.0.0.1:8081/v1/chat/completions --model qwen3.5-4b
 ```
 
-If multiple GGUF files are available in `models/`, specify which model to use.
+Live replies require SSE with a finish reason, final token usage, and a `[DONE]` marker. A compatible JSON reply is displayed after it completes.
 
-### Specify a server executable
+### JSON requests
 
-```bash
-python3 run.py --server /path/to/llama-server
-```
-
-### Use an existing model server
-
-The launcher chooses a temporary endpoint and model alias for each session.
-
-For direct CLI usage and structured requests, start a compatible server from the repository root:
-
-```bash
-llama-server -m models/Qwen3.5-4B-Q4_K_M.gguf \
-  --alias qwen3.5-4b --host 127.0.0.1 --port 8081 \
-  --parallel 1 --ctx-size 8192 --jinja \
-  --offline --no-context-shift --reasoning off \
-  --cache-ram 0 --no-cache-prompt
-```
-
-Use the full path to `llama-server` if it is outside your PATH.
-
-From a second terminal, run:
-
-```bash
-python3 -m raven "Hello"
-```
-
-The direct CLI uses the following defaults:
-
-| Setting | Value |
-|---|---|
-| Endpoint | `http://127.0.0.1:8081/v1/chat/completions` |
-| Model alias | `qwen3.5-4b` |
-
-Use `--endpoint` and `--model` to specify a different configuration.
-
-### Structured requests
-
-Raven accepts explicit JSON requests for tasks requiring defined execution contracts.
-
-Create a file named `request.json`:
+Run `raven --request request.json` or use `--request -` to read stdin. Standard output contains one JSON result. Schema-constrained requests use a supported subset of JSON Schema. Structural validation checks format. The values can still be wrong.
 
 ```json
 {
   "op": "ask",
-  "prompt": "What is the capital of Japan?",
+  "prompt": "Return Tokyo as the capital.",
   "schema": {
     "type": "object",
-    "properties": {
-      "capital": {
-        "type": "string"
-      }
-    },
+    "properties": {"capital": {"type": "string"}},
     "required": ["capital"],
     "additionalProperties": false
   }
 }
 ```
 
-With a compatible model server running, execute:
+For an `ask` request with file grants, set `files.root` to an absolute directory. List allowed relative read paths in `files.read`, or authorize a new file with `files.write.path` and `files.write.exact`. Raven also accepts exact-response contracts. Operations such as `calculate`, `select`, `correct`, `recall`, and `ack` run without a model. Checkpointed model requests require an explicit endpoint and stable model ID across invocations. A saved result can be replayed while that endpoint is offline.
 
-```bash
-python3 -m raven --request request.json
-```
+## Verification
 
-When validation succeeds, Raven returns the parsed object in `output` with `status` set to `structured`.
-
-Raven also supports explicit requests for file operations, deterministic calculations, record selection, and persistent state.
-
-Supported deterministic operations do not require a running model server.
-
-## Architecture
-
-```text
-raven/
-├── raven/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── contracts.py
-│   ├── files.py
-│   ├── model.py
-│   ├── runtime.py
-│   └── state.py
-├── bin/
-├── models/
-├── tests/
-├── run.py
-├── pyproject.toml
-├── .gitignore
-└── README.md
-```
-
-| File | Responsibility |
+| Environment | Verified |
 |---|---|
-| `run.py` | Model server lifecycle and interactive launcher |
-| `__init__.py` | Package marker |
-| `__main__.py` | Command-line interface |
-| `contracts.py` | Validation and deterministic computation |
-| `files.py` | File permissions and operations |
-| `model.py` | Language model communication |
-| `runtime.py` | Execution control |
-| `state.py` | Persistent state and recovery |
+| macOS Apple Silicon | 47 offline tests and live terminal streaming, cancellation, and request contract checks with Kapitsa v0.2.40 and llama.cpp `c94333133` using Qwen3.5-4B |
+| Ubuntu 24.04 ARM64 in Colima | 47 offline tests and an earlier live llama.cpp b12755 launch, prompt, and shutdown |
 
-Raven uses the Python standard library without external agent frameworks.
+The Ubuntu test used the ARM64 CPU release and required `libgomp1`. macOS Intel, other Linux environments, and native Windows were outside this test scope.
 
-The launcher is separate from the core runtime, allowing Raven to operate independently of its interactive interface.
-
-## Testing
-
-The current implementation passed 31 offline tests on macOS (Apple Silicon) and Ubuntu 24.04 (ARM64) in Colima.
-
-Live launcher testing with Qwen3.5-4B Q4_K_M confirmed model server startup, prompt execution, and shutdown on both tested configurations.
-
-The initial core implementation also passed five live integration scenarios on macOS.
-
-Run the offline tests:
-
-```bash
+```sh
 python3 -B -m unittest discover -s tests
 ```
-
-These results apply to the tested configurations.
-
-## Status
-
-Raven is in early development and currently supports a limited set of tools and execution mechanisms.
-
-Future development will explore broader tool integration, persistent context, task execution, and background operation.
-
-GitHub integration is the first planned expansion.
-
-Structural validation does not guarantee semantic correctness. Capabilities are evaluated individually as they are developed.
