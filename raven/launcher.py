@@ -1,8 +1,9 @@
-"""Select local assets and own one managed inference process."""
+"""Manage one local Kapitsa inference process on macOS Apple Silicon."""
 
 from contextlib import contextmanager, suppress
 import ctypes
 import fcntl
+from functools import cache
 import os
 from pathlib import Path
 import platform
@@ -27,10 +28,11 @@ _POLL_SECONDS = 0.05
 _RECORD_BYTES = 16_384
 _KAPITSA = Path("bin/kapitsa/kapitsa")
 _MLX_HOME = Path("models/kapitsa")
+_MODEL_ASSETS = ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja",
+                 "model.safetensors", "mtp.safetensors", "dflash2/config.json", "dflash2/model.safetensors")
 _RUNTIME_LOCK = "runtime.lock"
 _SERVER_LOCK = "server.lock"
 _SERVER_RECORD = "server.json"
-_DARWIN_LIB = None
 
 
 class _ProcBsdInfo(ctypes.Structure):
@@ -46,19 +48,19 @@ class _ProcBsdInfo(ctypes.Structure):
     ]
 
 
+@cache
 def _darwin_libc():
-    global _DARWIN_LIB
-    if _DARWIN_LIB is None:
-        lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
-        lib.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
-        lib.proc_pidpath.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
-        lib.sysctl.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_uint, ctypes.c_void_p,
-                               ctypes.POINTER(ctypes.c_size_t), ctypes.c_void_p, ctypes.c_size_t]
-        _DARWIN_LIB = lib
-    return _DARWIN_LIB
+    lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+    lib.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
+    lib.proc_pidpath.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
+    lib.sysctl.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_uint, ctypes.c_void_p,
+                           ctypes.POINTER(ctypes.c_size_t), ctypes.c_void_p, ctypes.c_size_t]
+    return lib
 
 
-def _inspect_darwin(pid: int) -> dict | None:
+def _inspect_process(pid: int) -> dict | None:
+    if type(pid) is not int or pid < 2:
+        return None
     try:
         lib = _darwin_libc()
         info = _ProcBsdInfo()
@@ -90,41 +92,8 @@ def _inspect_darwin(pid: int) -> dict | None:
         return None
 
 
-def _inspect_linux(pid: int) -> dict | None:
-    proc = Path(f"/proc/{pid}")
-    try:
-        uid = proc.stat().st_uid
-        stat_text = (proc / "stat").read_text("utf-8", errors="replace")
-        tail = stat_text[stat_text.rfind(")") + 2:].split()
-        if len(tail) <= 19:
-            return None
-        raw_cmd = (proc / "cmdline").read_bytes()
-        argv = tuple(part.decode("utf-8", errors="surrogateescape")
-                     for part in raw_cmd.rstrip(b"\0").split(b"\0")) if raw_cmd else ()
-        return {"pid": pid, "pgid": int(tail[2]), "uid": uid, "start_time": tail[19],
-                "exe": os.readlink(proc / "exe"), "argv": argv}
-    except (OSError, ValueError):
-        return None
-
-
-def _inspect_process(pid: int) -> dict | None:
-    if type(pid) is not int or pid < 2:
-        return None
-    if sys.platform == "darwin":
-        return _inspect_darwin(pid)
-    return _inspect_linux(pid) if sys.platform.startswith("linux") else None
-
-
 def _apple_silicon() -> bool:
     return platform.system() == "Darwin" and platform.machine() == "arm64"
-
-
-def _engine(value: str | None, gguf: Path | None, server: Path | None) -> str:
-    if value is not None:
-        return value
-    if gguf is None and server is None and _apple_silicon() and (_ROOT / _KAPITSA).exists():
-        return "kapitsa"
-    return "llama"
 
 
 def _local(path: Path) -> Path:
@@ -134,49 +103,28 @@ def _local(path: Path) -> Path:
     return resolved
 
 
-def _configuration(engine: str, gguf: Path | None, server: Path | None,
-                   port: int, alias: str) -> tuple[list[str], dict[str, str], str, str]:
-    if engine == "kapitsa":
-        if not _apple_silicon():
-            raise RavenError("runtime", "Kapitsa requires macOS on Apple Silicon")
-        executable = _local(_KAPITSA)
-        home = _local(_MLX_HOME)
-        pack = home / "models" / "qwen3.5-4b-4bit"
-        for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja",
-                     "model.safetensors", "mtp.safetensors", "dflash2/config.json", "dflash2/model.safetensors"):
-            asset = _local(pack / name)
-            if not asset.is_file() or not os.access(asset, os.R_OK):
-                raise RavenError("runtime", f"Missing Kapitsa model asset ({name})")
-        args = ["serve", "--model", str(pack), "--model-id", alias, "--private", "--port", str(port),
-                "--context", "8192", "--slots", "2", "--disk-cache", "4G", "--dflash", "auto",
-                "--profile", "precise", "--idle-unload", "0"]
-        env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
-               "KAPITSA_HOME": str(home), "KAPITSA_NO_AUTO_UPDATE": "1"}
-        label, provider = DEFAULT_MODEL, "Kapitsa"
-    else:
-        executable = _local(Path("bin/llama-server")) if server is None else server.expanduser().resolve()
-        if gguf is None:
-            candidates = [path for path in _local(Path("models")).glob("*")
-                          if path.suffix.lower() == ".gguf" and path.is_file()]
-            if len(candidates) != 1:
-                raise RavenError("runtime", "Place one GGUF file in models/ or choose one with --gguf PATH")
-            weights = _local(candidates[0])
-        else:
-            weights = gguf.expanduser().resolve()
-        if weights.suffix.lower() != ".gguf" or not weights.is_file():
-            raise RavenError("runtime", f"The GGUF file is unavailable ({weights})")
-        args = ["-m", str(weights), "--host", _HOST, "--port", str(port), "--alias", alias,
-                "--parallel", "1", "--ctx-size", "8192", "--jinja", "--offline", "--no-context-shift",
-                "--reasoning", "off", "--cache-ram", "0", "--no-cache-prompt", "--no-webui"]
-        env = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_")}
-        label, provider = weights.stem, "llama.cpp"
+def _configuration(port: int, alias: str) -> tuple[list[str], dict[str, str]]:
+    if not _apple_silicon():
+        raise RavenError("runtime", "Managed Kapitsa runtime requires macOS on Apple Silicon")
+    executable = _local(_KAPITSA)
     if not executable.is_file() or not os.access(executable, os.X_OK):
-        raise RavenError("runtime", f"The {provider} executable is unavailable ({executable})")
-    return [str(executable), *args], env, label, provider
+        raise RavenError("runtime", f"The Kapitsa executable is unavailable ({executable})")
+    home = _local(_MLX_HOME)
+    pack = home / "models" / "qwen3.5-4b-4bit"
+    for name in _MODEL_ASSETS:
+        asset = _local(pack / name)
+        if not asset.is_file() or not os.access(asset, os.R_OK):
+            raise RavenError("runtime", f"Missing Kapitsa model asset ({name})")
+    command = [str(executable), "serve", "--model", str(pack), "--model-id", alias, "--private",
+               "--port", str(port), "--context", "8192", "--slots", "2", "--disk-cache", "4G",
+               "--dflash", "auto", "--profile", "precise", "--idle-unload", "0"]
+    env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
+           "KAPITSA_HOME": str(home), "KAPITSA_NO_AUTO_UPDATE": "1"}
+    return command, env
 
 
 def _open_private(path: Path, flags: int, *, tighten: bool = False) -> int:
-    fd = os.open(path, flags | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    fd = os.open(path, flags | os.O_NOFOLLOW, 0o600)
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
@@ -206,7 +154,7 @@ def _unlink_record(path: Path) -> None:
 
 def _write_record(private: Path, record: dict) -> None:
     temp = private / f".{_SERVER_RECORD}.{os.getpid()}.{secrets.token_hex(4)}"
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(encode(record).encode("utf-8"))
@@ -227,7 +175,7 @@ def _read_record(path: Path) -> dict | None:
     if not raw or len(raw) > _RECORD_BYTES:
         return None
     try:
-        data = fields(decode(raw), {"pid", "pgid", "uid", "start_time", "exe", "engine", "port", "alias"})
+        data = fields(decode(raw), {"pid", "pgid", "uid", "start_time", "exe", "port", "alias"})
         pid = integer(data["pid"], "Server PID", 2, 2**31 - 1)
         record = {
             "pid": pid, "pgid": integer(data["pgid"], "Server PGID", 2, 2**31 - 1),
@@ -235,12 +183,11 @@ def _read_record(path: Path) -> dict | None:
             "port": integer(data["port"], "Server port", 1, 65535),
             "start_time": text(data["start_time"], "Server start time", 64),
             "exe": text(data["exe"], "Server executable", 4096),
-            "alias": text(data["alias"], "Server alias", 160), "engine": data["engine"],
+            "alias": text(data["alias"], "Server alias", 160),
         }
     except RavenError:
         return None
-    if (record["pgid"] != pid or record["engine"] not in ("kapitsa", "llama")
-            or not os.path.isabs(record["exe"]) or not record["alias"].startswith("raven-")):
+    if record["pgid"] != pid or not os.path.isabs(record["exe"]) or not record["alias"].startswith("raven-"):
         return None
     return record
 
@@ -260,13 +207,6 @@ def _wait_lock(fd: int, seconds: float) -> bool:
     return True
 
 
-def _signal_process(pid: int, sig: int, pidfd: int | None) -> None:
-    if pidfd is not None:
-        signal.pidfd_send_signal(pidfd, sig)
-    else:
-        os.kill(pid, sig)
-
-
 def _recover_orphan(server_fd: int, record_path: Path) -> None:
     def fail(reason: str) -> None:
         if _try_lock(server_fd):
@@ -277,47 +217,28 @@ def _recover_orphan(server_fd: int, record_path: Path) -> None:
     record = _read_record(record_path)
     if record is None:
         return fail("An orphaned Raven model server holds .raven/server.lock without a valid ownership record.")
-    pid, pidfd = record["pid"], None
-    if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"):
+    pid = record["pid"]
+    # macOS lacks pidfd; re-verify full process identity immediately before each signal.
+    for sig, wait_s in ((signal.SIGTERM, _STOP_SECONDS), (signal.SIGKILL, _KILL_SECONDS)):
+        if _try_lock(server_fd):
+            _unlink_record(record_path)
+            return
+        if not _matches_owner(record, _inspect_process(pid)):
+            return fail(f"An orphaned Raven model server holds .raven/server.lock, but PID {pid} failed verification.")
         try:
-            pidfd = os.pidfd_open(pid)
+            os.kill(pid, sig)
         except ProcessLookupError:
             if _wait_lock(server_fd, 0.5):
                 _unlink_record(record_path)
                 return
-            return fail(f"An orphaned Raven model server holds .raven/server.lock after PID {pid} exited.")
-        except OSError:
-            pidfd = None
-    try:
-        if not _matches_owner(record, _inspect_process(pid)):
-            return fail(f"An orphaned Raven model server holds .raven/server.lock, but PID {pid} failed verification.")
-        if _try_lock(server_fd):
+            break
+        except OSError as error:
+            raise RavenError("conflict", f"Could not signal orphaned Raven model server (PID {pid}). "
+                             "Stop it manually before starting Raven.") from error
+        if _wait_lock(server_fd, wait_s):
             _unlink_record(record_path)
             return
-        for sig, wait_s in ((signal.SIGTERM, _STOP_SECONDS), (signal.SIGKILL, _KILL_SECONDS)):
-            if sig == signal.SIGKILL:
-                if _try_lock(server_fd):
-                    _unlink_record(record_path)
-                    return
-                if pidfd is None and not _matches_owner(record, _inspect_process(pid)):
-                    break
-            try:
-                _signal_process(pid, sig, pidfd)
-            except ProcessLookupError:
-                if _wait_lock(server_fd, 0.5):
-                    _unlink_record(record_path)
-                    return
-                break
-            except OSError as error:
-                raise RavenError("conflict", f"Could not signal orphaned Raven model server (PID {pid}). "
-                                 "Stop it manually before starting Raven.") from error
-            if _wait_lock(server_fd, wait_s):
-                _unlink_record(record_path)
-                return
-        fail(f"Orphaned Raven model server (PID {pid}) did not release .raven/server.lock.")
-    finally:
-        if pidfd is not None:
-            os.close(pidfd)
+    fail(f"Orphaned Raven model server (PID {pid}) did not release .raven/server.lock.")
 
 
 def _acquire_server_lock(private: Path) -> int:
@@ -366,23 +287,22 @@ def _stop(child: subprocess.Popen) -> None:
         raise
 
 
-def _publish_record(private: Path, child: subprocess.Popen, engine: str, port: int, alias: str) -> None:
+def _publish_record(private: Path, child: subprocess.Popen, port: int, alias: str) -> None:
     info = _inspect_process(child.pid)
     if info is not None and child.poll() is None:
         _write_record(private, {"pid": info["pid"], "pgid": info["pgid"], "uid": info["uid"],
                                 "start_time": info["start_time"], "exe": info["exe"],
-                                "engine": engine, "port": port, "alias": alias})
+                                "port": port, "alias": alias})
 
 
 @contextmanager
-def managed(engine: str | None, gguf: Path | None = None, server: Path | None = None):
-    engine = _engine(engine, gguf, server)
+def managed():
     with socket.socket() as probe:
         probe.bind((_HOST, 0))
         port = probe.getsockname()[1]
     # A server already on the chosen port cannot satisfy this session's identity check.
     alias = "raven-" + secrets.token_hex(12)
-    command, env, label, provider = _configuration(engine, gguf, server, port, alias)
+    command, env = _configuration(port, alias)
     private = _local(Path(".raven"))
     private.mkdir(mode=0o700, exist_ok=True)
     record_path = private / _SERVER_RECORD
@@ -391,14 +311,14 @@ def managed(engine: str | None, gguf: Path | None = None, server: Path | None = 
         if not _try_lock(lock.fileno()):
             raise RavenError("conflict", "This workspace already has a managed model server")
         server_fd = _acquire_server_lock(private)
-        print(f"Loading {provider}...", file=sys.stderr, flush=True)
+        print("Loading Kapitsa...", file=sys.stderr, flush=True)
         try:
             child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                                      env=env, start_new_session=True, pass_fds=(server_fd,))
         finally:
             os.close(server_fd)
         try:
-            _publish_record(private, child, engine, port, alias)
+            _publish_record(private, child, port, alias)
             model = LocalModel(f"http://{_HOST}:{port}/v1/chat/completions", alias, exited=child.poll)
             try:
                 _wait_ready(child, model)
@@ -408,8 +328,8 @@ def managed(engine: str | None, gguf: Path | None = None, server: Path | None = 
                 if detail:
                     raise RavenError(error.code, f"{error}\n{detail}") from error
                 raise
-            _publish_record(private, child, engine, port, alias)
-            yield model, label, provider
+            _publish_record(private, child, port, alias)
+            yield model, DEFAULT_MODEL, "Kapitsa"
         finally:
             try:
                 _stop(child)

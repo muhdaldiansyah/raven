@@ -14,7 +14,6 @@ from urllib.parse import urlsplit
 
 from .contracts import RavenError, decode, encode, invalid, text
 
-DEFAULT_ENDPOINT = "http://127.0.0.1:8081/v1/chat/completions"
 DEFAULT_MODEL = "qwen3.5-4b"
 _REPLY_BYTES = 131_072
 _STREAM_BYTES = 1_048_576
@@ -50,7 +49,7 @@ def _abort(sock: socket.socket) -> None:
 class LocalModel:
     """One bounded HTTP transport for explicitly identified local models."""
 
-    def __init__(self, endpoint: str = DEFAULT_ENDPOINT, model: str = DEFAULT_MODEL, *,
+    def __init__(self, endpoint: str, model: str = DEFAULT_MODEL, *,
                  exited: Callable[[], int | None] | None = None, discover_on_use: bool = False):
         try:
             address = urlsplit(text(endpoint, "Endpoint", 512))

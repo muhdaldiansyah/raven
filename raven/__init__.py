@@ -1,1 +1,1 @@
-"""A bounded local harness with explicit contracts and scoped tools."""
+"""Raven, a lightweight local AI agent."""

@@ -1,10 +1,9 @@
 """One terminal entry point for chat and explicit JSON requests."""
 
 import argparse
-from contextlib import contextmanager, nullcontext, suppress
+from contextlib import contextmanager, nullcontext
 import json
 import os
-from pathlib import Path
 import re
 from select import select
 import signal
@@ -45,7 +44,7 @@ def _connect(args, *, defer_discovery: bool = False):
             model.verify()
         yield model, model.model, None
     else:
-        with managed(args.engine, args.gguf, args.server) as session:
+        with managed() as session:
             yield session
 
 
@@ -113,7 +112,7 @@ def _input(filename: str):
         if filename == "-":
             raw = sys.stdin.buffer.read(_INPUT_BYTES + 1)
         else:
-            with Path(filename).open("rb") as stream:
+            with open(filename, "rb") as stream:
                 raw = stream.read(_INPUT_BYTES + 1)
     except OSError as error:
         raise RavenError("io", "The specified request could not be read") from error
@@ -203,16 +202,12 @@ def _present(result: dict, *, as_json: bool = False) -> int:
     success = result["status"] in ("answered", "structured", "verified", "duplicate")
     if as_json:
         print(json.dumps(result, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True))
-    elif success:
-        sys.stdout.write(_terminal(result["output"]))
-        if not result["output"].endswith("\n"):
-            sys.stdout.write("\n")
     else:
-        if result["status"] == "truncated" and isinstance(result.get("output"), str):
-            sys.stdout.write(_terminal(result["output"]))
-            if not result["output"].endswith("\n"):
-                sys.stdout.write("\n")
-        print(_terminal(f"{result['status']} - {result.get('detail', 'request failed')}"), file=sys.stderr)
+        if (success or result["status"] == "truncated") and isinstance(result.get("output"), str):
+            output = _terminal(result["output"])
+            sys.stdout.write(output if output.endswith("\n") else output + "\n")
+        if not success:
+            print(_terminal(f"{result['status']} - {result.get('detail', 'request failed')}"), file=sys.stderr)
     return 0 if success else 130 if result["status"] == "cancelled" else 1
 
 
@@ -296,10 +291,6 @@ def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
 def _interactive(model: LocalModel, label: str, provider: str | None, github: GitHub | None = None,
                  *, chat_tokens: int = _CHAT_TOKENS) -> int:
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
-    # macOS editline can block shutdown while input() is waiting at a terminal.
-    if terminal and sys.platform != "darwin":
-        with suppress(ImportError):
-            import readline  # Enable line editing and in-process input history.
     print(f"Raven\n{_terminal(label)} · {provider or 'External loopback'}\n\nType /help for commands.\n")
     active = github
     if active is not None:
@@ -383,13 +374,10 @@ def _confirm_github(owner: str, name: str, check) -> bool:
         return False
 
 
-def main(argv=None, *, default_engine: str | None = None) -> int:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="raven", description="A lightweight local AI agent")
     parser.add_argument("prompt", nargs="?", help="send one prompt or omit it for interactive chat")
     parser.add_argument("--request", metavar="FILE", help="explicit JSON request, or - for stdin")
-    parser.add_argument("--engine", choices=("kapitsa", "llama"), help="choose a managed runtime")
-    parser.add_argument("--gguf", type=Path, metavar="PATH", help="choose a GGUF model for llama.cpp")
-    parser.add_argument("--server", type=Path, metavar="PATH", help="choose a llama-server executable")
     parser.add_argument("--endpoint", metavar="URL", help="use an external loopback chat completion endpoint")
     parser.add_argument("--model", metavar="NAME", help="active model ID at the external endpoint")
     parser.add_argument("--cache", action="store_true", help="request prefix reuse for eligible JSON requests")
@@ -403,10 +391,6 @@ def main(argv=None, *, default_engine: str | None = None) -> int:
         parser.error("choose a prompt or --request")
     if (args.endpoint is None) != (args.model is None):
         parser.error("--endpoint and --model must be used together")
-    if args.endpoint is not None and any(value is not None for value in (args.engine, args.gguf, args.server)):
-        parser.error("--endpoint selects an external server and cannot be combined with managed runtime options")
-    if args.engine == "kapitsa" and (args.gguf is not None or args.server is not None):
-        parser.error("--gguf and --server select llama.cpp")
     if args.max_tokens is not None:
         if args.request is not None:
             parser.error("--max-tokens applies to ordinary chat; set limits in the JSON request")
@@ -417,7 +401,6 @@ def main(argv=None, *, default_engine: str | None = None) -> int:
         parser.error("GitHub grants apply to natural-language turns")
     if args.github_create is not None and (args.prompt is not None or not (sys.stdin.isatty() and sys.stdout.isatty())):
         parser.error("--github-create requires an interactive terminal")
-    args.engine = args.engine or default_engine
     chat_tokens = _CHAT_TOKENS if args.max_tokens is None else args.max_tokens
 
     handlers = {sig: signal.signal(sig, _terminate) for sig in (signal.SIGTERM, signal.SIGHUP)}

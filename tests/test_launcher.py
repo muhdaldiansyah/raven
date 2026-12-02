@@ -1,5 +1,4 @@
 from contextlib import redirect_stderr, redirect_stdout, suppress
-import fcntl
 import io
 import json
 import os
@@ -40,7 +39,7 @@ class LauncherTests(unittest.TestCase):
     def test_shutdown_escalates_if_the_launched_process_does_not_exit(self):
         child = Mock()
         child.poll.return_value = None
-        child.wait.side_effect = [subprocess.TimeoutExpired("llama-server", 4), -9]
+        child.wait.side_effect = [subprocess.TimeoutExpired("kapitsa", 4), -9]
 
         launcher._stop(child)
 
@@ -56,18 +55,22 @@ class LauncherTests(unittest.TestCase):
             launcher._wait_ready(child, model)
         model.verify.assert_called_once()
 
-    def test_default_selection_prioritizes_only_local_kapitsa_on_apple_silicon(self):
-        root = Path(self.enterContext(TemporaryDirectory()))
-        with patch("raven.launcher._ROOT", root), patch("raven.launcher._apple_silicon", return_value=True) as apple:
-            self.assertEqual(launcher._engine(None, None, None), "llama")
-            executable = root / "bin/kapitsa/kapitsa"
-            executable.parent.mkdir(parents=True)
-            executable.touch()
-            self.assertEqual(launcher._engine(None, None, None), "kapitsa")
-            self.assertEqual(launcher._engine(None, Path("a.gguf"), None), "llama")
-            self.assertEqual(launcher._engine("llama", None, None), "llama")
-            apple.return_value = False
-            self.assertEqual(launcher._engine(None, None, None), "llama")
+    def test_missing_kapitsa_assets_or_platform_fail_clearly_without_fallback(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        with patch("raven.launcher._ROOT", root), patch("raven.launcher.subprocess.Popen") as popen:
+            with self.assertRaisesRegex(RavenError, "Kapitsa executable is unavailable"):
+                with launcher.managed():
+                    pass
+            _install_kapitsa(root, "#!/bin/sh\n")
+            (root / launcher._MLX_HOME / "models/qwen3.5-4b-4bit/mtp.safetensors").unlink()
+            with self.assertRaisesRegex(RavenError, r"Missing Kapitsa model asset \(mtp.safetensors\)"):
+                with launcher.managed():
+                    pass
+            with patch("raven.launcher._apple_silicon", return_value=False):
+                with self.assertRaisesRegex(RavenError, "requires macOS on Apple Silicon"):
+                    with launcher.managed():
+                        pass
+        popen.assert_not_called()
 
     def test_external_selection_never_starts_or_stops_a_managed_child(self):
         model = Mock(model="qwen")
@@ -260,20 +263,26 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(len(_recent((("q", "a"),) * 10)), 8)
 
 
+# A stand-in for `kapitsa serve`. Raven passes Kapitsa a minimal environment,
+# so per-test behavior comes from a control file beside KAPITSA_HOME.
 _FAKE_SERVER = """#!{python}
 import http.server, json, os, signal, sys
 from pathlib import Path
 
 args = sys.argv[1:]
 port = int(args[args.index("--port") + 1])
-alias = args[args.index("--alias") + 1]
-if os.environ.get("RAVEN_TEST_IGNORE_TERM") == "1":
+alias = args[args.index("--model-id") + 1]
+control = {{}}
+if home := os.environ.get("KAPITSA_HOME"):
+    path = Path(home) / "control.json"
+    control = json.loads(path.read_text()) if path.exists() else {{}}
+if control.get("ignore_term"):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
-if out := os.environ.get("RAVEN_TEST_PID_FILE"):
+if out := control.get("pid_file"):
     Path(out).write_text(str(os.getpid()))
-if os.environ.get("RAVEN_TEST_EXIT_EARLY") == "1":
+if control.get("exit_early"):
     sys.exit(5)
-served_alias = os.environ.get("RAVEN_TEST_WRONG_ALIAS") or alias
+served_alias = control.get("wrong_alias") or alias
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_):
@@ -309,6 +318,18 @@ http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
 """
 
 
+def _install_kapitsa(root: Path, script: str) -> Path:
+    executable = root / launcher._KAPITSA
+    executable.parent.mkdir(parents=True, exist_ok=True)
+    executable.write_text(script)
+    executable.chmod(0o700)
+    pack = root / launcher._MLX_HOME / "models/qwen3.5-4b-4bit"
+    for name in launcher._MODEL_ASSETS:
+        (pack / name).parent.mkdir(parents=True, exist_ok=True)
+        (pack / name).write_text("fixture")
+    return executable
+
+
 def _alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
@@ -320,11 +341,7 @@ def _alive(pid: int) -> bool:
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
-        self.gguf = self.root / "model.gguf"
-        self.gguf.write_text("fixture")
-        self.server = self.root / "fake_server.py"
-        self.server.write_text(_FAKE_SERVER.format(python=sys.executable))
-        self.server.chmod(0o700)
+        self.server = _install_kapitsa(self.root, _FAKE_SERVER.format(python=sys.executable))
         self.repo_root = str(Path(__file__).resolve().parent.parent)
         self._cleanup_pids = []
         self._cleanup_procs = []
@@ -341,7 +358,10 @@ class LifecycleTests(unittest.TestCase):
             with suppress(OSError):
                 os.kill(pid, signal.SIGKILL)
 
-    def _spawn_raven(self, body: str, *, extra_env: dict | None = None) -> subprocess.Popen:
+    def _control(self, **options) -> None:
+        (self.root / launcher._MLX_HOME / "control.json").write_text(json.dumps(options))
+
+    def _spawn_raven(self, body: str) -> subprocess.Popen:
         code = (
             f"import signal, sys\nfrom pathlib import Path\n"
             f"sys.path.insert(0, {self.repo_root!r})\n"
@@ -352,9 +372,8 @@ class LifecycleTests(unittest.TestCase):
             f"signal.signal(signal.SIGHUP, _term)\n"
             f"{body}"
         )
-        env = os.environ | (extra_env or {})
         proc = subprocess.Popen([sys.executable, "-B", "-c", code], stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self._cleanup_procs.append(proc)
         return proc
 
@@ -376,18 +395,19 @@ class LifecycleTests(unittest.TestCase):
         for mode in ("normal", "eof", "sigterm", "sighup"):
             pid_file = self.root / f"{mode}.pid"
             if mode == "normal":
-                body = (f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                body = ("with launcher.managed():\n"
                         "    print('READY', flush=True)\n")
             elif mode == "eof":
-                body = (f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                body = ("with launcher.managed():\n"
                         "    print('READY', flush=True)\n"
                         "    sys.stdin.read()\n")
             else:
-                body = (f"import time\n"
-                        f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+                body = ("import time\n"
+                        "with launcher.managed():\n"
                         "    print('READY', flush=True)\n"
                         "    time.sleep(30)\n")
-            proc = self._spawn_raven(body, extra_env={"RAVEN_TEST_PID_FILE": str(pid_file)})
+            self._control(pid_file=str(pid_file))
+            proc = self._spawn_raven(body)
             self._expect_line(proc, "READY")
             child_pid = int(pid_file.read_text())
             self._cleanup_pids.append(child_pid)
@@ -404,23 +424,23 @@ class LifecycleTests(unittest.TestCase):
 
         # Startup exit failure, readiness mismatch, and KeyboardInterrupt during startup leave no child
         with patch.object(launcher, "_ROOT", self.root):
-            with patch.dict(os.environ, {"RAVEN_TEST_EXIT_EARLY": "1"}):
-                with self.assertRaises(RavenError) as err:
-                    with launcher.managed("llama", self.gguf, self.server):
-                        pass
-                self.assertEqual(err.exception.code, "runtime")
-                self.assertFalse((self.root / ".raven/server.json").exists())
+            self._control(exit_early=True)
+            with self.assertRaises(RavenError) as err:
+                with launcher.managed():
+                    pass
+            self.assertEqual(err.exception.code, "runtime")
+            self.assertFalse((self.root / ".raven/server.json").exists())
 
             pid_file = self.root / "bad_alias.pid"
-            with patch.dict(os.environ, {"RAVEN_TEST_WRONG_ALIAS": "wrong-model", "RAVEN_TEST_PID_FILE": str(pid_file)}):
-                with self.assertRaises(RavenError) as err:
-                    with launcher.managed("llama", self.gguf, self.server):
-                        pass
-                self.assertEqual(err.exception.code, "model_mismatch")
-                child_pid = int(pid_file.read_text())
-                self._cleanup_pids.append(child_pid)
-                self.assertTrue(self._wait_dead(child_pid))
-                self.assertFalse((self.root / ".raven/server.json").exists())
+            self._control(wrong_alias="wrong-model", pid_file=str(pid_file))
+            with self.assertRaises(RavenError) as err:
+                with launcher.managed():
+                    pass
+            self.assertEqual(err.exception.code, "model_mismatch")
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            self.assertTrue(self._wait_dead(child_pid))
+            self.assertFalse((self.root / ".raven/server.json").exists())
 
             pid_file = self.root / "cancel_start.pid"
 
@@ -430,10 +450,10 @@ class LifecycleTests(unittest.TestCase):
                     time.sleep(0.01)
                 raise KeyboardInterrupt
 
-            with (patch.dict(os.environ, {"RAVEN_TEST_PID_FILE": str(pid_file)}),
-                  patch.object(launcher, "_wait_ready", side_effect=cancel_after_spawn)):
+            self._control(pid_file=str(pid_file))
+            with patch.object(launcher, "_wait_ready", side_effect=cancel_after_spawn):
                 with self.assertRaises(KeyboardInterrupt):
-                    with launcher.managed("llama", self.gguf, self.server):
+                    with launcher.managed():
                         pass
                 child_pid = int(pid_file.read_text())
                 self._cleanup_pids.append(child_pid)
@@ -442,28 +462,26 @@ class LifecycleTests(unittest.TestCase):
 
             # Cancellation during active inference also shuts down the child cleanly
             pid_file = self.root / "cancel_infer.pid"
-            with patch.dict(os.environ, {"RAVEN_TEST_PID_FILE": str(pid_file)}):
-                with self.assertRaises(KeyboardInterrupt):
-                    with launcher.managed("llama", self.gguf, self.server) as (model, _, _):
-                        model.verify()
-                        raise KeyboardInterrupt
-                child_pid = int(pid_file.read_text())
-                self._cleanup_pids.append(child_pid)
-                self.assertTrue(self._wait_dead(child_pid))
-                self.assertFalse((self.root / ".raven/server.json").exists())
+            self._control(pid_file=str(pid_file))
+            with self.assertRaises(KeyboardInterrupt):
+                with launcher.managed() as (model, _, _):
+                    model.verify()
+                    raise KeyboardInterrupt
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            self.assertTrue(self._wait_dead(child_pid))
+            self.assertFalse((self.root / ".raven/server.json").exists())
 
     def test_sigkill_orphan_recovered_on_next_start_including_sigkill_escalation(self):
         for ignore_term in (False, True):
             pid1_file = self.root / f"orphan_{ignore_term}.pid"
             pid2_file = self.root / f"next_{ignore_term}.pid"
-            body = (f"import time\n"
-                    f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+            body = ("import time\n"
+                    "with launcher.managed():\n"
                     "    print('READY', flush=True)\n"
                     "    time.sleep(30)\n")
-            env1 = {"RAVEN_TEST_PID_FILE": str(pid1_file)}
-            if ignore_term:
-                env1["RAVEN_TEST_IGNORE_TERM"] = "1"
-            p1 = self._spawn_raven(body, extra_env=env1)
+            self._control(pid_file=str(pid1_file), ignore_term=ignore_term)
+            p1 = self._spawn_raven(body)
             self._expect_line(p1, "READY")
             orphan_pid = int(pid1_file.read_text())
             self._cleanup_pids.append(orphan_pid)
@@ -474,11 +492,11 @@ class LifecycleTests(unittest.TestCase):
             self.assertTrue(_alive(orphan_pid))
             self.assertTrue((self.root / ".raven/server.json").is_file())
 
+            self._control(pid_file=str(pid2_file))
             with (self.subTest(ignore_term=ignore_term),
                   patch.object(launcher, "_ROOT", self.root),
-                  patch.object(launcher, "_STOP_SECONDS", 0.3),
-                  patch.dict(os.environ, {"RAVEN_TEST_PID_FILE": str(pid2_file)})):
-                with launcher.managed("llama", self.gguf, self.server) as (model, _, _):
+                  patch.object(launcher, "_STOP_SECONDS", 0.3)):
+                with launcher.managed() as (model, _, _):
                     self.assertTrue(self._wait_dead(orphan_pid))
                     new_pid = int(pid2_file.read_text())
                     self._cleanup_pids.append(new_pid)
@@ -489,17 +507,18 @@ class LifecycleTests(unittest.TestCase):
 
     def test_concurrent_active_session_rejects_duplicate_without_touching_server(self):
         pid_file = self.root / "active.pid"
-        body = (f"import time\n"
-                f"with launcher.managed('llama', Path({str(self.gguf)!r}), Path({str(self.server)!r})):\n"
+        body = ("import time\n"
+                "with launcher.managed():\n"
                 "    print('READY', flush=True)\n"
                 "    time.sleep(30)\n")
-        p1 = self._spawn_raven(body, extra_env={"RAVEN_TEST_PID_FILE": str(pid_file)})
+        self._control(pid_file=str(pid_file))
+        p1 = self._spawn_raven(body)
         self._expect_line(p1, "READY")
         active_pid = int(pid_file.read_text())
         self._cleanup_pids.append(active_pid)
         try:
             with patch.object(launcher, "_ROOT", self.root), self.assertRaises(RavenError) as err:
-                with launcher.managed("llama", self.gguf, self.server):
+                with launcher.managed():
                     pass
             self.assertEqual(err.exception.code, "conflict")
             self.assertTrue(_alive(active_pid))
@@ -516,7 +535,7 @@ class LifecycleTests(unittest.TestCase):
         private.mkdir(mode=0o700, exist_ok=True)
         # Write a stale server.json pointing to the live unrelated PID while server.lock is UNLOCKED
         stale = {"pid": unrelated.pid, "pgid": unrelated.pid, "uid": os.getuid(), "start_time": "1.0",
-                 "exe": sys.executable, "engine": "llama", "port": 9999, "alias": "raven-stale"}
+                 "exe": sys.executable, "port": 9999, "alias": "raven-stale"}
         launcher._write_record(private, stale)
         real_kill = os.kill
         signaled = []
@@ -526,7 +545,7 @@ class LifecycleTests(unittest.TestCase):
             return real_kill(pid, sig)
 
         with patch.object(launcher, "_ROOT", self.root), patch("raven.launcher.os.kill", side_effect=guarded_kill):
-            with launcher.managed("llama", self.gguf, self.server):
+            with launcher.managed():
                 pass
         self.assertFalse(any(pid == unrelated.pid for pid, _ in signaled))
         self.assertIsNone(unrelated.poll())
@@ -549,7 +568,7 @@ class LifecycleTests(unittest.TestCase):
 
         # Unrelated process using the same executable script (simulating PID reuse / same binary name)
         unrelated = subprocess.Popen(
-            [str(self.server), "--port", "0", "--alias", "unrelated-external-alias"],
+            [str(self.server), "--port", "0", "--model-id", "unrelated-external-alias"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
         self._cleanup_procs.append(unrelated)
@@ -578,7 +597,7 @@ class LifecycleTests(unittest.TestCase):
             # Matches pid/exe/pgid/uid of unrelated process, but wrong start_time & alias
             launcher._write_record(self.root / ".raven", {
                 "pid": uinfo["pid"], "pgid": uinfo["pgid"], "uid": uinfo["uid"], "start_time": "0.000001",
-                "exe": uinfo["exe"], "engine": "llama", "port": 65000, "alias": "raven-different-session",
+                "exe": uinfo["exe"], "port": 65000, "alias": "raven-different-session",
             })
 
         def set_wrong_alias_only():
@@ -586,16 +605,16 @@ class LifecycleTests(unittest.TestCase):
             # Even with exact start_time and exe, missing raven alias rejects termination
             launcher._write_record(self.root / ".raven", {
                 "pid": uinfo["pid"], "pgid": uinfo["pgid"], "uid": uinfo["uid"], "start_time": uinfo["start_time"],
-                "exe": uinfo["exe"], "engine": "llama", "port": 65000, "alias": "raven-not-in-argv",
+                "exe": uinfo["exe"], "port": 65000, "alias": "raven-not-in-argv",
             })
 
         for label, prepare in (("missing", set_missing), ("corrupt", set_corrupt), ("symlink", set_symlink),
                                ("pid_reuse", set_pid_reuse), ("wrong_alias", set_wrong_alias_only)):
             prepare()
             with (self.subTest(case=label), patch.object(launcher, "_ROOT", self.root),
-                  patch("raven.launcher._signal_process") as sig):
+                  patch("raven.launcher.os.kill") as sig):
                 with self.assertRaises(RavenError) as err:
-                    with launcher.managed("llama", self.gguf, self.server):
+                    with launcher.managed():
                         pass
                 self.assertEqual(err.exception.code, "conflict")
                 sig.assert_not_called()
@@ -620,24 +639,25 @@ class LifecycleTests(unittest.TestCase):
         info = launcher._inspect_process(holder.pid)
         launcher._write_record(private, {
             "pid": info["pid"], "pgid": info["pgid"], "uid": info["uid"], "start_time": info["start_time"],
-            "exe": info["exe"], "engine": "llama", "port": 61111, "alias": "raven-permtest1234",
+            "exe": info["exe"], "port": 61111, "alias": "raven-permtest1234",
         })
 
         # PermissionError during signaling fails closed with conflict and keeps record intact
         with (patch.object(launcher, "_ROOT", self.root),
-              patch("raven.launcher._signal_process", side_effect=PermissionError("denied"))):
+              patch("raven.launcher.os.kill", side_effect=PermissionError("denied")) as sig):
             with self.assertRaises(RavenError) as err:
-                with launcher.managed("llama", self.gguf, self.server):
+                with launcher.managed():
                     pass
             self.assertEqual(err.exception.code, "conflict")
+            sig.assert_called_once_with(holder.pid, signal.SIGTERM)
             self.assertTrue((private / "server.json").is_file())
 
         # Cancellation during recovery aborts cleanly without deleting record or starting duplicate
         with (patch.object(launcher, "_ROOT", self.root),
-              patch("raven.launcher._signal_process"),
+              patch("raven.launcher.os.kill"),
               patch("raven.launcher._wait_lock", side_effect=KeyboardInterrupt)):
             with self.assertRaises(KeyboardInterrupt):
-                with launcher.managed("llama", self.gguf, self.server):
+                with launcher.managed():
                     pass
             self.assertTrue((private / "server.json").is_file())
             self.assertIsNone(holder.poll())
@@ -649,7 +669,7 @@ class LifecycleTests(unittest.TestCase):
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         external = subprocess.Popen(
-            [str(self.server), "--port", str(port), "--alias", "external-server"],
+            [str(self.server), "--port", str(port), "--model-id", "external-server"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
         self._cleanup_procs.append(external)
