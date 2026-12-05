@@ -1,6 +1,5 @@
 """Bounded GitHub.com operations through the authenticated GitHub CLI."""
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 import os
 import re
@@ -13,23 +12,13 @@ from .contracts import RavenError, decode, encode, fields, invalid, text
 
 _HOST = "github.com"
 _LIST_LIMIT = 200
-_PR_LIMIT = 20
 _BYTES = 131_072
 _ERR_BYTES = 16_384
 _SECONDS = 10
-_CONFIRM_SECONDS = 60
-_MIN_MUTATION_SECONDS = 4
 _LIST_FIELDS = "name,owner,visibility,url"
 _VIEW_FIELDS = "id,name,owner,visibility,description,defaultBranchRef,updatedAt,url"
-_REPO = "id name owner { login } visibility description defaultBranchRef { name } updatedAt url"
 _COUNT = ("query($owner: String!) { repositoryOwner(login: $owner) { login "
           "repositories(first: 1, ownerAffiliations: OWNER) { totalCount } } }")
-_PRS = (f"query($owner: String!, $name: String!) {{ repository(owner: $owner, name: $name, followRenames: false) "
-        f"{{ name owner {{ login }} pullRequests(first: {_PR_LIMIT}, states: OPEN) {{ nodes {{ number title isDraft "
-        f"author {{ login }} reviewDecision url }} pageInfo {{ hasNextPage }} }} }} }}")
-_VIEWER = "query { viewer { id login } }"
-_CREATE = ("mutation($owner: ID!, $name: String!) { createRepository(input: {ownerId: $owner, name: $name, "
-           f"visibility: PRIVATE}}) {{ repository {{ {_REPO} }} }} }}")
 _STRIP_ENV = ("GH_DEBUG", "GH_FORCE_TTY", "GH_REPO", "GH_PAGER", "PAGER",
               "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "CLICOLOR_FORCE", "DEBUG")
 _NATIVE_ERRORS = (
@@ -46,7 +35,6 @@ _NATIVE_ERRORS = (
     (("graphql:",), "provider", "GitHub rejected the operation"),
 )
 _REFUSAL_DETAILS = {
-    "unsupported_visibility": "No GitHub operation ran. Raven can only propose private repositories.",
     "unsupported_operation": "No GitHub operation ran. The requested GitHub operation is not supported.",
     "out_of_scope": "No GitHub operation ran. The requested GitHub target or operation is outside session grants.",
     "no_supported_operation": "No GitHub operation ran. Specify a supported operation and target, or use /chat for conversation.",
@@ -146,6 +134,7 @@ _INVENTORY_INTENT = re.compile(
     re.I,
 )
 _PR_INTENT = re.compile(r"\b(?:pull\s+requests?|prs?)\b", re.I)
+_UNSUPPORTED = (_PUBLIC_CREATE, _CREATE_REPO_INTENT, _UNSUPPORTED_MUTATION, _UNSUPPORTED_READ, _PR_INTENT)
 _GH_URL_REPO = re.compile(r"\bgithub\.com/([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)/([A-Za-z0-9_.-]+)\b", re.I)
 _SCOPED_REPO_REF = re.compile(
     r"\b(?:repo|repository|repositori|in|for|of|on|from|under|di|untuk|milik|pada|dari)\s+"
@@ -298,19 +287,6 @@ def _repository(data: dict, owner: str, name: str | None = None, *, full: bool =
                    "updated": _optional(data["updatedAt"], 64)}
 
 
-def _pull(data: dict, repository: str) -> dict:
-    number, url, draft = data["number"], data["url"], data["isDraft"]
-    if (type(number) is not int or number < 1 or type(draft) is not bool or not isinstance(url, str)
-            or url.lower() != f"https://{_HOST}/{repository}/pull/{number}".lower()):
-        raise ValueError
-    review, author = data["reviewDecision"], data["author"]
-    if review not in (None, "APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"):
-        raise ValueError
-    return {"number": number, "title": text(data["title"], "Pull request title", 4_096),
-            "draft": draft, "author": None if author is None else text(author["login"], "Author", 128),
-            "review": review, "url": url}
-
-
 def _tool(name: str, description: str, *keys: str, **properties: dict) -> dict:
     arguments = {key: {"type": "string"} for key in keys} | properties
     return {"type": "function", "function": {"name": name, "description": description, "parameters": {
@@ -321,8 +297,6 @@ def _tool(name: str, description: str, *keys: str, **properties: dict) -> dict:
 class GitHub:
     owner: str | None = None
     repository: str | None = None
-    create_owner: str | None = None
-    confirm: Callable[[str, str, Callable[[], float]], bool] | None = field(default=None, repr=False)
     executable: str = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -330,8 +304,6 @@ class GitHub:
             _owner(self.owner)
         if self.repository is not None:
             _reference(self.repository)
-        if self.create_owner is not None:
-            _owner(self.create_owner)
         executable = which("gh")
         if executable is None:
             raise RavenError("unavailable", "Install GitHub CLI to use GitHub tools")
@@ -345,11 +317,7 @@ class GitHub:
                                               "Use list to show repository names. Use count for how many repositories, "
                                               "including short follow-ups."}))
         if self.repository is not None:
-            tools.extend((_tool("github_repo", f"Read metadata for {self.repository} on GitHub.com.", "repository"),
-                          _tool("github_open_prs", f"List open pull requests in {self.repository}.", "repository")))
-        if self.create_owner is not None and self.confirm is not None:
-            tools.append(_tool("github_create_private", f"Propose a new repository under {self.create_owner}. "
-                               "Visibility must be private. The terminal must confirm it.", "owner", "name", "visibility"))
+            tools.append(_tool("github_repo", f"Read metadata for {self.repository} on GitHub.com.", "repository"))
         return tools
 
     def _strip_context(self, prompt: str) -> str:
@@ -368,13 +336,12 @@ class GitHub:
                 cleaned = re.sub(rf"\b(?:repo|repository|repositori)\s+{re.escape(name)}\b", " ", cleaned, flags=re.I)
             if any(ch in owner for ch in "-_."):
                 cleaned = re.sub(rf"(?<![A-Za-z0-9_.-]){re.escape(owner)}(?![A-Za-z0-9_.-])", " ", cleaned, flags=re.I)
-        for login in (self.owner, self.create_owner):
-            if login is not None and any(ch in login for ch in "-_."):
-                cleaned = re.sub(rf"(?<![A-Za-z0-9_.-]){re.escape(login)}(?![A-Za-z0-9_.-])", " ", cleaned, flags=re.I)
+        if self.owner is not None and "-" in self.owner:
+            cleaned = re.sub(rf"(?<![A-Za-z0-9_.-]){re.escape(self.owner)}(?![A-Za-z0-9_.-])", " ", cleaned, flags=re.I)
         return cleaned
 
-    def _out_of_scope_target(self, cleaned: str, *, call_name: str | None = None) -> bool:
-        granted_owners = {item.lower() for item in (self.owner, self.create_owner) if item is not None}
+    def _out_of_scope_target(self, cleaned: str) -> bool:
+        granted_owners = {self.owner.lower()} if self.owner is not None else set()
         if self.repository is not None:
             granted_owners.add(self.repository.split("/", 1)[0].lower())
         repo_refs = [(m.group(1), m.group(2)) for m in _GH_URL_REPO.finditer(cleaned)]
@@ -387,9 +354,6 @@ class GitHub:
         for owner, name in repo_refs:
             target = f"{owner}/{name}".lower()
             if self.repository is not None and target == self.repository.lower():
-                continue
-            if (self.create_owner is not None and owner.lower() == self.create_owner.lower()
-                    and (call_name == "github_create_private" or _CREATE_REPO_INTENT.search(cleaned))):
                 continue
             return True
         for match in _EXPLICIT_OWNER.finditer(cleaned):
@@ -404,15 +368,11 @@ class GitHub:
         """Classify why a GitHub request could not run, without invoking tools."""
         cleaned = self._strip_context(prompt)
         masked = self._mask_granted(cleaned)
-        if _PUBLIC_CREATE.search(masked):
-            reason = "unsupported_visibility"
-        elif _UNSUPPORTED_MUTATION.search(masked) or _UNSUPPORTED_READ.search(masked):
+        if any(pattern.search(masked) for pattern in _UNSUPPORTED):
             reason = "unsupported_operation"
         elif self._out_of_scope_target(cleaned):
             reason = "out_of_scope"
-        elif ((_CREATE_REPO_INTENT.search(masked) and self.create_owner is None)
-              or (_PR_INTENT.search(masked) and self.repository is None)
-              or (_INVENTORY_INTENT.search(masked) and self.owner is None)):
+        elif _INVENTORY_INTENT.search(masked) and self.owner is None:
             reason = "out_of_scope"
         else:
             reason = "no_supported_operation"
@@ -422,25 +382,17 @@ class GitHub:
         """Veto unsupported or out-of-scope proposed tool calls before dispatch. Never mutates arguments."""
         cleaned = self._strip_context(prompt)
         masked = self._mask_granted(cleaned)
-        if _PUBLIC_CREATE.search(masked):
-            return "unsupported_visibility", _REFUSAL_DETAILS["unsupported_visibility"]
-        if _UNSUPPORTED_MUTATION.search(masked) or _UNSUPPORTED_READ.search(masked):
+        if any(pattern.search(masked) for pattern in _UNSUPPORTED):
             return "unsupported_operation", _REFUSAL_DETAILS["unsupported_operation"]
-        if self._out_of_scope_target(cleaned, call_name=call.name):
+        if self._out_of_scope_target(cleaned):
             return "out_of_scope", _REFUSAL_DETAILS["out_of_scope"]
-        if _CREATE_REPO_INTENT.search(masked) and call.name != "github_create_private":
-            reason = "out_of_scope" if self.create_owner is None else "unsupported_operation"
-            return reason, _REFUSAL_DETAILS[reason]
-        if _PR_INTENT.search(masked) and call.name == "github_list_repos":
-            reason = "out_of_scope" if self.repository is None else "unsupported_operation"
-            return reason, _REFUSAL_DETAILS[reason]
         if _INVENTORY_INTENT.search(masked) and call.name != "github_list_repos":
             reason = "out_of_scope" if self.owner is None else "unsupported_operation"
             return reason, _REFUSAL_DETAILS[reason]
         return None
 
-    def _native(self, args: list[str], begin, check, *, time_share: float = 1):
-        seconds = min(_SECONDS, check() * time_share)
+    def _native(self, args: list[str], begin, check):
+        seconds = min(_SECONDS, check())
         begin()
         code, out, err = _capture([self.executable, *args], seconds, check)
         if code:
@@ -452,11 +404,10 @@ class GitHub:
                 raise RavenError("protocol", "GitHub CLI returned invalid JSON") from error
             raise
 
-    def _query(self, query: str, begin, check, *, time_share: float = 1, **variables) -> dict:
-        command = [self.executable, "api", "graphql", "--hostname", _HOST, "--include", "-f", f"query={query}"]
-        for name, value in variables.items():
-            command.extend(("-f", f"{name}={value}"))
-        seconds = min(_SECONDS, check() * time_share)
+    def _count(self, owner: str, begin, check) -> dict:
+        command = [self.executable, "api", "graphql", "--hostname", _HOST, "--include",
+                   "-f", f"query={_COUNT}", "-f", f"owner={owner}"]
+        seconds = min(_SECONDS, check())
         begin()
         code, out, _ = _capture(command, seconds, check)
         return _response(code, out)
@@ -470,94 +421,9 @@ class GitHub:
         except (KeyError, TypeError, ValueError, RavenError) as error:
             raise RavenError("protocol", "GitHub returned invalid or out-of-scope repository metadata") from error
 
-    def _create(self, args, begin, check, events, attempts_left, *,
-                confirm_gate=None, refresh_budget=None, max_seconds=None) -> dict:
-        args = fields(args, {"owner", "name", "visibility"})
-        owner, name = _owner(args["owner"]), _name(args["name"])
-        if (owner.lower() != self.create_owner.lower()
-                or not isinstance(args["visibility"], str) or args["visibility"].lower() != "private"):
-            raise RavenError("denied", "The creation grant covers only private repositories under its exact owner")
-        if attempts_left < 4:
-            raise RavenError("budget", "Repository creation needs enough GitHub calls for preflight and verification")
-        required = min(_MIN_MUTATION_SECONDS, 2 * _SECONDS)
-        if max_seconds is not None and max_seconds < required:
-            raise RavenError("budget", "Repository creation needs enough time budget for mutation and verification")
-        viewer = self._query(_VIEWER, begin, check).get("viewer")
-        try:
-            login, owner_id = _owner(viewer["login"]), text(viewer["id"], "GitHub personal account ID", 160)
-        except (KeyError, TypeError, RavenError) as error:
-            raise RavenError("protocol", "GitHub did not identify the active personal account") from error
-        if login.lower() != owner.lower():
-            raise RavenError("denied", "Repository creation owner must be the active GitHub CLI personal account")
-        try:
-            self._view(login, name, begin, check)
-        except RavenError as error:
-            if error.code != "not_found":
-                raise
-        else:
-            raise RavenError("conflict", "The requested GitHub repository already exists")
-        approved = (confirm_gate(_CONFIRM_SECONDS, lambda wait: self.confirm(login, name, wait))
-                    if confirm_gate is not None else self.confirm(login, name, check))
-        if approved is not True:
-            raise RavenError("denied", "Repository creation was declined")
-        execution_budget = refresh_budget(2 * _SECONDS) if refresh_budget is not None else check()
-        if execution_budget < required:
-            raise RavenError("budget", "Remaining time budget is too short to safely execute and verify repository creation")
-
-        target = f"{login}/{name}"
-        event = {"tool": "github_create_private", "target": target, "status": "attempted", "confirmation": "approved",
-                 "command_completed": False}
-
-        def record_attempt():
-            begin()
-            events.append(event)
-
-        created = None
-        try:
-            data = self._query(_CREATE, record_attempt, check, time_share=0.5, owner=owner_id, name=name)
-            event["command_completed"] = True
-            created = _repository(data["createRepository"]["repository"], login, name)
-        except (KeyError, TypeError, ValueError, RavenError, KeyboardInterrupt):
-            if not events or events[-1] is not event:
-                raise
-
-        observed = None
-        try:
-            observed = self._view(login, name, begin, check)
-            event["observation"] = "present"
-        except RavenError as error:
-            event["observation"] = "absent" if error.code == "not_found" else "unavailable"
-        except KeyboardInterrupt:
-            event["observation"] = "unavailable"
-        if (created is not None and observed is not None and created["id"] == observed["id"]
-                and created["repository"] == observed["repository"] == target
-                and created["visibility"] == observed["visibility"] == "private"):
-            event.update(status="verified", url=observed["url"])
-            return observed | {"created": True}
-        event["status"] = "uncertain"
-        raise RavenError("uncertain", f"Creation of {target} could not be verified. "
-                         f"GitHub reconciliation: {event['observation']}.")
-
-    def dispatch(self, call, *, begin, check, events: list, attempts_left: int = 8,
-                 confirm_gate=None, refresh_budget=None, max_seconds: float | None = None) -> dict:
-        args = decode(call.arguments)
-        if call.name not in {tool["function"]["name"] for tool in self.tools()}:
-            raise RavenError("denied", "GitHub operation is outside the session grants")
-        if call.name == "github_create_private":
-            return self._create(args, begin, check, events, attempts_left,
-                                confirm_gate=confirm_gate, refresh_budget=refresh_budget, max_seconds=max_seconds)
-        if call.name == "github_list_repos":
-            args = fields(args, {"owner"}, {"view"})
-            value = owner = _owner(args["owner"])
-            if owner.lower() != self.owner.lower():
-                raise RavenError("denied", "GitHub inventory owner is outside the session grant")
-            view = args.get("view", "list")
-            if view not in ("list", "count"):
-                raise invalid("GitHub inventory view must be list or count")
-            raw = (self._native(["repo", "list", owner, "--limit", str(_LIST_LIMIT + 1),
-                                 "--json", _LIST_FIELDS], begin, check)
-                   if view == "list" else self._query(_COUNT, begin, check, owner=owner))
-        else:
+    def dispatch(self, call, *, begin, check) -> dict:
+        args = decode(text(call.arguments, "Tool arguments", 32_768))
+        if call.name == "github_repo" and self.repository is not None:
             value = fields(args, {"repository"})["repository"]
             if isinstance(value, str) and "/" not in value:
                 _, granted_name = _reference(self.repository)
@@ -567,45 +433,40 @@ class GitHub:
             owner, name = _reference(value)
             if value.lower() != self.repository.lower():
                 raise RavenError("denied", "GitHub repository is outside the session grant")
-            if call.name == "github_repo":
-                evidence = self._view(owner, name, begin, check)
-                events.append({"tool": call.name, "status": "verified", "target": value})
-                return evidence
-            raw = self._query(_PRS, begin, check, owner=owner, name=name)
+            return self._view(owner, name, begin, check)
+        if call.name != "github_list_repos" or self.owner is None:
+            raise RavenError("denied", "GitHub operation is outside the session grants")
+
+        args = fields(args, {"owner"}, {"view"})
+        owner = _owner(args["owner"])
+        if owner.lower() != self.owner.lower():
+            raise RavenError("denied", "GitHub inventory owner is outside the session grant")
+        view = args.get("view", "list")
+        if view not in ("list", "count"):
+            raise invalid("GitHub inventory view must be list or count")
+        raw = (self._native(["repo", "list", owner, "--limit", str(_LIST_LIMIT + 1),
+                             "--json", _LIST_FIELDS], begin, check)
+               if view == "list" else self._count(owner, begin, check))
         try:
-            if call.name == "github_list_repos" and view == "list":
-                if not isinstance(raw, list) or len(raw) > _LIST_LIMIT + 1:
-                    raise ValueError
-                repos = [_repository(node, owner, full=False) for node in raw]
-                more = len(repos) > _LIST_LIMIT
-                repos = repos[:_LIST_LIMIT]
-                evidence = {"owner": owner, "total_count": None if more else len(repos),
-                            "repositories": repos, "more": more}
-            elif call.name == "github_list_repos":
+            if view == "count":
                 result = raw["repositoryOwner"]
                 total = result["repositories"]["totalCount"]
                 if _owner(result["login"]).lower() != owner.lower() or type(total) is not int or total < 0:
                     raise ValueError
-                evidence = {"owner": owner, "total_count": total}
-            else:
-                result = raw["repository"]
-                actual = f"{_owner(result['owner']['login'])}/{_name(result['name'])}"
-                if actual.lower() != value.lower():
-                    raise ValueError
-                pulls = result["pullRequests"]
-                nodes, more = pulls["nodes"], pulls["pageInfo"]["hasNextPage"]
-                if not isinstance(nodes, list) or len(nodes) > _PR_LIMIT or type(more) is not bool:
-                    raise ValueError
-                evidence = {"repository": actual, "pull_requests": [_pull(node, actual) for node in nodes], "more": more}
+                return {"owner": owner, "total_count": total}
+            if not isinstance(raw, list) or len(raw) > _LIST_LIMIT + 1:
+                raise ValueError
+            repos = [_repository(node, owner, full=False) for node in raw]
+            if len({repo["repository"].lower() for repo in repos}) != len(repos):
+                raise ValueError
+            more = len(repos) > _LIST_LIMIT
+            return {"owner": owner, "total_count": None if more else len(repos),
+                    "repositories": repos[:_LIST_LIMIT], "more": more}
         except (KeyError, TypeError, ValueError, RavenError) as error:
             raise RavenError("protocol", "GitHub returned invalid or out-of-scope metadata") from error
-        events.append({"tool": call.name, "status": "verified", "target": value})
-        return evidence
 
 
 def render(evidence: dict) -> str:
-    if evidence.get("created"):
-        return f"Created private GitHub repository {evidence['repository']}\n{evidence['url']}"
     if "total_count" in evidence:
         total, scope = evidence["total_count"], f"owned by {evidence['owner']} visible to the active GitHub credential"
         repositories = evidence.get("repositories")
@@ -618,18 +479,6 @@ def render(evidence: dict) -> str:
         result = [header, *(f"- {repo['repository']} ({repo['visibility']}) {repo['url']}" for repo in repositories)]
         if evidence["more"]:
             result.append(f"Partial result. GitHub has more repositories beyond the {_LIST_LIMIT}-item limit.")
-        return "\n".join(result)
-    if "pull_requests" in evidence:
-        result = [f"Open pull requests in {evidence['repository']}"]
-        for pull in evidence["pull_requests"]:
-            draft = "draft" if pull["draft"] else "ready"
-            review = pull["review"] or "review unavailable"
-            author = encode(pull["author"]) if pull["author"] is not None else "author unavailable"
-            result.append(f"- #{pull['number']} {encode(pull['title'])} ({draft}, {review}, {author}) {pull['url']}")
-        if len(result) == 1:
-            result.append("No open pull requests.")
-        if evidence["more"]:
-            result.append(f"Partial result. GitHub has more pull requests beyond the {_PR_LIMIT}-item limit.")
         return "\n".join(result)
     branch, updated, description = ("unavailable" if evidence[key] is None else encode(evidence[key])
                                     for key in ("branch", "updated", "description"))

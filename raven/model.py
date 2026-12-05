@@ -25,10 +25,6 @@ class ToolCall:
     name: str
     arguments: str
 
-    def message(self) -> dict:
-        return {"id": self.id, "type": "function",
-                "function": {"name": self.name, "arguments": self.arguments}}
-
 
 @dataclass(frozen=True)
 class Reply:
@@ -50,7 +46,7 @@ class LocalModel:
     """One bounded HTTP transport for explicitly identified local models."""
 
     def __init__(self, endpoint: str, model: str = DEFAULT_MODEL, *,
-                 exited: Callable[[], int | None] | None = None, discover_on_use: bool = False):
+                 exited: Callable[[], int | None] | None = None):
         try:
             address = urlsplit(text(endpoint, "Endpoint", 512))
             host = ipaddress.ip_address(address.hostname or "")
@@ -65,9 +61,7 @@ class LocalModel:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}", text(model, "Model", 160)):
             raise invalid("Invalid local model identifier")
         self.host, self.port, self.model = str(host), port, model
-        self.identity = (self.host, port, model)
         self._exited = exited
-        self._discover_on_use = discover_on_use
 
     def verify(self, seconds: float = 5, *, require_health: bool = False) -> None:
         deadline = monotonic() + seconds
@@ -90,34 +84,25 @@ class LocalModel:
         if sum(item["id"] == self.model and (not active_only or item.get("active") is True)
                for item in models) != 1:
             raise RavenError("model_mismatch", "The requested model is not active on this endpoint")
-        self._discover_on_use = False
 
-    def complete(self, messages: list, *, tools: list, schema: dict | None, max_tokens: int,
-                 cache: bool, remaining: Callable[[], float],
+    def complete(self, messages: list, *, tools: list, max_tokens: int,
+                 remaining: Callable[[], float],
                  on_text: Callable[[str], None] | None = None) -> Reply:
         payload = {
             "model": self.model, "messages": messages, "max_tokens": max_tokens, "stream": on_text is not None,
-            "temperature": 0, "seed": 271828, "n": 1, "cache_prompt": cache,
+            "temperature": 0, "seed": 271828, "n": 1, "cache_prompt": False,
             "chat_template_kwargs": {"enable_thinking": False},
         }
-        if schema is not None and tools:
-            raise invalid("Provider schemas require a tool-free request")
         if on_text is not None:
-            if tools or schema is not None:
+            if tools:
                 raise invalid("Live output is available only for ordinary chat")
             payload["stream_options"] = {"include_usage": True}
         if tools:
             payload.update(tools=tools, parallel_tool_calls=False)
-        if schema is not None:
-            payload["response_format"] = {"type": "json_schema", "json_schema": {
-                "name": "raven_response", "strict": True, "schema": schema,
-            }}
         body = encode(payload).encode("utf-8")
         if len(body) > 65_536:
             raise RavenError("budget", "The full request exceeds the transport byte limit")
 
-        if self._discover_on_use:
-            self.verify(min(5, remaining()))
         with self._request("/v1/chat/completions", body, remaining) as response:
             status = response.status
             content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
@@ -134,8 +119,6 @@ class LocalModel:
                 if any(kind in ("exceed_context_size", "exceed_context_size_error", "context_length_exceeded")
                        for kind in types):
                     raise RavenError("budget", "The full request exceeds the provider context")
-            if schema is not None and status in (400, 415, 422, 501):
-                raise RavenError("unsupported", "The local provider rejected the response schema")
             raise _http_error(status)
         return _reply(wire, self.model)
 
