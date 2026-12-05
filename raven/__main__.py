@@ -4,6 +4,7 @@ import argparse
 from contextlib import contextmanager, nullcontext
 import json
 import os
+from pathlib import Path
 import re
 from select import select
 import signal
@@ -12,7 +13,7 @@ from termios import TCIFLUSH, tcflush
 from time import monotonic
 from unicodedata import category
 
-from .contracts import RavenError, calculate, decode, fields, invalid, select_record
+from .contracts import RavenError, calculate, decode, encode, fields, identifier, invalid, select_record, text
 from .files import Artifact, Scope
 from .github import GitHub, render as render_github
 from .launcher import managed
@@ -27,6 +28,7 @@ _CHAT_TOKENS = 2048
 _CHAT_SECONDS = 180
 _CONFIRM_BYTES = 32
 _CONFIRM_DRAIN = 4_096
+_MEMORY_BYTES = 4096
 _FENCE = re.compile(r" {0,3}(`{3,})([^`]*)")
 _BLOCK_START = re.compile(r" {0,3}(?:`{1,2}|#{1,6} *|[-+*] *)?")
 _HEADING = re.compile(r" {0,3}#{1,6} +(?=\S)")
@@ -221,9 +223,59 @@ def _recent(turns: tuple[tuple[str, str], ...], prompt: str = "") -> tuple[tuple
     return turns
 
 
+def _memory_dir() -> str:
+    return str(Path.home() / ".config" / "raven" / "memory")
+
+
+def _load_memory(directory: str | None) -> dict[str, str]:
+    if directory is None or not os.path.lexists(directory):
+        return {}
+    with Journal(directory) as store:
+        return {key: record["value"] for key, record in store.facts.items() if record["value"]}
+
+
+def _remember(directory: str, key: str, value: str) -> None:
+    identifier(key, "Fact key")
+    text(value, "Fact", 512)
+    parent = Path(directory).parent
+    if not parent.exists():
+        parent.parent.mkdir(parents=True, exist_ok=True)
+        parent.mkdir(mode=0o700, exist_ok=True)
+    with Journal(directory) as store:
+        projected = {name: record["value"] for name, record in store.facts.items() if record["value"]}
+        projected[key] = value
+        text(encode(projected).replace("<", r"\u003c"), "User memory", _MEMORY_BYTES)
+        previous = store.facts[key]["revision"] if key in store.facts else 0
+        store.correct(key, value, previous)
+
+
+def _forget(directory: str, key: str) -> bool:
+    identifier(key, "Fact key")
+    if not os.path.lexists(directory):
+        return False
+    with Journal(directory) as store:
+        return store.forget(key)
+
+
+def _parse_remember(rest: str) -> tuple[str, str] | None:
+    raw = rest.strip()
+    if not raw:
+        return None
+    parts = raw.split(None, 1)
+    if "=" in parts[0]:
+        key, value = raw.split("=", 1)
+        key, value = key.strip(), value.strip()
+    elif len(parts) == 2:
+        key, value = parts[0].strip(), parts[1].strip()
+    else:
+        return None
+    return (key, value) if key and value else None
+
+
 def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
              conversation: tuple[tuple[str, str], ...] = (), interactive: bool = False,
-             github: GitHub | None = None, chat_tokens: int = _CHAT_TOKENS) -> tuple[dict, int]:
+             github: GitHub | None = None, chat_tokens: int = _CHAT_TOKENS,
+             memory: dict[str, str] | None = None) -> tuple[dict, int]:
     terminal = sys.stdout.isatty()
     styled = terminal and os.getenv("TERM") != "dumb" and "NO_COLOR" not in os.environ
     markdown = _TerminalMarkdown() if styled else None
@@ -248,7 +300,8 @@ def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
     limits = (Limits(requests=1, output_tokens=chat_tokens, response_tokens=chat_tokens, seconds=_CHAT_SECONDS)
               if github is None else Limits())
     result = run(model, prompt, limits=limits, conversation=conversation,
-                 on_text=show if terminal and github is None else None, chat=session, github=github)
+                 on_text=show if terminal and github is None else None, chat=session, github=github,
+                 memory=memory if github is None else None)
     elapsed = monotonic() - started
     answered = result["status"] == "answered"
     truncated = result["status"] == "truncated" and isinstance(result.get("output"), str)
@@ -289,7 +342,7 @@ def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
 
 
 def _interactive(model: LocalModel, label: str, provider: str | None, github: GitHub | None = None,
-                 *, chat_tokens: int = _CHAT_TOKENS) -> int:
+                 *, chat_tokens: int = _CHAT_TOKENS, memory_dir: str | None = None) -> int:
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
     print(f"Raven\n{_terminal(label)} · {provider or 'External loopback'}\n\nType /help for commands.\n")
     active = github
@@ -301,11 +354,13 @@ def _interactive(model: LocalModel, label: str, provider: str | None, github: Gi
             prompt = input("❯ " if terminal else "Raven> ")
         except EOFError:
             return 0
-        command = prompt.strip().casefold()
+        stripped = prompt.strip()
+        command = stripped.casefold()
         if command in ("/quit", "/exit"):
             return 0
         if command == "/help":
             print("/reset clears this conversation. /quit or /exit closes Raven.\n"
+                  "/remember KEY VALUE saves a chat fact. /memory lists facts. /forget KEY removes one.\n"
                   "Ctrl-C cancels a response or exits at the prompt.\n")
             if github is not None:
                 print("/chat switches to conversation. /github enables the granted GitHub tools.")
@@ -322,11 +377,68 @@ def _interactive(model: LocalModel, label: str, provider: str | None, github: Gi
             turns = ()
             print("Conversation cleared.\n")
             continue
+        if command == "/memory":
+            if memory_dir is None:
+                print("Memory is disabled for this session.\n")
+                continue
+            try:
+                facts = _load_memory(memory_dir)
+            except RavenError as error:
+                print(_terminal(f"{error.code} - {error}"), file=sys.stderr)
+                continue
+            location = os.path.join(memory_dir, "state.json")
+            if not facts:
+                print(_terminal(f"No saved memory ({location}). Use /remember KEY VALUE to store a fact.\n"))
+            else:
+                for key in sorted(facts):
+                    print(_terminal(f"{key}: {facts[key]}"))
+                print(_terminal(f"({location})\n"))
+            continue
+        if command == "/remember" or command.startswith("/remember "):
+            if memory_dir is None:
+                print("Memory is disabled for this session.\n")
+                continue
+            parsed = _parse_remember(stripped[len("/remember"):])
+            if parsed is None:
+                print("Usage: /remember KEY VALUE\n")
+                continue
+            key, value = parsed
+            try:
+                _remember(memory_dir, key, value)
+            except RavenError as error:
+                print(_terminal(f"{error.code} - {error}"), file=sys.stderr)
+            else:
+                note = " (used in /chat mode)" if active is not None else ""
+                print(_terminal(f"Remembered {key}.{note}\n"))
+            continue
+        if command == "/forget" or command.startswith("/forget "):
+            if memory_dir is None:
+                print("Memory is disabled for this session.\n")
+                continue
+            parts = stripped[len("/forget"):].split()
+            if len(parts) != 1:
+                print("Usage: /forget KEY\n")
+                continue
+            key = parts[0]
+            try:
+                removed = _forget(memory_dir, key)
+            except RavenError as error:
+                print(_terminal(f"{error.code} - {error}"), file=sys.stderr)
+            else:
+                print(_terminal(f"Forgot {key}.\n" if removed else f"No saved memory for {key}.\n"))
+            continue
         if not command:
             continue
+        memory = None
+        if active is None and memory_dir is not None:
+            try:
+                memory = _load_memory(memory_dir) or None
+            except RavenError as error:
+                print(_terminal(f"{error.code} - {error}"), file=sys.stderr)
+                continue
         recent = _recent(turns, prompt)
         result, _ = _respond(model, prompt, (label, provider), conversation=recent, interactive=True,
-                             github=active, chat_tokens=chat_tokens)
+                             github=active, chat_tokens=chat_tokens, memory=memory)
         if result["status"] == "answered":
             turns = _recent((*recent, (prompt, result["output"])))
 
@@ -383,6 +495,8 @@ def main(argv=None) -> int:
     parser.add_argument("--cache", action="store_true", help="request prefix reuse for eligible JSON requests")
     parser.add_argument("--max-tokens", type=int, metavar="N",
                         help="maximum output tokens for ordinary chat (1-4096, default 2048)")
+    parser.add_argument("--no-memory", action="store_true",
+                        help="disable saved chat memory for this session")
     parser.add_argument("--github-owner", metavar="OWNER", help="grant repository inventory for one GitHub.com owner")
     parser.add_argument("--github-repo", metavar="OWNER/REPO", help="grant GitHub.com metadata and open PR reads")
     parser.add_argument("--github-create", metavar="OWNER", help="enable confirmed private repos for your GitHub.com account")
@@ -396,6 +510,8 @@ def main(argv=None) -> int:
             parser.error("--max-tokens applies to ordinary chat; set limits in the JSON request")
         if not 1 <= args.max_tokens <= 4096:
             parser.error("--max-tokens must be between 1 and 4096")
+    if args.no_memory and args.request is not None:
+        parser.error("--no-memory applies to chat sessions")
     grants = (args.github_owner, args.github_repo, args.github_create)
     if args.request is not None and any(value is not None for value in grants):
         parser.error("GitHub grants apply to natural-language turns")
@@ -409,10 +525,13 @@ def main(argv=None) -> int:
             result = execute(_input(args.request), args)
         else:
             github = GitHub(*grants, confirm=_confirm_github) if any(value is not None for value in grants) else None
+            memory_dir = None if args.no_memory else _memory_dir()
             with _connect(args) as (model, label, provider):
                 if args.prompt is None:
-                    return _interactive(model, label, provider, github, chat_tokens=chat_tokens)
-                return _respond(model, args.prompt, (label, provider), github=github, chat_tokens=chat_tokens)[1]
+                    return _interactive(model, label, provider, github, chat_tokens=chat_tokens, memory_dir=memory_dir)
+                memory = _load_memory(memory_dir) or None if github is None else None
+                return _respond(model, args.prompt, (label, provider), github=github,
+                                chat_tokens=chat_tokens, memory=memory)[1]
     except RavenError as error:
         result = outcome(error.code, detail=str(error))
     except OSError as error:

@@ -8,6 +8,7 @@ dist/
 /docs/
 /models/
 /bin/
+/llamacpp/
 .DS_Store
 AGENTS.md
 CLAUDE.md

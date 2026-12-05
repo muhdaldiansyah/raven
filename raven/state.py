@@ -128,6 +128,15 @@ class Journal:
         self.save()
         return result
 
+    def forget(self, key: str) -> bool:
+        identifier(key, "Fact key")
+        if key not in self.facts:
+            return False
+        self.data["revision"] = integer(self.data["revision"] + 1, "Next revision", 1, _MAX_REVISION)
+        del self.facts[key]
+        self.save()
+        return True
+
     def _job(self, request_id: str) -> dict | None:
         identifier(request_id, "Request ID")
         if request_id not in self.data["jobs"]:

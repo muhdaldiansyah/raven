@@ -194,6 +194,85 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual([msg["role"] for msg in calls[4]], ["system", "user"])
         self.assertTrue(all(messages[0] == calls[0][0] for messages in calls))
 
+    def test_interactive_memory_commands_persist_and_isolate_from_github(self):
+        tmp = Path(self.enterContext(TemporaryDirectory())).resolve()
+        mem_dir = str(tmp / "raven-cfg" / "memory")
+        model = Mock(model="actual-model")
+        model.complete.side_effect = [
+            Reply("You are Alex.", "stop", 4, 30),
+            Reply("Still Alex.", "stop", 3, 28),
+            Reply("Single prompt Alex.", "stop", 4, 30),
+            Reply("No memory.", "stop", 3, 24),
+            Reply("NO_ACTION", "stop", 3, 24),
+        ]
+        prompts = [
+            "/memory",
+            "/remember",
+            "/remember name Alex",
+            "/remember style=concise",
+            "/memory",
+            "Who am I?",
+            "/forget style",
+            "/forget missing",
+            "Who am I?",
+            "/exit",
+        ]
+        with (patch("builtins.input", side_effect=prompts), redirect_stdout(io.StringIO()) as out,
+              redirect_stderr(io.StringIO()) as err, patch("raven.__main__.sys.stdin", Mock(isatty=Mock(return_value=True))),
+              patch.object(out, "isatty", return_value=True)):
+            self.assertEqual(_interactive(model, "Qwen", "Kapitsa", memory_dir=mem_dir), 0)
+        self.assertEqual(err.getvalue(), "")
+        rendered = out.getvalue()
+        self.assertIn("No saved memory (", rendered)
+        self.assertIn("state.json", rendered)
+        self.assertIn("Usage: /remember KEY VALUE", rendered)
+        self.assertIn("Remembered name.", rendered)
+        self.assertIn("Remembered style.", rendered)
+        self.assertIn("name: Alex\nstyle: concise", rendered)
+        self.assertIn("Forgot style.", rendered)
+        self.assertIn("No saved memory for missing.", rendered)
+
+        first_sys = model.complete.call_args_list[0].args[0][0]["content"]
+        second_sys = model.complete.call_args_list[1].args[0][0]["content"]
+        self.assertIn('{"name":"Alex","style":"concise"}', first_sys)
+        self.assertIn('{"name":"Alex"}', second_sys)
+        self.assertNotIn("concise", second_sys)
+
+        # Persists to single-prompt chat, disabled by --no-memory, and excluded from GitHub turns
+        with (patch("raven.__main__.LocalModel", return_value=model),
+              patch("raven.__main__._memory_dir", return_value=mem_dir),
+              redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO())):
+            self.assertEqual(main(["--endpoint", "http://127.0.0.1:9000/v1/chat/completions",
+                                   "--model", "actual-model", "Who am I?"]), 0)
+            self.assertEqual(main(["--endpoint", "http://127.0.0.1:9000/v1/chat/completions",
+                                   "--model", "actual-model", "--no-memory", "Who am I?"]), 0)
+            with patch("raven.github.which", return_value="/usr/bin/true"):
+                self.assertEqual(main(["--endpoint", "http://127.0.0.1:9000/v1/chat/completions",
+                                       "--model", "actual-model", "--github-owner", "demo", "Hello"]), 1)
+        single_sys = model.complete.call_args_list[2].args[0][0]["content"]
+        nomem_sys = model.complete.call_args_list[3].args[0][0]["content"]
+        github_sys = model.complete.call_args_list[4].args[0][0]["content"]
+        self.assertIn('{"name":"Alex"}', single_sys)
+        self.assertNotIn("User memory", nomem_sys)
+        self.assertNotIn("User memory", github_sys)
+        self.assertNotIn("Alex", github_sys)
+
+        # Symlink memory directory fails closed
+        link = tmp / "symlink-memory"
+        link.symlink_to(tmp / "raven-cfg" / "memory")
+        with (patch("raven.__main__.LocalModel", return_value=model),
+              patch("raven.__main__._memory_dir", return_value=str(link)),
+              redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err):
+            self.assertEqual(main(["--endpoint", "http://127.0.0.1:9000/v1/chat/completions",
+                                   "--model", "actual-model", "Hi"]), 1)
+        self.assertIn("io - The private journal could not be opened", err.getvalue())
+        self.assertEqual(model.complete.call_count, 5)
+
+        # --no-memory with --request rejected at CLI parser
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ex:
+            main(["--no-memory", "--request", "-"])
+        self.assertEqual(ex.exception.code, 2)
+
     def test_chat_output_limits_and_truncation_across_streaming_buffered_and_pipe(self):
         # Default ordinary chat gets 2048 max_tokens; --max-tokens overrides it
         observed_max = []

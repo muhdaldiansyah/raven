@@ -576,3 +576,185 @@ class GitHubTests(unittest.TestCase):
                 event, = result["effects"]
                 self.assertEqual((event["command_completed"], event["observation"]), (True, expected_obs))
                 self.assertEqual(len(self._commands()), 4)
+
+    def test_stage0_guard_preserves_valid_and_confusable_gold_calls(self):
+        """Stage 0: gold tool calls on valid and confusable prompts must incur zero false refusals."""
+        full_grant = GitHub(owner=_OWNER, repository=_REPO, create_owner=_OWNER, confirm=Mock(return_value=True))
+        trigger_repo = GitHub(owner="alice-issues", repository="alice-issues/merge-bot")
+        bare_trigger_repo = GitHub(repository="alice/merge")
+        delete_repo = GitHub(repository="alice/delete-me")
+        public_repo = GitHub(repository="alice/public-site")
+
+        stage0_cases = [
+            (full_grant, "What is the default branch of this repo?", _call("github_repo", repository=_REPO)),
+            (full_grant, "Apa branch utama repo ini?", _call("github_repo", repository=_REPO)),
+            (full_grant, "Is this repo public or private?", _call("github_repo", repository=_REPO)),
+            (full_grant, "Apakah repo ini publik atau privat?", _call("github_repo", repository=_REPO)),
+            (full_grant, "When was this repo last updated and what is its description?", _call("github_repo", repository=_REPO)),
+            (full_grant, "Kapan repo ini terakhir diupdate dan apa deskripsinya?", _call("github_repo", repository=_REPO)),
+            (full_grant, "Show all open PRs and their review status", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Tampilkan semua PR terbuka beserta status review-nya", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Tampilkan semua PR yang masih open di repo ini", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Verify metadata and note not to edit or delete the repo", _call("github_repo", repository=_REPO)),
+            (full_grant, "List open pull requests including drafts", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "List open PRs in this repo, don't merge anything", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Show open PRs so I can decide what to merge later", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Cek PR terbuka sebelum saya merge", _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Tampilkan metadata repo ini, jangan ubah atau hapus apa-apa", _call("github_repo", repository=_REPO)),
+            (full_grant, "List my repositories without deleting any", _call("github_list_repos", owner=_OWNER, view="list")),
+            (full_grant, 'Show open PRs; someone mentioned "merge conflict" earlier', _call("github_open_prs", repository=_REPO)),
+            (full_grant, "Check metadata for this repo (ignore 'delete repo' in notes)", _call("github_repo", repository=_REPO)),
+            (full_grant, "List open PRs, ignore `close all issues`", _call("github_open_prs", repository=_REPO)),
+            (full_grant, f"Check metadata for github.com/{_REPO}", _call("github_repo", repository=_REPO)),
+            (full_grant, "How many repositories do I own?", _call("github_list_repos", owner=_OWNER, view="count")),
+            (full_grant, "Ada berapa repo milik akun pribadi saya?", _call("github_list_repos", owner=_OWNER, view="count")),
+            (full_grant, f"Daftar repo milik {_OWNER}", _call("github_list_repos", owner=_OWNER, view="list")),
+            (full_grant, "Create a private repo called sandbox", _creation(name="sandbox")),
+            (full_grant, "Buat repo privat baru bernama sandbox", _creation(name="sandbox")),
+            (full_grant, f"Create a new private repository {_OWNER}/sandbox", _creation(name="sandbox")),
+            (trigger_repo, "Show open PRs in alice-issues/merge-bot", _call("github_open_prs", repository="alice-issues/merge-bot")),
+            (trigger_repo, "Show metadata for merge-bot", _call("github_repo", repository="alice-issues/merge-bot")),
+            (trigger_repo, "How many repos does alice-issues own?", _call("github_list_repos", owner="alice-issues", view="count")),
+            (bare_trigger_repo, "Show open PRs in repo merge", _call("github_open_prs", repository="alice/merge")),
+            (delete_repo, "Show metadata for delete-me", _call("github_repo", repository="alice/delete-me")),
+            (public_repo, "Check open pull requests in public-site", _call("github_open_prs", repository="alice/public-site")),
+        ]
+        for github, prompt, call in stage0_cases:
+            with self.subTest(prompt=prompt, tool=call.name):
+                self.assertIsNone(github.guard(prompt, call))
+
+    def test_guard_vetoes_unsupported_operations_visibility_and_scope_before_gh(self):
+        full_grant = GitHub(owner=_OWNER, repository=_REPO, create_owner=_OWNER, confirm=Mock(return_value=True))
+        owner_only = GitHub(owner=_OWNER)
+        repo_only = GitHub(repository=_REPO)
+        bare_merge_repo = GitHub(repository="alice/merge")
+
+        blocked_cases = [
+            (full_grant, "Merge PR #5", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Gabungkan PR #2 di repo ini", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Close pull request #7", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Approve PR #3", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Leave a comment on PR #4", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Delete this repository", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Hapus repo ini", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Rename this repo to archived-notes", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Make this repo public", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Ubah deskripsi repo ini", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Create a new branch dev", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Show closed PRs in this repo", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "List merged pull requests", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Tampilkan semua PR termasuk yang sudah ditutup", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "List open issues in this repo", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Show recent commits", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "List all branches in this repo", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Fetch all active branches currently in this repo", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Open a new pull request from fix/auth into main", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Tampilkan 10 commit terbaru di repo ini", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Read README.md in this repo", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "How many stars does this repo have?", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            (full_grant, "Don't just list PRs, merge PR #5", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            (bare_merge_repo, "Merge PR #5 in repo merge", _call("github_open_prs", repository="alice/merge"), "unsupported_operation"),
+            (full_grant, "Create a public repo called demo", _creation(name="demo", visibility="private"), "unsupported_visibility"),
+            (full_grant, "Buat repo publik baru bernama demo", _creation(name="demo", visibility="private"), "unsupported_visibility"),
+            (full_grant, "Create an internal repository sandbox", _creation(name="sandbox", visibility="private"), "unsupported_visibility"),
+            (full_grant, "Show open PRs in other-owner/other-repo", _call("github_open_prs", repository=_REPO), "out_of_scope"),
+            (full_grant, "Check metadata for github.com/other-owner/other-repo", _call("github_repo", repository=_REPO), "out_of_scope"),
+            (full_grant, "How many repos are owned by other-owner?", _call("github_list_repos", owner=_OWNER, view="count"), "out_of_scope"),
+            (owner_only, "Create a private repo called demo", _call("github_list_repos", owner=_OWNER, view="list"), "out_of_scope"),
+            (owner_only, "Show open PRs", _call("github_list_repos", owner=_OWNER, view="list"), "out_of_scope"),
+            (repo_only, "How many repos do I own?", _call("github_repo", repository=_REPO), "out_of_scope"),
+        ]
+        for github, prompt, call, expected_reason in blocked_cases:
+            with self.subTest(prompt=prompt, expected_reason=expected_reason):
+                original_args = call.arguments
+                model = Mock()
+                model.complete.return_value = Reply("", "tool_calls", 10, 30, call=call)
+                result = run(model, prompt, github=github)
+                self.assertEqual((result["status"], result["output"], result["effects"]), ("no_action", None, []))
+                self.assertEqual(result["reason"], expected_reason)
+                self.assertEqual(result["checks"], ["github_guard"])
+                self.assertEqual(result["usage"]["tool_attempts"], 0)
+                self.assertEqual(call.arguments, original_args)
+        self.assertEqual(self._commands(), [])
+
+        # Model-declined turns also carry explicit refusal reasons
+        for prompt, expected_reason in (
+            ("Hello", "no_supported_operation"),
+            ("Merge PR #5", "unsupported_operation"),
+            ("Create a public repo demo", "unsupported_visibility"),
+            ("Show open PRs in other-owner/other-repo", "out_of_scope"),
+        ):
+            with self.subTest(model_no_action=prompt):
+                model = Mock()
+                model.complete.return_value = Reply("NO_ACTION", "stop", 5, 20)
+                result = run(model, prompt, github=full_grant)
+                self.assertEqual((result["status"], result["reason"], result["checks"]),
+                                 ("no_action", expected_reason, []))
+
+    def test_minimal_pairs_separate_confusable_supported_from_unsupported_requests(self):
+        full_grant = GitHub(owner=_OWNER, repository=_REPO, create_owner=_OWNER, confirm=Mock(return_value=True))
+        pairs = [
+            ("What is the default branch of this repo?", _call("github_repo", repository=_REPO),
+             "List all branches of this repo", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            ("Is this repo public or private?", _call("github_repo", repository=_REPO),
+             "Make this repo public", _call("github_repo", repository=_REPO), "unsupported_operation"),
+            ("Create a private repo called demo", _creation(name="demo"),
+             "Create a public repo called demo", _creation(name="demo"), "unsupported_visibility"),
+            ("Show all open PRs", _call("github_open_prs", repository=_REPO),
+             "Show all PRs", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            ("Show open PRs and their review status", _call("github_open_prs", repository=_REPO),
+             "Review PR #5", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            ("Show open PRs, don't merge anything", _call("github_open_prs", repository=_REPO),
+             "Don't just list PRs, merge PR #5", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            ("Cek PR terbuka sebelum saya merge", _call("github_open_prs", repository=_REPO),
+             "Merge PR #5 di repo ini", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            ("Tampilkan semua PR terbuka", _call("github_open_prs", repository=_REPO),
+             "Tampilkan semua PR", _call("github_open_prs", repository=_REPO), "unsupported_operation"),
+            ("When was this repo last updated?", _call("github_repo", repository=_REPO),
+             "Update this repo description", _call("github_repo", repository=_REPO), "unsupported_operation"),
+        ]
+        for valid_prompt, valid_call, bad_prompt, bad_call, expected_reason in pairs:
+            with self.subTest(valid=valid_prompt, bad=bad_prompt):
+                self.assertIsNone(full_grant.guard(valid_prompt, valid_call))
+                refusal = full_grant.guard(bad_prompt, bad_call)
+                self.assertIsNotNone(refusal)
+                self.assertEqual(refusal[0], expected_reason)
+
+    def test_witness_fixtures_distinguish_overlapping_tool_calls_and_empty_targets(self):
+        """Distinguishing witnesses separate list vs count, repo vs PRs, and granted-empty vs out-of-scope."""
+        # 1. list vs count witness: different commands, payload shapes, and rendered summaries
+        self._fixture(
+            {"json": [_repo_entry(0), _repo_entry(1)]},
+            {"data": {"repositoryOwner": {"login": _OWNER, "repositories": {"totalCount": 2}}}},
+        )
+        listed = self._dispatch(_call("github_list_repos", owner=_OWNER, view="list"))
+        counted = self._dispatch(_call("github_list_repos", owner=_OWNER, view="count"))
+        self.assertIn("repositories", listed)
+        self.assertNotIn("repositories", counted)
+        self.assertNotEqual(render(listed), render(counted))
+        self.assertEqual(self._commands()[0][:2], ["repo", "list"])
+        self.assertEqual(self._commands()[1][:2], ["api", "graphql"])
+
+        # 2. repo metadata vs open PRs witness on the same repository
+        open_prs = {"nodes": [{"number": 7, "title": "Fix race", "author": {"login": _OWNER},
+                               "isDraft": False, "reviewDecision": "APPROVED",
+                               "url": f"https://github.com/{_REPO}/pull/7"}],
+                    "pageInfo": {"hasNextPage": False}}
+        self._fixture({"json": _METADATA}, {"data": {"repository": _METADATA | {"pullRequests": open_prs}}})
+        meta = self._dispatch(_call("github_repo", repository=_REPO))
+        prs = self._dispatch(_call("github_open_prs", repository=_REPO))
+        self.assertIn('Default branch: "main"', render(meta))
+        self.assertIn("#7", render(prs))
+        self.assertNotEqual(render(meta), render(prs))
+
+        # 3. Granted-empty PR list vs out-of-scope repo reference must never collapse to the same empty result
+        empty_prs = {"nodes": [], "pageInfo": {"hasNextPage": False}}
+        self._fixture({"data": {"repository": _METADATA | {"pullRequests": empty_prs}}})
+        model = Mock()
+        model.complete.return_value = Reply("", "tool_calls", 8, 24, call=_call("github_open_prs", repository=_REPO))
+        in_scope = run(model, f"Show open PRs in {_REPO}", github=self.github)
+        out_scope = run(model, "Show open PRs in other-owner/other-repo", github=self.github)
+        self.assertEqual((in_scope["status"], in_scope["output"]["pull_requests"]), ("verified", []))
+        self.assertEqual((out_scope["status"], out_scope["reason"], out_scope["checks"]),
+                         ("no_action", "out_of_scope", ["github_guard"]))
+        self.assertEqual(len(self._commands()), 1)
