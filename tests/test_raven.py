@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from raven.contracts import RavenError
-from raven.model import LocalModel, Reply, ToolCall
+from raven.model import LocalModel, Reply
 from raven.runtime import run
 
 
@@ -41,10 +41,11 @@ class RunTests(unittest.TestCase):
         system, metadata = messages[0]["content"].split("\nSession: ")
         self.assertIn("You are Raven", system)
         self.assertIn("It has no uploads, tools, file access, or permissions", system)
+        self.assertNotIn("GitHub", system)
         self.assertNotIn("<|im_end|>", metadata)
         self.assertEqual(json.loads(metadata), {"model": label, "engine": "Kapitsa"})
         self.assertEqual(messages[1:], [{"role": "user", "content": prompt}])
-        self.assertEqual(options["tools"], [])
+        self.assertNotIn("tools", options)
         self.assertEqual(result["status"], "answered")
 
     def test_ordinary_request_uses_the_original_prompt_and_one_call(self):
@@ -56,7 +57,7 @@ class RunTests(unittest.TestCase):
         messages, payload = model.calls[0]
         self.assertEqual(messages[1], {"role": "user", "content": prompt})
         self.assertEqual(len(messages), 2)
-        self.assertEqual(payload["tools"], [])
+        self.assertNotIn("tools", payload)
         self.assertEqual(payload["max_tokens"], 2048)
 
     def test_chat_preserves_partial_text_and_rejects_empty_completion(self):
@@ -65,10 +66,9 @@ class RunTests(unittest.TestCase):
         result = run(Scripted(reply("", "length")), "Essay")
         self.assertEqual((result["status"], result["output"]), ("incomplete", None))
 
-    def test_chat_rejects_ungranted_tools_and_invalid_token_accounting(self):
-        call = ToolCall("call", "write_text", '{"path":"notes","text":"data"}')
+    def test_chat_rejects_invalid_token_accounting_and_finish_reasons(self):
         for response, expected in (
-            (Reply("", "tool_calls", 5, 20, call=call), "denied"),
+            (Reply("", "tool_calls", 5, 20), "incomplete"),
             (reply("Answer", output=65), "protocol"),
             (Reply("Answer", "stop", 5, 20, cached_tokens=21), "protocol"),
         ):
@@ -208,7 +208,7 @@ class TransportTests(unittest.TestCase):
                 self.assertEqual(payload["stream_options"], {"include_usage": True})
                 self.assertEqual(received, ["Hé", "llo"])
                 self.assertEqual((result["status"], result["output"]), ("answered", "Héllo"))
-                self.assertEqual(result["usage"], {"model_requests": 1, "tool_attempts": 0, "input_tokens": 42,
+                self.assertEqual(result["usage"], {"model_requests": 1, "input_tokens": 42,
                                                    "charged_output_tokens": 4, "cached_tokens": 8})
                 self.assertEqual(result.get("decode_tps"), 47.5 if separate_usage else None)
 
@@ -284,14 +284,63 @@ class TransportTests(unittest.TestCase):
                 model.verify()
             self.assertEqual(error.exception.code, "authentication")
 
-    def test_wrong_response_identity_and_multiple_tools_are_rejected(self):
+    def test_discover_detects_single_active_model_and_respects_loading_state(self):
+        import socket
+
+        # Single model without active flag (bmoe-server style) and with active flag (Kapitsa style)
+        for models_payload, health_status, expected in (
+            ({"data": [{"id": "Qwen4-35B-A3B-AD-IQ1-PLE4-Mixed-v1-00001-of-00002.gguf"}]},
+             (200, b'{"status":"ok"}'), "Qwen4-35B-A3B-AD-IQ1-PLE4-Mixed-v1-00001-of-00002.gguf"),
+            ({"data": [{"id": "qwen3.5-4b", "active": True}, {"id": "other", "active": False}]},
+             (200, b'{"status":"ok"}'), "qwen3.5-4b"),
+            ({"data": [{"id": "single-no-health"}]}, (404, b'{"error":"not found"}'), "single-no-health"),
+            ({"data": [{"id": "a"}, {"id": "b"}]}, (200, b'{"status":"ok"}'), None),
+            ({"data": []}, (200, b'{"status":"ok"}'), None),
+        ):
+            def serve(_, path, models_payload=models_payload, health_status=health_status):
+                if path == "/health":
+                    return health_status
+                return 200, json.dumps(models_payload).encode()
+
+            with self.subTest(expected=expected), server(serve) as probe:
+                found = LocalModel.discover(f"http://{probe.host}:{probe.port}/v1/chat/completions")
+                self.assertEqual(None if found is None else found.model, expected)
+
+        # Loading/busy server fails closed instead of returning None
+        for models_resp, health_resp in (
+            ((503, b'{"error":"loading"}'), (200, b'{"status":"ok"}')),
+            ((200, b'{"data":[{"id":"qwen4"}]}'), (503, b'{"error":"loading"}')),
+            ((200, b'{"data":[{"id":"qwen4"}]}'), (200, b'{"status":"loading"}')),
+        ):
+            def busy(_, path, models_resp=models_resp, health_resp=health_resp):
+                return health_resp if path == "/health" else models_resp
+
+            with self.subTest(models_resp=models_resp[0], health_resp=health_resp[0]), server(busy) as probe:
+                with self.assertRaises(RavenError) as error:
+                    LocalModel.discover(f"http://{probe.host}:{probe.port}/v1/chat/completions")
+                self.assertEqual(error.exception.code, "unavailable")
+
+        # Unrelated 404 or closed port returns None
+        with server(lambda *_: (404, b"not found")) as probe:
+            self.assertIsNone(LocalModel.discover(f"http://{probe.host}:{probe.port}/v1/chat/completions"))
+        with socket.socket() as closed:
+            closed.bind(("127.0.0.1", 0))
+            port = closed.getsockname()[1]
+        self.assertIsNone(LocalModel.discover(f"http://127.0.0.1:{port}/v1/chat/completions"))
+
+    def test_wrong_response_identity_and_tool_calls_are_rejected(self):
         usage = {"completion_tokens": 3, "prompt_tokens": 15}
         wrong = {"model": "different", "usage": usage, "choices": [
             {"message": {"content": "Hello"}, "finish_reason": "stop"}]}
         function = {"type": "function", "id": "x", "function": {"name": "read_text", "arguments": "{}"}}
-        multi = {"model": "qwen3.5-4b", "usage": usage, "choices": [
+        single_tool = {"model": "qwen3.5-4b", "usage": usage, "choices": [
+            {"message": {"tool_calls": [function]}, "finish_reason": "tool_calls"}]}
+        multi_tool = {"model": "qwen3.5-4b", "usage": usage, "choices": [
             {"message": {"tool_calls": [function, function | {"id": "y"}]}, "finish_reason": "tool_calls"}]}
-        for document, wanted in ((wrong, "model_mismatch"), (multi, "protocol")):
+        legacy_fn = {"model": "qwen3.5-4b", "usage": usage, "choices": [
+            {"message": {"content": "Hi", "function_call": {"name": "x", "arguments": "{}"}}, "finish_reason": "stop"}]}
+        for document, wanted in ((wrong, "model_mismatch"), (single_tool, "protocol"),
+                                 (multi_tool, "protocol"), (legacy_fn, "protocol")):
             with self.subTest(wanted=wanted), server(lambda *_: (200, json.dumps(document).encode())) as model:
                 result = run(model, "Ask for help")
                 self.assertEqual((result["status"], result["output"]), (wanted, None))

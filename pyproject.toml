@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "raven-harness"
 version = "0.1.0"
-description = "Local chat and read-only GitHub discovery"
+description = "Minimal local terminal chat"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

@@ -1,1 +1,1 @@
-"""Raven, a lightweight local AI agent."""
+"""Raven, a minimal local terminal chat."""
