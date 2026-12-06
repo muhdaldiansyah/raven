@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-06T09:05:16.720223+00:00",
+  "source": "INV iteration 041 environment_before.json",
+  "items": {
+    ".kapitsa/manifest.json": {
+      "sha256": "f4f9f0c99bb6597df79609cab02b74333aeb721bdd8979d63f90b5fb2d82b5ec",
+      "match": true
+    },
+    "README.md": {
+      "sha256": "44be8b06019c292873580eb8b99b2bdda52b43a9e5a1516130228d88632f2b3a",
+      "match": true
+    },
+    "chat_template.jinja": {
+      "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+      "match": true
+    },
+    "config.json": {
+      "sha256": "7220bc4e513705556f128303892a5e2974b54670e5468080936657fb2c4cb52b",
+      "match": true
+    },
+    "dflash2/config.json": {
+      "sha256": "6fa9ca0d10d2c3f5c93043bdd492e35283e284e4eb6a9e0479ba663609117203",
+      "match": true
+    },
+    "dflash2/model.safetensors": {
+      "sha256": "1eb221d36abb13a5f1b972f8d031a9723fad8cbb7d275abe548b60e77577eb42",
+      "match": true
+    },
+    "model.safetensors": {
+      "sha256": "7918aaa709154deabab9d92cac5012bb96c01ef5d94370dcb4bf58b29655532a",
+      "match": true
+    },
+    "model.safetensors.index.json": {
+      "sha256": "b6eaa003f69401041bb970160e603b8ec548a31823b155c77d963784625f0e1f",
+      "match": true
+    },
+    "mtp.safetensors": {
+      "sha256": "4f491dd27975520ec9c9bfa970ca215cc7f12a0328761d3656ab7b9f388e472a",
+      "match": true
+    },
+    "preprocessor_config.json": {
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "match": true
+    },
+    "processor_config.json": {
+      "sha256": "45fc17c8dd2474af6b493b52483c26c0584b0082d368c480f9fa611e73070040",
+      "match": true
+    },
+    "tokenizer.json": {
+      "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+      "match": true
+    },
+    "tokenizer_config.json": {
+      "sha256": "fa71760892f5c601d345e626ebd602055825a50beed7ee160709c95fffa475f0",
+      "match": true
+    },
+    "video_preprocessor_config.json": {
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "match": true
+    },
+    "vocab.json": {
+      "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "match": true
+    }
+  }
+}
