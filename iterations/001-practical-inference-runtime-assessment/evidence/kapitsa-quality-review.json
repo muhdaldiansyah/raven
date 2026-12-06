@@ -1,0 +1,22 @@
+{
+  "scope": "Manual review of session kapitsa-20261206T091701Z; outputs matched the repeat byte-for-byte. This is a small practical diagnostic, not a validated accuracy benchmark.",
+  "categories": "adequate = answers the requested task without a noticed material error; incomplete = explicitly hit output limit; inaccurate = material factual error; partial = materially misses part of the request.",
+  "cases": [
+    {"id":"en-fact-1","category":"adequate","reason":"Tokyo, correctly and concisely."},
+    {"id":"en-fact-2","category":"adequate","reason":"Mercury; additional orbital and temperature facts are reasonable."},
+    {"id":"id-fact-1","category":"adequate","reason":"Tokyo, in Indonesian."},
+    {"id":"id-fact-2","category":"adequate","reason":"Mercury/Merkurius, in Indonesian."},
+    {"id":"en-tech-1","category":"inaccurate","reason":"Says UDP has no error checking; UDP includes checksum error detection. The speed claim is also too categorical."},
+    {"id":"en-tech-2","category":"incomplete","reason":"Explicit length finish interrupts the explanation before the write-side tradeoff."},
+    {"id":"id-tech-1","category":"incomplete","reason":"Explicit length finish cuts the explanation in the middle of its RAM example, before SSD is explained."},
+    {"id":"id-tech-2","category":"incomplete","reason":"Explicit length finish cuts the DNS explanation before the requested complete sequence."},
+    {"id":"en-reason-1","category":"incomplete","reason":"Gives the correct answer 3, but the explanation ends mid-sentence at the output limit."},
+    {"id":"id-reason-1","category":"adequate","reason":"Correctly calculates 80,000 less 25% as Rp60,000."},
+    {"id":"en-code-1","category":"incomplete","reason":"The function and example appear correct, but output ends inside a code block at the token limit."},
+    {"id":"id-code-1","category":"adequate","reason":"Python slice reverses the string and the example result matches."},
+    {"id":"en-json-1","category":"adequate","reason":"Valid JSON with name apples and numeric count 3."},
+    {"id":"id-json-1","category":"adequate","reason":"Valid JSON with kota Bandung and numeric suhu 24."},
+    {"id":"en-long-1","category":"adequate","reason":"A paragraph lists progressively more disruptive Wi-Fi checks."},
+    {"id":"id-long-1","category":"partial","reason":"Suggests backups and checking stored data, but does not clearly perform a trial restore to a separate destination."}
+  ]
+}

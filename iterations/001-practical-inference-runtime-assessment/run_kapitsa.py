@@ -74,7 +74,15 @@ def observation(run_dir):
     return rows[-1]
 
 
-def run(*, native_cache=False):
+def select_workload(workload, prompt_index):
+    if prompt_index is None:
+        return workload
+    if type(prompt_index) is not int or not 0 <= prompt_index < len(workload['prompts']):
+        raise ValueError('Prompt index outside frozen workload')
+    return {**workload, 'prompts': [workload['prompts'][prompt_index]]}
+
+
+def run(*, native_cache=False, prompt_index=None):
     if datetime.datetime.now(datetime.timezone.utc) >= DEADLINE:
         raise RuntimeError('Eight-hour iteration wall-clock budget expired')
     run_id = datetime.datetime.now(datetime.timezone.utc).strftime('kapitsa-%Y%m%dT%H%M%SZ')
@@ -84,7 +92,7 @@ def run(*, native_cache=False):
     data_dir.mkdir(parents=True, exist_ok=False)
     caffeinate = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())])
     child = guard = None
-    result = {'run_id':run_id, 'outcome':'incomplete', 'track':'B', 'cache_mode':'native' if native_cache else 'controlled_off'}
+    result = {'run_id':run_id, 'outcome':'incomplete', 'track':'B', 'cache_mode':'native' if native_cache else 'controlled_off', 'prompt_index':prompt_index}
     try:
         verify_assets()
         baseline = observation(run_dir)
@@ -118,10 +126,13 @@ def run(*, native_cache=False):
                 except Exception:
                     time.sleep(.25)
             result['startup_seconds']=time.monotonic()-start
-            execute(model, load_workload(WORKLOAD_SHA), run_dir/'responses.jsonl', identity=MODEL_ID, check_guard=guard.check, allow_cached=native_cache)
+            workload = select_workload(load_workload(WORKLOAD_SHA), prompt_index)
+            execute(model, workload, run_dir/'responses.jsonl', identity=MODEL_ID, check_guard=guard.check, allow_cached=native_cache)
             rows = [json.loads(line) for line in (run_dir/'responses.jsonl').read_text().splitlines()]
             result['calls'] = len(rows)
-            result['outcome'] = 'workload_finished_check_results' if len(rows) == 16 else 'workload_incomplete'
+            valid = all(row.get('result', {}).get('status') in ('answered', 'truncated') and row['result'].get('output') == row.get('streamed_text') for row in rows)
+            result['outcome'] = 'workload_finished_check_results' if len(rows) == len(workload['prompts']) and valid else 'workload_incomplete'
+            result['cached_tokens'] = sum(row.get('result', {}).get('usage', {}).get('cached_tokens', 0) for row in rows)
     except Exception as exc:
         result['error']=str(exc)
     finally:
@@ -140,4 +151,6 @@ def run(*, native_cache=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--native-cache', action='store_true', help='record the separate native in-memory prefix reuse arm')
-    run(native_cache=parser.parse_args().native_cache)
+    parser.add_argument('--prompt-index', type=int, choices=range(16), help='run one frozen prompt on a freshly started server')
+    options = parser.parse_args()
+    run(native_cache=options.native_cache, prompt_index=options.prompt_index)
