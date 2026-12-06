@@ -1,0 +1,8 @@
+{
+  "run_id": "kapitsa-20261206T091250Z",
+  "outcome": "workload_incomplete",
+  "startup_seconds": 2.6197874160134234,
+  "calls": 2,
+  "guard_reason": null,
+  "finished_utc": "2026-12-06T09:14:04.698797+00:00"
+}

@@ -24,7 +24,7 @@ def load_workload(expected_sha256: str) -> dict:
     return workload
 
 
-def execute(model, workload: dict, output: Path, *, identity: str, check_guard, clock=monotonic):
+def execute(model, workload: dict, output: Path, *, identity: str, check_guard, allow_cached=False, clock=monotonic):
     """Execute one frozen session through Raven, persisting each result.
 
     check_guard must raise on a stop, before and after each request. The caller
@@ -63,7 +63,7 @@ def execute(model, workload: dict, output: Path, *, identity: str, check_guard, 
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
             stream.flush()
             check_guard()
-            if (result["status"] != "answered" or result["usage"]["cached_tokens"] != 0
+            if (result["status"] not in ("answered", "truncated") or (not allow_cached and result["usage"]["cached_tokens"] != 0)
                     or result["output"] != row["streamed_text"]):
                 break
     return output

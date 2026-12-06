@@ -1,0 +1,24 @@
+engine view: http://127.0.0.1:18081/engine (its key: /Users/muhamadaldiansyah/.local/share/raven-pira/001/kapitsa-20261206T091250Z/run/default.token)
+[kapitsa] NI_QMM: dense prefill GEMM qmr_k32_w14_m32_n128 (M >= 64), qmr_k64_w14_m16_n64 / qmr_k64_w12_m8_n64 below
+[kapitsa] read 2.37 GB of weights in 1409 ms (1.7 GB/s)
+[kapitsa] converted 24 parameter tensors to bf16 at load (0 values not exactly representable)
+[kapitsa] read 0.24 GB of weights in 142 ms (1.7 GB/s)
+[kapitsa] MTP head loaded in 331 ms (dense, trunk hidden post-norm, drafts over ids < 32768 + specials)
+[kapitsa] NI_QMM8=1: 8-bit prefill GEMMs on qmr8 (all but the MoE router)
+[kapitsa] compiled kernels in 24 ms
+[kapitsa] prewarmed 93 prefill pipelines in 30 ms
+[kapitsa] loaded /Users/muhamadaldiansyah/raven/models/kapitsa/models/qwen3.5-4b-4bit: 32 layers, dense, 2.4 GB mapped in 1943 ms; weights 4-bit group 64 100%
+[kapitsa] NI_ANE: compiling the Neural Engine program in the background; prefill uses the GPU alone until it is ready
+[kapitsa] NI_ANE: Neural Engine program ready in the background (program was cached, 0.1 s)
+[kapitsa] tokenizer: 248044 tokens, 247587 merges, 33 added, split=qwen (274 ms)
+[kapitsa] GPU: Apple M2, 8 cores
+[kapitsa] memory: 3.26 GB allocated (model, buffers, 1 slot's state), budget 12.2 GB (recommended working set 12.7 GB): KV room 8.92 GB = 241890 tokens (36 KB per token), one conversation up to 1024 of 1024 tokens
+[kapitsa] images: Qwen3.5 ViT (24 blocks, width 1024, 16-pixel patches; images of 65536 to 1200000 pixels), 0.67 GB loaded on the first image
+[kapitsa] drafter: none (--spec 0 turns drafting off)
+[kapitsa] engine ready: pira-qwen35-4b, context 1024, 1 slots, plain decoding, KFlash (none), images on
+[kapitsa] listening on http://127.0.0.1:18081
+Ready: chat at http://127.0.0.1:18081, API at http://127.0.0.1:18081/v1 (model "pira-qwen35-4b"). Ctrl+C stops.
+[kapitsa] NI_ANE: Neural Engine FFN split (wavefront): 18/18 units (9216 channels; GPU 0) from the default for this chip, chunks >= 512 rows; row scales 3 ms, program cached 1 ms + load 23 ms (13 functions, MIL 89 KB); 187.6 MB Metal; ready in 0.1 s
+[kapitsa] NI_ANE: startup check 2.11% of the ANE's part from the GPU alone (2 functions, 574 ms)
+[kapitsa] chat: prompt 112 (cached 0) in 615 ms (+2.0 ms template/tokenize; last chunk: encoded by 0.7 ms, GPU start +487.9 ms, GPU 126.5 ms, wake +0.2 ms), 8 tokens in 255 ms (27.5 tok/s), stop, thinking: off, KFlash (none): 7 cycles, 7 rows, 0 drafts accepted
+[kapitsa] chat: prompt 108 (cached 88) in 126 ms (+0.3 ms template/tokenize; last chunk: encoded by 0.2 ms, GPU start +0.3 ms, GPU 125.2 ms, wake +0.2 ms), 58 tokens in 1808 ms (31.5 tok/s), stop, thinking: off, KFlash (none): 57 cycles, 57 rows, 0 drafts accepted

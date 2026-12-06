@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "/Users/muhamadaldiansyah/raven/bin/kapitsa/kapitsa",
+    "serve",
+    "--model",
+    "/Users/muhamadaldiansyah/raven/models/kapitsa/models/qwen3.5-4b-4bit",
+    "--model-id",
+    "pira-qwen35-4b",
+    "--private",
+    "--local",
+    "--port",
+    "18081",
+    "--context",
+    "1024",
+    "--slots",
+    "1",
+    "--disk-cache",
+    "0",
+    "--dflash",
+    "none",
+    "--spec",
+    "0",
+    "--profile",
+    "precise",
+    "--idle-unload",
+    "0"
+  ],
+  "environment": {
+    "HOME": "/Users/muhamadaldiansyah",
+    "PATH": "/usr/bin:/bin",
+    "TMPDIR": "/var/folders/b8/xchf43h96715h2t60zvry4wc0000gn/T/",
+    "KAPITSA_HOME": "/Users/muhamadaldiansyah/.local/share/raven-pira/001/kapitsa-20261206T091250Z",
+    "KAPITSA_NO_AUTO_UPDATE": "1"
+  }
+}

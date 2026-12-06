@@ -35,12 +35,30 @@ class WorkloadRunnerTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 w.execute(model, data, p, identity="fixture", check_guard=lambda: None)
 
-    def test_stops_after_cache_reuse_or_truncation(self):
+    def test_stops_after_cache_reuse(self):
         data = {"max_output_tokens": 192, "prompts": [{"id": "one", "prompt": "hi"}, {"id": "two", "prompt": "bye"}]}
-        for model in (FakeModel(cached=1), FakeModel(finish="length")):
+        for model in (FakeModel(cached=1),):
             with self.subTest(model=model), tempfile.TemporaryDirectory() as d:
                 w.execute(model, data, Path(d) / "output.jsonl", identity="fixture", check_guard=lambda: None)
                 self.assertEqual(model.calls, 1)
+
+    def test_truncation_is_recorded_and_does_not_stop_following_turns(self):
+        model = FakeModel(finish="length")
+        data = {"max_output_tokens": 192, "prompts": [{"id": "one", "prompt": "hi"}, {"id": "two", "prompt": "bye"}]}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "out"
+            w.execute(model, data, p, identity="fixture", check_guard=lambda: None)
+            self.assertEqual(model.calls, 2)
+            self.assertEqual(json.loads(p.read_text().splitlines()[0])["result"]["status"], "truncated")
+
+    def test_native_cache_arm_keeps_reported_cache_hits(self):
+        model = FakeModel(cached=1)
+        data = {"max_output_tokens": 192, "prompts": [{"id": "one", "prompt": "hi"}, {"id": "two", "prompt": "bye"}]}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "out"
+            w.execute(model, data, p, identity="fixture", check_guard=lambda: None, allow_cached=True)
+            self.assertEqual(model.calls, 2)
+            self.assertEqual(json.loads(p.read_text().splitlines()[1])["result"]["usage"]["cached_tokens"], 1)
 
     def test_guard_failure_prevents_a_request(self):
         model = FakeModel()
