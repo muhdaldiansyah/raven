@@ -20,26 +20,29 @@ _STREAM_BYTES = 1_048_576
 
 
 @dataclass(frozen=True)
-class ToolCall:
-    id: str
-    name: str
-    arguments: str
-
-
-@dataclass(frozen=True)
 class Reply:
     text: str
     finish: str
     output_tokens: int
     input_tokens: int
     cached_tokens: int = 0
-    call: ToolCall | None = None
     decode_tps: float | None = None
 
 
 def _abort(sock: socket.socket) -> None:
     with suppress(OSError):
         sock.shutdown(socket.SHUT_RDWR)
+
+
+def _active_models(document: dict) -> list[str]:
+    models = document.get("data")
+    if not isinstance(models, list) or any(
+        not isinstance(item, dict) or not isinstance(item.get("id"), str)
+        or ("active" in item and type(item["active"]) is not bool) for item in models
+    ):
+        raise RavenError("protocol", "The local provider returned an invalid model list")
+    active_only = any("active" in item for item in models)
+    return [item["id"] for item in models if not active_only or item.get("active") is True]
 
 
 class LocalModel:
@@ -63,6 +66,40 @@ class LocalModel:
         self.host, self.port, self.model = str(host), port, model
         self._exited = exited
 
+    @classmethod
+    def discover(cls, endpoint: str, seconds: float = 1.0) -> "LocalModel | None":
+        probe = cls(endpoint)
+        deadline = monotonic() + seconds
+
+        def remaining():
+            left = deadline - monotonic()
+            if left <= 0:
+                raise RavenError("timeout", "The model discovery deadline passed")
+            return left
+
+        try:
+            document = probe._get("/v1/models", remaining)
+        except RavenError as error:
+            if error.code == "timeout" or (error.code == "unavailable" and "loading or busy" in str(error)):
+                raise
+            return None
+        try:
+            active = _active_models(document)
+        except RavenError:
+            return None
+        try:
+            if probe._get("/health", remaining).get("status") != "ok":
+                raise RavenError("unavailable", "The local model server is loading or busy")
+        except RavenError as error:
+            if error.code in ("unavailable", "timeout"):
+                raise
+        if len(active) != 1:
+            return None
+        try:
+            return cls(endpoint, active[0])
+        except RavenError:
+            return None
+
     def verify(self, seconds: float = 5, *, require_health: bool = False) -> None:
         deadline = monotonic() + seconds
 
@@ -74,18 +111,10 @@ class LocalModel:
 
         if require_health and self._get("/health", remaining).get("status") != "ok":
             raise RavenError("unavailable", "The local model is still loading")
-        models = self._get("/v1/models", remaining).get("data")
-        if not isinstance(models, list) or any(
-            not isinstance(item, dict) or not isinstance(item.get("id"), str)
-            or ("active" in item and type(item["active"]) is not bool) for item in models
-        ):
-            raise RavenError("protocol", "The local provider returned an invalid model list")
-        active_only = any("active" in item for item in models)
-        if sum(item["id"] == self.model and (not active_only or item.get("active") is True)
-               for item in models) != 1:
+        if _active_models(self._get("/v1/models", remaining)).count(self.model) != 1:
             raise RavenError("model_mismatch", "The requested model is not active on this endpoint")
 
-    def complete(self, messages: list, *, tools: list, max_tokens: int,
+    def complete(self, messages: list, *, max_tokens: int,
                  remaining: Callable[[], float],
                  on_text: Callable[[str], None] | None = None) -> Reply:
         payload = {
@@ -94,11 +123,7 @@ class LocalModel:
             "chat_template_kwargs": {"enable_thinking": False},
         }
         if on_text is not None:
-            if tools:
-                raise invalid("Live output is available only for ordinary chat")
             payload["stream_options"] = {"include_usage": True}
-        if tools:
-            payload.update(tools=tools, parallel_tool_calls=False)
         body = encode(payload).encode("utf-8")
         if len(body) > 65_536:
             raise RavenError("budget", "The full request exceeds the transport byte limit")
@@ -210,25 +235,15 @@ def _reply(wire: bytes, model: str) -> Reply:
         message = choice["message"]
         content = message.get("content")
         finish = choice["finish_reason"]
-        if finish not in ("stop", "length", "tool_calls") or (content is not None and not isinstance(content, str)):
+        if (finish not in ("stop", "length")
+                or (content is not None and not isinstance(content, str))
+                or message.get("tool_calls") not in (None, [])
+                or message.get("function_call") is not None):
             raise ValueError
         if content is not None:
             text(content, "Model response", _REPLY_BYTES, empty=True)
         counts = _token_counts(document["usage"])
-        calls = message.get("tool_calls")
-        if calls is None:
-            calls = []
-        if not isinstance(calls, list) or len(calls) != int(finish == "tool_calls"):
-            raise ValueError
-        call = None
-        if calls:
-            item = calls[0]
-            if item["type"] != "function":
-                raise ValueError
-            function = item["function"]
-            call = ToolCall(text(item["id"], "Tool call ID", 128), text(function["name"], "Tool name", 64),
-                            text(function["arguments"], "Tool arguments", 32_768))
-        reply = Reply(content or "", finish, *counts, call=call,
+        reply = Reply(content or "", finish, *counts,
                       decode_tps=_decode_speed(document.get("timings")))
     except (AttributeError, KeyError, TypeError, ValueError, RavenError) as error:
         raise RavenError("protocol", "The local provider returned an invalid completion") from error

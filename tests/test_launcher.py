@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import Mock, call, patch
 
 from raven import launcher
-from raven.__main__ import _TerminalMarkdown, _interactive, _recent, main
+from raven.__main__ import _TerminalMarkdown, _interactive, main
 from raven.contracts import RavenError
 from raven.model import Reply
 
@@ -83,11 +83,39 @@ class LauncherTests(unittest.TestCase):
         model.verify.assert_called_once()
         managed.assert_not_called()
 
+    def test_default_launch_reuses_discovered_loopback_server_or_falls_back_to_managed(self):
+        discovered = Mock(model="qwen4")
+        discovered.complete.return_value = Reply("From active server", "stop", 3, 10)
+        with (patch("raven.__main__.LocalModel.discover", return_value=discovered),
+              patch("raven.__main__.managed") as managed, redirect_stdout(io.StringIO()) as out):
+            status = main(["Hello"])
+        self.assertEqual((status, out.getvalue()), (0, "From active server\n"))
+        managed.assert_not_called()
+
+        fallback = Mock(model="qwen3.5-4b")
+        fallback.complete.return_value = Reply("From managed", "stop", 2, 10)
+        managed_cm = Mock()
+        managed_cm.__enter__ = Mock(return_value=(fallback, "qwen3.5-4b", "Kapitsa"))
+        managed_cm.__exit__ = Mock(return_value=False)
+        with (patch("raven.__main__.LocalModel.discover", return_value=None),
+              patch("raven.__main__.managed", return_value=managed_cm) as managed, redirect_stdout(io.StringIO()) as out):
+            status = main(["Hello"])
+        self.assertEqual((status, out.getvalue()), (0, "From managed\n"))
+        managed.assert_called_once()
+
+        with (patch("raven.__main__.LocalModel.discover",
+                    side_effect=RavenError("unavailable", "The local model server is loading or busy")),
+              patch("raven.__main__.managed") as managed, redirect_stderr(io.StringIO()) as err):
+            status = main(["Hello"])
+        self.assertEqual(status, 1)
+        self.assertIn("unavailable -", err.getvalue())
+        managed.assert_not_called()
+
     def test_single_prompt_streams_on_a_terminal_with_session_identity(self):
         model = Mock(model="actual-model")
 
         def complete(messages, *, on_text, **options):
-            self.assertEqual(options["tools"], [])
+            self.assertNotIn("tools", options)
             self.assertEqual(messages[-1], {"role": "user", "content": "Introduce yourself"})
             metadata = messages[0]["content"].split("\nSession: ")[1]
             self.assertEqual(json.loads(metadata), {"model": "actual-model", "engine": "unknown"})
@@ -157,14 +185,13 @@ class LauncherTests(unittest.TestCase):
                 if not tty:
                     self.assertEqual(out.getvalue(), "**Literal**\n")
 
-    def test_interactive_context_uses_only_successful_turns_and_resets(self):
+    def test_interactive_is_stateless_and_handles_truncation_and_cancellation(self):
         model = Mock()
         responses = iter([
             Reply("Hello Alex\x1b[2J", "stop", 8, 17),
             Reply("short", "length", 20, 35),
             KeyboardInterrupt(),
-            Reply("Alex", "stop", 1, 37, 16),
-            Reply("I do not know", "stop", 4, 12),
+            Reply("I do not know", "stop", 4, 24, 16),
         ])
 
         def complete(messages, *, on_text, **options):
@@ -177,7 +204,7 @@ class LauncherTests(unittest.TestCase):
             return response
 
         model.complete.side_effect = complete
-        prompts = ["My name is Alex.", "Not completed.", "Cancelled.", "My name?", "/reset", "My name?", "/exit"]
+        prompts = ["My name is Alex.", "Not completed.", "Cancelled.", "My name?", "/help", "/exit"]
         with (patch("builtins.input", side_effect=prompts), redirect_stdout(io.StringIO()) as out,
               redirect_stderr(io.StringIO()) as err, patch("raven.__main__.sys.stdin", Mock(isatty=Mock(return_value=True))),
               patch.object(out, "isatty", return_value=True)):
@@ -185,13 +212,17 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(out.getvalue().count("Hello Alex\\u{1b}[2J"), 1)
         self.assertIn("16 cached", out.getvalue())
         self.assertIn("short", out.getvalue())
+        self.assertIn("/quit or /exit", out.getvalue())
+        self.assertNotIn("/reset", out.getvalue())
+        self.assertNotIn("GitHub", out.getvalue())
         self.assertEqual(err.getvalue().count("[Truncated response]"), 1)
         self.assertEqual(err.getvalue().count("[Incomplete response]"), 1)
         self.assertIn("cancelled", err.getvalue())
         calls = [item.args[0] for item in model.complete.call_args_list]
-        self.assertEqual([msg["role"] for msg in calls[3]], ["system", "user", "assistant", "user"])
-        self.assertEqual(calls[3][1]["content"], prompts[0])
-        self.assertEqual([msg["role"] for msg in calls[4]], ["system", "user"])
+        self.assertEqual(len(calls), 4)
+        for messages, prompt in zip(calls, prompts[:4]):
+            self.assertEqual([msg["role"] for msg in messages], ["system", "user"])
+            self.assertEqual(messages[1]["content"], prompt)
         self.assertTrue(all(messages[0] == calls[0][0] for messages in calls))
 
     def test_chat_output_limits_and_truncation_across_streaming_buffered_and_pipe(self):
@@ -252,16 +283,11 @@ class LauncherTests(unittest.TestCase):
         # Invalid limits, incomplete endpoint pairs and retired options are rejected at admission
         for bad_argv in (["--max-tokens", "0", "Hi"], ["--max-tokens", "4097", "Hi"],
                          ["--endpoint", "http://127.0.0.1:8081/v1/chat/completions"], ["--model", "example"],
-                         ["--request", "-"], ["--cache"], ["--no-memory"], ["--github-create", "example"]):
+                         ["--request", "-"], ["--cache"], ["--no-memory"],
+                         ["--github-owner", "example"], ["--github-repo", "owner/repo"], ["--github-create", "example"]):
             with self.subTest(bad_argv=bad_argv), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ex:
                 main(bad_argv)
             self.assertEqual(ex.exception.code, 2)
-
-    def test_conversation_budget_evicts_whole_old_turns(self):
-        turns = (("é" * 5000, "response"), ("recent question", "recent answer"))
-        self.assertEqual(_recent(turns, "a" * 2000), turns[1:])
-        self.assertEqual(_recent(turns, "a" * 12001), ())
-        self.assertEqual(len(_recent((("q", "a"),) * 10)), 8)
 
 
 # A stand-in for `kapitsa serve`. Raven passes Kapitsa a minimal environment,
