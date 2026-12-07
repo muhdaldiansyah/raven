@@ -549,6 +549,73 @@ class InferenceTests(unittest.TestCase):
 
 
 class TerminalInterfaceTests(unittest.TestCase):
+    def test_minimal_banner_terminal_fallbacks_and_no_color(self):
+        class Terminal(io.StringIO):
+            def isatty(self):
+                return True
+
+        for encoding, term, columns, color, marker, art in (
+            ("utf-8", "xterm", 80, False, "❯ ", "▄██▄"),
+            ("utf-8", "xterm", 80, True, "❯ ", "▄██▄"),
+            ("ascii", "xterm", 80, False, "> ", "####"),
+            ("utf-8", "xterm", 24, False, "❯ ", None),
+            ("utf-8", "dumb", 80, True, "> ", None),
+        ):
+            with self.subTest(encoding=encoding, term=term, columns=columns, color=color):
+                out = Terminal()
+                # StringIO is encoding-agnostic; supply the terminal's advertised encoding.
+                with (
+                    patch.object(Terminal, "encoding", encoding),
+                    patch("run.sys.stdin", Mock(isatty=Mock(return_value=True))),
+                    patch.dict(os.environ, {"TERM": term}, clear=True),
+                    patch("run.shutil.get_terminal_size", return_value=os.terminal_size((columns, 24))),
+                    redirect_stdout(out),
+                ):
+                    if not color:
+                        os.environ["NO_COLOR"] = ""
+                    self.assertEqual(run._banner("Custom-GGUF\x1b[2J"), marker)
+                rendered = out.getvalue()
+                self.assertIn("Custom-GGUF\\u{1b}[2J", rendered)
+                self.assertIn("Raven", rendered)
+                self.assertIn("/help", rendered)
+                if art:
+                    self.assertIn(art, rendered)
+                else:
+                    self.assertNotIn("▄", rendered)
+                    self.assertNotIn("####", rendered)
+                if color and term != "dumb" and os.name != "nt":
+                    self.assertIn("\x1b[1mRaven\x1b[0m", rendered)
+                else:
+                    self.assertNotIn("\x1b", rendered)
+                if encoding == "ascii":
+                    rendered.encode("ascii")
+
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(run._banner("Model"), "> ")
+        self.assertEqual(out.getvalue(), "Raven (Model)\nType /help for commands.\n\n")
+
+    def test_generation_indicator_is_interactive_only_and_precedes_stream(self):
+        child = Mock()
+        child.poll.return_value = None
+        with (
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+            patch.object(out, "isatty", return_value=True),
+            patch.object(err, "isatty", return_value=True),
+            patch("run.sys.stdin", Mock(isatty=Mock(return_value=True))),
+            patch.dict(os.environ, {"TERM": "xterm", "NO_COLOR": "1"}),
+        ):
+            def fake_stream(*args, on_text=None, **kwargs):
+                self.assertEqual(err.getvalue(), "Generating...\n")
+                on_text("Result")
+                return run.Reply("Result", "stop")
+
+            with patch("run.stream_chat", side_effect=fake_stream) as request:
+                self.assertEqual(run._run_turn(12345, "raven-test", child, "Hi", interactive=True), 0)
+            request.assert_called_once()
+        self.assertEqual(out.getvalue().count("Result"), 1)
+        self.assertNotIn("Generating", out.getvalue())
+
     def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):
         raw = "line1\n\tindented\x1b[2J\x9b31m\x00end"
         self.assertEqual(run._sanitize(raw), "line1\n\tindented\\u{1b}[2J\\u{9b}31m\\u{0}end")
