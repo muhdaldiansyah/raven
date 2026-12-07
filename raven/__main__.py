@@ -125,10 +125,25 @@ def _present(result: dict) -> int:
     return 130 if result["status"] == "cancelled" else 1
 
 
+def _supports_ansi(terminal: bool) -> bool:
+    if not terminal or os.getenv("TERM") == "dumb" or "NO_COLOR" in os.environ:
+        return False
+    return os.name != "nt" or any(os.getenv(name) for name in ("WT_SESSION", "TERM", "ANSICON", "TERM_PROGRAM"))
+
+
+def _can_encode(text: str) -> bool:
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        text.encode(encoding)
+        return True
+    except (LookupError, UnicodeEncodeError):
+        return False
+
+
 def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
              interactive: bool = False, chat_tokens: int = _CHAT_TOKENS) -> int:
     terminal = sys.stdout.isatty()
-    styled = terminal and os.getenv("TERM") != "dumb" and "NO_COLOR" not in os.environ
+    styled = _supports_ansi(terminal)
     markdown = _TerminalMarkdown() if styled else None
     streamed = False
     last = ""
@@ -186,10 +201,11 @@ def _respond(model: LocalModel, prompt: str, session: tuple[str, str | None], *,
 def _interactive(model: LocalModel, label: str, provider: str | None, *,
                  chat_tokens: int = _CHAT_TOKENS) -> int:
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
+    prompt_marker = ("❯ " if _can_encode("❯ ") else "> ") if terminal else "Raven> "
     print(f"Raven\n{_terminal(label)} · {provider or 'External loopback'}\n\nType /help for commands.\n")
     while True:
         try:
-            prompt = input("❯ " if terminal else "Raven> ")
+            prompt = input(prompt_marker)
         except EOFError:
             return 0
         command = prompt.strip().casefold()
@@ -222,7 +238,8 @@ def main(argv=None) -> int:
         parser.error("--max-tokens must be between 1 and 4096")
     chat_tokens = _CHAT_TOKENS if args.max_tokens is None else args.max_tokens
 
-    handlers = {sig: signal.signal(sig, _terminate) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    signals = [sig for name in ("SIGTERM", "SIGHUP") if (sig := getattr(signal, name, None)) is not None]
+    handlers = {sig: signal.signal(sig, _terminate) for sig in signals}
     try:
         with _connect(args) as (model, label, provider):
             if args.prompt is None:
