@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import queue
 import secrets
-import shutil
 import signal
 import socket
 import subprocess
@@ -44,6 +43,8 @@ _STREAM_BYTES = 1_048_576
 _LLAMA_DIR = Path("bin/llama")
 _MODELS_DIR = Path("models")
 _RUNTIME_LOCK = "runtime.lock"
+_TUI_VERSION = "3.0.52"
+_TUI_DIR = Path(".raven") / f"tui-{_TUI_VERSION}"
 _SYSTEM_PROMPT = (
     "You are Raven, a helpful local AI assistant. "
     "Answer directly using only the provided prompt; "
@@ -412,7 +413,10 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 max_tokens: int = _DEFAULT_MAX_TOKENS,
                 on_text: Callable[[str], None] | None = None,
                 child_poll: Callable[[], int | None] | None = None,
-                timeout_seconds: float = _CHAT_SECONDS) -> Reply:
+                timeout_seconds: float = _CHAT_SECONDS,
+                cancel_event: threading.Event | None = None) -> Reply:
+    if cancel_event is not None and cancel_event.is_set():
+        raise KeyboardInterrupt
     if not isinstance(prompt, str) or not prompt or "\0" in prompt:
         raise RavenError("Prompt must be non-empty UTF-8 text")
     try:
@@ -523,6 +527,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     worker.start()
     try:
         while True:
+            if cancel_event is not None and cancel_event.is_set():
+                raise KeyboardInterrupt
             left = deadline - time.monotonic()
             if left <= 0:
                 _abort_socket()
@@ -566,35 +572,16 @@ def _interactive_terminal() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty() and os.getenv("TERM") != "dumb"
 
 
-def _accent(text: str, code: str) -> str:
-    if (_interactive_terminal() and os.name != "nt" and os.getenv("TERM")
-            and "NO_COLOR" not in os.environ):
-        return f"\x1b[{code}m{text}\x1b[0m"
-    return text
-
-
-def _banner(label: str) -> str:
-    label = _sanitize(label).replace("\n", " ").replace("\t", " ")
-    if not _interactive_terminal():
-        print(f"Raven ({label})\nType /help for commands.\n")
-        return "> "
+def _load_tui() -> None:
+    target = local_path(_TUI_DIR)
+    if target.is_dir() and str(target) not in sys.path:
+        sys.path.insert(0, str(target))
     try:
-        "▄█▀❯".encode(sys.stdout.encoding or "ascii")
-        unicode = True
-    except (UnicodeError, LookupError):
-        unicode = False
-        label = label.encode("ascii", "backslashreplace").decode("ascii")
-    logo = ("      ▄██▄", "   ▄▄██████▀", "▄████████▀", "   ▀█▀█", "    ▀ ▀") if unicode else (
-        "      ####", "   ########>", "##########", "   ## ##", "    / /")
-    info = ("Raven", label, "llama.cpp | Local inference", "Ready", "")
-    if shutil.get_terminal_size().columns >= 15 + max(map(len, info)):
-        for art, line in zip(logo, info):
-            print(_accent(f"{art:12}", "2") + "   " + (_accent(line, "1") if line == "Raven" else line))
-    else:
-        print(_accent(info[0], "1"))
-        print("\n".join(info[1:4]))
-    print("\n/help | Ctrl-C to interrupt\n")
-    return "❯ " if unicode else "> "
+        import prompt_toolkit
+        if prompt_toolkit.__version__ != _TUI_VERSION:
+            raise ImportError("Unexpected prompt_toolkit version")
+    except ImportError as error:
+        raise RavenError(f"Terminal UI dependency is missing. Run {_install_hint()} first.") from error
 
 
 def _format_footer(elapsed: float, reply: Reply) -> str:
@@ -623,8 +610,6 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         streamed, last = True, clean[-1]
         print(clean, end="", flush=True)
 
-    if interactive and _interactive_terminal() and sys.stderr.isatty():
-        print("Generating...", file=sys.stderr, flush=True)
     started = time.monotonic()
     try:
         reply = stream_chat(
@@ -662,17 +647,16 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)
         status = 1
     if terminal or interactive:
-        footer = _format_footer(elapsed, reply)
-        print(f"\n{_accent(footer, '2') if interactive else footer}\n")
+        print(f"\n{_format_footer(elapsed, reply)}\n")
     return status
 
 
-def _interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
+def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
                  max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
-    marker = _banner(label)
+    print(f"Raven ({_sanitize(label)})\nType /help for commands.\n")
     while True:
         try:
-            prompt = input(marker)
+            prompt = input("> ")
         except EOFError:
             return 0
         command = prompt.strip().casefold()
@@ -686,6 +670,151 @@ def _interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens)
         if child.poll() is not None:
             return 1
+
+
+def _tui(port, alias, child, label, *, max_tokens):
+    _load_tui()
+    from prompt_toolkit.application import Application
+    from prompt_toolkit.document import Document
+    from prompt_toolkit.filters import has_focus
+    from prompt_toolkit.key_binding import KeyBindings
+    from prompt_toolkit.layout import Dimension, HSplit, Layout, Window
+    from prompt_toolkit.layout.controls import FormattedTextControl
+    from prompt_toolkit.output import ColorDepth
+    from prompt_toolkit.styles import Style
+    from prompt_toolkit.widgets import TextArea
+
+    transcript = TextArea(read_only=True, scrollbar=True, height=Dimension(weight=1))
+    composer = TextArea(prompt="> ", height=Dimension(min=1, preferred=3, max=3))
+    label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    status, fatal = "Ready", ""
+    worker = None
+    cancel = threading.Event()
+    keys = KeyBindings()
+
+    def append(text):
+        buffer = transcript.buffer
+        old = buffer.document
+        joined = old.text + _sanitize(text)
+        cut = max(0, len(joined) - 262144)
+        cursor = len(joined) if old.is_cursor_at_the_end or not app.layout.has_focus(transcript) else old.cursor_position
+        buffer.set_document(Document(joined[cut:], max(0, cursor - cut)), bypass_readonly=True)
+        app.invalidate()
+
+    def finish(message, error=""):
+        nonlocal status, fatal
+        append(message + "\n\n")
+        status = "Ready"
+        if error:
+            fatal = error
+            app.exit(result=1)
+
+    @keys.add("enter", filter=has_focus(composer))
+    def submit(event):
+        nonlocal worker, status
+        if status != "Ready":
+            return
+        prompt = composer.text
+        if not prompt.strip():
+            return
+        composer.buffer.reset()
+        command = prompt.strip().casefold()
+        if command in ("/exit", "/quit"):
+            event.app.exit(result=0)
+            return
+        if command == "/help":
+            append("/quit or /exit closes Raven. Ctrl-C cancels a response or exits.\n"
+                   "Alt+Enter adds a line; Tab switches focus; PgUp/PgDn scroll.\n\n")
+            return
+        append("> " + prompt + "\n\n")
+        status = "Generating"
+        cancel.clear()
+        loop = event.app.loop
+
+        def post(callback, *args):
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(callback, *args)
+
+        def generate():
+            started = time.monotonic()
+            try:
+                reply = stream_chat(port, alias, prompt, max_tokens=max_tokens,
+                                    on_text=lambda text: post(append, text), child_poll=child.poll,
+                                    cancel_event=cancel)
+                message = "\n" + _format_footer(time.monotonic() - started, reply)
+                if reply.finish == "length":
+                    message += "\n[Truncated response] Output token limit reached."
+                post(finish, message)
+            except (KeyboardInterrupt, RavenError) as error:
+                message = "\n[Cancelled]" if isinstance(error, KeyboardInterrupt) else "\n[Incomplete response] " + str(error)
+                try:
+                    _confirm_idle(port, child)
+                except Exception as exc:
+                    post(finish, message, str(exc) or type(exc).__name__)
+                else:
+                    post(finish, message)
+            except Exception as error:
+                post(finish, "\n[Incomplete response]", str(error) or type(error).__name__)
+
+        worker = threading.Thread(target=generate)
+        worker.start()
+
+    @keys.add("escape", "enter", filter=has_focus(composer))
+    def newline(event):
+        composer.buffer.insert_text("\n")
+
+    @keys.add("c-c", eager=True)
+    def interrupt(event):
+        nonlocal status
+        if status == "Ready":
+            event.app.exit(result=130)
+        else:
+            status = "Cancelling"
+            cancel.set()
+
+    @keys.add("c-d")
+    def eof(event):
+        if status == "Ready":
+            event.app.exit(result=0)
+
+    @keys.add("tab")
+    def focus(event):
+        event.app.layout.focus(transcript if event.app.layout.has_focus(composer) else composer)
+
+    @keys.add("pageup")
+    @keys.add("pagedown")
+    def scroll(event):
+        event.app.layout.focus(transcript)
+        height = max(1, event.app.output.get_size().rows - 7)
+        if event.key_sequence[-1].key == "pageup":
+            transcript.buffer.cursor_up(count=height)
+        else:
+            transcript.buffer.cursor_down(count=height)
+
+    def line(text, style=""):
+        return Window(FormattedTextControl(text), height=1, style=style)
+
+    layout = Layout(HSplit([
+        line(" Raven | " + label + " | llama.cpp local", "class:header"),
+        transcript,
+        Window(height=1, char="-", style="class:muted"),
+        composer,
+        line(lambda: f" {status} | Enter send | Alt+Enter newline | Ctrl-C cancel | Tab scroll", "class:muted"),
+    ]), focused_element=composer)
+    no_color = "NO_COLOR" in os.environ
+    style = Style.from_dict({} if no_color else {"header": "bold", "muted": "#888888"})
+    app = Application(layout=layout, key_bindings=keys, full_screen=True, style=style,
+                      color_depth=ColorDepth.DEPTH_1_BIT if no_color else None,
+                      min_redraw_interval=0.03)
+    try:
+        result = app.run()
+    finally:
+        cancel.set()
+        if worker is not None and worker.ident is not None:
+            worker.join()
+    if fatal:
+        print(_sanitize("Error: " + fatal), file=sys.stderr)
+    return result
 
 
 def _terminate(signum, _frame):
@@ -709,9 +838,13 @@ def main(argv: list[str] | None = None) -> int:
     signals = [sig for name in ("SIGTERM", "SIGHUP") if (sig := getattr(signal, name, None)) is not None]
     handlers = {sig: signal.signal(sig, _terminate) for sig in signals}
     try:
+        full_screen = args.prompt is None and _interactive_terminal()
+        if full_screen:
+            _load_tui()
         with managed_server() as (port, alias, child, label):
             if args.prompt is None:
-                return _interactive(port, alias, child, label, max_tokens=args.max_tokens)
+                interface = _tui if full_screen else _plain_interactive
+                return interface(port, alias, child, label, max_tokens=args.max_tokens)
             return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens)
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)

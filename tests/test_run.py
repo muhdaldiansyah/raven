@@ -491,6 +491,29 @@ class InferenceTests(unittest.TestCase):
             self.assertLess(time.monotonic() - start, 1.5)
             self.assertEqual(displayed, ["partial"])
 
+    def test_external_cancel_event_aborts_stalled_sse(self):
+        cancel, released = Event(), Event()
+        displayed = []
+
+        def stalled_chunks():
+            yield _sse_event([{"delta": {"content": "partial"}}])
+            released.wait(3)
+
+        def received(text):
+            displayed.append(text)
+            cancel.set()
+
+        with sse_server(lambda *_: (200, stalled_chunks())) as port:
+            started = time.monotonic()
+            try:
+                with self.assertRaises(KeyboardInterrupt):
+                    run.stream_chat(port, "raven-test", "Wait", on_text=received, cancel_event=cancel)
+            finally:
+                released.set()
+            self.assertLess(time.monotonic() - started, 1.5)
+        self.assertEqual(displayed, ["partial"])
+
+
     def test_cancellation_confirms_idle_or_fails_closed_for_safe_shutdown(self):
         self.assertGreaterEqual(run._CANCEL_CONFIRM_SECONDS, 10.0)
 
@@ -549,72 +572,91 @@ class InferenceTests(unittest.TestCase):
 
 
 class TerminalInterfaceTests(unittest.TestCase):
-    def test_minimal_banner_terminal_fallbacks_and_no_color(self):
-        class Terminal(io.StringIO):
-            def isatty(self):
-                return True
+    def test_fixed_input_during_stream_cancel_and_next_turn(self):
+        try:
+            run._load_tui()
+        except run.RavenError as error:
+            self.skipTest(str(error))
+        from prompt_toolkit.application import Application, create_app_session
+        from prompt_toolkit.data_structures import Size
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
 
-        for encoding, term, columns, color, marker, art in (
-            ("utf-8", "xterm", 80, False, "❯ ", "▄██▄"),
-            ("utf-8", "xterm", 80, True, "❯ ", "▄██▄"),
-            ("ascii", "xterm", 80, False, "> ", "####"),
-            ("utf-8", "xterm", 24, False, "❯ ", None),
-            ("utf-8", "dumb", 80, True, "> ", None),
-        ):
-            with self.subTest(encoding=encoding, term=term, columns=columns, color=color):
-                out = Terminal()
-                # StringIO is encoding-agnostic; supply the terminal's advertised encoding.
-                with (
-                    patch.object(Terminal, "encoding", encoding),
-                    patch("run.sys.stdin", Mock(isatty=Mock(return_value=True))),
-                    patch.dict(os.environ, {"TERM": term}, clear=True),
-                    patch("run.shutil.get_terminal_size", return_value=os.terminal_size((columns, 24))),
-                    redirect_stdout(out),
-                ):
-                    if not color:
-                        os.environ["NO_COLOR"] = ""
-                    self.assertEqual(run._banner("Custom-GGUF\x1b[2J"), marker)
-                rendered = out.getvalue()
-                self.assertIn("Custom-GGUF\\u{1b}[2J", rendered)
-                self.assertIn("Raven", rendered)
-                self.assertIn("/help", rendered)
-                if art:
-                    self.assertIn(art, rendered)
-                else:
-                    self.assertNotIn("▄", rendered)
-                    self.assertNotIn("####", rendered)
-                if color and term != "dumb" and os.name != "nt":
-                    self.assertIn("\x1b[1mRaven\x1b[0m", rendered)
-                else:
-                    self.assertNotIn("\x1b", rendered)
-                if encoding == "ascii":
-                    rendered.encode("ascii")
+        class Output(DummyOutput):
+            def get_size(self):
+                return Size(rows=24, columns=80)
 
-        with redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(run._banner("Model"), "> ")
-        self.assertEqual(out.getvalue(), "Raven (Model)\nType /help for commands.\n\n")
-
-    def test_generation_indicator_is_interactive_only_and_precedes_stream(self):
+        frames, seen, errors = [], [], []
+        ready, streaming, cancelled, recovered = Event(), Event(), Event(), Event()
         child = Mock()
         child.poll.return_value = None
-        with (
-            redirect_stdout(io.StringIO()) as out,
-            redirect_stderr(io.StringIO()) as err,
-            patch.object(out, "isatty", return_value=True),
-            patch.object(err, "isatty", return_value=True),
-            patch("run.sys.stdin", Mock(isatty=Mock(return_value=True))),
-            patch.dict(os.environ, {"TERM": "xterm", "NO_COLOR": "1"}),
-        ):
-            def fake_stream(*args, on_text=None, **kwargs):
-                self.assertEqual(err.getvalue(), "Generating...\n")
-                on_text("Result")
-                return run.Reply("Result", "stop")
 
-            with patch("run.stream_chat", side_effect=fake_stream) as request:
-                self.assertEqual(run._run_turn(12345, "raven-test", child, "Hi", interactive=True), 0)
-            request.assert_called_once()
-        self.assertEqual(out.getvalue().count("Result"), 1)
-        self.assertNotIn("Generating", out.getvalue())
+        def observe(app):
+            screen = app.renderer.last_rendered_screen
+            if screen is None:
+                return
+            rows = ["".join(screen.data_buffer[y][x].char for x in range(80)) for y in range(24)]
+            frames.append(rows)
+            ready.set()
+            content = "\n".join(rows)
+            if "streamed" in content and "Generating" in rows[-1]:
+                streaming.set()
+            if "[Cancelled]" in content and "Ready" in rows[-1]:
+                cancelled.set()
+            if "second answer" in content and "Ready" in rows[-1]:
+                recovered.set()
+
+        def app_factory(*args, **kwargs):
+            app = Application(*args, **kwargs)
+            app.after_render += observe
+            return app
+
+        def fake_stream(port, alias, prompt, *, on_text, cancel_event, **kwargs):
+            seen.append(prompt)
+            if len(seen) == 1:
+                on_text("streamed\n" * 50)
+                if not cancel_event.wait(4):
+                    raise RuntimeError("Cancellation not received")
+                raise KeyboardInterrupt
+            on_text("second answer")
+            return run.Reply("second answer", "stop")
+
+        with create_pipe_input() as pipe:
+            def send():
+                try:
+                    self.assertTrue(ready.wait(3), "initial render")
+                    pipe.send_text("first\r")
+                    self.assertTrue(streaming.wait(3), "streaming render")
+                    pipe.send_bytes(b"\x03")
+                    self.assertTrue(cancelled.wait(3), "cancellation render")
+                    pipe.send_text("second\r")
+                    self.assertTrue(recovered.wait(3), "recovery render")
+                    pipe.send_text("/exit\r")
+                except Exception as error:
+                    errors.append(error)
+                    pipe.send_bytes(b"\x03")
+                    time.sleep(0.4)
+                    pipe.send_bytes(b"\x03")
+
+            sender = Thread(target=send, daemon=True)
+            sender.start()
+            with (
+                create_app_session(input=pipe, output=Output()),
+                patch("prompt_toolkit.application.Application", side_effect=app_factory),
+                patch("run.stream_chat", side_effect=fake_stream),
+                patch("run._confirm_idle") as confirm,
+            ):
+                code = run._tui(12345, "raven-test", child, "Custom-GGUF", max_tokens=20)
+            sender.join(2)
+
+        self.assertFalse(errors)
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, ["first", "second"])
+        confirm.assert_called_once_with(12345, child)
+        self.assertGreaterEqual(len(frames), 3)
+        self.assertTrue(all(frame[20].startswith("> ") for frame in frames))
+        self.assertIn("Custom-GGUF", frames[0][0])
+
 
     def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):
         raw = "line1\n\tindented\x1b[2J\x9b31m\x00end"
@@ -718,7 +760,7 @@ class TerminalInterfaceTests(unittest.TestCase):
             redirect_stderr(io.StringIO()) as err,
             patch.object(out, "isatty", return_value=True),
         ):
-            code = run._interactive(12345, "raven-test", child, "Qwen3.5-4B-Q4_K_M")
+            code = run._plain_interactive(12345, "raven-test", child, "Qwen3.5-4B-Q4_K_M")
         self.assertEqual(code, 0)
         self.assertEqual(seen_prompts, ["My name is Alex.", "Cancel me", "Timeout me", "What is my name?"])
         # Both cancellation and timeout confirm slot idle before resuming prompt.
@@ -738,11 +780,11 @@ class TerminalInterfaceTests(unittest.TestCase):
             redirect_stdout(io.StringIO()),
             redirect_stderr(io.StringIO()),
         ):
-            self.assertEqual(run._interactive(12345, "raven-test", dead_child, "Model"), 1)
+            self.assertEqual(run._plain_interactive(12345, "raven-test", dead_child, "Model"), 1)
 
         for inputs_case in (["/quit"], [EOFError()]):
             with patch("builtins.input", side_effect=inputs_case), redirect_stdout(io.StringIO()):
-                self.assertEqual(run._interactive(12345, "raven-test", child, "Model"), 0)
+                self.assertEqual(run._plain_interactive(12345, "raven-test", child, "Model"), 0)
 
         with patch.object(run.sys, "version_info", (3, 11, 9)), redirect_stderr(io.StringIO()) as err:
             self.assertEqual(run.main([]), 1)
