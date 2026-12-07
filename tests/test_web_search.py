@@ -526,9 +526,16 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
         from prompt_toolkit.output import DummyOutput
 
         class Output(DummyOutput):
+            def __init__(self):
+                self.written = []
+
             def get_size(self):
                 return Size(rows=24, columns=80)
 
+            def write(self, data):
+                self.written.append(data)
+
+        output = Output()
         frames, errors = [], []
         ready, searching, cancelled, searched_done = Event(), Event(), Event(), Event()
         child = Mock()
@@ -539,15 +546,20 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
             screen = app.renderer.last_rendered_screen
             if screen is None:
                 return
-            rows = ["".join(screen.data_buffer[y][x].char for x in range(80)) for y in range(24)]
-            frames.append(rows)
+            rows = [
+                "".join(screen.data_buffer[y][x].char for x in range(80)).rstrip()
+                for y in range(screen.height)
+            ]
+            visible = [r for r in rows if r]
+            frames.append(visible)
             ready.set()
-            content = "\n".join(rows)
-            if "Searching the web..." in rows[-1]:
+            live = "\n".join(visible)
+            emitted = "".join(output.written)
+            if "Searching the web..." in live and "cancel query" in live:
                 searching.set()
-            if "[Cancelled]" in content and "Ready" in rows[-1]:
+            if "[Cancelled]" in emitted and "Ready" in live:
                 cancelled.set()
-            if "Sources:" in content and "https://example.org/release" in content and "Ready" in rows[-1]:
+            if "Sources:" in emitted and "https://example.org/release" in emitted and "Ready" in live:
                 searched_done.set()
 
         def app_factory(*args, **kwargs):
@@ -555,15 +567,24 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
             app.after_render += observe
             return app
 
-        def fake_stream(port, alias, prompt, *, on_text, on_status, on_search_info, cancel_event, **kwargs):
+        def fake_stream(
+            port, alias, prompt, *, on_text, on_status, on_search_info,
+            on_search_event=None, cancel_event=None, **kwargs,
+        ):
             turn[0] += 1
             on_status("Generating...")
             on_status("Searching the web...")
-            on_search_info("Searching the web...")
             if turn[0] == 1:
+                if on_search_event is not None:
+                    on_search_event("start", "cancel query", None, 0.0)
+                on_search_info("Searching the web...")
                 if not cancel_event.wait(4):
                     raise RuntimeError("Cancellation during search not received")
                 raise KeyboardInterrupt
+            if on_search_event is not None:
+                on_search_event("start", "latest llama release", None, 0.0)
+                ev = run.SearchEvidence("ok", (), {1: "https://example.org/release"})
+                on_search_event("done", "latest llama release", ev, 0.80)
             on_search_info("1 source retrieved.")
             on_status("Generating...")
             on_text("Grounded answer [1].")
@@ -593,7 +614,7 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
             sender = Thread(target=send, daemon=True)
             sender.start()
             with (
-                create_app_session(input=pipe, output=Output()),
+                create_app_session(input=pipe, output=output),
                 patch("prompt_toolkit.application.Application", side_effect=app_factory),
                 patch("run.stream_chat", side_effect=fake_stream),
                 patch("run._confirm_idle"),
@@ -603,7 +624,13 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
 
         self.assertFalse(errors, f"TUI test errors: {errors}")
         self.assertEqual(code, 0)
-        self.assertTrue(all(frame[20].startswith("> ") for frame in frames))
+        self.assertTrue(all(any(row.startswith("❯ ") for row in frame) for frame in frames))
+        emitted = "".join(output.written)
+        self.assertIn('Web search  "latest llama release"', emitted)
+        self.assertIn("1 source", emitted)
+        self.assertIn("Sources:", emitted)
+        self.assertIn("https://example.org/release", emitted)
+        self.assertIn("search 0.80s", emitted)
 
 
 if __name__ == "__main__":

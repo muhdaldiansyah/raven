@@ -2,6 +2,7 @@
 """Minimal self-contained local AI terminal chat backed by llama-server."""
 
 import argparse
+import asyncio
 from collections.abc import Callable
 from contextlib import contextmanager, suppress
 import ctypes
@@ -18,6 +19,7 @@ from pathlib import Path
 import queue
 import re
 import secrets
+import shutil
 import signal
 import socket
 import subprocess
@@ -345,9 +347,19 @@ def _http_get_json(port: int, path: str, timeout: float) -> tuple[int, object]:
         conn.close()
 
 
-def _wait_ready(child: subprocess.Popen, port: int, alias: str) -> None:
+def _wait_ready(
+    child: subprocess.Popen,
+    port: int,
+    alias: str,
+    *,
+    on_tick: Callable[[int], None] | None = None,
+) -> None:
     deadline = time.monotonic() + _STARTUP_SECONDS
+    tick = 0
     while (left := deadline - time.monotonic()) > 0:
+        if on_tick is not None:
+            on_tick(tick)
+            tick += 1
         if (code := child.poll()) is not None:
             raise RavenError(f"The model server exited with code {code} before it was ready")
         try:
@@ -406,7 +418,7 @@ def _stop(child: subprocess.Popen) -> None:
 
 
 @contextmanager
-def managed_server():
+def managed_server(*, spinner: bool = False):
     with workspace_lock() as lock:
         with socket.socket() as probe:
             probe.bind((_HOST, 0))
@@ -416,7 +428,35 @@ def managed_server():
         job: int | None = None
         child: subprocess.Popen | None = None
         with TemporaryFile() as log:
-            print("Loading llama-server...", file=sys.stderr, flush=True)
+            use_spinner = spinner and sys.stderr.isatty() and os.getenv("TERM") != "dumb"
+            clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+            last_spinner_len = 0
+            if not use_spinner:
+                print("Loading llama-server...", file=sys.stderr, flush=True)
+            else:
+                glyphs = _select_glyphs(getattr(sys.stderr, "encoding", None))
+                use_ansi = "NO_COLOR" not in os.environ and os.name != "nt"
+
+                def _draw_spinner(tick: int) -> None:
+                    nonlocal last_spinner_len
+                    frame = glyphs.spinner[tick % len(glyphs.spinner)]
+                    msg = f"{frame} Starting Raven {glyphs.dot} {clean_label}{glyphs.ellipsis}"
+                    pad = max(0, last_spinner_len - len(msg))
+                    last_spinner_len = max(last_spinner_len, len(msg))
+                    if use_ansi:
+                        sys.stderr.write(f"\r\x1b[36m{frame}\x1b[0m Starting Raven \x1b[90m{glyphs.dot} {clean_label}{glyphs.ellipsis}\x1b[0m{' ' * pad}")
+                    else:
+                        sys.stderr.write(f"\r{msg}{' ' * pad}")
+                    sys.stderr.flush()
+
+                def _clear_spinner() -> None:
+                    if last_spinner_len:
+                        if use_ansi:
+                            sys.stderr.write("\r\x1b[2K")
+                        else:
+                            sys.stderr.write("\r" + (" " * last_spinner_len) + "\r")
+                        sys.stderr.flush()
+
             popen_kwargs = (
                 {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
                 if os.name == "nt"
@@ -429,10 +469,16 @@ def managed_server():
             try:
                 job = _attach_windows_job(child)
                 try:
-                    _wait_ready(child, port, alias)
+                    if use_spinner:
+                        _wait_ready(child, port, alias, on_tick=_draw_spinner)
+                    else:
+                        _wait_ready(child, port, alias)
                 except RavenError as error:
                     detail = _read_tail(log)
                     raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
+                finally:
+                    if use_spinner:
+                        _clear_spinner()
                 yield port, alias, child, label
             finally:
                 try:
@@ -1397,6 +1443,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 on_text: Callable[[str], None] | None = None,
                 on_status: Callable[[str], None] | None = None,
                 on_search_info: Callable[[str], None] | None = None,
+                on_search_event: Callable[[str, str | None, SearchEvidence | None, float], None] | None = None,
                 child_poll: Callable[[], int | None] | None = None,
                 timeout_seconds: float = _CHAT_SECONDS,
                 cancel_event: threading.Event | None = None) -> Reply:
@@ -1457,6 +1504,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
 
     if on_status is not None:
         on_status("Searching the web...")
+    if on_search_event is not None:
+        on_search_event("start", query, None, 0.0)
     if on_search_info is not None:
         on_search_info("Searching the web...")
     search_started = time.monotonic()
@@ -1473,6 +1522,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
             child_poll=child_poll,
         )
     search_seconds = time.monotonic() - search_started
+    if on_search_event is not None:
+        on_search_event("done", query, evidence, search_seconds)
     if on_search_info is not None:
         on_search_info(_search_summary_line(evidence))
 
@@ -1538,7 +1589,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
 
 
 # ---------------------------------------------------------------------------
-# 5. Minimal terminal interface
+# 5. Terminal interface (inline scrollback TUI, Markdown renderer, composer)
 # ---------------------------------------------------------------------------
 
 def _sanitize(value: str) -> str:
@@ -1575,6 +1626,847 @@ def _format_footer(elapsed: float, reply: Reply) -> str:
     if reply.output_tokens is not None:
         parts.append(f"{reply.output_tokens} out")
     return " | ".join(parts)
+
+
+@dataclass(frozen=True)
+class _Glyphs:
+    unicode: bool
+    tl: str
+    tr: str
+    bl: str
+    br: str
+    h_rule: str
+    v_rule: str
+    tee: str
+    cross: str
+    prompt: str
+    assistant: str
+    tool_ok: str
+    tool_warn: str
+    bullet: str
+    dot: str
+    ellipsis: str
+    spinner: tuple[str, ...]
+    logo: tuple[str, ...]
+
+
+_UNICODE_GLYPHS = _Glyphs(
+    unicode=True,
+    tl="╭", tr="╮", bl="╰", br="╯",
+    h_rule="─", v_rule="│", tee="├", cross="┼",
+    prompt="❯", assistant="◆", tool_ok="●", tool_warn="▲",
+    bullet="•", dot="·", ellipsis="…",
+    spinner=("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"),
+    logo=("  ▄██▄", " ▄▄██████▀", "████████▀", " ▀█▀█"),
+)
+
+_ASCII_GLYPHS = _Glyphs(
+    unicode=False,
+    tl="+", tr="+", bl="+", br="+",
+    h_rule="-", v_rule="|", tee="+", cross="+",
+    prompt=">", assistant="*", tool_ok="+", tool_warn="!",
+    bullet="-", dot="|", ellipsis="...",
+    spinner=("-", "\\", "|", "/"),
+    logo=("  ####", " ########>", "#########", " ## ##"),
+)
+
+
+def _select_glyphs(encoding: str | None = None) -> _Glyphs:
+    enc = encoding or getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        "╭╮╰╯─│├┼❯◆●▲•·…⠋▄█▀".encode(enc)
+        return _UNICODE_GLYPHS
+    except (UnicodeEncodeError, LookupError):
+        return _ASCII_GLYPHS
+
+
+def _display_width(text: str) -> int:
+    try:
+        from prompt_toolkit.utils import get_cwidth
+        return get_cwidth(text)
+    except ImportError:
+        return len(text)
+
+
+def _tui_style_dict(no_color: bool) -> dict[str, str]:
+    if no_color:
+        return {}
+    return {
+        "brand": "ansicyan bold",
+        "brand.dim": "ansibrightblack",
+        "border": "ansibrightblack",
+        "prompt.glyph": "ansicyan bold",
+        "prompt.busy": "ansiyellow bold",
+        "placeholder": "ansibrightblack italic",
+        "user.glyph": "ansicyan bold",
+        "user.bar": "ansibrightblack",
+        "user.text": "bold",
+        "assistant.glyph": "ansicyan bold",
+        "muted": "ansibrightblack",
+        "muted.bold": "ansibrightblack bold",
+        "status.ready": "ansigreen",
+        "status.spinner": "ansicyan bold",
+        "status.text": "ansibrightblack",
+        "status.notice": "ansicyan",
+        "tool.ok": "ansigreen",
+        "tool.warn": "ansiyellow",
+        "tool.label": "bold",
+        "tool.query": "ansicyan",
+        "md.h1": "ansicyan bold",
+        "md.h2": "ansicyan bold",
+        "md.h3": "bold",
+        "md.bold": "bold",
+        "md.italic": "italic",
+        "md.code": "ansiyellow",
+        "md.code.border": "ansibrightblack",
+        "md.code.lang": "ansibrightblack bold",
+        "md.bullet": "ansicyan",
+        "md.quote.bar": "ansibrightblack",
+        "md.quote.text": "italic",
+        "md.cite": "ansicyan bold",
+        "md.link": "ansicyan underline",
+        "md.rule": "ansibrightblack",
+        "md.table.head": "bold",
+        "source.id": "ansicyan bold",
+        "source.domain": "bold",
+        "source.url": "ansibrightblack underline",
+        "warn": "ansiyellow",
+        "error": "ansired bold",
+        "menu.cmd": "ansicyan bold",
+        "menu.desc": "ansibrightblack",
+        "menu.selected": "reverse",
+        "menu.selected.cmd": "reverse bold",
+        "menu.selected.desc": "reverse",
+    }
+
+
+_SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
+    ("/help", "Show commands and keyboard shortcuts"),
+    ("/clear", "Clear screen and start a clean view"),
+    ("/copy", "Copy the last response to clipboard"),
+    ("/model", "Show active model, limits, and session stats"),
+    ("/exit", "Close Raven"),
+)
+
+
+def _matching_slash_commands(text: str) -> list[tuple[str, str]]:
+    if not text.startswith("/") or "\n" in text or " " in text:
+        return []
+    needle = text.casefold()
+    return [(cmd, desc) for cmd, desc in _SLASH_COMMANDS if cmd.startswith(needle)]
+
+
+def _merge_fragments(fragments: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    merged: list[tuple[str, str]] = []
+    for style, text in fragments:
+        if not text:
+            continue
+        if merged and merged[-1][0] == style:
+            merged[-1] = (style, merged[-1][1] + text)
+        else:
+            merged.append((style, text))
+    return merged
+
+
+def _join_visual_lines(lines: list[list[tuple[str, str]]], *, trailing_newline: bool = False) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    for idx, line in enumerate(lines):
+        if idx > 0:
+            out.append(("", "\n"))
+        out.extend(line)
+    if trailing_newline and lines:
+        out.append(("", "\n"))
+    return _merge_fragments(out)
+
+
+def _truncate_width(text: str, max_width: int, ellipsis: str = "...") -> str:
+    if max_width <= 0:
+        return ""
+    if _display_width(text) <= max_width:
+        return text
+    ell_w = _display_width(ellipsis)
+    if max_width <= ell_w:
+        return ellipsis[:max_width]
+    limit = max_width - ell_w
+    acc: list[str] = []
+    used = 0
+    for ch in text:
+        w = _display_width(ch)
+        if used + w > limit:
+            break
+        acc.append(ch)
+        used += w
+    return "".join(acc).rstrip() + ellipsis
+
+
+_INLINE_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+_INLINE_CITE_RE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+
+
+def _render_inline_md(text: str, *, base_style: str = "", allow_citations: bool = True) -> list[tuple[str, str]]:
+    """Parse lightweight inline Markdown spans from already-sanitized single-line text."""
+    out: list[tuple[str, str]] = []
+    n = len(text)
+    i = 0
+
+    def emit(style: str, piece: str) -> None:
+        if piece:
+            out.append((style, piece))
+
+    def combined(extra: str) -> str:
+        return f"{base_style} {extra}".strip() if base_style else extra
+
+    while i < n:
+        ch = text[i]
+        # Inline code: `code`
+        if ch == "`":
+            end = text.find("`", i + 1)
+            if end != -1 and end > i + 1:
+                emit("class:md.code", text[i + 1 : end])
+                i = end + 1
+                continue
+        # Bold: **text** or __text__
+        if (ch == "*" and i + 1 < n and text[i + 1] == "*") or (
+            ch == "_" and i + 1 < n and text[i + 1] == "_"
+            and (i == 0 or not text[i - 1].isalnum())
+        ):
+            marker = text[i : i + 2]
+            end = text.find(marker, i + 2)
+            if end != -1 and end > i + 2 and not text[i + 2].isspace() and not text[end - 1].isspace():
+                if marker == "__" and end + 2 < n and text[end + 2].isalnum():
+                    pass
+                else:
+                    inner = text[i + 2 : end]
+                    out.extend(_render_inline_md(inner, base_style=combined("class:md.bold"), allow_citations=allow_citations))
+                    i = end + 2
+                    continue
+        # Italic: *text* (avoid multiplication like 2 * 3)
+        if ch == "*" and i + 1 < n and text[i + 1] != "*" and not text[i + 1].isspace():
+            end = text.find("*", i + 1)
+            if end != -1 and end > i + 1 and not text[end - 1].isspace():
+                inner = text[i + 1 : end]
+                out.extend(_render_inline_md(inner, base_style=combined("class:md.italic"), allow_citations=allow_citations))
+                i = end + 1
+                continue
+        # Markdown link: [label](https://...) or citation: [1]
+        if ch == "[":
+            link_match = _INLINE_LINK_RE.match(text, i)
+            if link_match:
+                emit("class:md.link", link_match.group(1))
+                emit("class:muted", f" ({link_match.group(2)})")
+                i = link_match.end()
+                continue
+            if allow_citations:
+                cite_match = _INLINE_CITE_RE.match(text, i)
+                if cite_match:
+                    emit("class:md.cite", cite_match.group(0))
+                    i = cite_match.end()
+                    continue
+        # Plain text run up to the next candidate marker
+        j = i + 1
+        while j < n and text[j] not in "`*_[":
+            j += 1
+        emit(base_style, text[i:j])
+        i = j
+
+    return _merge_fragments(out)
+
+
+def _wrap_styled_line(
+    fragments: list[tuple[str, str]],
+    width: int,
+    first_prefix: list[tuple[str, str]],
+    cont_prefix: list[tuple[str, str]],
+) -> list[list[tuple[str, str]]]:
+    """Word-wrap styled fragments cleanly with distinct first/continuation prefixes."""
+    if not fragments:
+        return [list(first_prefix)]
+    first_w = sum(_display_width(t) for _, t in first_prefix)
+    cont_w = sum(_display_width(t) for _, t in cont_prefix)
+    eff_width = max(12, width)
+
+    # Split fragments into alternating whitespace / word tokens preserving styles.
+    tokens: list[tuple[str, str, bool]] = []
+    for style, text in fragments:
+        for piece in re.findall(r"\s+|\S+", text):
+            tokens.append((style, piece, piece[0].isspace()))
+
+    lines: list[list[tuple[str, str]]] = []
+    cur: list[tuple[str, str]] = list(first_prefix)
+    cur_w = first_w
+    line_limit = max(8, eff_width)
+
+    def start_new_line() -> None:
+        nonlocal cur, cur_w
+        lines.append(_merge_fragments(cur))
+        cur = list(cont_prefix)
+        cur_w = cont_w
+
+    for style, piece, is_space in tokens:
+        piece_w = _display_width(piece)
+        at_line_start = (len(cur) == len(first_prefix) and not lines) or (len(cur) == len(cont_prefix) and bool(lines))
+        if is_space:
+            if at_line_start:
+                continue
+            if cur_w + piece_w <= line_limit:
+                cur.append((style, piece))
+                cur_w += piece_w
+            else:
+                start_new_line()
+            continue
+
+        if cur_w + piece_w <= line_limit:
+            cur.append((style, piece))
+            cur_w += piece_w
+            continue
+
+        if not at_line_start:
+            start_new_line()
+
+        # If word fits on fresh line, place it; otherwise hard-wrap by display width.
+        if cur_w + piece_w <= line_limit:
+            cur.append((style, piece))
+            cur_w += piece_w
+        else:
+            chunk: list[str] = []
+            for ch in piece:
+                ch_w = _display_width(ch)
+                if cur_w + ch_w > line_limit and chunk:
+                    cur.append((style, "".join(chunk)))
+                    chunk.clear()
+                    start_new_line()
+                chunk.append(ch)
+                cur_w += ch_w
+            if chunk:
+                cur.append((style, "".join(chunk)))
+
+    lines.append(_merge_fragments(cur))
+    return lines
+
+
+_HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*#*$")
+_HR_RE = re.compile(r"^\s*(?:---+|\*\*\*+|___+)\s*$")
+_UL_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
+_OL_RE = re.compile(r"^(\s*)(\d+[.)])\s+(.*)$")
+_QUOTE_RE = re.compile(r"^\s*>\s?(.*)$")
+_FENCE_RE = re.compile(r"^\s*```(.*)$")
+_TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$")
+
+
+def _split_table_row(line: str) -> list[str]:
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in stripped.split("|")]
+
+
+def _render_md_table(
+    raw_lines: list[str],
+    width: int,
+    glyphs: _Glyphs,
+    first_prefix: list[tuple[str, str]],
+    cont_prefix: list[tuple[str, str]],
+) -> list[list[tuple[str, str]]]:
+    rows = [_split_table_row(raw_lines[0])]
+    for row_line in raw_lines[2:]:
+        rows.append(_split_table_row(row_line))
+    ncols = max(len(r) for r in rows)
+    if ncols == 0:
+        return []
+    padded = [r + [""] * (ncols - len(r)) for r in rows]
+    col_widths = [max(3, max(_display_width(r[c]) for r in padded)) for c in range(ncols)]
+    avail = max(16, width - 4 - 3 * (ncols - 1))
+    total = sum(col_widths)
+    if total > avail:
+        scale = avail / max(1, total)
+        col_widths = [max(3, int(w * scale)) for w in col_widths]
+
+    out: list[list[tuple[str, str]]] = []
+    for r_idx, row in enumerate(padded):
+        prefix = first_prefix if r_idx == 0 else cont_prefix
+        line_frags: list[tuple[str, str]] = list(prefix)
+        for c_idx, cell in enumerate(row):
+            if c_idx > 0:
+                line_frags.append(("class:border", f" {glyphs.v_rule} "))
+            cell_txt = _truncate_width(cell, col_widths[c_idx], glyphs.ellipsis)
+            pad = max(0, col_widths[c_idx] - _display_width(cell_txt))
+            if r_idx == 0:
+                line_frags.append(("class:md.table.head", cell_txt))
+            else:
+                line_frags.extend(_render_inline_md(cell_txt))
+            if pad:
+                line_frags.append(("", " " * pad))
+        out.append(_merge_fragments(line_frags))
+        if r_idx == 0:
+            sep_parts = [glyphs.h_rule * w for w in col_widths]
+            sep = f"{glyphs.h_rule}{glyphs.cross}{glyphs.h_rule}".join(sep_parts)
+            out.append(_merge_fragments([*cont_prefix, ("class:border", sep)]))
+    return out
+
+
+def _render_md_blocks(
+    text: str,
+    width: int,
+    glyphs: _Glyphs,
+    *,
+    first_marker: bool = False,
+    in_code: bool = False,
+    code_lang: str = "",
+    close_unclosed_code: bool = False,
+) -> tuple[list[list[tuple[str, str]]], bool, str]:
+    """Render sanitized Markdown text into wrapped styled lines."""
+    clean = _sanitize(text).replace("\r\n", "\n").replace("\r", "\n")
+    raw_lines = clean.split("\n")
+    prose_width = min(max(24, width - 2), 104)
+    box_width = min(max(24, width - 4), 96)
+
+    out: list[list[tuple[str, str]]] = []
+    used_marker = not first_marker
+    cont_indent: list[tuple[str, str]] = [("", "  ")]
+
+    def take_prefix(extra: list[tuple[str, str]] | None = None) -> list[tuple[str, str]]:
+        nonlocal used_marker
+        base = [("class:assistant.glyph", f"{glyphs.assistant} ")] if not used_marker else list(cont_indent)
+        used_marker = True
+        return base + (extra or [])
+
+    i = 0
+    n = len(raw_lines)
+    while i < n:
+        raw = raw_lines[i]
+        fence = _FENCE_RE.match(raw)
+        if fence:
+            if not in_code:
+                in_code = True
+                code_lang = fence.group(1).strip().split()[0] if fence.group(1).strip() else ""
+                header_tag = f" {code_lang} " if code_lang else ""
+                rule_len = max(4, box_width - 2 - _display_width(header_tag))
+                prefix = take_prefix()
+                frags: list[tuple[str, str]] = [*prefix, ("class:md.code.border", glyphs.tl + glyphs.h_rule)]
+                if header_tag:
+                    frags.append(("class:md.code.lang", header_tag))
+                frags.append(("class:md.code.border", glyphs.h_rule * rule_len))
+                out.append(_merge_fragments(frags))
+            else:
+                in_code = False
+                code_lang = ""
+                out.append(_merge_fragments([
+                    *cont_indent,
+                    ("class:md.code.border", glyphs.bl + glyphs.h_rule * max(8, box_width - 1)),
+                ]))
+            i += 1
+            continue
+
+        if in_code:
+            expanded = raw.expandtabs(4)
+            code_prefix = [*take_prefix(), ("class:md.code.border", f"{glyphs.v_rule} ")]
+            code_cont = [*cont_indent, ("class:md.code.border", f"{glyphs.v_rule} ")]
+            max_code_w = max(16, width - 4)
+            if _display_width(expanded) <= max_code_w:
+                out.append(_merge_fragments([*code_prefix, ("", expanded)]))
+            else:
+                out.extend(_wrap_styled_line([("", expanded)], max(20, width - 2), code_prefix, code_cont))
+            i += 1
+            continue
+
+        if not raw.strip():
+            if out and out[-1]:
+                out.append([])
+            i += 1
+            continue
+
+        # Markdown pipe table: header row + separator row (+ data rows)
+        if "|" in raw and i + 1 < n and _TABLE_SEP_RE.match(raw_lines[i + 1]):
+            table_lines = [raw, raw_lines[i + 1]]
+            j = i + 2
+            while j < n and "|" in raw_lines[j] and raw_lines[j].strip():
+                table_lines.append(raw_lines[j])
+                j += 1
+            out.extend(_render_md_table(table_lines, width, glyphs, take_prefix(), cont_indent))
+            i = j
+            continue
+
+        # Horizontal rule
+        if _HR_RE.match(raw):
+            out.append(_merge_fragments([
+                *take_prefix(),
+                ("class:md.rule", glyphs.h_rule * min(40, max(12, prose_width - 2))),
+            ]))
+            i += 1
+            continue
+
+        # Heading
+        heading = _HEADING_RE.match(raw)
+        if heading:
+            level = len(heading.group(1))
+            style = "class:md.h1" if level == 1 else ("class:md.h2" if level == 2 else "class:md.h3")
+            frags = _render_inline_md(heading.group(2), base_style=style)
+            out.extend(_wrap_styled_line(frags, prose_width, take_prefix(), cont_indent))
+            i += 1
+            continue
+
+        # Blockquote
+        quote = _QUOTE_RE.match(raw)
+        if quote:
+            frags = _render_inline_md(quote.group(1), base_style="class:md.quote.text")
+            q_first = [*take_prefix(), ("class:md.quote.bar", f"{glyphs.v_rule} ")]
+            q_cont = [*cont_indent, ("class:md.quote.bar", f"{glyphs.v_rule} ")]
+            out.extend(_wrap_styled_line(frags, prose_width, q_first, q_cont))
+            i += 1
+            continue
+
+        # Unordered list
+        ul = _UL_RE.match(raw)
+        if ul:
+            indent_spaces = " " * min(len(ul.group(1).expandtabs(2)), 8)
+            first = [*take_prefix(), ("", indent_spaces), ("class:md.bullet", f"{glyphs.bullet} ")]
+            cont = [*cont_indent, ("", indent_spaces + "  ")]
+            frags = _render_inline_md(ul.group(2))
+            out.extend(_wrap_styled_line(frags, prose_width, first, cont))
+            i += 1
+            continue
+
+        # Ordered list
+        ol = _OL_RE.match(raw)
+        if ol:
+            indent_spaces = " " * min(len(ol.group(1).expandtabs(2)), 8)
+            num_tok = ol.group(2) + " "
+            first = [*take_prefix(), ("", indent_spaces), ("class:md.bullet", num_tok)]
+            cont = [*cont_indent, ("", indent_spaces + " " * len(num_tok))]
+            frags = _render_inline_md(ol.group(3))
+            out.extend(_wrap_styled_line(frags, prose_width, first, cont))
+            i += 1
+            continue
+
+        # Regular paragraph line
+        frags = _render_inline_md(raw)
+        out.extend(_wrap_styled_line(frags, prose_width, take_prefix(), cont_indent))
+        i += 1
+
+    if close_unclosed_code and in_code:
+        out.append(_merge_fragments([
+            *cont_indent,
+            ("class:md.code.border", glyphs.bl + glyphs.h_rule * max(8, box_width - 1)),
+        ]))
+        in_code = False
+        code_lang = ""
+
+    return out, in_code, code_lang
+
+
+class _StreamBlockCommitter:
+    """Incrementally commits completed Markdown blocks to scrollback while streaming the tail live."""
+
+    def __init__(self, glyphs: _Glyphs) -> None:
+        self._glyphs = glyphs
+        self.full_raw = ""
+        self.pending_raw = ""
+        self.started_emitted = False
+        self.in_code = False
+        self.code_lang = ""
+
+    def reset(self) -> None:
+        self.full_raw = ""
+        self.pending_raw = ""
+        self.started_emitted = False
+        self.in_code = False
+        self.code_lang = ""
+
+    def _find_safe_split(self, text: str) -> int:
+        """Find byte/char index after the latest completed top-level block."""
+        in_fence = self.in_code
+        lines = text.splitlines(keepends=True)
+        pos = 0
+        split_at = 0
+        for idx, line in enumerate(lines):
+            pos += len(line)
+            if not line.endswith("\n"):
+                break
+            stripped = line[:-1]
+            if _FENCE_RE.match(stripped):
+                in_fence = not in_fence
+                if not in_fence:
+                    split_at = pos
+                continue
+            if not in_fence and not stripped.strip():
+                # Avoid splitting a pipe table header/separator away from rows; empty line always ends a block.
+                split_at = pos
+        return split_at
+
+    def feed(self, chunk: str, width: int, max_live_lines: int) -> list[tuple[str, str]]:
+        clean = _sanitize(chunk).replace("\r\n", "\n").replace("\r", "\n")
+        if not clean:
+            return []
+        self.full_raw += clean
+        if not self.started_emitted and not self.pending_raw:
+            clean = clean.lstrip("\n")
+            if not clean:
+                return []
+        self.pending_raw += clean
+
+        out: list[tuple[str, str]] = []
+        split_at = self._find_safe_split(self.pending_raw)
+        if split_at > 0:
+            commit_text = self.pending_raw[:split_at]
+            self.pending_raw = self.pending_raw[split_at:]
+            out.extend(self._commit(commit_text, width, close_unclosed_code=False))
+
+        # Safety cap: if an uncommitted block (e.g., long code block or list) grows taller than live viewport,
+        # flush leading complete lines so the bottom composer never overflows or clips.
+        if "\n" in self.pending_raw:
+            preview, _, _ = _render_md_blocks(
+                self.pending_raw, width, self._glyphs,
+                first_marker=not self.started_emitted,
+                in_code=self.in_code, code_lang=self.code_lang,
+            )
+            if len(preview) > max_live_lines:
+                raw_lines = self.pending_raw.splitlines(keepends=True)
+                keep = min(4, max(1, len(raw_lines) // 4))
+                if len(raw_lines) > keep:
+                    overflow_text = "".join(raw_lines[:-keep])
+                    self.pending_raw = "".join(raw_lines[-keep:])
+                    out.extend(self._commit(overflow_text, width, close_unclosed_code=False))
+
+        return _merge_fragments(out)
+
+    def _commit(self, text: str, width: int, *, close_unclosed_code: bool) -> list[tuple[str, str]]:
+        # Strip trailing single newline before splitting into lines so we don't emit a phantom blank row.
+        trailing_blank = text.endswith("\n\n")
+        body = text[:-1] if text.endswith("\n") else text
+        lines, self.in_code, self.code_lang = _render_md_blocks(
+            body, width, self._glyphs,
+            first_marker=not self.started_emitted,
+            in_code=self.in_code, code_lang=self.code_lang,
+            close_unclosed_code=close_unclosed_code,
+        )
+        if trailing_blank and lines and lines[-1]:
+            lines.append([])
+        if any(lines):
+            self.started_emitted = True
+        return _join_visual_lines(lines, trailing_newline=True)
+
+    def render_live(self, width: int, max_live_lines: int) -> list[tuple[str, str]]:
+        if not self.pending_raw.strip():
+            return []
+        lines, _, _ = _render_md_blocks(
+            self.pending_raw, width, self._glyphs,
+            first_marker=not self.started_emitted,
+            in_code=self.in_code, code_lang=self.code_lang,
+        )
+        if not lines:
+            return []
+        if len(lines) > max_live_lines:
+            lines = lines[-max_live_lines:]
+        return _join_visual_lines(lines, trailing_newline=False)
+
+    def flush(self, width: int) -> list[tuple[str, str]]:
+        if not self.pending_raw and not self.in_code:
+            return []
+        remaining = self.pending_raw
+        self.pending_raw = ""
+        if not remaining.strip() and not self.in_code:
+            return []
+        return self._commit(remaining, width, close_unclosed_code=True)
+
+
+def _format_welcome_card(label: str, width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    if width < 60:
+        lines: list[list[tuple[str, str]]] = [
+            [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} "), ("", _truncate_width(clean_label, max(12, width - 10), glyphs.ellipsis))],
+            [("class:muted", _truncate_width(f"local llama.cpp {glyphs.dot} web search {glyphs.dot} /help", max(12, width - 2), glyphs.ellipsis))],
+            [],
+        ]
+        return _join_visual_lines(lines, trailing_newline=True)
+
+    logo_col = 10
+    max_label_w = max(14, min(36, width - 34))
+    info_rows: list[list[tuple[str, str]]] = [
+        [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} local intelligence")],
+        [("", _truncate_width(clean_label, max_label_w, glyphs.ellipsis)), ("class:muted", f" {glyphs.dot} llama.cpp")],
+        [("class:muted", f"Web search ready {glyphs.dot} stateless turns")],
+        [("class:muted", f"/help {glyphs.dot} ^J newline {glyphs.dot} Esc cancel")],
+    ]
+    info_widths = [sum(_display_width(t) for _, t in row) for row in info_rows]
+    inner_w = min(max(max(info_widths) + logo_col + 7, 56), width - 2)
+    out: list[list[tuple[str, str]]] = [
+        [("class:border", glyphs.tl + glyphs.h_rule * inner_w + glyphs.tr)],
+    ]
+    for art, row in zip(glyphs.logo, info_rows):
+        art_padded = art + " " * max(0, logo_col - _display_width(art))
+        row_w = sum(_display_width(t) for _, t in row)
+        right_pad = max(0, inner_w - 2 - logo_col - 3 - row_w)
+        out.append(_merge_fragments([
+            ("class:border", glyphs.v_rule),
+            ("", "  "),
+            ("class:brand.dim", art_padded),
+            ("", "   "),
+            *row,
+            ("", " " * right_pad),
+            ("class:border", glyphs.v_rule),
+        ]))
+    out.append([("class:border", glyphs.bl + glyphs.h_rule * inner_w + glyphs.br)])
+    out.append([])
+    return _join_visual_lines(out, trailing_newline=True)
+
+
+def _format_user_turn(prompt: str, width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    clean = _sanitize(prompt).replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    raw_lines = clean.split("\n")
+    prose_w = min(max(24, width - 2), 104)
+    out: list[list[tuple[str, str]]] = [[]]
+    for idx, line in enumerate(raw_lines):
+        first = [("class:user.glyph", f"{glyphs.prompt} ")] if idx == 0 else [("class:user.bar", f"{glyphs.v_rule} ")]
+        cont = [("class:user.bar", f"{glyphs.v_rule} ")] if len(raw_lines) > 1 else [("", "  ")]
+        out.extend(_wrap_styled_line([("class:user.text", line)], prose_w, first, cont))
+    out.append([])
+    return _join_visual_lines(out, trailing_newline=True)
+
+
+def _format_search_result(
+    query: str | None,
+    evidence: SearchEvidence,
+    seconds: float,
+    glyphs: _Glyphs,
+) -> list[tuple[str, str]]:
+    q_text = _truncate_width(_sanitize(query or "").replace("\n", " "), 64, glyphs.ellipsis)
+    if evidence.status == "ok":
+        count = len(evidence.source_map)
+        summary = f"{count} {'source' if count == 1 else 'sources'}"
+        marker = ("class:tool.ok", f"{glyphs.tool_ok} ")
+    else:
+        summary = _SEARCH_USER_STATUS.get(evidence.status, "Web search unavailable.").rstrip(".")
+        marker = ("class:tool.warn", f"{glyphs.tool_warn} ")
+    frags: list[tuple[str, str]] = [marker, ("class:tool.label", "Web search")]
+    if q_text:
+        frags.extend([("", "  "), ("class:tool.query", f'"{q_text}"')])
+    frags.append(("class:muted", f"  {glyphs.dot} {summary} {glyphs.dot} {seconds:.2f}s"))
+    return _join_visual_lines([_merge_fragments(frags), []], trailing_newline=True)
+
+
+def _format_search_info_line(info: str, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    clean = _sanitize(info).strip()
+    if not clean or clean == "Searching the web...":
+        return []
+    ok = "retrieved" in clean.lower()
+    marker = ("class:tool.ok", f"{glyphs.tool_ok} ") if ok else ("class:tool.warn", f"{glyphs.tool_warn} ")
+    return _join_visual_lines([[marker, ("class:tool.label", "Web search"), ("class:muted", f"  {glyphs.dot} {clean}")], []], trailing_newline=True)
+
+
+def _format_sources_block(sources: tuple[tuple[int, str], ...], width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    if not sources:
+        return []
+    lines: list[list[tuple[str, str]]] = [[], [("", "  "), ("class:muted.bold", "Sources:")]]
+    for sid, url in sources:
+        clean_url = _sanitize(url)
+        host = (urllib.parse.urlsplit(clean_url).hostname or "").removeprefix("www.")
+        row: list[tuple[str, str]] = [("", "  "), ("class:source.id", f"[{sid}]"), ("", " ")]
+        if host:
+            row.extend([("class:source.domain", host), ("class:muted", f" {glyphs.dot} ")])
+        row.append(("class:source.url", clean_url))
+        lines.append(_merge_fragments(row))
+    return _join_visual_lines(lines, trailing_newline=True)
+
+
+def _format_turn_footer(elapsed: float, reply: Reply, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    timing = (
+        f"{elapsed:.2f}s (search {reply.search_seconds:.2f}s)"
+        if (reply.searched and reply.search_seconds > 0)
+        else f"{elapsed:.2f}s"
+    )
+    parts = [timing]
+    if reply.decode_tps is not None:
+        parts.append(f"{reply.decode_tps:.1f} tok/s")
+    if reply.input_tokens is not None and reply.output_tokens is not None:
+        parts.append(f"{reply.input_tokens} in {glyphs.dot} {reply.output_tokens} out")
+    elif reply.input_tokens is not None:
+        parts.append(f"{reply.input_tokens} in")
+    elif reply.output_tokens is not None:
+        parts.append(f"{reply.output_tokens} out")
+    lines: list[list[tuple[str, str]]] = [[]]
+    if reply.finish == "length":
+        lines.append([("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "[Truncated response] Output token limit reached.")])
+    lines.append([("", "  "), ("class:muted", f" {glyphs.dot} ".join(parts))])
+    lines.append([])
+    return _join_visual_lines(lines, trailing_newline=True)
+
+
+def _format_help_block(glyphs: _Glyphs) -> list[tuple[str, str]]:
+    lines: list[list[tuple[str, str]]] = [
+        [],
+        [("class:brand", f"{glyphs.assistant} "), ("class:md.h3", "Commands")],
+    ]
+    for cmd, desc in _SLASH_COMMANDS:
+        lines.append([("", "  "), ("class:menu.cmd", f"{cmd:<10}"), ("class:muted", desc)])
+    lines.extend([
+        [],
+        [("", "  "), ("class:md.h3", "Shortcuts")],
+        [("", "  "), ("class:menu.cmd", f"{'Enter':<10}"), ("class:muted", "Send prompt or run selected command")],
+        [("", "  "), ("class:menu.cmd", f"{'Ctrl+J':<10}"), ("class:muted", "Insert newline (also Alt+Enter or trailing \\ + Enter)")],
+        [("", "  "), ("class:menu.cmd", f"{'Up/Down':<10}"), ("class:muted", "Recall prompt history or navigate slash menu")],
+        [("", "  "), ("class:menu.cmd", f"{'Esc':<10}"), ("class:muted", "Cancel active response or close slash menu")],
+        [("", "  "), ("class:menu.cmd", f"{'Ctrl+C':<10}"), ("class:muted", "Cancel response, clear draft, or exit when empty")],
+        [("", "  "), ("class:menu.cmd", f"{'Ctrl+L':<10}"), ("class:muted", "Clear screen")],
+        [],
+    ])
+    return _join_visual_lines(lines, trailing_newline=True)
+
+
+def _format_model_block(
+    label: str,
+    max_tokens: int,
+    turns: int,
+    total_in: int,
+    total_out: int,
+    glyphs: _Glyphs,
+) -> list[tuple[str, str]]:
+    clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    lines: list[list[tuple[str, str]]] = [
+        [],
+        [("class:brand", f"{glyphs.assistant} "), ("class:md.h3", "Session")],
+        [("", "  "), ("class:muted", f"{'Model':<11}"), ("", clean_label)],
+        [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", "llama-server (127.0.0.1, ctx 8192)")],
+        [("", "  "), ("class:muted", f"{'Output cap':<11}"), ("", f"{max_tokens} tokens")],
+        [("", "  "), ("class:muted", f"{'Tools':<11}"), ("", "web_search (ddgs, max 1/turn)")],
+        [("", "  "), ("class:muted", f"{'Usage':<11}"), ("", f"{turns} {'turn' if turns == 1 else 'turns'} {glyphs.dot} {total_in} in {glyphs.dot} {total_out} out")],
+        [],
+    ]
+    return _join_visual_lines(lines, trailing_newline=True)
+
+
+def _copy_to_clipboard(text: str) -> tuple[bool, str]:
+    if not text:
+        return False, "No response to copy yet."
+    candidates: list[list[str]] = []
+    if sys.platform == "darwin":
+        candidates.append(["pbcopy"])
+    elif os.name == "nt":
+        candidates.append(["clip"])
+    else:
+        candidates.extend([
+            ["wl-copy"],
+            ["xclip", "-selection", "clipboard"],
+            ["xsel", "--clipboard", "--input"],
+        ])
+    for cmd in candidates:
+        exe = shutil.which(cmd[0])
+        if not exe:
+            continue
+        try:
+            subprocess.run(
+                [exe, *cmd[1:]],
+                input=text.encode("utf-8"),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+                timeout=2.0,
+            )
+            return True, f"Copied last response ({len(text)} chars) to clipboard."
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return False, "Clipboard copy unavailable on this system."
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
@@ -1678,162 +2570,594 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
 
 def _tui(port, alias, child, label, *, max_tokens):
     _load_tui()
-    from prompt_toolkit.application import Application
+    from prompt_toolkit.application import Application, get_app_session
+    from prompt_toolkit.buffer import Buffer
     from prompt_toolkit.document import Document
-    from prompt_toolkit.filters import has_focus
+    from prompt_toolkit.filters import Condition
+    from prompt_toolkit.formatted_text import FormattedText
     from prompt_toolkit.key_binding import KeyBindings
-    from prompt_toolkit.layout import Dimension, HSplit, Layout, Window
-    from prompt_toolkit.layout.controls import FormattedTextControl
+    from prompt_toolkit.layout import ConditionalContainer, Dimension, HSplit, Layout, Window
+    from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
+    from prompt_toolkit.layout.processors import AfterInput, ConditionalProcessor
     from prompt_toolkit.output import ColorDepth
     from prompt_toolkit.styles import Style
-    from prompt_toolkit.widgets import TextArea
 
-    transcript = TextArea(
-        text="Local inference via llama.cpp. When web search is needed, only search queries are sent externally.\n\n",
-        read_only=True, scrollbar=True, height=Dimension(weight=1),
-    )
-    composer = TextArea(prompt="> ", height=Dimension(min=1, preferred=3, max=3))
-    label = _sanitize(label).replace("\n", " ").replace("\t", " ")
-    status, fatal = "Ready", ""
-    worker = None
+    session_output = get_app_session().output
+    out_encoding = session_output.encoding() if hasattr(session_output, "encoding") else None
+    glyphs = _select_glyphs(out_encoding)
+    clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    no_color = "NO_COLOR" in os.environ
+
+    composer_buf = Buffer(multiline=True)
+    composer_buf._history_loaded = True
+
+    status = "Ready"
+    fatal = ""
+    worker: threading.Thread | None = None
     cancel = threading.Event()
-    keys = KeyBindings()
+    committer = _StreamBlockCommitter(glyphs)
+    turn_started = 0.0
+    active_query: str | None = None
+    search_event_seen = False
+    spinner_tick = 0
+    notice_text = ""
+    notice_until = 0.0
+    last_reply_text = ""
+    turns_count = 0
+    total_in_tokens = 0
+    total_out_tokens = 0
 
-    def append(text):
-        buffer = transcript.buffer
-        old = buffer.document
-        joined = old.text + _sanitize(text)
-        cut = max(0, len(joined) - 262144)
-        cursor = len(joined) if old.is_cursor_at_the_end or not app.layout.has_focus(transcript) else old.cursor_position
-        buffer.set_document(Document(joined[cut:], max(0, cursor - cut)), bypass_readonly=True)
+    prompt_history: list[str] = []
+    hist_index: int | None = None
+    hist_draft = ""
+
+    menu_index = 0
+    menu_dismissed_text: str | None = None
+    ticker_task: asyncio.Task[None] | None = None
+
+    def _on_text_changed(_buf: Buffer) -> None:
+        nonlocal menu_index, menu_dismissed_text, hist_index
+        menu_index = 0
+        if composer_buf.text != menu_dismissed_text:
+            menu_dismissed_text = None
+        if hist_index is not None and prompt_history[hist_index] != composer_buf.text:
+            hist_index = None
+
+    composer_buf.on_text_changed += _on_text_changed
+
+    def _term_size() -> tuple[int, int]:
+        size = app.output.get_size()
+        return max(20, size.columns), max(10, size.rows)
+
+    def _max_live_lines() -> int:
+        _, rows = _term_size()
+        return max(4, rows - 9)
+
+    def _active_menu() -> list[tuple[str, str]]:
+        if status != "Ready":
+            return []
+        text = composer_buf.text
+        if menu_dismissed_text is not None and text == menu_dismissed_text:
+            return []
+        return _matching_slash_commands(text)
+
+    def _set_notice(message: str, seconds: float = 3.0) -> None:
+        nonlocal notice_text, notice_until
+        notice_text = message
+        notice_until = time.monotonic() + seconds
+        _ensure_ticker()
         app.invalidate()
 
-    def set_status(value):
+    def _ensure_ticker() -> None:
+        nonlocal ticker_task
+        loop = app.loop
+        if loop is None:
+            return
+        if ticker_task is not None and not ticker_task.done():
+            return
+
+        async def _tick() -> None:
+            nonlocal spinner_tick, notice_text, notice_until
+            try:
+                while app.is_running:
+                    now = time.monotonic()
+                    busy = status != "Ready"
+                    has_notice = bool(notice_text) and now < notice_until
+                    if notice_text and now >= notice_until:
+                        notice_text = ""
+                        notice_until = 0.0
+                        app.invalidate()
+                    if not busy and not has_notice:
+                        return
+                    if busy:
+                        spinner_tick = (spinner_tick + 1) % len(glyphs.spinner)
+                        app.invalidate()
+                    await asyncio.sleep(0.1)
+            except asyncio.CancelledError:
+                return
+
+        ticker_task = loop.create_task(_tick())
+
+    def emit_above(fragments: list[tuple[str, str]]) -> None:
+        if not fragments:
+            return
+        if app.is_running and app.renderer.last_rendered_screen is not None:
+            app.renderer.erase()
+        app.print_text(FormattedText(fragments))
+        if app.is_running:
+            app._request_absolute_cursor_position()
+            app._redraw()
+
+    def clear_screen() -> None:
+        cols, _ = _term_size()
+        if app.is_running and app.renderer.last_rendered_screen is not None:
+            app.renderer.erase()
+        app.output.erase_screen()
+        app.output.cursor_goto(0, 0)
+        app.output.flush()
+        app.print_text(FormattedText(_format_welcome_card(clean_label, cols, glyphs)))
+        if app.is_running:
+            app._request_absolute_cursor_position()
+            app._redraw()
+
+    def on_stream_text(chunk: str) -> None:
+        cols, _ = _term_size()
+        committed = committer.feed(chunk, cols, _max_live_lines())
+        if committed:
+            emit_above(committed)
+        else:
+            app.invalidate()
+
+    def on_status_update(value: str) -> None:
         nonlocal status
         if status != "Cancelling...":
             status = value
+            _ensure_ticker()
             app.invalidate()
 
-    def finish(message, error=""):
-        nonlocal status, fatal
-        append(message + "\n\n")
+    def on_search_evt(phase: str, query: str | None, evidence: SearchEvidence | None, seconds: float) -> None:
+        nonlocal active_query, search_event_seen, status
+        search_event_seen = True
+        if phase == "start":
+            active_query = query
+            app.invalidate()
+        elif phase == "done" and evidence is not None:
+            active_query = None
+            if status != "Cancelling...":
+                status = "Generating..."
+            emit_above(_format_search_result(query, evidence, seconds, glyphs))
+
+    def on_search_fallback(info: str) -> None:
+        if search_event_seen:
+            return
+        frags = _format_search_info_line(info, glyphs)
+        if frags:
+            emit_above(frags)
+
+    def finish_turn(
+        *,
+        reply: Reply | None = None,
+        elapsed: float = 0.0,
+        notice_lines: list[list[tuple[str, str]]] | None = None,
+        error: str = "",
+    ) -> None:
+        nonlocal status, fatal, active_query, last_reply_text, turns_count, total_in_tokens, total_out_tokens
+        cols, _ = _term_size()
+        out_frags: list[tuple[str, str]] = []
+        flushed = committer.flush(cols)
+        out_frags.extend(flushed)
+        if reply is not None:
+            last_reply_text = reply.text
+            turns_count += 1
+            total_in_tokens += reply.input_tokens or 0
+            total_out_tokens += reply.output_tokens or 0
+            out_frags.extend(_format_sources_block(reply.sources, cols, glyphs))
+            out_frags.extend(_format_turn_footer(elapsed, reply, glyphs))
+        elif notice_lines:
+            if flushed or committer.started_emitted:
+                out_frags.append(("", "\n"))
+            out_frags.extend(_join_visual_lines(notice_lines, trailing_newline=True))
+
+        committer.reset()
+        active_query = None
         status = "Ready"
+        if out_frags:
+            emit_above(out_frags)
+        else:
+            app.invalidate()
         if error:
             fatal = error
             app.exit(result=1)
 
-    @keys.add("enter", filter=has_focus(composer))
-    def submit(event):
-        nonlocal worker, status
-        if status != "Ready":
-            return
-        prompt = composer.text
-        if not prompt.strip():
-            return
-        composer.buffer.reset()
-        command = prompt.strip().casefold()
-        if command in ("/exit", "/quit"):
-            event.app.exit(result=0)
-            return
-        if command == "/help":
-            append("/quit or /exit closes Raven. Ctrl-C cancels a response or exits.\n"
-                   "Alt+Enter adds a line; Tab switches focus; PgUp/PgDn scroll.\n\n")
-            return
-        append("> " + prompt + "\n\n")
+    def _run_command(cmd_line: str) -> bool:
+        nonlocal notice_text, notice_until
+        cmd = cmd_line.strip().casefold()
+        if cmd in ("/exit", "/quit"):
+            app.exit(result=0)
+            return True
+        if cmd == "/help":
+            notice_text, notice_until = "", 0.0
+            emit_above(_format_help_block(glyphs))
+            return True
+        if cmd == "/clear":
+            notice_text, notice_until = "", 0.0
+            clear_screen()
+            return True
+        if cmd == "/copy":
+            ok, msg = _copy_to_clipboard(last_reply_text)
+            _set_notice(msg, 3.5)
+            return True
+        if cmd == "/model":
+            notice_text, notice_until = "", 0.0
+            emit_above(_format_model_block(clean_label, max_tokens, turns_count, total_in_tokens, total_out_tokens, glyphs))
+            return True
+        return False
+
+    def _start_turn(prompt: str) -> None:
+        nonlocal worker, status, turn_started, active_query, search_event_seen, notice_text, notice_until
+        cols, _ = _term_size()
+        notice_text = ""
+        notice_until = 0.0
+        committer.reset()
+        active_query = None
+        search_event_seen = False
+        turn_started = time.monotonic()
         status = "Generating..."
         cancel.clear()
-        loop = event.app.loop
+        emit_above(_format_user_turn(prompt, cols, glyphs))
+        _ensure_ticker()
+        loop = app.loop
 
-        def post(callback, *args):
+        def post(callback, *args, **kwargs):
             with suppress(RuntimeError):
-                loop.call_soon_threadsafe(callback, *args)
+                loop.call_soon_threadsafe(lambda: callback(*args, **kwargs))
 
-        def show_search(info):
-            suffix = "\n" if info == "Searching the web..." else "\n\n"
-            post(append, info + suffix)
-
-        def generate():
+        def generate() -> None:
             started = time.monotonic()
             try:
                 reply = stream_chat(
-                    port, alias, prompt, max_tokens=max_tokens,
-                    on_text=lambda text: post(append, text),
-                    on_status=lambda value: post(set_status, value),
-                    on_search_info=show_search,
+                    port, alias, prompt,
+                    max_tokens=max_tokens,
+                    on_text=lambda text: post(on_stream_text, text),
+                    on_status=lambda value: post(on_status_update, value),
+                    on_search_info=lambda info: post(on_search_fallback, info),
+                    on_search_event=lambda p, q, e, s: post(on_search_evt, p, q, e, s),
                     child_poll=child.poll,
                     cancel_event=cancel,
                 )
-                sources_block = _format_sources(reply.sources)
-                footer = _format_footer(time.monotonic() - started, reply)
-                message = (f"\n\n{sources_block}\n\n{footer}" if sources_block else f"\n{footer}")
-                if reply.finish == "length":
-                    message += "\n[Truncated response] Output token limit reached."
-                post(finish, message)
-            except (KeyboardInterrupt, RavenError) as error:
-                message = "\n[Cancelled]" if isinstance(error, KeyboardInterrupt) else "\n[Incomplete response] " + str(error)
+                post(finish_turn, reply=reply, elapsed=time.monotonic() - started)
+            except (KeyboardInterrupt, RavenError) as exc:
+                if isinstance(exc, KeyboardInterrupt):
+                    msg_lines: list[list[tuple[str, str]]] = [
+                        [("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "[Cancelled]")],
+                        [],
+                    ]
+                else:
+                    msg_lines = [
+                        [("class:error", f"{glyphs.tool_warn} "), ("class:error", "[Incomplete response] " + _sanitize(str(exc)))],
+                        [],
+                    ]
                 try:
                     _confirm_idle(port, child)
-                except Exception as exc:
-                    post(finish, message, str(exc) or type(exc).__name__)
+                except Exception as confirm_err:
+                    post(finish_turn, notice_lines=msg_lines, error=str(confirm_err) or type(confirm_err).__name__)
                 else:
-                    post(finish, message)
-            except Exception as error:
-                post(finish, "\n[Incomplete response]", str(error) or type(error).__name__)
+                    post(finish_turn, notice_lines=msg_lines)
+            except Exception as exc:
+                msg_lines = [
+                    [("class:error", f"{glyphs.tool_warn} "), ("class:error", "[Incomplete response]")],
+                    [],
+                ]
+                post(finish_turn, notice_lines=msg_lines, error=str(exc) or type(exc).__name__)
 
-        worker = threading.Thread(target=generate)
+        worker = threading.Thread(target=generate, daemon=True)
         worker.start()
 
-    @keys.add("escape", "enter", filter=has_focus(composer))
-    def newline(event):
-        composer.buffer.insert_text("\n")
+    keys = KeyBindings()
 
-    @keys.add("c-c", eager=True)
-    def interrupt(event):
-        nonlocal status
-        if status == "Ready":
-            event.app.exit(result=130)
-        else:
-            status = "Cancelling..."
-            cancel.set()
+    @keys.add("enter")
+    def submit(event) -> None:
+        nonlocal hist_index, hist_draft, menu_dismissed_text
+        matches = _active_menu()
+        if matches:
+            selected_cmd = matches[menu_index % len(matches)][0]
+            composer_buf.reset()
+            hist_index = None
+            hist_draft = ""
+            menu_dismissed_text = None
+            _run_command(selected_cmd)
+            return
 
-    @keys.add("c-d")
-    def eof(event):
-        if status == "Ready":
-            event.app.exit(result=0)
+        if status != "Ready":
+            _set_notice("Wait for current turn or press Esc to cancel.", 2.0)
+            return
+
+        # Backslash line continuation (like Claude Code): trailing `\` + Enter inserts newline.
+        doc = composer_buf.document
+        if doc.text_before_cursor.endswith("\\") and not doc.text_after_cursor:
+            composer_buf.delete_before_cursor(1)
+            composer_buf.insert_text("\n")
+            return
+
+        prompt = composer_buf.text
+        if not prompt.strip():
+            return
+        composer_buf.reset()
+        hist_index = None
+        hist_draft = ""
+        menu_dismissed_text = None
+
+        stripped = prompt.strip()
+        if _run_command(stripped):
+            return
+        if stripped.startswith("/") and " " not in stripped and "\n" not in stripped:
+            _set_notice(f"Unknown command: {stripped}  (type /help)", 3.0)
+            return
+
+        if not prompt_history or prompt_history[-1] != prompt:
+            prompt_history.append(prompt)
+            if len(prompt_history) > 200:
+                del prompt_history[:-200]
+        _start_turn(prompt)
+
+    @keys.add("c-j")
+    @keys.add("escape", "enter")
+    def insert_newline(event) -> None:
+        composer_buf.insert_text("\n")
 
     @keys.add("tab")
-    def focus(event):
-        event.app.layout.focus(transcript if event.app.layout.has_focus(composer) else composer)
+    def complete_slash(event) -> None:
+        matches = _active_menu()
+        if matches:
+            selected_cmd = matches[menu_index % len(matches)][0]
+            composer_buf.set_document(Document(selected_cmd, len(selected_cmd)))
 
-    @keys.add("pageup")
-    @keys.add("pagedown")
-    def scroll(event):
-        event.app.layout.focus(transcript)
-        height = max(1, event.app.output.get_size().rows - 7)
-        if event.key_sequence[-1].key == "pageup":
-            transcript.buffer.cursor_up(count=height)
+    @keys.add("up")
+    def key_up(event) -> None:
+        nonlocal menu_index, hist_index, hist_draft
+        matches = _active_menu()
+        if matches:
+            menu_index = (menu_index - 1) % len(matches)
+            return
+        doc = composer_buf.document
+        if doc.cursor_position_row > 0:
+            composer_buf.cursor_up(count=1)
+            return
+        if not prompt_history:
+            return
+        if hist_index is None:
+            hist_draft = composer_buf.text
+            hist_index = len(prompt_history) - 1
+        elif hist_index > 0:
+            hist_index -= 1
+        recalled = prompt_history[hist_index]
+        composer_buf.set_document(Document(recalled, len(recalled)))
+
+    @keys.add("down")
+    def key_down(event) -> None:
+        nonlocal menu_index, hist_index
+        matches = _active_menu()
+        if matches:
+            menu_index = (menu_index + 1) % len(matches)
+            return
+        doc = composer_buf.document
+        if doc.cursor_position_row < doc.line_count - 1:
+            composer_buf.cursor_down(count=1)
+            return
+        if hist_index is None:
+            return
+        if hist_index < len(prompt_history) - 1:
+            hist_index += 1
+            recalled = prompt_history[hist_index]
+            composer_buf.set_document(Document(recalled, len(recalled)))
         else:
-            transcript.buffer.cursor_down(count=height)
+            hist_index = None
+            composer_buf.set_document(Document(hist_draft, len(hist_draft)))
 
-    def line(text, style=""):
-        return Window(FormattedTextControl(text), height=1, style=style)
+    @keys.add("escape")
+    def key_escape(event) -> None:
+        nonlocal status, menu_dismissed_text
+        if status != "Ready":
+            status = "Cancelling..."
+            cancel.set()
+            app.invalidate()
+            return
+        if _active_menu():
+            menu_dismissed_text = composer_buf.text
+            app.invalidate()
 
-    layout = Layout(HSplit([
-        line(" Raven | " + label + " | local model + web search", "class:header"),
-        transcript,
-        Window(height=1, char="-", style="class:muted"),
-        composer,
-        line(lambda: f" {status} | Enter send | Alt+Enter newline | Ctrl-C cancel | Tab scroll", "class:muted"),
-    ]), focused_element=composer)
-    no_color = "NO_COLOR" in os.environ
-    style = Style.from_dict({} if no_color else {"header": "bold", "muted": "#888888"})
-    app = Application(layout=layout, key_bindings=keys, full_screen=True, style=style,
-                      color_depth=ColorDepth.DEPTH_1_BIT if no_color else None,
-                      min_redraw_interval=0.03)
+    @keys.add("c-c", eager=True)
+    def interrupt(event) -> None:
+        nonlocal status, hist_index, hist_draft
+        if status != "Ready":
+            status = "Cancelling..."
+            cancel.set()
+            app.invalidate()
+            return
+        if composer_buf.text:
+            composer_buf.reset()
+            hist_index = None
+            hist_draft = ""
+            _set_notice(f"Input cleared {glyphs.dot} Press Ctrl+C again to exit", 3.0)
+            return
+        event.app.exit(result=130)
+
+    @keys.add("c-d")
+    def eof(event) -> None:
+        if status == "Ready" and not composer_buf.text:
+            event.app.exit(result=0)
+
+    @keys.add("c-l")
+    def key_clear(event) -> None:
+        if status == "Ready":
+            clear_screen()
+
+    def _live_preview_fragments() -> list[tuple[str, str]]:
+        cols, _ = _term_size()
+        frags = committer.render_live(cols, _max_live_lines())
+        if not frags:
+            return []
+        return [*frags, ("", "\n")]
+
+    def _activity_fragments() -> list[tuple[str, str]]:
+        cols, _ = _term_size()
+        elapsed = max(0.0, time.monotonic() - turn_started)
+        frame = glyphs.spinner[spinner_tick % len(glyphs.spinner)]
+        if status == "Cancelling...":
+            left: list[tuple[str, str]] = [("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "Cancelling...")]
+            right_txt = ""
+        elif status == "Searching the web...":
+            q_part = f' "{_truncate_width(_sanitize(active_query), max(12, cols - 44), glyphs.ellipsis)}"' if active_query else ""
+            left = [
+                ("class:status.spinner", f"{frame} "),
+                ("class:tool.label", "Searching the web..."),
+                ("class:tool.query", q_part),
+                ("class:status.text", f"  {elapsed:.1f}s"),
+            ]
+            right_txt = "Esc cancel"
+        else:
+            phase = "Generating..." if committer.full_raw else "Thinking..."
+            left = [
+                ("class:status.spinner", f"{frame} "),
+                ("class:status.text", f"{phase} {elapsed:.1f}s"),
+            ]
+            right_txt = "Esc cancel"
+        left_w = sum(_display_width(t) for _, t in left)
+        if right_txt and cols - left_w - len(right_txt) >= 3:
+            pad = cols - left_w - len(right_txt) - 1
+            return _merge_fragments([*left, ("", " " * pad), ("class:muted", right_txt)])
+        return _merge_fragments(left)
+
+    def _menu_fragments() -> list[tuple[str, str]]:
+        matches = _active_menu()
+        if not matches:
+            return []
+        cols, _ = _term_size()
+        sel = menu_index % len(matches)
+        lines: list[list[tuple[str, str]]] = []
+        for idx, (cmd, desc) in enumerate(matches):
+            desc_fit = _truncate_width(desc, max(8, cols - 15), glyphs.ellipsis)
+            if idx == sel:
+                row_txt = f"  {cmd:<10} {desc_fit}"
+                pad = max(0, min(cols, 76) - _display_width(row_txt))
+                lines.append([
+                    ("class:menu.selected", "  "),
+                    ("class:menu.selected.cmd", f"{cmd:<10}"),
+                    ("class:menu.selected.desc", f" {desc_fit}{' ' * pad}"),
+                ])
+            else:
+                lines.append([
+                    ("", "  "),
+                    ("class:menu.cmd", f"{cmd:<10}"),
+                    ("class:menu.desc", f" {desc_fit}"),
+                ])
+        return _join_visual_lines(lines, trailing_newline=False)
+
+    def _status_bar_fragments() -> list[tuple[str, str]]:
+        cols, _ = _term_size()
+        now = time.monotonic()
+        if status != "Ready":
+            dot_style = "class:warn" if status == "Cancelling..." else "class:status.spinner"
+            dot_glyph = glyphs.tool_warn if status == "Cancelling..." else glyphs.tool_ok
+            model_short = _truncate_width(clean_label, max(12, cols - 48), glyphs.ellipsis)
+            left: list[tuple[str, str]] = [
+                (dot_style, f"{dot_glyph} "),
+                ("class:status.text", f"{status} {glyphs.dot} {model_short}"),
+            ]
+            right_txt = "Esc or ^C cancel"
+        elif notice_text and now < notice_until:
+            left = [("class:status.notice", f"{glyphs.tool_ok} {notice_text}")]
+            right_txt = ""
+        else:
+            model_short = _truncate_width(clean_label, max(12, cols - 48), glyphs.ellipsis)
+            left = [
+                ("class:status.ready", f"{glyphs.tool_ok} "),
+                ("class:muted", f"Ready {glyphs.dot} {model_short}"),
+            ]
+            if _active_menu():
+                right_txt = f"Up/Down select {glyphs.dot} Tab complete {glyphs.dot} Enter run"
+            elif composer_buf.text:
+                right_txt = f"Enter send {glyphs.dot} ^J newline {glyphs.dot} ^C clear"
+            else:
+                right_txt = f"Enter send {glyphs.dot} ^J newline {glyphs.dot} /help"
+
+        left_w = sum(_display_width(t) for _, t in left)
+        if right_txt and cols - left_w - _display_width(right_txt) >= 3:
+            pad = cols - left_w - _display_width(right_txt) - 1
+            return _merge_fragments([*left, ("", " " * pad), ("class:muted", right_txt)])
+        return _merge_fragments(left)
+
+    def _composer_prefix(line_number: int, wrap_count: int) -> list[tuple[str, str]]:
+        if line_number == 0 and wrap_count == 0:
+            glyph_style = "class:prompt.glyph" if status == "Ready" else "class:prompt.busy"
+            return [(glyph_style, f"{glyphs.prompt} ")]
+        return [("", "  ")]
+
+    placeholder_text = f"Ask Raven anything{glyphs.ellipsis}  (/help for commands)"
+    composer_window = Window(
+        content=BufferControl(
+            buffer=composer_buf,
+            input_processors=[
+                ConditionalProcessor(
+                    AfterInput(placeholder_text, style="class:placeholder"),
+                    filter=Condition(lambda: not composer_buf.text),
+                ),
+            ],
+        ),
+        wrap_lines=True,
+        dont_extend_height=True,
+        get_line_prefix=_composer_prefix,
+        height=Dimension(min=1, max=6),
+    )
+
+    live_preview = ConditionalContainer(
+        Window(content=FormattedTextControl(_live_preview_fragments), dont_extend_height=True, wrap_lines=False),
+        filter=Condition(lambda: bool(committer.pending_raw.strip())),
+    )
+    activity_row = ConditionalContainer(
+        Window(content=FormattedTextControl(_activity_fragments), height=1, dont_extend_height=True),
+        filter=Condition(lambda: status != "Ready"),
+    )
+    slash_menu = ConditionalContainer(
+        Window(content=FormattedTextControl(_menu_fragments), dont_extend_height=True),
+        filter=Condition(lambda: bool(_active_menu())),
+    )
+
+    layout = Layout(
+        HSplit([
+            live_preview,
+            activity_row,
+            Window(height=1, char=glyphs.h_rule, style="class:border"),
+            composer_window,
+            Window(height=1, char=glyphs.h_rule, style="class:border"),
+            slash_menu,
+            Window(content=FormattedTextControl(_status_bar_fragments), height=1, dont_extend_height=True),
+        ]),
+        focused_element=composer_window,
+    )
+
+    style = Style.from_dict(_tui_style_dict(no_color))
+    app = Application(
+        layout=layout,
+        key_bindings=keys,
+        full_screen=False,
+        erase_when_done=True,
+        style=style,
+        color_depth=ColorDepth.DEPTH_1_BIT if no_color else None,
+        min_redraw_interval=0.03,
+    )
+    app.ttimeoutlen = 0.05
+    app.timeoutlen = 0.1
+
+    init_cols, _ = _term_size()
+    app.print_text(FormattedText(_format_welcome_card(clean_label, init_cols, glyphs)))
+
     try:
         result = app.run()
     finally:
         cancel.set()
+        if ticker_task is not None and not ticker_task.done():
+            ticker_task.cancel()
         if worker is not None and worker.ident is not None:
             worker.join()
     if fatal:
@@ -1862,12 +3186,12 @@ def main(argv: list[str] | None = None) -> int:
     signals = [sig for name in ("SIGTERM", "SIGHUP") if (sig := getattr(signal, name, None)) is not None]
     handlers = {sig: signal.signal(sig, _terminate) for sig in signals}
     try:
-        full_screen = args.prompt is None and _interactive_terminal()
-        if full_screen:
+        use_tui = args.prompt is None and _interactive_terminal()
+        if use_tui:
             _load_tui()
-        with managed_server() as (port, alias, child, label):
+        with managed_server(spinner=use_tui) as (port, alias, child, label):
             if args.prompt is None:
-                interface = _tui if full_screen else _plain_interactive
+                interface = _tui if use_tui else _plain_interactive
                 return interface(port, alias, child, label, max_tokens=args.max_tokens)
             return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens)
     except (RavenError, OSError) as error:

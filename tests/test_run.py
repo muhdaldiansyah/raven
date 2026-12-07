@@ -585,10 +585,17 @@ class TerminalInterfaceTests(unittest.TestCase):
         from prompt_toolkit.output import DummyOutput
 
         class Output(DummyOutput):
+            def __init__(self):
+                self.written = []
+
             def get_size(self):
                 return Size(rows=24, columns=80)
 
-        frames, seen, errors = [], [], []
+            def write(self, data):
+                self.written.append(data)
+
+        output = Output()
+        frames, seen, errors, app_flags = [], [], [], []
         ready, streaming, cancelled, recovered = Event(), Event(), Event(), Event()
         child = Mock()
         child.poll.return_value = None
@@ -597,18 +604,24 @@ class TerminalInterfaceTests(unittest.TestCase):
             screen = app.renderer.last_rendered_screen
             if screen is None:
                 return
-            rows = ["".join(screen.data_buffer[y][x].char for x in range(80)) for y in range(24)]
-            frames.append(rows)
+            rows = [
+                "".join(screen.data_buffer[y][x].char for x in range(80)).rstrip()
+                for y in range(screen.height)
+            ]
+            visible = [r for r in rows if r]
+            frames.append(visible)
             ready.set()
-            content = "\n".join(rows)
-            if "streamed" in content and "Generating" in rows[-1]:
+            live = "\n".join(visible)
+            emitted = "".join(output.written)
+            if ("streamed" in live or "streamed" in emitted) and "Generating" in live:
                 streaming.set()
-            if "[Cancelled]" in content and "Ready" in rows[-1]:
+            if "[Cancelled]" in emitted and "Ready" in live:
                 cancelled.set()
-            if "second answer" in content and "Ready" in rows[-1]:
+            if "second answer" in emitted and "Ready" in live:
                 recovered.set()
 
         def app_factory(*args, **kwargs):
+            app_flags.append((kwargs.get("full_screen"), kwargs.get("erase_when_done")))
             app = Application(*args, **kwargs)
             app.after_render += observe
             return app
@@ -621,7 +634,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                     raise RuntimeError("Cancellation not received")
                 raise KeyboardInterrupt
             on_text("second answer")
-            return run.Reply("second answer", "stop")
+            return run.Reply("second answer", "stop", 12, 4, 42.0)
 
         with create_pipe_input() as pipe:
             def send():
@@ -643,7 +656,7 @@ class TerminalInterfaceTests(unittest.TestCase):
             sender = Thread(target=send, daemon=True)
             sender.start()
             with (
-                create_app_session(input=pipe, output=Output()),
+                create_app_session(input=pipe, output=output),
                 patch("prompt_toolkit.application.Application", side_effect=app_factory),
                 patch("run.stream_chat", side_effect=fake_stream),
                 patch("run._confirm_idle") as confirm,
@@ -651,13 +664,271 @@ class TerminalInterfaceTests(unittest.TestCase):
                 code = run._tui(12345, "raven-test", child, "Custom-GGUF", max_tokens=20)
             sender.join(2)
 
-        self.assertFalse(errors)
+        self.assertFalse(errors, f"TUI errors: {errors}")
         self.assertEqual(code, 0)
         self.assertEqual(seen, ["first", "second"])
         confirm.assert_called_once_with(12345, child)
+        self.assertEqual(app_flags, [(False, True)])
         self.assertGreaterEqual(len(frames), 3)
-        self.assertTrue(all(frame[20].startswith("> ") for frame in frames))
-        self.assertIn("Custom-GGUF", frames[0][0])
+        self.assertTrue(all(any(row.startswith("❯ ") for row in frame) for frame in frames))
+        emitted = "".join(output.written)
+        self.assertIn("Custom-GGUF", emitted)
+        self.assertIn("Raven", emitted)
+        self.assertIn("[Cancelled]", emitted)
+        self.assertIn("second answer", emitted)
+        self.assertIn("42.0 tok/s", emitted)
+
+    def test_markdown_renderer_tables_code_blocks_citations_and_escape_safety(self):
+        try:
+            run._load_tui()
+        except run.RavenError as error:
+            self.skipTest(str(error))
+
+        md = (
+            "# Title\n\n"
+            "Use **bold**, *italic*, `code`, 2 * 3, foo_bar_baz, [docs](https://example.com) and [1].\n"
+            "Unclosed **streaming bold\n\n"
+            "- item one\n"
+            "1. ordered one\n"
+            "> quoted line\n"
+            "---\n\n"
+            "| Key | Val |\n"
+            "| --- | --- |\n"
+            "| A | 1 |\n\n"
+            "```python\n"
+            "x = 1\t# tab\n"
+            "```\n"
+            "Escape: \x1b[31mred\x1b[0m"
+        )
+        lines, in_code, lang = run._render_md_blocks(md, 80, run._UNICODE_GLYPHS, first_marker=True)
+        self.assertFalse(in_code)
+        self.assertEqual(lang, "")
+        flat = run._join_visual_lines(lines)
+        styles_by_text = [(s, t) for s, t in flat]
+        plain = "".join(t for _, t in flat)
+
+        self.assertTrue(plain.startswith("◆ Title"))
+        self.assertTrue(any("md.h1" in s and "Title" in t for s, t in styles_by_text))
+        self.assertTrue(any("md.bold" in s and "bold" in t for s, t in styles_by_text))
+        self.assertTrue(any("md.italic" in s and "italic" in t for s, t in styles_by_text))
+        self.assertTrue(any("md.code" in s and "code" in t for s, t in styles_by_text))
+        self.assertTrue(any("md.cite" in s and "[1]" in t for s, t in styles_by_text))
+        self.assertTrue(any("md.link" in s and "docs" in t for s, t in styles_by_text))
+        self.assertIn("2 * 3", plain)
+        self.assertIn("foo_bar_baz", plain)
+        self.assertIn("**streaming bold", plain)
+        self.assertIn("• item one", plain)
+        self.assertIn("1. ordered one", plain)
+        self.assertIn("╭─ python", plain)
+        self.assertIn("│ x = 1   # tab", plain)
+        self.assertIn("╰─", plain)
+        self.assertIn("┼", plain)
+        self.assertIn("\\u{1b}[31mred\\u{1b}[0m", plain)
+        self.assertNotIn("\x1b", plain)
+
+        # Unclosed code fence closes cleanly when requested.
+        open_lines, still_open, open_lang = run._render_md_blocks("```js\nconst a = 1;", 80, run._UNICODE_GLYPHS)
+        self.assertTrue(still_open)
+        self.assertEqual(open_lang, "js")
+        closed_lines, still_open2, _ = run._render_md_blocks(
+            "```js\nconst a = 1;", 80, run._UNICODE_GLYPHS, close_unclosed_code=True,
+        )
+        self.assertFalse(still_open2)
+        self.assertIn("╰─", "".join(t for _, t in run._join_visual_lines(closed_lines)))
+
+    def test_stream_block_committer_incremental_flush_and_overflow_safety(self):
+        try:
+            run._load_tui()
+        except run.RavenError as error:
+            self.skipTest(str(error))
+
+        committer = run._StreamBlockCommitter(run._UNICODE_GLYPHS)
+        # Paragraph not finished yet stays in live preview.
+        self.assertEqual(committer.feed("First para", 80, 10), [])
+        live = "".join(t for _, t in committer.render_live(80, 10))
+        self.assertIn("◆ First para", live)
+
+        # Blank line triggers incremental commit of completed paragraph.
+        committed = committer.feed(" done.\n\nSecond", 80, 10)
+        committed_txt = "".join(t for _, t in committed)
+        self.assertIn("◆ First para done.", committed_txt)
+        self.assertTrue(committer.started_emitted)
+        live2 = "".join(t for _, t in committer.render_live(80, 10))
+        self.assertIn("Second", live2)
+        self.assertNotIn("◆", live2)
+
+        # Oversized code block overflows safely while keeping fence state across chunks.
+        big_code = "\n\n```python\n" + "".join(f"line_{i} = {i}\n" for i in range(20))
+        overflow_committed = committer.feed(big_code, 80, 8)
+        self.assertTrue(overflow_committed)
+        self.assertTrue(committer.in_code)
+        overflow_txt = "".join(t for _, t in overflow_committed)
+        self.assertIn("╭─ python", overflow_txt)
+        self.assertIn("│ line_0 = 0", overflow_txt)
+
+        # Final flush closes any unclosed code fence cleanly.
+        tail = "".join(t for _, t in committer.flush(80))
+        self.assertIn("line_19 = 19", tail)
+        self.assertIn("╰─", tail)
+        self.assertFalse(committer.in_code)
+
+    def test_tui_slash_menu_history_multiline_esc_cancel_copy_and_no_color(self):
+        try:
+            run._load_tui()
+        except run.RavenError as error:
+            self.skipTest(str(error))
+        from prompt_toolkit.application import Application, create_app_session
+        from prompt_toolkit.data_structures import Size
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
+
+        class Output(DummyOutput):
+            def __init__(self):
+                self.written = []
+                self.cleared = 0
+
+            def get_size(self):
+                return Size(rows=24, columns=80)
+
+            def write(self, data):
+                self.written.append(data)
+
+            def erase_screen(self):
+                self.cleared += 1
+
+        output = Output()
+        frames, seen, errors = [], [], []
+        ready = Event()
+        menu_open = Event()
+        help_done = Event()
+        turn1_done = Event()
+        turn2_busy = Event()
+        turn2_cancelled = Event()
+        copied_notice = Event()
+        model_done = Event()
+        cleared_evt = Event()
+        child = Mock()
+        child.poll.return_value = None
+
+        def observe(app):
+            screen = app.renderer.last_rendered_screen
+            if screen is None:
+                return
+            rows = [
+                "".join(screen.data_buffer[y][x].char for x in range(80)).rstrip()
+                for y in range(screen.height)
+            ]
+            visible = [r for r in rows if r]
+            frames.append(visible)
+            ready.set()
+            live = "\n".join(visible)
+            emitted = "".join(output.written)
+            if "/help" in live and "/copy" in live and "/model" in live:
+                menu_open.set()
+            if "Shortcuts" in emitted and "Ready" in live:
+                help_done.set()
+            if "reply one" in emitted and "Ready" in live:
+                turn1_done.set()
+            if len(seen) == 2 and "Generating" in live:
+                turn2_busy.set()
+            if "[Cancelled]" in emitted and "Ready" in live:
+                turn2_cancelled.set()
+            if "Copied last response" in live:
+                copied_notice.set()
+            if "Output cap" in emitted and "Ready" in live:
+                model_done.set()
+            if output.cleared >= 1 and "Ready" in live:
+                cleared_evt.set()
+
+        def app_factory(*args, **kwargs):
+            app = Application(*args, **kwargs)
+            app.after_render += observe
+            return app
+
+        def fake_stream(port, alias, prompt, *, on_text, cancel_event, **kwargs):
+            seen.append(prompt)
+            if len(seen) == 1:
+                on_text("reply one")
+                return run.Reply("reply one", "stop", 20, 5, 50.0)
+            on_text("working...")
+            if not cancel_event.wait(4):
+                raise RuntimeError("Esc cancellation not received")
+            raise KeyboardInterrupt
+
+        copied_payloads = []
+
+        def fake_copy(text):
+            copied_payloads.append(text)
+            return True, f"Copied last response ({len(text)} chars) to clipboard."
+
+        with create_pipe_input() as pipe:
+            def send():
+                try:
+                    self.assertTrue(ready.wait(3), "initial render")
+                    # Open slash menu and execute highlighted /help via Enter.
+                    pipe.send_text("/")
+                    self.assertTrue(menu_open.wait(3), "slash menu open")
+                    pipe.send_text("\r")
+                    self.assertTrue(help_done.wait(3), "/help output")
+
+                    # Draft text, clear with Ctrl+C (does not exit when draft non-empty).
+                    pipe.send_text("discard me")
+                    time.sleep(0.05)
+                    pipe.send_bytes(b"\x03")
+                    time.sleep(0.05)
+
+                    # Multiline prompt via Ctrl+J (\n) and backslash continuation.
+                    pipe.send_text("line1\nline2\\\rline3\r")
+                    self.assertTrue(turn1_done.wait(3), "turn 1 done")
+
+                    # Recall history with Up arrow and submit; cancel via Esc.
+                    pipe.send_bytes(b"\x1b[A")
+                    time.sleep(0.05)
+                    pipe.send_text("\r")
+                    self.assertTrue(turn2_busy.wait(3), "turn 2 busy")
+                    pipe.send_bytes(b"\x1b")
+                    self.assertTrue(turn2_cancelled.wait(3), "turn 2 Esc cancel")
+
+                    # /copy copies last successful reply.
+                    pipe.send_text("/copy\r")
+                    self.assertTrue(copied_notice.wait(3), "/copy notice")
+
+                    # /model prints session stats; /clear clears screen; Ctrl+C on empty exits 130.
+                    pipe.send_text("/model\r")
+                    self.assertTrue(model_done.wait(3), "/model output")
+                    pipe.send_text("/clear\r")
+                    self.assertTrue(cleared_evt.wait(3), "/clear screen")
+                    pipe.send_bytes(b"\x03")
+                except Exception as error:
+                    errors.append(error)
+                    pipe.send_bytes(b"\x03")
+                    time.sleep(0.3)
+                    pipe.send_bytes(b"\x03")
+
+            sender = Thread(target=send, daemon=True)
+            sender.start()
+            with (
+                patch.dict(os.environ, {"NO_COLOR": "1"}),
+                create_app_session(input=pipe, output=output),
+                patch("prompt_toolkit.application.Application", side_effect=app_factory),
+                patch("run.stream_chat", side_effect=fake_stream),
+                patch("run._confirm_idle") as confirm,
+                patch("run._copy_to_clipboard", side_effect=fake_copy),
+            ):
+                code = run._tui(12345, "raven-test", child, "Model-X", max_tokens=1024)
+            sender.join(2)
+
+        self.assertFalse(errors, f"TUI interaction errors: {errors}")
+        self.assertEqual(code, 130)
+        self.assertEqual(seen, ["line1\nline2\nline3", "line1\nline2\nline3"])
+        self.assertEqual(copied_payloads, ["reply one"])
+        self.assertEqual(output.cleared, 1)
+        confirm.assert_called_once_with(12345, child)
+        # Verify ASCII fallback glyphs and welcome card alignment.
+        self.assertEqual(run._select_glyphs("ascii"), run._ASCII_GLYPHS)
+        ascii_card = "".join(t for _, t in run._format_welcome_card("Model-X", 80, run._ASCII_GLYPHS))
+        self.assertIn("+--", ascii_card)
+        self.assertIn("Model-X", ascii_card)
 
 
     def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):
