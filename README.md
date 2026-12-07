@@ -1,6 +1,6 @@
 # Raven
 
-Raven is a minimal, self-contained local terminal chat application. It runs a local GGUF language model (default `Qwen3.5-4B-Q4_K_M.gguf`) through a managed `llama-server` (`llama.cpp` `b13041`) process using only the Python standard library.
+Raven is a minimal terminal interface for local intelligence. It runs a local GGUF language model (default `Qwen3.5-4B-Q4_K_M.gguf`) through a managed `llama-server` (`llama.cpp` `b13041`) process using only the Python standard library.
 
 ## Prerequisites
 
@@ -42,6 +42,7 @@ python3 run.py "Explain TCP/IP."
 python3 run.py --max-tokens 1024 "Explain TCP/IP."
 ```
 
+- **Terminal interface:** A compact Raven banner, loaded model label, ready and generation indicators, streaming text, and a minimal performance footer. Compatible terminals use restrained styling; `NO_COLOR`, narrow terminals, ASCII encodings, Windows consoles, and redirected output have conservative fallbacks. No additional dependencies or interface modes.
 - **Stateless chat:** Each turn sends one independent inference request with no conversation history, persistent memory, or external tools.
 - **Automatic lifecycle:** Raven manages at most one loopback-only (`127.0.0.1`, `--offline`, `--no-webui`) `llama-server` process per workspace, starts it automatically, and shuts it down on exit, EOF, Ctrl-C at the prompt, `SIGTERM`, or `SIGHUP`.
 - **Interactive commands:** `/help` lists commands; `/quit` or `/exit` exits. Ctrl-C cancels an active response and returns to the prompt (or exits at the prompt).
@@ -66,6 +67,8 @@ Raven uses the single `.gguf` file in `models/`. To use a different model:
 | Windows (`x86_64`, `arm64`) | CPU-only (`bin-win-cpu-x64.zip` / `bin-win-cpu-arm64.zip`) | Offline/mocked tests only (live Windows execution pending) |
 
 ## Limitations
+
+- **TUI qualification:** The new presentation layer has isolated offline checks; complete regression and live terminal qualification on target hosts remain pending. Platform qualification below refers to the core implementation.
 
 - **Windows CPU-only build:** Windows downloads the pinned CPU-only `llama.cpp` archive to avoid GPU driver detection complexity; inference is slower than GPU-accelerated builds.
 - **Unverified non-macOS hosts:** Windows Job Object orphan cleanup (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), Windows Ctrl-C responsiveness, and Linux `LD_LIBRARY_PATH` runtime startup are implemented and covered by mocked unit tests, but have not yet been executed on live Linux or Windows hosts.

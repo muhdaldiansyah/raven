@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import queue
 import secrets
+import shutil
 import signal
 import socket
 import subprocess
@@ -561,6 +562,41 @@ def _sanitize(value: str) -> str:
     )
 
 
+def _interactive_terminal() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty() and os.getenv("TERM") != "dumb"
+
+
+def _accent(text: str, code: str) -> str:
+    if (_interactive_terminal() and os.name != "nt" and os.getenv("TERM")
+            and "NO_COLOR" not in os.environ):
+        return f"\x1b[{code}m{text}\x1b[0m"
+    return text
+
+
+def _banner(label: str) -> str:
+    label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    if not _interactive_terminal():
+        print(f"Raven ({label})\nType /help for commands.\n")
+        return "> "
+    try:
+        "▄█▀❯".encode(sys.stdout.encoding or "ascii")
+        unicode = True
+    except (UnicodeError, LookupError):
+        unicode = False
+        label = label.encode("ascii", "backslashreplace").decode("ascii")
+    logo = ("      ▄██▄", "   ▄▄██████▀", "▄████████▀", "   ▀█▀█", "    ▀ ▀") if unicode else (
+        "      ####", "   ########>", "##########", "   ## ##", "    / /")
+    info = ("Raven", label, "llama.cpp | Local inference", "Ready", "")
+    if shutil.get_terminal_size().columns >= 15 + max(map(len, info)):
+        for art, line in zip(logo, info):
+            print(_accent(f"{art:12}", "2") + "   " + (_accent(line, "1") if line == "Raven" else line))
+    else:
+        print(_accent(info[0], "1"))
+        print("\n".join(info[1:4]))
+    print("\n/help | Ctrl-C to interrupt\n")
+    return "❯ " if unicode else "> "
+
+
 def _format_footer(elapsed: float, reply: Reply) -> str:
     parts = [f"{elapsed:.2f}s"]
     if reply.decode_tps is not None:
@@ -587,6 +623,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         streamed, last = True, clean[-1]
         print(clean, end="", flush=True)
 
+    if interactive and _interactive_terminal() and sys.stderr.isatty():
+        print("Generating...", file=sys.stderr, flush=True)
     started = time.monotonic()
     try:
         reply = stream_chat(
@@ -624,16 +662,17 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)
         status = 1
     if terminal or interactive:
-        print(f"\n{_format_footer(elapsed, reply)}\n")
+        footer = _format_footer(elapsed, reply)
+        print(f"\n{_accent(footer, '2') if interactive else footer}\n")
     return status
 
 
 def _interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
                  max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
-    print(f"Raven ({_sanitize(label)})\nType /help for commands.\n")
+    marker = _banner(label)
     while True:
         try:
-            prompt = input("> ")
+            prompt = input(marker)
         except EOFError:
             return 0
         command = prompt.strip().casefold()
