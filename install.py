@@ -280,10 +280,23 @@ def _llama_installed(llama_dir: Path, exe_name: str, expected_stamp: dict) -> bo
         return False
 
 
-def _model_installed(model_path: Path) -> bool:
-    if not model_path.is_file() or model_path.stat().st_size != MODEL_SIZE:
+def _is_gguf(path: Path) -> bool:
+    if not path.is_file():
         return False
-    return _sha256_file(model_path) == MODEL_SHA256
+    try:
+        with path.open("rb") as handle:
+            return handle.read(4) == b"GGUF"
+    except OSError:
+        return False
+
+
+def _existing_model(models_dir: Path) -> Path | None:
+    if not models_dir.is_dir():
+        return None
+    for path in sorted(models_dir.iterdir()):
+        if path.suffix.lower() == ".gguf" and _is_gguf(path):
+            return path
+    return None
 
 
 def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
@@ -318,8 +331,10 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
             archive_path.unlink(missing_ok=True)
         print(f"Installed llama-server: {exe_path}", file=sys.stderr, flush=True)
 
-    if not force and _model_installed(model_path):
-        print(f"Already verified: {model_path}", file=sys.stderr, flush=True)
+    existing = None if force else _existing_model(root / "models")
+    if existing is not None:
+        model_path = existing
+        print(f"Already installed: {model_path}", file=sys.stderr, flush=True)
     else:
         _download(MODEL_URL, model_path, MODEL_SHA256, MODEL_SIZE, label=MODEL_FILE)
         print(f"Installed model: {model_path}", file=sys.stderr, flush=True)
