@@ -1,9 +1,0 @@
-{
-  "run_id": "kapitsa-20261206T092529Z",
-  "outcome": "incomplete",
-  "track": "B",
-  "cache_mode": "controlled_off",
-  "prompt_index": 0,
-  "error": "Memory admission failed: native_bytes spread exceeds limit",
-  "finished_utc": "2026-12-06T09:26:37.793667+00:00"
-}

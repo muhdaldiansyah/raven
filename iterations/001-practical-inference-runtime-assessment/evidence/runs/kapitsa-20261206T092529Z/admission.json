@@ -1,7 +1,0 @@
-{
-  "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22478947)\t100%; charged; 0:00 remaining present: true\n",
-  "decision": {
-    "memory_check_passed": false,
-    "reason": "native_bytes spread exceeds limit"
-  }
-}

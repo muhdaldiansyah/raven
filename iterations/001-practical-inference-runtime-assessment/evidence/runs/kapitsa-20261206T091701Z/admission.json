@@ -1,9 +1,0 @@
-{
-  "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22478947)\t100%; finishing charge; 0:00 remaining present: true\n",
-  "decision": {
-    "memory_check_passed": true,
-    "maximum_native_bytes": 6969131008,
-    "projected_bytes": 12337840128,
-    "reason": "within estimated budget"
-  }
-}

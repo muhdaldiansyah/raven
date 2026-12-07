@@ -1,8 +1,0 @@
-{
-  "isolation": true,
-  "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22478947)\t100%; finishing charge; 0:00 remaining present: true\n",
-  "samples": 62,
-  "sample_span": 60.92909404099919,
-  "native_peak_gib": 6.51593017578125,
-  "swapouts_range": 0
-}
