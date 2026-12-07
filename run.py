@@ -32,7 +32,7 @@ _ROOT = Path(__file__).resolve().parent
 _HOST = "127.0.0.1"
 _STARTUP_SECONDS = 60
 _STOP_SECONDS = 4
-_CANCEL_WAIT_SECONDS = 5.0
+_CANCEL_CONFIRM_SECONDS = 15.0
 _CHAT_SECONDS = 180
 _DEFAULT_MAX_TOKENS = 2048
 _MAX_TOKENS_LIMIT = 4096
@@ -61,21 +61,6 @@ class Reply:
     input_tokens: int | None = None
     output_tokens: int | None = None
     decode_tps: float | None = None
-
-
-class _ManagedSession:
-    """Handle for the active managed llama-server process."""
-
-    def __init__(self, port: int, alias: str, child: subprocess.Popen, label: str,
-                 restart_fn: Callable[[], tuple[int, str, subprocess.Popen]]):
-        self.port, self.alias, self.child, self.label = port, alias, child, label
-        self._restart_fn = restart_fn
-
-    def recover_after_cancel(self) -> None:
-        if self.child.poll() is None and _wait_slot_idle(self.port, self.child, _CANCEL_WAIT_SECONDS):
-            return
-        print("Model server did not release the cancelled request; restarting...", file=sys.stderr, flush=True)
-        self.port, self.alias, self.child = self._restart_fn()
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +92,7 @@ def validate_gguf(path: Path) -> None:
     except OSError as error:
         raise RavenError(f"Failed to read GGUF model ({path}): {error}") from error
     if len(header) < 24 or header[:4] != b"GGUF" or int.from_bytes(header[4:8], "little") not in (1, 2, 3):
-        raise RavenError(f"Invalid or corrupted GGUF model ({path}). Run `{_install_hint()} --force` to repair.")
+        raise RavenError(f"Invalid or corrupted GGUF model ({path})")
 
 
 def inspect_models(root: Path | None = None) -> Path | None:
@@ -122,19 +107,14 @@ def inspect_models(root: Path | None = None) -> Path | None:
     return local_path(candidates[0], root)
 
 
-def _find_model() -> Path:
-    weights = inspect_models()
-    if weights is None:
-        raise RavenError(f"Missing GGUF model in models/. Run `{_install_hint()}` first.")
-    validate_gguf(weights)
-    return weights
-
-
 def _server_command(port: int, alias: str) -> tuple[list[str], dict[str, str], str]:
     executable = local_path(_executable_path())
     if not executable.is_file() or not os.access(executable, os.X_OK):
         raise RavenError(f"The llama-server executable is unavailable ({executable}). Run `{_install_hint()}` first.")
-    weights = _find_model()
+    weights = inspect_models()
+    if weights is None:
+        raise RavenError(f"Missing GGUF model in models/. Run `{_install_hint()}` first.")
+    validate_gguf(weights)
     command = [
         str(executable), "-m", str(weights),
         "--host", _HOST, "--port", str(port), "--alias", alias,
@@ -190,59 +170,57 @@ def workspace_lock(root: Path | None = None, *, busy_message: str | None = None)
 
 class _WinBasicLimit(ctypes.Structure):
     _fields_ = [
-        ("PerProcessUserTimeLimit", ctypes.c_int64),
-        ("PerJobUserTimeLimit", ctypes.c_int64),
-        ("LimitFlags", ctypes.c_uint32),
-        ("MinimumWorkingSetSize", ctypes.c_size_t),
-        ("MaximumWorkingSetSize", ctypes.c_size_t),
-        ("ActiveProcessLimit", ctypes.c_uint32),
-        ("Affinity", ctypes.c_size_t),
-        ("PriorityClass", ctypes.c_uint32),
-        ("SchedulingClass", ctypes.c_uint32),
+        ("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+        ("LimitFlags", ctypes.c_uint32), ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", ctypes.c_uint32),
+        ("Affinity", ctypes.c_size_t), ("PriorityClass", ctypes.c_uint32), ("SchedulingClass", ctypes.c_uint32),
     ]
 
 
 class _WinExtendedLimit(ctypes.Structure):
     _fields_ = [
-        ("BasicLimitInformation", _WinBasicLimit),
-        ("IoInfo", ctypes.c_uint64 * 6),
-        ("ProcessMemoryLimit", ctypes.c_size_t),
-        ("JobMemoryLimit", ctypes.c_size_t),
-        ("PeakProcessMemoryUsed", ctypes.c_size_t),
-        ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ("BasicLimitInformation", _WinBasicLimit), ("IoInfo", ctypes.c_uint64 * 6),
+        ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t),
     ]
+
+
+def _win_kernel32():
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateJobObjectW.argtypes, k32.CreateJobObjectW.restype = [ctypes.c_void_p, ctypes.c_wchar_p], ctypes.c_void_p
+    k32.SetInformationJobObject.argtypes, k32.SetInformationJobObject.restype = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32], ctypes.c_int
+    k32.AssignProcessToJobObject.argtypes, k32.AssignProcessToJobObject.restype = [ctypes.c_void_p, ctypes.c_void_p], ctypes.c_int
+    k32.CloseHandle.argtypes, k32.CloseHandle.restype = [ctypes.c_void_p], ctypes.c_int
+    return k32
 
 
 def _attach_windows_job(child: subprocess.Popen) -> int | None:
     """Bind llama-server.exe to a kill-on-close Job Object on Windows."""
     if os.name != "nt":
         return None
-    k32 = ctypes.windll.kernel32
-    k32.CreateJobObjectW.argtypes, k32.CreateJobObjectW.restype = [ctypes.c_void_p, ctypes.c_wchar_p], ctypes.c_void_p
-    k32.SetInformationJobObject.argtypes, k32.SetInformationJobObject.restype = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32], ctypes.c_int
-    k32.AssignProcessToJobObject.argtypes, k32.AssignProcessToJobObject.restype = [ctypes.c_void_p, ctypes.c_void_p], ctypes.c_int
-    k32.CloseHandle.argtypes, k32.CloseHandle.restype = [ctypes.c_void_p], ctypes.c_int
-
+    k32 = _win_kernel32()
     job = k32.CreateJobObjectW(None, None)
     if not job:
-        raise RavenError("Failed to create Windows Job Object for llama-server.exe")
+        raise RavenError(f"Failed to create Windows Job Object (error {ctypes.get_last_error()})")
     info = _WinExtendedLimit()
     info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
     if not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+        err = ctypes.get_last_error()
         k32.CloseHandle(job)
-        raise RavenError("Failed to configure Windows Job Object for llama-server.exe")
+        raise RavenError(f"Failed to configure Windows Job Object (error {err})")
     if not k32.AssignProcessToJobObject(job, int(child._handle)):
+        err = ctypes.get_last_error()
         k32.CloseHandle(job)
         if child.poll() is not None:
             return None
-        raise RavenError("Failed to assign llama-server.exe to Windows Job Object")
+        raise RavenError(f"Failed to assign llama-server.exe to Windows Job Object (error {err})")
     return job
 
 
 def _close_windows_job(job: int | None) -> None:
     if job is not None and os.name == "nt":
         with suppress(OSError, AttributeError):
-            ctypes.windll.kernel32.CloseHandle(job)
+            _win_kernel32().CloseHandle(job)
 
 
 def _read_tail(log, limit: int = 4096) -> str:
@@ -289,24 +267,24 @@ def _wait_ready(child: subprocess.Popen, port: int, alias: str) -> None:
     raise RavenError(f"The model did not become ready within {_STARTUP_SECONDS} seconds")
 
 
-def _wait_slot_idle(port: int, child: subprocess.Popen, timeout: float) -> bool:
-    deadline = time.monotonic() + timeout
+def _confirm_idle(port: int, child: subprocess.Popen, timeout: float | None = None) -> None:
+    deadline = time.monotonic() + (_CANCEL_CONFIRM_SECONDS if timeout is None else timeout)
     while (left := deadline - time.monotonic()) > 0:
         if child.poll() is not None:
-            return False
+            raise RavenError("The model server exited while cancelling the request")
         try:
             status, doc = _http_get_json(port, "/slots", min(0.5, left))
             if status == 200 and isinstance(doc, list):
-                if all(isinstance(slot, dict) and not slot.get("is_processing", False) for slot in doc):
-                    return True
+                if all(isinstance(s, dict) and not s.get("is_processing", False) for s in doc):
+                    return
             elif status == 404:
                 h_status, h_doc = _http_get_json(port, "/health", min(0.5, left))
                 if h_status == 200 and isinstance(h_doc, dict) and h_doc.get("status") == "ok":
-                    return True
+                    return
         except (OSError, HTTPException, TimeoutError, ValueError):
             pass
         time.sleep(0.05)
-    return False
+    raise RavenError("The model server did not release the cancelled request")
 
 
 def _stop(child: subprocess.Popen) -> None:
@@ -324,69 +302,40 @@ def _stop(child: subprocess.Popen) -> None:
         raise
 
 
-def _is_port_race(message: str, detail: str) -> bool:
-    text = f"{message}\n{detail}".lower()
-    return any(p in text for p in ("different server responded", "address already in use", "eaddrinuse", "failed to bind", "could not bind"))
-
-
 @contextmanager
 def managed_server():
     with workspace_lock() as lock:
-        active: list[tuple[subprocess.Popen | None, int | None]] = [(None, None)]
-
-        def _cleanup() -> None:
-            child, job = active[0]
-            active[0] = (None, None)
+        with socket.socket() as probe:
+            probe.bind((_HOST, 0))
+            port = probe.getsockname()[1]
+        alias = "raven-" + secrets.token_hex(12)
+        command, env, label = _server_command(port, alias)
+        job: int | None = None
+        child: subprocess.Popen | None = None
+        with TemporaryFile() as log:
+            print("Loading llama-server...", file=sys.stderr, flush=True)
+            popen_kwargs = (
+                {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+                if os.name == "nt"
+                else {"start_new_session": True, "pass_fds": (lock.fileno(),)}
+            )
+            child = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                env=env, **popen_kwargs,
+            )
             try:
-                if child is not None:
-                    _stop(child)
+                job = _attach_windows_job(child)
+                try:
+                    _wait_ready(child, port, alias)
+                except RavenError as error:
+                    detail = _read_tail(log)
+                    raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
+                yield port, alias, child, label
             finally:
-                _close_windows_job(job)
-
-        def _start() -> tuple[int, str, subprocess.Popen, str]:
-            for attempt in range(2):
-                with socket.socket() as probe:
-                    probe.bind((_HOST, 0))
-                    port = probe.getsockname()[1]
-                alias = "raven-" + secrets.token_hex(12)
-                command, env, label = _server_command(port, alias)
-                with TemporaryFile() as log:
-                    print("Loading llama-server...", file=sys.stderr, flush=True)
-                    popen_kwargs = (
-                        {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-                        if os.name == "nt"
-                        else {"start_new_session": True, "pass_fds": (lock.fileno(),)}
-                    )
-                    child = subprocess.Popen(
-                        command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                        env=env, **popen_kwargs,
-                    )
-                    active[0] = (child, None)
-                    try:
-                        active[0] = (child, _attach_windows_job(child))
-                        _wait_ready(child, port, alias)
-                        return port, alias, child, label
-                    except RavenError as error:
-                        detail = _read_tail(log)
-                        _cleanup()
-                        if attempt == 0 and _is_port_race(str(error), detail):
-                            continue
-                        raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
-                    except BaseException:
-                        _cleanup()
-                        raise
-            raise RavenError("Failed to start llama-server on an available local port")
-
-        def _restart() -> tuple[int, str, subprocess.Popen]:
-            _cleanup()
-            port, alias, child, _ = _start()
-            return port, alias, child
-
-        try:
-            port, alias, child, label = _start()
-            yield _ManagedSession(port, alias, child, label, _restart)
-        finally:
-            _cleanup()
+                try:
+                    _stop(child)
+                finally:
+                    _close_windows_job(job)
 
 
 # ---------------------------------------------------------------------------
@@ -484,10 +433,18 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         raise RavenError("The request exceeds the transport byte limit")
 
     deadline = time.monotonic() + timeout_seconds
-    events: queue.SimpleQueue[tuple[str, object]] = queue.SimpleQueue()
+    events: queue.Queue[tuple[str, object]] = queue.Queue(maxsize=64)
     cancelled = threading.Event()
     sock_lock = threading.Lock()
     active_sock: list[socket.socket | None] = [None]
+
+    def _put(item: tuple[str, object]) -> None:
+        while not cancelled.is_set():
+            try:
+                events.put(item, timeout=0.1)
+                return
+            except queue.Full:
+                continue
 
     def _abort_socket() -> None:
         cancelled.set()
@@ -533,7 +490,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                         full = "".join(fragments)
                         if not full:
                             raise RavenError("The model stopped without returning any text")
-                        events.put(("done", Reply(full, finish, *metrics)))
+                        _put(("done", Reply(full, finish, *metrics)))
                         return
                     content, finish, chunk = _parse_sse_chunk(raw_event, alias, finish)
                     if content is not None:
@@ -545,18 +502,17 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                             raise RavenError("The model response exceeded the byte limit")
                         if content:
                             fragments.append(content)
-                            events.put(("text", content))
+                            _put(("text", content))
                     metrics = _update_metrics(chunk, finish, metrics)
                 raise RavenError("The model stream closed before completion")
         except RavenError as error:
-            if not cancelled.is_set():
-                events.put(("error", error))
+            _put(("error", error))
         except TimeoutError:
-            if not cancelled.is_set():
-                events.put(("error", RavenError("The request timed out")))
+            _put(("error", RavenError("The request timed out")))
         except (OSError, HTTPException) as error:
-            if not cancelled.is_set():
-                events.put(("error", RavenError(f"Connection to model server failed: {error}")))
+            _put(("error", RavenError(f"Connection to model server failed: {error}")))
+        except Exception as error:
+            _put(("error", RavenError(f"Unexpected stream error: {error}")))
         finally:
             with sock_lock:
                 active_sock[0] = None
@@ -576,6 +532,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
             try:
                 kind, value = events.get(timeout=min(0.2, left))
             except queue.Empty:
+                if not worker.is_alive() and events.empty():
+                    raise RavenError("The response stream worker stopped unexpectedly")
                 continue
             if kind == "text":
                 if on_text is not None:
@@ -614,7 +572,7 @@ def _format_footer(elapsed: float, reply: Reply) -> str:
     return " | ".join(parts)
 
 
-def _run_turn(session: _ManagedSession, prompt: str, *,
+def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
     terminal = sys.stdout.isatty()
     streamed, last = False, ""
@@ -632,10 +590,10 @@ def _run_turn(session: _ManagedSession, prompt: str, *,
     started = time.monotonic()
     try:
         reply = stream_chat(
-            session.port, session.alias, prompt,
+            port, alias, prompt,
             max_tokens=max_tokens,
             on_text=show if terminal else None,
-            child_poll=session.child.poll,
+            child_poll=child.poll,
         )
     except (KeyboardInterrupt, RavenError) as exc:
         if last and last != "\n":
@@ -645,9 +603,11 @@ def _run_turn(session: _ManagedSession, prompt: str, *,
         if isinstance(exc, KeyboardInterrupt):
             print("Cancelled.", file=sys.stderr, flush=True)
             if interactive:
-                session.recover_after_cancel()
+                _confirm_idle(port, child)
             return 130
         print(_sanitize(f"Error: {exc}"), file=sys.stderr, flush=True)
+        if interactive and "timed out" in str(exc):
+            _confirm_idle(port, child)
         return 1
 
     elapsed = time.monotonic() - started
@@ -668,8 +628,9 @@ def _run_turn(session: _ManagedSession, prompt: str, *,
     return status
 
 
-def _interactive(session: _ManagedSession, *, max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
-    print(f"Raven ({_sanitize(session.label)})\nType /help for commands.\n")
+def _interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
+                 max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
+    print(f"Raven ({_sanitize(label)})\nType /help for commands.\n")
     while True:
         try:
             prompt = input("> ")
@@ -683,8 +644,8 @@ def _interactive(session: _ManagedSession, *, max_tokens: int = _DEFAULT_MAX_TOK
             continue
         if not command:
             continue
-        _run_turn(session, prompt, interactive=True, max_tokens=max_tokens)
-        if session.child.poll() is not None:
+        _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens)
+        if child.poll() is not None:
             return 1
 
 
@@ -709,10 +670,10 @@ def main(argv: list[str] | None = None) -> int:
     signals = [sig for name in ("SIGTERM", "SIGHUP") if (sig := getattr(signal, name, None)) is not None]
     handlers = {sig: signal.signal(sig, _terminate) for sig in signals}
     try:
-        with managed_server() as session:
+        with managed_server() as (port, alias, child, label):
             if args.prompt is None:
-                return _interactive(session, max_tokens=args.max_tokens)
-            return _run_turn(session, args.prompt, max_tokens=args.max_tokens)
+                return _interactive(port, alias, child, label, max_tokens=args.max_tokens)
+            return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens)
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)
         return 1
