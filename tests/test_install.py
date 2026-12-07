@@ -439,6 +439,25 @@ class InstallTests(unittest.TestCase):
         ):
             install.install(root, system="Darwin", machine="arm64")
 
+    def test_tui_dependency_install_is_local_and_idempotent(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+
+        def fake_pip(command, **kwargs):
+            target = Path(command[command.index("--target") + 1])
+            for package in ("prompt_toolkit", "wcwidth"):
+                (target / package).mkdir()
+                (target / package / "__init__.py").write_text("", encoding="utf-8")
+            self.assertIn("prompt_toolkit==3.0.52", command)
+            self.assertIn("https://pypi.org/simple", command)
+            self.assertTrue(kwargs["check"])
+
+        with patch("install.subprocess.run", side_effect=fake_pip) as pip:
+            install._install_tui(root)
+            install._install_tui(root)
+        pip.assert_called_once()
+        self.assertTrue((root / ".raven/tui-3.0.52/prompt_toolkit/__init__.py").is_file())
+
+
     def test_incomplete_oversized_and_cli_error_handling(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         payload = b"0123456789abcdef"
@@ -477,10 +496,12 @@ class InstallTests(unittest.TestCase):
         # install.py --run delegates to run.main([]).
         with (
             patch.object(install, "install", return_value=(root / "bin/llama/llama-server", root / "models/m.gguf")),
+            patch("install._install_tui") as install_tui,
             patch("run.main", return_value=0) as run_main,
         ):
             self.assertEqual(install.main(["--run"]), 0)
         run_main.assert_called_once_with([])
+        install_tui.assert_called_once_with()
 
         # Python < 3.12 rejected clearly.
         with patch.object(install.sys, "version_info", (3, 11, 9)), redirect_stderr(io.StringIO()) as err:

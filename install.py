@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import platform
 import shutil
 import stat
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -346,6 +347,29 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
     return exe_path, model_path
 
 
+def _install_tui(root: Path = _ROOT) -> None:
+    with workspace_lock(root):
+        target = local_path(run._TUI_DIR, root)
+        if all((target / package / "__init__.py").is_file() for package in ("prompt_toolkit", "wcwidth")):
+            return
+        with tempfile.TemporaryDirectory(dir=target.parent, prefix="tui-") as staging:
+            print("Installing Raven terminal UI...", file=sys.stderr, flush=True)
+            try:
+                subprocess.run([
+                    sys.executable, "-m", "pip", "--isolated", "install", "--no-input",
+                    "--disable-pip-version-check", "--only-binary=:all:",
+                    "--index-url", "https://pypi.org/simple", "--target", staging,
+                    f"prompt_toolkit=={run._TUI_VERSION}",
+                ], check=True, timeout=120)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                raise RuntimeError("Could not install terminal UI. Ensure Python pip is available and retry install.py.") from error
+            if not all((Path(staging) / package / "__init__.py").is_file() for package in ("prompt_toolkit", "wcwidth")):
+                raise RuntimeError("Terminal UI installation is incomplete")
+            if target.exists():
+                shutil.rmtree(target)
+            shutil.move(staging, target)
+
+
 def main(argv: list[str] | None = None) -> int:
     if sys.version_info < (3, 12):
         print("install error: Raven requires Python 3.12 or later.", file=sys.stderr)
@@ -360,6 +384,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         install(dry_run=args.dry_run, force=args.force)
+        if not args.dry_run:
+            _install_tui()
     except (RuntimeError, OSError) as error:
         print(f"install error: {error}", file=sys.stderr)
         return 1
