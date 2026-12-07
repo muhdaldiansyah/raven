@@ -121,6 +121,33 @@ class InstallTests(unittest.TestCase):
             install.install(root, system="Darwin", machine="arm64")
             self.assertEqual(len(calls), 2)
 
+    def test_install_skips_model_download_when_existing_gguf_present(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        tar_bytes = _make_tar_gz({"llama-b13041/llama-server": b"#!/bin/sh\necho ok\n"})
+        tar_sha = hashlib.sha256(tar_bytes).hexdigest()
+        asset_name = "llama-test-macos-arm64.tar.gz"
+        asset_url = f"{install.LLAMA_BASE_URL}/{asset_name}"
+
+        custom_model = root / "models" / "Qwen3.5-4B-custom.gguf"
+        custom_model.parent.mkdir(parents=True)
+        custom_model.write_bytes(b"GGUF-existing-model")
+
+        calls = []
+
+        def fake_open(request):
+            calls.append(request.full_url)
+            return _FakeResponse(tar_bytes)
+
+        with (
+            patch.dict(install.LLAMA_ASSETS, {("darwin", "arm64"): (asset_name, tar_sha, len(tar_bytes))}),
+            patch.object(install, "_urlopen", side_effect=fake_open),
+            redirect_stderr(io.StringIO()),
+        ):
+            _, model = install.install(root, system="Darwin", machine="arm64")
+
+        self.assertEqual(model, custom_model)
+        self.assertEqual(calls, [asset_url])
+
     def test_install_extracts_flat_windows_zip_archive(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         zip_bytes = _make_zip({"llama-server.exe": b"MZ-fake", "ggml.dll": b"dll-bytes"})
