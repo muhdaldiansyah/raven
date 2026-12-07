@@ -328,6 +328,23 @@ class TransportTests(unittest.TestCase):
             port = closed.getsockname()[1]
         self.assertIsNone(LocalModel.discover(f"http://127.0.0.1:{port}/v1/chat/completions"))
 
+        # Connect timeout (e.g. Windows SYN retry on a closed loopback port) falls back to None,
+        # while a connected server that stalls on HTTP still fails closed with timeout.
+        with patch("raven.model.HTTPConnection.connect", side_effect=TimeoutError):
+            self.assertIsNone(LocalModel.discover(f"http://127.0.0.1:{port}/v1/chat/completions"))
+
+        released = Event()
+
+        def stall(*_):
+            released.wait(1)
+            return 200, b'{"data":[]}'
+
+        with server(stall) as probe:
+            with self.assertRaises(RavenError) as error:
+                LocalModel.discover(f"http://{probe.host}:{probe.port}/v1/chat/completions", seconds=0.15)
+            released.set()
+        self.assertEqual(error.exception.code, "timeout")
+
     def test_wrong_response_identity_and_tool_calls_are_rejected(self):
         usage = {"completion_tokens": 3, "prompt_tokens": 15}
         wrong = {"model": "different", "usage": usage, "choices": [
