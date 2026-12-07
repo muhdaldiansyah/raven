@@ -1,0 +1,884 @@
+from contextlib import contextmanager, redirect_stderr, redirect_stdout, suppress
+import ctypes
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+import time
+import unittest
+from unittest.mock import Mock, call, patch
+
+import install
+import run
+
+
+def _fake_gguf(payload: bytes = b"weights") -> bytes:
+    return b"GGUF" + struct.pack("<IQQ", 3, 0, 0) + payload
+
+
+def _sse_event(choices, *, model="raven-test", **fields) -> bytes:
+    chunk = json.dumps({"model": model, "choices": choices, **fields}, ensure_ascii=False)
+    return b"data: " + chunk.encode("utf-8") + b"\r\n\r\n"
+
+
+@contextmanager
+def sse_server(serve):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            return
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            self._handle(body)
+
+        def do_GET(self):
+            self._handle(None)
+
+        def _handle(self, body):
+            status, payload = serve(body, self.path)
+            if payload is None:
+                return
+            self.send_response(status)
+            streaming = not isinstance(payload, bytes)
+            self.send_header("Content-Type", "text/event-stream" if streaming else "application/json")
+            if not streaming:
+                self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            with suppress(BrokenPipeError, ConnectionResetError):
+                for part in payload if streaming else (payload,):
+                    self.wfile.write(part)
+                    self.wfile.flush()
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as http:
+        thread = Thread(target=http.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        try:
+            yield http.server_port
+        finally:
+            http.shutdown()
+            thread.join()
+
+
+# Stand-in for `llama-server`. Behavior is driven by `models/control.json`.
+_FAKE_SERVER = """#!{python}
+import http.server, json, os, signal, sys, time
+from pathlib import Path
+
+args = sys.argv[1:]
+port = int(args[args.index("--port") + 1])
+alias = args[args.index("--alias") + 1]
+control = {{}}
+if "-m" in args:
+    path = Path(args[args.index("-m") + 1]).parent / "control.json"
+    control = json.loads(path.read_text()) if path.exists() else {{}}
+if control.get("ignore_term"):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+if out := control.get("pid_file"):
+    Path(out).write_text(str(os.getpid()))
+if control.get("exit_early"):
+    print("fatal: simulated startup error", file=sys.stderr, flush=True)
+    sys.exit(5)
+if control.get("bind_error_once"):
+    marker = Path(args[args.index("-m") + 1]).parent / "bind_once.flag"
+    if not marker.exists():
+        marker.write_text("1")
+        print("failed to bind: address already in use", file=sys.stderr, flush=True)
+        sys.exit(1)
+served_alias = control.get("wrong_alias") or alias
+slot_processing = bool(control.get("stuck_slot"))
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        return
+
+    def do_GET(self):
+        if self.path == "/health":
+            payload = {{"status": "ok"}}
+        elif self.path == "/slots":
+            payload = [{{"id": 0, "is_processing": slot_processing}}]
+        else:
+            payload = {{"data": [{{"id": served_alias}}]}}
+        body = json.dumps(payload).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        chunk = json.dumps({{
+            "model": served_alias,
+            "choices": [{{"index": 0, "delta": {{"role": "assistant", "content": "OK"}}, "finish_reason": None}}],
+        }}).encode()
+        final = json.dumps({{
+            "model": served_alias,
+            "choices": [{{"index": 0, "delta": {{}}, "finish_reason": "stop"}}],
+            "usage": {{"prompt_tokens": 10, "completion_tokens": 1}},
+            "timings": {{"predicted_per_second": 42.0}},
+        }}).encode()
+        self.wfile.write(b"data: " + chunk + b"\\r\\n\\r\\n")
+        self.wfile.write(b"data: " + final + b"\\r\\n\\r\\n")
+        self.wfile.write(b"data: [DONE]\\r\\n\\r\\n")
+        self.wfile.flush()
+
+http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+"""
+
+
+def _install_fake_runtime(root: Path, script: str) -> Path:
+    executable = root / run._executable_path()
+    executable.parent.mkdir(parents=True, exist_ok=True)
+    executable.write_text(script)
+    executable.chmod(0o700)
+    models_dir = root / run._MODELS_DIR
+    models_dir.mkdir(parents=True, exist_ok=True)
+    (models_dir / install.MODEL_FILE).write_bytes(_fake_gguf())
+    return executable
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+class AssetAndLifecycleUnitTests(unittest.TestCase):
+    def test_missing_corrupted_multiple_and_escaping_models_match_installer_contract(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        outside = Path(self.enterContext(TemporaryDirectory())).resolve()
+        with patch("run._ROOT", root), patch("run.subprocess.Popen") as popen:
+            # Missing llama-server executable.
+            with self.assertRaisesRegex(run.RavenError, "llama-server executable is unavailable"):
+                with run.managed_server():
+                    pass
+
+            _install_fake_runtime(root, "#!/bin/sh\n")
+            default_model = root / run._MODELS_DIR / install.MODEL_FILE
+            default_model.unlink()
+
+            # Missing GGUF model.
+            with self.assertRaisesRegex(run.RavenError, "Missing GGUF model"):
+                with run.managed_server():
+                    pass
+
+            # Multiple GGUF files rejected consistently by both run.py and install.py.
+            (root / run._MODELS_DIR / "a.gguf").write_bytes(_fake_gguf(b"a"))
+            (root / run._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
+            with self.assertRaisesRegex(run.RavenError, "Multiple GGUF files"):
+                with run.managed_server():
+                    pass
+            with self.assertRaisesRegex(RuntimeError, "Multiple GGUF files"):
+                install.inspect_models(root)
+            (root / run._MODELS_DIR / "a.gguf").unlink()
+            (root / run._MODELS_DIR / "b.gguf").unlink()
+
+            # Corrupted GGUF rejected by both run.py and install.py.
+            bad = root / run._MODELS_DIR / "broken.gguf"
+            bad.write_bytes(b"NOT_GGUF")
+            with self.assertRaisesRegex(run.RavenError, "Invalid or corrupted GGUF"):
+                with run.managed_server():
+                    pass
+            with self.assertRaisesRegex(RuntimeError, "Invalid or corrupted GGUF"):
+                install.validate_gguf(bad)
+            bad.unlink()
+
+            # Symlink escaping outside repo rejected.
+            escaped = outside / "escape.gguf"
+            escaped.write_bytes(_fake_gguf(b"out"))
+            (root / run._MODELS_DIR / "link.gguf").symlink_to(escaped)
+            with self.assertRaisesRegex(run.RavenError, "outside Raven"):
+                with run.managed_server():
+                    pass
+            with self.assertRaisesRegex(RuntimeError, "outside Raven"):
+                install.inspect_models(root)
+        popen.assert_not_called()
+
+    def test_server_command_enforces_loopback_hardening_env_strip_and_linux_ld_path(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        _install_fake_runtime(root, "#!/bin/sh\n")
+        with (
+            patch("run._ROOT", root),
+            patch.dict(os.environ, {"LLAMA_ARG_HOST": "0.0.0.0", "LLAMA_ARG_CTX_SIZE": "99999", "PATH": "/usr/bin"}, clear=True),
+            patch("run.sys.platform", "linux"),
+        ):
+            command, env, label = run._server_command(18081, "raven-abc")
+        self.assertEqual(label, "Qwen3.5-4B-Q4_K_M")
+        self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
+        self.assertEqual(command[command.index("--port") + 1], "18081")
+        self.assertEqual(command[command.index("--alias") + 1], "raven-abc")
+        self.assertEqual(command[command.index("--parallel") + 1], "1")
+        self.assertEqual(command[command.index("--ctx-size") + 1], "8192")
+        for flag in ("--jinja", "--offline", "--no-context-shift", "--no-cache-prompt", "--no-webui"):
+            self.assertIn(flag, command)
+        self.assertNotIn("LLAMA_ARG_HOST", env)
+        self.assertNotIn("LLAMA_ARG_CTX_SIZE", env)
+        self.assertEqual(env["LD_LIBRARY_PATH"], str(root / run._LLAMA_DIR))
+
+    def test_readiness_polling_exited_child_timeout_and_identity_mismatch(self):
+        # Exited child fails immediately without probing HTTP.
+        child = Mock()
+        child.poll.return_value = 7
+        with patch("run._http_get_json") as probe, self.assertRaisesRegex(run.RavenError, "exited with code 7"):
+            run._wait_ready(child, 18081, "raven-abc")
+        probe.assert_not_called()
+
+        # Polls /health until ok, then verifies /v1/models alias.
+        child.poll.return_value = None
+        responses = [
+            (503, {"status": "loading"}),
+            (200, {"status": "ok"}),
+            (200, {"data": [{"id": "raven-abc"}]}),
+        ]
+        with patch("run._http_get_json", side_effect=responses) as probe, patch("run.time.sleep"):
+            run._wait_ready(child, 18081, "raven-abc")
+        self.assertEqual([c.args[1] for c in probe.call_args_list], ["/health", "/health", "/v1/models"])
+
+        # Mismatched model identity fails closed.
+        bad_responses = [
+            (200, {"status": "ok"}),
+            (200, {"data": [{"id": "foreign-model"}]}),
+        ]
+        with patch("run._http_get_json", side_effect=bad_responses), self.assertRaisesRegex(run.RavenError, "different server"):
+            run._wait_ready(child, 18081, "raven-abc")
+
+        # Readiness timeout fails clearly.
+        with (
+            patch("run._STARTUP_SECONDS", 0.05),
+            patch("run._http_get_json", side_effect=ConnectionRefusedError),
+            patch("run.time.sleep"),
+            self.assertRaisesRegex(run.RavenError, "did not become ready"),
+        ):
+            run._wait_ready(child, 18081, "raven-abc")
+
+    def test_shutdown_escalates_on_timeout_and_interrupt(self):
+        child = Mock()
+        child.poll.return_value = None
+        child.wait.side_effect = [subprocess.TimeoutExpired("llama-server", 4), -9]
+        run._stop(child)
+        self.assertEqual(child.mock_calls, [call.poll(), call.terminate(), call.wait(timeout=4), call.kill(), call.wait()])
+
+        child2 = Mock()
+        child2.poll.return_value = None
+        child2.wait.side_effect = [KeyboardInterrupt(), -9]
+        with self.assertRaises(KeyboardInterrupt):
+            run._stop(child2)
+        self.assertEqual(child2.mock_calls, [call.poll(), call.terminate(), call.wait(timeout=4), call.kill(), call.wait()])
+
+    def test_windows_job_object_struct_and_lifecycle_binding(self):
+        expected_size = 144 if ctypes.sizeof(ctypes.c_size_t) == 8 else 112
+        self.assertEqual(ctypes.sizeof(run._WinExtendedLimit), expected_size)
+
+        kernel32 = Mock()
+        kernel32.CreateJobObjectW.return_value = 0x1234
+        kernel32.SetInformationJobObject.return_value = 1
+        kernel32.AssignProcessToJobObject.return_value = 1
+        windll_stub = Mock(kernel32=kernel32)
+        child = Mock(_handle=0x5678)
+        child.poll.return_value = None
+
+        with patch("run.os.name", "nt"), patch.object(run.ctypes, "windll", windll_stub, create=True):
+            job = run._attach_windows_job(child)
+            self.assertEqual(job, 0x1234)
+            kernel32.CreateJobObjectW.assert_called_once_with(None, None)
+            kernel32.SetInformationJobObject.assert_called_once()
+            self.assertEqual(kernel32.SetInformationJobObject.call_args.args[1], 9)
+            self.assertEqual(kernel32.SetInformationJobObject.call_args.args[3], expected_size)
+            kernel32.AssignProcessToJobObject.assert_called_once_with(0x1234, 0x5678)
+
+            run._close_windows_job(job)
+            kernel32.CloseHandle.assert_called_once_with(0x1234)
+
+        # Windows executable name and signal setup without SIGHUP.
+        with patch("run.os.name", "nt"):
+            self.assertEqual(run._executable_path().as_posix(), "bin/llama/llama-server.exe")
+
+        # AssignProcessToJobObject failure closes job handle and fails closed.
+        kernel32_fail = Mock()
+        kernel32_fail.CreateJobObjectW.return_value = 0x2222
+        kernel32_fail.SetInformationJobObject.return_value = 1
+        kernel32_fail.AssignProcessToJobObject.return_value = 0
+        with (
+            patch("run.os.name", "nt"),
+            patch.object(run.ctypes, "windll", Mock(kernel32=kernel32_fail), create=True),
+            self.assertRaisesRegex(run.RavenError, "Windows Job Object"),
+        ):
+            run._attach_windows_job(child)
+        kernel32_fail.CloseHandle.assert_called_once_with(0x2222)
+
+        # Signal setup works without SIGHUP (Windows).
+        signal_stub = Mock(spec=["SIGTERM", "signal"])
+        signal_stub.SIGTERM = signal.SIGTERM
+        signal_stub.signal.side_effect = lambda sig, handler: handler
+        child_mock = Mock()
+        child_mock.poll.return_value = None
+        session_cm = Mock()
+        session_cm.__enter__ = Mock(return_value=run._ManagedSession(1, "raven-x", child_mock, "M", Mock()))
+        session_cm.__exit__ = Mock(return_value=False)
+        with (
+            patch("run.signal", signal_stub),
+            patch("run.managed_server", return_value=session_cm),
+            patch("run.stream_chat", return_value=run.Reply("OK", "stop", 5, 1, None)),
+            redirect_stdout(io.StringIO()) as out,
+        ):
+            self.assertEqual(run.main(["Hi"]), 0)
+        self.assertEqual(out.getvalue(), "OK\n")
+
+
+class InferenceTests(unittest.TestCase):
+    def test_stream_delivers_before_completion_handles_utf8_and_telemetry(self):
+        usage = {"prompt_tokens": 42, "completion_tokens": 4}
+        for separate_usage in (False, True):
+            with self.subTest(separate_usage=separate_usage):
+                received = []
+                first_displayed = Event()
+                observed = []
+
+                def display(fragment):
+                    received.append(fragment)
+                    first_displayed.set()
+
+                def chunks():
+                    yield b": heartbeat\r\n\r\n"
+                    first = _sse_event([{"index": 0, "delta": {"role": "assistant", "content": "Hé"}}],
+                                       timings={"predicted_per_second": 999.0})
+                    cut = first.index("é".encode("utf-8")) + 1
+                    yield first[:cut]
+                    yield first[cut:]
+                    observed.append(first_displayed.wait(1))
+                    yield _sse_event([{"index": 0, "delta": {"content": "llo"}}])
+                    final = [{"index": 0, "delta": {}, "finish_reason": "stop"}]
+                    if separate_usage:
+                        yield _sse_event(final)
+                        yield _sse_event([], usage=usage, timings={"predicted_per_second": 47.5})
+                    else:
+                        yield _sse_event(final, usage=usage)
+                    yield b"data: [DONE]\n\n"
+
+                def serve(body, path):
+                    observed.append((path, body))
+                    return 200, chunks()
+
+                with sse_server(serve) as port:
+                    reply = run.stream_chat(port, "raven-test", "Say hello", on_text=display)
+
+                (path, payload), sent_early = observed
+                self.assertEqual(path, "/v1/chat/completions")
+                self.assertTrue(sent_early)
+                self.assertTrue(payload["stream"])
+                self.assertEqual(payload["max_tokens"], 2048)
+                self.assertEqual([m["role"] for m in payload["messages"]], ["system", "user"])
+                self.assertEqual(payload["messages"][1]["content"], "Say hello")
+                self.assertNotIn("tools", payload)
+                self.assertEqual(received, ["Hé", "llo"])
+                self.assertEqual((reply.text, reply.finish), ("Héllo", "stop"))
+                self.assertEqual((reply.input_tokens, reply.output_tokens), (42, 4))
+                self.assertEqual(reply.decode_tps, 47.5 if separate_usage else None)
+
+    def test_valid_completion_succeeds_when_optional_telemetry_is_missing_or_invalid(self):
+        chunks = (
+            _sse_event([{"index": 0, "delta": {"content": "Complete answer"}}]),
+            _sse_event([{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                       usage={"prompt_tokens": "bad", "completion_tokens": -1},
+                       timings={"predicted_per_second": "fast"}),
+            b"data: [DONE]\n\n",
+        )
+        with sse_server(lambda *_: (200, chunks)) as port:
+            reply = run.stream_chat(port, "raven-test", "Hello")
+        self.assertEqual(reply, run.Reply("Complete answer", "stop", None, None, None))
+
+        # No usage or timings fields at all also succeeds.
+        minimal_chunks = (
+            _sse_event([{"index": 0, "delta": {"content": "Plain ok"}}]),
+            _sse_event([{"index": 0, "delta": {}, "finish_reason": "stop"}]),
+            b"data: [DONE]\n\n",
+        )
+        with sse_server(lambda *_: (200, minimal_chunks)) as port:
+            reply = run.stream_chat(port, "raven-test", "Hello")
+        self.assertEqual(reply, run.Reply("Plain ok", "stop", None, None, None))
+
+    def test_truncation_empty_premature_eof_malformed_and_tool_calls(self):
+        prefix = _sse_event([{"delta": {"content": "partial"}}])
+        done = b"data: [DONE]\n\n"
+        length = _sse_event([{"delta": {}, "finish_reason": "length"}])
+        stop = _sse_event([{"delta": {}, "finish_reason": "stop"}])
+
+        # Truncation preserves partial text with finish == "length".
+        with sse_server(lambda *_: (200, (prefix, length, done))) as port:
+            reply = run.stream_chat(port, "raven-test", "Essay", max_tokens=16)
+        self.assertEqual((reply.text, reply.finish), ("partial", "length"))
+
+        # Empty completion rejected.
+        with sse_server(lambda *_: (200, (stop, done))) as port:
+            with self.assertRaisesRegex(run.RavenError, "without returning any text"):
+                run.stream_chat(port, "raven-test", "Hi")
+
+        # Premature EOF, missing finish_reason, malformed JSON, wrong model, tool calls, provider error, non-SSE.
+        failure_cases = (
+            ("premature_eof", (prefix, stop)),
+            ("done_without_finish", (prefix, done)),
+            ("malformed_json", (prefix, b"data: {not-json}\n\n")),
+            ("wrong_model", (_sse_event([{"delta": {"content": "x"}}], model="other"), done)),
+            ("tool_delta", (_sse_event([{"delta": {"tool_calls": [{"index": 0}]}}]), done)),
+            ("tool_finish", (_sse_event([{"delta": {}, "finish_reason": "tool_calls"}]), done)),
+            ("legacy_fn", (_sse_event([{"delta": {"function_call": {"name": "sh"}}}]), done)),
+            ("provider_error", (b'data: {"error":{"message":"failed"}}\n\n',)),
+        )
+        for name, parts in failure_cases:
+            with self.subTest(case=name), sse_server(lambda *_, p=parts: (200, p)) as port:
+                with self.assertRaises(run.RavenError):
+                    run.stream_chat(port, "raven-test", "Hi")
+
+        # Non-SSE buffered JSON response is rejected.
+        with sse_server(lambda *_: (200, b'{"choices":[{"message":{"content":"hi"}}]}')) as port:
+            with self.assertRaisesRegex(run.RavenError, "SSE stream"):
+                run.stream_chat(port, "raven-test", "Hi")
+
+        # Context size HTTP 400 error gives actionable message.
+        with sse_server(lambda *_: (400, b'{"error":{"type":"exceed_context_size_error"}}')) as port:
+            with self.assertRaisesRegex(run.RavenError, "context size"):
+                run.stream_chat(port, "raven-test", "Hi")
+
+    def test_prompt_and_response_size_limits_and_hard_wall_clock_timeout(self):
+        for bad_prompt in ("", "x" * 16385, "bad\0prompt"):
+            with self.subTest(size=len(bad_prompt)), self.assertRaises(run.RavenError):
+                run.stream_chat(1, "raven-test", bad_prompt)
+        for bad_tokens in (0, 4097, True):
+            with self.subTest(tokens=bad_tokens), self.assertRaises(run.RavenError):
+                run.stream_chat(1, "raven-test", "ok", max_tokens=bad_tokens)
+
+        # Oversized generated text rejected.
+        huge = _sse_event([{"delta": {"content": "a" * 70_000}}])
+        with sse_server(lambda *_: (200, (huge, huge, _sse_event([{"delta": {}, "finish_reason": "stop"}]), b"data: [DONE]\n\n"))) as port:
+            with self.assertRaisesRegex(run.RavenError, "byte limit"):
+                run.stream_chat(port, "raven-test", "Huge")
+
+        # Oversized total SSE stream (>1 MiB of comments/events) rejected.
+        with patch("run._STREAM_BYTES", 256):
+            pad = b": " + b"x" * 150 + b"\r\n\r\n"
+            with sse_server(lambda *_: (200, (pad, pad))) as port:
+                with self.assertRaisesRegex(run.RavenError, "stream exceeded the byte limit"):
+                    run.stream_chat(port, "raven-test", "Stream cap")
+
+        # Hard wall-clock timeout aborts stalled stream promptly after first delta.
+        released = Event()
+
+        def stalled_chunks():
+            yield _sse_event([{"delta": {"content": "partial"}}])
+            released.wait(3)
+
+        with sse_server(lambda *_: (200, stalled_chunks())) as port:
+            displayed = []
+            start = time.monotonic()
+            try:
+                with self.assertRaisesRegex(run.RavenError, "timed out"):
+                    run.stream_chat(port, "raven-test", "Wait", on_text=displayed.append, timeout_seconds=0.3)
+            finally:
+                released.set()
+            self.assertLess(time.monotonic() - start, 1.5)
+            self.assertEqual(displayed, ["partial"])
+
+    def test_cancellation_aborts_active_stream_and_recovers_slot(self):
+        # Verify slot polling confirms idle when /slots reports idle.
+        calls = []
+
+        def serve(_, path):
+            calls.append(path)
+            if path == "/slots":
+                busy = len(calls) < 2
+                return 200, json.dumps([{"id": 0, "is_processing": busy}]).encode()
+            return 200, b'{"status":"ok"}'
+
+        child = Mock()
+        child.poll.return_value = None
+        with sse_server(serve) as port:
+            self.assertTrue(run._wait_slot_idle(port, child, timeout=2.0))
+        self.assertGreaterEqual(calls.count("/slots"), 2)
+
+        # Real mid-stream KeyboardInterrupt aborts socket promptly and allows a clean follow-up request.
+        released = Event()
+        request_count = [0]
+
+        def cancel_then_succeed(body, path):
+            request_count[0] += 1
+            if request_count[0] == 1:
+                def first():
+                    yield _sse_event([{"delta": {"content": "first"}}])
+                    released.wait(3)
+                return 200, first()
+            return 200, (
+                _sse_event([{"delta": {"content": "second"}}]),
+                _sse_event([{"delta": {}, "finish_reason": "stop"}]),
+                b"data: [DONE]\n\n",
+            )
+
+        with sse_server(cancel_then_succeed) as port:
+            def interrupt_on_first(_chunk):
+                raise KeyboardInterrupt
+
+            try:
+                start = time.monotonic()
+                with self.assertRaises(KeyboardInterrupt):
+                    run.stream_chat(port, "raven-test", "First", on_text=interrupt_on_first)
+                self.assertLess(time.monotonic() - start, 1.5)
+            finally:
+                released.set()
+            follow_up = run.stream_chat(port, "raven-test", "Second")
+            self.assertEqual((follow_up.text, follow_up.finish), ("second", "stop"))
+            self.assertEqual(request_count[0], 2)
+
+        # If a slot stays permanently stuck, recover_after_cancel triggers bounded restart.
+        with sse_server(lambda *_: (200, json.dumps([{"id": 0, "is_processing": True}]).encode())) as port:
+            new_child = Mock()
+            new_child.poll.return_value = None
+            restart = Mock(return_value=(port + 1, "raven-new", new_child))
+            session = run._ManagedSession(port, "raven-old", child, "Model", restart)
+            with patch("run._CANCEL_WAIT_SECONDS", 0.15), redirect_stderr(io.StringIO()) as err:
+                session.recover_after_cancel()
+            restart.assert_called_once()
+            self.assertEqual(session.alias, "raven-new")
+            self.assertIn("restarting", err.getvalue())
+
+
+class TerminalInterfaceTests(unittest.TestCase):
+    def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):
+        raw = "line1\n\tindented\x1b[2J\x9b31m\x00end"
+        self.assertEqual(run._sanitize(raw), "line1\n\tindented\\u{1b}[2J\\u{9b}31m\\u{0}end")
+
+    def test_single_prompt_plain_tty_pipe_truncation_and_cancellation(self):
+        child = Mock()
+        child.poll.return_value = None
+        session = run._ManagedSession(12345, "raven-test", child, "Qwen3.5-4B-Q4_K_M", Mock())
+
+        # TTY streams plain raw Markdown once without ANSI styling and prints metrics footer.
+        def fake_stream(port, alias, prompt, *, max_tokens, on_text=None, **kwargs):
+            text = "**Bold**\n\tcode\x1b[2J"
+            if on_text:
+                on_text("**Bold**\n")
+                on_text("\tcode\x1b[2J")
+            return run.Reply(text, "stop", 15, 6, 51.2)
+
+        with (
+            patch("run.stream_chat", side_effect=fake_stream),
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+            patch.object(out, "isatty", return_value=True),
+        ):
+            code = run._run_turn(session, "Explain")
+        self.assertEqual(code, 0)
+        self.assertEqual(err.getvalue(), "")
+        self.assertEqual(out.getvalue().count("**Bold**"), 1)
+        self.assertIn("\tcode\\u{1b}[2J", out.getvalue())
+        self.assertNotIn("\x1b", out.getvalue())
+        self.assertIn("51.2 tok/s | 15 in | 6 out", out.getvalue())
+
+        # Pipe outputs clean plain text only (no footer, no duplicate).
+        with (
+            patch("run.stream_chat", side_effect=fake_stream),
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+            patch.object(out, "isatty", return_value=False),
+        ):
+            code = run._run_turn(session, "Explain")
+        self.assertEqual(code, 0)
+        self.assertEqual(err.getvalue(), "")
+        self.assertEqual(out.getvalue(), "**Bold**\n\tcode\\u{1b}[2J\n")
+
+        # Truncation prints partial text once, warning to stderr, and exits 1.
+        def trunc_stream(port, alias, prompt, *, on_text=None, **kwargs):
+            if on_text:
+                on_text("Part 1")
+            return run.Reply("Part 1", "length", 10, 16, None)
+
+        for tty in (True, False):
+            with (
+                self.subTest(tty=tty),
+                patch("run.stream_chat", side_effect=trunc_stream),
+                redirect_stdout(io.StringIO()) as out,
+                redirect_stderr(io.StringIO()) as err,
+                patch.object(out, "isatty", return_value=tty),
+            ):
+                code = run._run_turn(session, "Long", max_tokens=16)
+            self.assertEqual(code, 1)
+            self.assertEqual(out.getvalue().count("Part 1"), 1)
+            self.assertIn("[Truncated response]", err.getvalue())
+            if not tty:
+                self.assertEqual(out.getvalue(), "Part 1\n")
+
+        # Piped cancellation exits 130 with empty stdout.
+        with (
+            patch("run.stream_chat", side_effect=KeyboardInterrupt),
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+            patch.object(out, "isatty", return_value=False),
+        ):
+            code = run._run_turn(session, "Cancel")
+        self.assertEqual((code, out.getvalue()), (130, ""))
+        self.assertIn("Cancelled.", err.getvalue())
+
+    def test_interactive_stateless_commands_cancellation_and_cli_rejection(self):
+        child = Mock()
+        child.poll.return_value = None
+        session = run._ManagedSession(12345, "raven-test", child, "Qwen3.5-4B-Q4_K_M", Mock())
+        session.recover_after_cancel = Mock()
+
+        seen_prompts = []
+        outcomes = iter([
+            run.Reply("Hello Alex", "stop", 12, 3, None),
+            KeyboardInterrupt(),
+            run.Reply("No memory", "stop", 10, 2, None),
+        ])
+
+        def fake_stream(port, alias, prompt, *, on_text=None, **kwargs):
+            seen_prompts.append(prompt)
+            item = next(outcomes)
+            if isinstance(item, BaseException):
+                if on_text:
+                    on_text("draft")
+                raise item
+            if on_text:
+                on_text(item.text)
+            return item
+
+        inputs = ["My name is Alex.", "   ", "Cancel me", "What is my name?", "/help", "/exit"]
+        with (
+            patch("builtins.input", side_effect=inputs),
+            patch("run.stream_chat", side_effect=fake_stream),
+            redirect_stdout(io.StringIO()) as out,
+            redirect_stderr(io.StringIO()) as err,
+            patch.object(out, "isatty", return_value=True),
+        ):
+            code = run._interactive(session)
+        self.assertEqual(code, 0)
+        self.assertEqual(seen_prompts, ["My name is Alex.", "Cancel me", "What is my name?"])
+        session.recover_after_cancel.assert_called_once()
+        self.assertIn("Hello Alex", out.getvalue())
+        self.assertIn("No memory", out.getvalue())
+        self.assertIn("/quit or /exit", out.getvalue())
+        self.assertIn("[Incomplete response]", err.getvalue())
+        self.assertIn("Cancelled.", err.getvalue())
+
+        # /quit and EOF both exit 0 cleanly, and main() exits 130 on prompt Ctrl-C and 1 on Python < 3.12.
+        for inputs_case in (["/quit"], [EOFError()]):
+            with patch("builtins.input", side_effect=inputs_case), redirect_stdout(io.StringIO()):
+                self.assertEqual(run._interactive(session), 0)
+
+        with patch.object(run.sys, "version_info", (3, 11, 9)), redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(run.main([]), 1)
+        self.assertIn("Python 3.12", err.getvalue())
+
+        # Retired options and out-of-range --max-tokens exit with argparse status 2.
+        for bad_argv in (
+            ["--max-tokens", "0", "Hi"],
+            ["--max-tokens", "4097", "Hi"],
+            ["--endpoint", "http://127.0.0.1:8081/v1/chat/completions", "Hi"],
+            ["--model", "qwen", "Hi"],
+        ):
+            with self.subTest(bad_argv=bad_argv), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ex:
+                run.main(bad_argv)
+            self.assertEqual(ex.exception.code, 2)
+
+
+class SubprocessLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.server = _install_fake_runtime(self.root, _FAKE_SERVER.format(python=sys.executable))
+        self.repo_root = str(Path(__file__).resolve().parent.parent)
+        self._cleanup_pids: list[int] = []
+        self._cleanup_procs: list[subprocess.Popen] = []
+
+    def tearDown(self):
+        for proc in self._cleanup_procs:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream is not None:
+                    stream.close()
+        for pid in self._cleanup_pids:
+            with suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+
+    def _control(self, **options) -> None:
+        (self.root / run._MODELS_DIR / "control.json").write_text(json.dumps(options))
+
+    def _spawn_runner(self, body: str) -> subprocess.Popen:
+        code = (
+            f"import signal, sys\nfrom pathlib import Path\n"
+            f"sys.path.insert(0, {self.repo_root!r})\n"
+            f"import run\n"
+            f"run._ROOT = Path({str(self.root)!r})\n"
+            f"def _term(s, _f): raise SystemExit(128 + s)\n"
+            f"signal.signal(signal.SIGTERM, _term)\n"
+            f"signal.signal(signal.SIGHUP, _term)\n"
+            f"{body}"
+        )
+        proc = subprocess.Popen(
+            [sys.executable, "-B", "-c", code],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self._cleanup_procs.append(proc)
+        return proc
+
+    def _wait_dead(self, pid: int, timeout: float = 3.0) -> bool:
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if not _alive(pid):
+                return True
+            time.sleep(0.02)
+        return not _alive(pid)
+
+    def _expect_line(self, proc: subprocess.Popen, expected: str) -> None:
+        line = proc.stdout.readline().strip()
+        if line != expected:
+            self.fail(f"Expected {expected!r}, got {line!r}; stderr={proc.stderr.read()!r}")
+
+    def test_normal_exit_eof_sigterm_sighup_startup_failures_and_bind_retry(self):
+        # Normal exit, EOF, SIGTERM, and SIGHUP leave zero running children.
+        for mode in ("normal", "eof", "sigterm", "sighup"):
+            pid_file = self.root / f"{mode}.pid"
+            if mode == "normal":
+                body = (
+                    "with run.managed_server() as s:\n"
+                    "    r = run.stream_chat(s.port, s.alias, 'Say OK')\n"
+                    "    assert r.text == 'OK'\n"
+                    "    print('READY', flush=True)\n"
+                )
+            elif mode == "eof":
+                body = (
+                    "with run.managed_server():\n"
+                    "    print('READY', flush=True)\n"
+                    "    sys.stdin.read()\n"
+                )
+            else:
+                body = (
+                    "import time\n"
+                    "with run.managed_server():\n"
+                    "    print('READY', flush=True)\n"
+                    "    time.sleep(30)\n"
+                )
+            self._control(pid_file=str(pid_file))
+            proc = self._spawn_runner(body)
+            self._expect_line(proc, "READY")
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            if mode == "eof":
+                proc.stdin.close()
+            elif mode == "sigterm":
+                proc.send_signal(signal.SIGTERM)
+            elif mode == "sighup":
+                proc.send_signal(signal.SIGHUP)
+            proc.wait(timeout=5)
+            with self.subTest(mode=mode):
+                self.assertTrue(self._wait_dead(child_pid))
+
+        with patch.object(run, "_ROOT", self.root), redirect_stderr(io.StringIO()):
+            # Early startup crash surfaces server log tail.
+            self._control(exit_early=True)
+            with self.assertRaisesRegex(run.RavenError, "simulated startup error"):
+                with run.managed_server():
+                    pass
+
+            # Transient bind race succeeds on bounded single retry.
+            pid_file = self.root / "retry.pid"
+            self._control(bind_error_once=True, pid_file=str(pid_file))
+            with run.managed_server() as session:
+                reply = run.stream_chat(session.port, session.alias, "Hi")
+                self.assertEqual(reply.text, "OK")
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            self.assertTrue(self._wait_dead(child_pid))
+
+            # Persistent wrong alias fails closed after bounded retry and kills child.
+            pid_file = self.root / "bad_alias.pid"
+            self._control(wrong_alias="wrong-model", pid_file=str(pid_file))
+            with self.assertRaisesRegex(run.RavenError, "different server"):
+                with run.managed_server():
+                    pass
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            self.assertTrue(self._wait_dead(child_pid))
+
+            # Child ignoring SIGTERM is escalated to SIGKILL and leaves no orphan.
+            pid_file = self.root / "ignore_term.pid"
+            self._control(ignore_term=True, pid_file=str(pid_file))
+            with patch.object(run, "_STOP_SECONDS", 0.2):
+                with run.managed_server() as session:
+                    reply = run.stream_chat(session.port, session.alias, "Hi")
+                    self.assertEqual(reply.text, "OK")
+            child_pid = int(pid_file.read_text())
+            self._cleanup_pids.append(child_pid)
+            self.assertTrue(self._wait_dead(child_pid))
+
+            # Startup KeyboardInterrupt cleans up spawned child.
+            pid_file = self.root / "cancel_start.pid"
+
+            def cancel_after_spawn(child, _port, _alias):
+                end = time.monotonic() + 2.0
+                while not pid_file.exists() and time.monotonic() < end:
+                    time.sleep(0.01)
+                raise KeyboardInterrupt
+
+            self._control(pid_file=str(pid_file))
+            with patch.object(run, "_wait_ready", side_effect=cancel_after_spawn):
+                with self.assertRaises(KeyboardInterrupt):
+                    with run.managed_server():
+                        pass
+                child_pid = int(pid_file.read_text())
+                self._cleanup_pids.append(child_pid)
+                self.assertTrue(self._wait_dead(child_pid))
+
+    def test_concurrent_session_posix_orphan_and_install_lock_protection(self):
+        pid_file = self.root / "active.pid"
+        body = (
+            "import time\n"
+            "with run.managed_server():\n"
+            "    print('READY', flush=True)\n"
+            "    time.sleep(30)\n"
+        )
+        self._control(pid_file=str(pid_file))
+        p1 = self._spawn_runner(body)
+        self._expect_line(p1, "READY")
+        active_pid = int(pid_file.read_text())
+        self._cleanup_pids.append(active_pid)
+        try:
+            # Second Raven session is rejected without touching the active server.
+            with patch.object(run, "_ROOT", self.root), self.assertRaisesRegex(run.RavenError, "already running"):
+                with run.managed_server():
+                    pass
+            self.assertTrue(_alive(active_pid))
+
+            # install.py is also blocked while Raven is running.
+            with self.assertRaisesRegex(RuntimeError, "currently running"):
+                install.install(self.root, system="Darwin", machine="arm64")
+            self.assertTrue(_alive(active_pid))
+
+            # Hard-killed parent leaves inherited POSIX flock on child, still blocking duplicates.
+            os.kill(p1.pid, signal.SIGKILL)
+            p1.wait(timeout=5)
+            with patch.object(run, "_ROOT", self.root), self.assertRaisesRegex(run.RavenError, "already running"):
+                with run.managed_server():
+                    pass
+        finally:
+            os.kill(active_pid, signal.SIGKILL)
+            self.assertTrue(self._wait_dead(active_pid))
+
+
+if __name__ == "__main__":
+    unittest.main()
