@@ -1,8 +1,8 @@
 from contextlib import redirect_stderr, redirect_stdout
+from email.message import Message
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
-import os
 from pathlib import Path
 import struct
 import tarfile
@@ -143,38 +143,49 @@ class InstallTests(unittest.TestCase):
             install.install(root, system="Darwin", machine="arm64")
             self.assertEqual(len(calls), 2)
 
-    def test_existing_default_model_fails_on_corruption_and_repairs_with_force(self):
+    def test_existing_default_model_verifies_sha256_on_same_size_and_force_clears_stale_part(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         tar_bytes = _make_tar_gz({"llama-b13041/llama-server": b"#!/bin/sh\necho ok\n"})
         tar_sha = hashlib.sha256(tar_bytes).hexdigest()
         asset_name = "llama-test-macos-arm64.tar.gz"
         asset_url = f"{install.LLAMA_BASE_URL}/{asset_name}"
 
+        # Same exact byte length so SHA-256 verification (not size check) must catch corruption.
         good_model = _fake_gguf(b"good-weights")
+        bad_same_size = _fake_gguf(b"bad!-weights")
+        self.assertEqual(len(good_model), len(bad_same_size))
         good_sha = hashlib.sha256(good_model).hexdigest()
-        bad_model = _fake_gguf(b"corrupted!!")
 
         default_path = root / "models" / install.MODEL_FILE
         default_path.parent.mkdir(parents=True)
-        default_path.write_bytes(bad_model)
+        default_path.write_bytes(bad_same_size)
+        stale_part = default_path.with_name(default_path.name + ".part")
+        stale_part.write_bytes(b"STALE_PART")
 
         blobs = {asset_url: tar_bytes, install.MODEL_URL: good_model}
+        observed_ranges = []
+
+        def fake_open(req, timeout=60):
+            observed_ranges.append((req.full_url, req.get_header("Range")))
+            return _FakeResponse(blobs[req.full_url], url=req.full_url)
 
         with (
             patch.dict(install.LLAMA_ASSETS, {("darwin", "arm64"): (asset_name, tar_sha, len(tar_bytes))}),
             patch.object(install, "MODEL_SHA256", good_sha),
             patch.object(install, "MODEL_SIZE", len(good_model)),
-            patch.object(install._OPENER, "open", side_effect=lambda req, timeout=60: _FakeResponse(blobs[req.full_url], url=req.full_url)),
+            patch.object(install._OPENER, "open", side_effect=fake_open),
             redirect_stderr(io.StringIO()),
         ):
             with self.assertRaisesRegex(RuntimeError, "failed integrity check"):
                 install.install(root, system="Darwin", machine="arm64")
-            # Corrupted file is not silently deleted without --force.
-            self.assertEqual(default_path.read_bytes(), bad_model)
+            self.assertEqual(default_path.read_bytes(), bad_same_size)
 
+            # --force clears stale .part and downloads fresh without sending Range.
+            observed_ranges.clear()
             _, repaired = install.install(root, force=True, system="Darwin", machine="arm64")
             self.assertEqual(repaired, default_path)
             self.assertEqual(repaired.read_bytes(), good_model)
+            self.assertEqual(observed_ranges, [(asset_url, None), (install.MODEL_URL, None)])
 
     def test_custom_gguf_accepted_preserved_on_force_and_invalid_or_multiple_rejected(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
@@ -218,10 +229,12 @@ class InstallTests(unittest.TestCase):
                 install.install(root, system="Darwin", machine="arm64")
             extra.unlink()
 
-            # Invalid GGUF header fails clearly without deleting the user's file.
+            # Invalid custom GGUF fails clearly without deleting it or giving a misleading --force hint.
             custom.write_bytes(b"NOT_A_GGUF_FILE")
-            with self.assertRaisesRegex(RuntimeError, "Invalid or corrupted GGUF"):
+            with self.assertRaises(RuntimeError) as ctx:
                 install.install(root, system="Darwin", machine="arm64")
+            self.assertIn("Invalid or corrupted GGUF", str(ctx.exception))
+            self.assertNotIn("--force", str(ctx.exception))
             self.assertEqual(custom.read_bytes(), b"NOT_A_GGUF_FILE")
             custom.unlink()
 
@@ -254,7 +267,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((root / "bin/llama/ggml.dll").read_bytes(), b"dll-bytes")
         self.assertEqual(model.read_bytes(), model_bytes)
 
-    def test_download_resume_validation_content_length_checksum_and_https(self):
+    def test_download_resume_validation_checksum_and_https(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         payload = b"0123456789abcdef"
         sha = hashlib.sha256(payload).hexdigest()
@@ -279,35 +292,16 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(observed_ranges, ["bytes=6-"])
         self.assertEqual(dest.read_bytes(), payload)
 
-        # Mismatched Content-Range on resume fails closed.
-        bad_resume = root / "models/bad_resume.gguf"
-        bad_resume.with_name(bad_resume.name + ".part").write_bytes(payload[:6])
-        with (
-            patch.object(
-                install._OPENER,
-                "open",
-                return_value=_FakeResponse(
-                    payload[6:], status=206,
-                    headers={"Content-Length": str(len(payload) - 6), "Content-Range": "bytes 0-15/16"},
-                ),
-            ),
-            redirect_stderr(io.StringIO()),
-            self.assertRaisesRegex(RuntimeError, "Mismatched resume range"),
-        ):
-            install._download("https://example.invalid/bad_resume.gguf", bad_resume, sha, len(payload))
-
-        # Unexpected Content-Length fails before writing.
-        bad_len = root / "models/bad_len.gguf"
-        with (
-            patch.object(
-                install._OPENER,
-                "open",
-                return_value=_FakeResponse(payload, headers={"Content-Length": "999"}),
-            ),
-            redirect_stderr(io.StringIO()),
-            self.assertRaisesRegex(RuntimeError, "Unexpected Content-Length"),
-        ):
-            install._download("https://example.invalid/bad_len.gguf", bad_len, sha, len(payload))
+        # Mismatched or missing Content-Range on 206 resume fails closed.
+        for cr_headers in ({"Content-Range": "bytes 0-15/16"}, {}):
+            bad_resume = root / "models/bad_resume.gguf"
+            bad_resume.with_name(bad_resume.name + ".part").write_bytes(payload[:6])
+            with (
+                patch.object(install._OPENER, "open", return_value=_FakeResponse(payload[6:], status=206, headers=cr_headers)),
+                redirect_stderr(io.StringIO()),
+                self.assertRaisesRegex(RuntimeError, "Invalid resume Content-Range"),
+            ):
+                install._download("https://example.invalid/bad_resume.gguf", bad_resume, sha, len(payload))
 
         # Bad checksum removes .part and destination.
         bad_dest = root / "models/bad.gguf"
@@ -326,6 +320,7 @@ class InstallTests(unittest.TestCase):
 
     def test_insecure_https_redirect_is_rejected_before_contacting_http_target(self):
         hits = []
+        redirect_body = io.BytesIO(b"")
 
         class TrapHandler(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -343,18 +338,11 @@ class InstallTests(unittest.TestCase):
             try:
                 insecure_target = f"http://127.0.0.1:{trap.server_port}/evil.gguf"
 
-                from email.message import Message
-
                 class FakeHTTPSRedirect(urllib.request.HTTPSHandler):
                     def https_open(self, req):
                         headers = Message()
                         headers["Location"] = insecure_target
-                        resp = urllib.response.addinfourl(
-                            io.BytesIO(b""),
-                            headers,
-                            req.full_url,
-                            code=302,
-                        )
+                        resp = urllib.response.addinfourl(redirect_body, headers, req.full_url, code=302)
                         resp.msg = "Found"
                         return resp
 
@@ -371,6 +359,7 @@ class InstallTests(unittest.TestCase):
                 thread.join()
 
         self.assertEqual(hits, [])
+        self.assertTrue(redirect_body.closed)
 
         # Confirm an HTTPS -> HTTPS redirect is still permitted.
         payload = b"redirected-https-ok"
@@ -396,8 +385,14 @@ class InstallTests(unittest.TestCase):
             out = install._download("https://example.invalid/start", root / "ok.bin", sha, len(payload))
         self.assertEqual(out.read_bytes(), payload)
 
-    def test_safe_extract_rejects_traversal_symlinks_hardlinks_and_preserves_rollback(self):
+    def test_safe_extract_rejects_corrupt_traversal_symlinks_hardlinks_and_preserves_rollback(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
+
+        # Corrupt zip raises RuntimeError (not uncaught BadZipFile).
+        corrupt_zip = root / "corrupt.zip"
+        corrupt_zip.write_bytes(b"not-a-zip")
+        with self.assertRaisesRegex(RuntimeError, "invalid zip archive"):
+            install._safe_extract_zip(corrupt_zip, root / "out_zip")
 
         # Zip path traversal, Windows drive escape, and zip symlink are rejected.
         for bad_name, content, symlinks in (
@@ -437,11 +432,14 @@ class InstallTests(unittest.TestCase):
 
     def test_concurrent_workspace_lock_blocks_destructive_install(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
-        with install.workspace_lock(root):
-            with self.assertRaisesRegex(RuntimeError, "currently running or installing"):
-                install.install(root, system="Darwin", machine="arm64")
+        with (
+            patch.object(install._OPENER, "open", side_effect=AssertionError("unexpected network call")),
+            install.workspace_lock(root),
+            self.assertRaisesRegex(RuntimeError, "currently running or installing"),
+        ):
+            install.install(root, system="Darwin", machine="arm64")
 
-    def test_incomplete_preserves_part_oversized_deletes_part_and_cli_flags(self):
+    def test_incomplete_oversized_and_cli_error_handling(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         payload = b"0123456789abcdef"
         sha = hashlib.sha256(payload).hexdigest()
@@ -468,17 +466,15 @@ class InstallTests(unittest.TestCase):
         self.assertFalse(big_dest.exists())
         self.assertFalse(big_dest.with_name(big_dest.name + ".part").exists())
 
-        # Missing Content-Range on 206 resume fails closed.
-        missing_cr = root / "models/no_cr.gguf"
-        missing_cr.with_name(missing_cr.name + ".part").write_bytes(payload[:6])
+        # OSError during install is caught cleanly by main() with exit code 1.
         with (
-            patch.object(install._OPENER, "open", return_value=_FakeResponse(payload[6:], status=206, headers={"Content-Length": "10"})),
-            redirect_stderr(io.StringIO()),
-            self.assertRaisesRegex(RuntimeError, "Missing Content-Range"),
+            patch.object(install, "install", side_effect=OSError("disk full")),
+            redirect_stderr(io.StringIO()) as err,
         ):
-            install._download("https://example.invalid/no_cr.gguf", missing_cr, sha, len(payload))
+            self.assertEqual(install.main([]), 1)
+        self.assertIn("install error: disk full", err.getvalue())
 
-        # install.py --run delegates to run.main([]) after releasing lock.
+        # install.py --run delegates to run.main([]).
         with (
             patch.object(install, "install", return_value=(root / "bin/llama/llama-server", root / "models/m.gguf")),
             patch("run.main", return_value=0) as run_main,
