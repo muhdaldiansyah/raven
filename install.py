@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download and verify llama-server (for this OS) and Qwen3.5-4B GGUF."""
+"""Download and verify llama-server (for this OS) and the default GGUF model."""
 
 import argparse
 from contextlib import suppress
@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import platform
+import re
 import shutil
 import stat
 import sys
@@ -19,9 +20,13 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+import run
+from run import inspect_models, local_path, validate_gguf, workspace_lock
+
 _ROOT = Path(__file__).resolve().parent
 _CHUNK_BYTES = 1_048_576
 _USER_AGENT = "raven-install/1.0"
+_CONTENT_RANGE_RE = re.compile(r"^bytes (\d+)-(\d+)/(\d+|\*)$")
 
 LLAMA_TAG = "b13041"
 LLAMA_BASE_URL = f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_TAG}"
@@ -66,15 +71,24 @@ MODEL_SHA256 = "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14
 MODEL_SIZE = 3_032_091_584
 
 
+class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject non-HTTPS redirects before opening the redirected connection."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme.lower() != "https":
+            raise RuntimeError(f"Refusing redirect to non-HTTPS URL: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_HTTPSOnlyRedirectHandler)
+
+
 def _normalize_platform(system: str | None = None, machine: str | None = None) -> tuple[str, str]:
     sys_name = (system or platform.system()).strip().lower()
     arch_raw = (machine or platform.machine()).strip().lower()
     arch = {
-        "arm64": "arm64",
-        "aarch64": "arm64",
-        "x86_64": "x86_64",
-        "amd64": "x86_64",
-        "x64": "x86_64",
+        "arm64": "arm64", "aarch64": "arm64",
+        "x86_64": "x86_64", "amd64": "x86_64", "x64": "x86_64",
     }.get(arch_raw, arch_raw)
     return sys_name, arch
 
@@ -97,22 +111,31 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _format_bytes(count: int) -> str:
+def _format_bytes(count: float) -> str:
     for unit in ("B", "KiB", "MiB", "GiB"):
         if count < 1024 or unit == "GiB":
-            return f"{count:.1f} {unit}" if unit != "B" else f"{count} B"
+            return f"{count:.1f} {unit}" if unit != "B" else f"{int(count)} B"
         count /= 1024
     return f"{count:.1f} GiB"
 
 
-def _urlopen(request: urllib.request.Request):
-    return urllib.request.urlopen(request, timeout=60)
+def _validate_resume_headers(name: str, offset: int, expected_size: int | None, headers) -> None:
+    content_range = headers.get("Content-Range") if headers is not None else None
+    if content_range is None:
+        raise RuntimeError(f"Missing Content-Range header in resume response for {name}")
+    match = _CONTENT_RANGE_RE.fullmatch(content_range.strip())
+    if not match:
+        raise RuntimeError(f"Invalid Content-Range for {name}: {content_range}")
+    start, end, total = int(match[1]), int(match[2]), match[3]
+    if start != offset or end < start:
+        raise RuntimeError(f"Mismatched resume range for {name}: {content_range}")
+    if total != "*" and expected_size is not None and int(total) != expected_size:
+        raise RuntimeError(f"Mismatched Content-Range total for {name}: {content_range}")
 
 
 def _download(url: str, destination: Path, expected_sha256: str, expected_size: int | None = None,
               *, label: str = "") -> Path:
-    parsed = urllib.parse.urlsplit(url)
-    if parsed.scheme != "https":
+    if urllib.parse.urlsplit(url).scheme.lower() != "https":
         raise RuntimeError(f"Refusing non-HTTPS download URL: {url}")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -136,11 +159,9 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
             headers["Range"] = f"bytes={offset}-"
         request = urllib.request.Request(url, headers=headers)
         try:
-            response = _urlopen(request)
+            response = _OPENER.open(request, timeout=60)
         except urllib.error.HTTPError as error:
             if error.code == 416 and offset > 0 and attempt == 0:
-                if expected_size is not None and offset == expected_size:
-                    break
                 part.unlink(missing_ok=True)
                 offset = 0
                 continue
@@ -149,13 +170,34 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
             raise RuntimeError(f"Download failed for {name}: {error}") from error
 
         with response:
+            final_url = response.geturl() if hasattr(response, "geturl") else url
+            if final_url and urllib.parse.urlsplit(final_url).scheme.lower() != "https":
+                raise RuntimeError(f"Refusing non-HTTPS download destination: {final_url}")
+
             status = getattr(response, "status", 200)
+            if status not in (200, 206) or (status == 206 and offset == 0):
+                raise RuntimeError(f"Unexpected HTTP {status} downloading {name}")
+
             resuming = offset > 0 and status == 206
-            if not resuming:
+            resp_headers = getattr(response, "headers", None)
+            if resuming:
+                _validate_resume_headers(name, offset, expected_size, resp_headers)
+            else:
                 offset = 0
-            length_header = response.headers.get("Content-Length") if hasattr(response, "headers") else None
-            total = (offset + int(length_header)) if length_header and length_header.isdigit() else expected_size
-            mode = "ab" if resuming else "wb"
+
+            length_header = resp_headers.get("Content-Length") if resp_headers is not None else None
+            if length_header is not None:
+                if not length_header.strip().isdigit():
+                    raise RuntimeError(f"Invalid Content-Length for {name}: {length_header}")
+                declared = int(length_header.strip())
+                if expected_size is not None and offset + declared != expected_size:
+                    raise RuntimeError(
+                        f"Unexpected Content-Length for {name}: expected {expected_size - offset}, got {declared}"
+                    )
+                total = offset + declared
+            else:
+                total = expected_size
+
             written = offset
             tty = sys.stderr.isatty()
             last_report = 0.0
@@ -164,10 +206,14 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
             else:
                 size_note = f" ({_format_bytes(total)})" if total else ""
                 print(f"Downloading {name}{size_note}...", file=sys.stderr, flush=True)
-            with part.open(mode) as out:
+            with part.open("ab" if resuming else "wb") as out:
                 while chunk := response.read(_CHUNK_BYTES):
-                    out.write(chunk)
                     written += len(chunk)
+                    if expected_size is not None and written > expected_size:
+                        out.close()
+                        part.unlink(missing_ok=True)
+                        raise RuntimeError(f"Download exceeded expected size for {name}")
+                    out.write(chunk)
                     now = time.monotonic()
                     if tty and (now - last_report >= 0.25 or (total and written >= total)):
                         pct = f" ({written * 100 / total:5.1f}%)" if total else ""
@@ -175,41 +221,28 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
                         last_report = now
             if tty:
                 print(file=sys.stderr, flush=True)
+            if expected_size is not None and written < expected_size:
+                raise RuntimeError(
+                    f"Incomplete download for {name} ({written}/{expected_size} bytes). Re-run install.py to resume."
+                )
         break
 
     print(f"Verifying SHA-256 for {name}...", file=sys.stderr, flush=True)
     actual = _sha256_file(part)
     if actual != expected_sha256:
         part.unlink(missing_ok=True)
-        raise RuntimeError(
-            f"SHA-256 mismatch for {name}: expected {expected_sha256}, got {actual}"
-        )
+        raise RuntimeError(f"SHA-256 mismatch for {name}: expected {expected_sha256}, got {actual}")
     os.replace(part, destination)
     return destination
 
 
 def _safe_extract_tar(archive: Path, dest: Path) -> None:
     root = dest.resolve()
-    with tarfile.open(archive, "r:*") as tf:
-        if hasattr(tarfile, "data_filter"):
+    try:
+        with tarfile.open(archive, "r:*") as tf:
             tf.extractall(root, filter="data")
-            return
-        members = tf.getmembers()
-        for member in members:
-            target = (root / member.name).resolve()
-            if not target.is_relative_to(root):
-                raise RuntimeError(f"Refusing unsafe archive member: {member.name}")
-            if member.issym():
-                link_target = (target.parent / member.linkname).resolve()
-                if not link_target.is_relative_to(root):
-                    raise RuntimeError(f"Refusing unsafe archive symlink: {member.name}")
-            elif member.islnk():
-                link_target = (root / member.linkname).resolve()
-                if not link_target.is_relative_to(root):
-                    raise RuntimeError(f"Refusing unsafe archive hardlink: {member.name}")
-            elif not (member.isfile() or member.isdir()):
-                raise RuntimeError(f"Refusing special archive entry: {member.name}")
-        tf.extractall(root, members=members)
+    except (tarfile.TarError, OSError) as error:
+        raise RuntimeError(f"Refusing unsafe or invalid tar archive ({archive.name}): {error}") from error
 
 
 def _safe_extract_zip(archive: Path, dest: Path) -> None:
@@ -280,32 +313,13 @@ def _llama_installed(llama_dir: Path, exe_name: str, expected_stamp: dict) -> bo
         return False
 
 
-def _is_gguf(path: Path) -> bool:
-    if not path.is_file():
-        return False
-    try:
-        with path.open("rb") as handle:
-            return handle.read(4) == b"GGUF"
-    except OSError:
-        return False
-
-
-def _existing_model(models_dir: Path) -> Path | None:
-    if not models_dir.is_dir():
-        return None
-    for path in sorted(models_dir.iterdir()):
-        if path.suffix.lower() == ".gguf" and _is_gguf(path):
-            return path
-    return None
-
-
 def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
             system: str | None = None, machine: str | None = None) -> tuple[Path, Path]:
     asset_name, asset_sha, asset_size, exe_name = platform_asset(system, machine)
     asset_url = f"{LLAMA_BASE_URL}/{asset_name}"
-    llama_dir = root / "bin" / "llama"
+    llama_dir = local_path(Path("bin/llama"), root)
     exe_path = llama_dir / exe_name
-    model_path = root / "models" / MODEL_FILE
+    model_path = local_path(Path("models") / MODEL_FILE, root)
     stamp = {"tag": LLAMA_TAG, "asset": asset_name, "sha256": asset_sha}
 
     if dry_run:
@@ -319,36 +333,61 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
         print(f"  target:     {model_path}")
         return exe_path, model_path
 
-    if not force and _llama_installed(llama_dir, exe_name, stamp):
-        print(f"Already installed: {exe_path} ({LLAMA_TAG})", file=sys.stderr, flush=True)
-    else:
-        (root / "bin").mkdir(parents=True, exist_ok=True)
-        archive_path = root / "bin" / asset_name
-        try:
-            _download(asset_url, archive_path, asset_sha, asset_size, label=asset_name)
-            _extract_llama(archive_path, llama_dir, exe_name, stamp)
-        finally:
-            archive_path.unlink(missing_ok=True)
-        print(f"Installed llama-server: {exe_path}", file=sys.stderr, flush=True)
+    busy = "Raven is currently running or installing in this workspace. Stop it before running install.py."
+    with workspace_lock(root, busy_message=busy):
+        if not force and _llama_installed(llama_dir, exe_name, stamp):
+            print(f"Already installed: {exe_path} ({LLAMA_TAG})", file=sys.stderr, flush=True)
+        else:
+            archive_path = local_path(Path("bin") / asset_name, root)
+            archive_path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                _download(asset_url, archive_path, asset_sha, asset_size, label=asset_name)
+                _extract_llama(archive_path, llama_dir, exe_name, stamp)
+            finally:
+                archive_path.unlink(missing_ok=True)
+            print(f"Installed llama-server: {exe_path}", file=sys.stderr, flush=True)
 
-    existing = None if force else _existing_model(root / "models")
-    if existing is not None:
-        model_path = existing
-        print(f"Already installed: {model_path}", file=sys.stderr, flush=True)
-    else:
-        _download(MODEL_URL, model_path, MODEL_SHA256, MODEL_SIZE, label=MODEL_FILE)
-        print(f"Installed model: {model_path}", file=sys.stderr, flush=True)
+        existing = inspect_models(root)
+        if existing is None:
+            _download(MODEL_URL, model_path, MODEL_SHA256, MODEL_SIZE, label=MODEL_FILE)
+            print(f"Installed model: {model_path}", file=sys.stderr, flush=True)
+        elif existing.name == MODEL_FILE:
+            if force:
+                _download(MODEL_URL, model_path, MODEL_SHA256, MODEL_SIZE, label=MODEL_FILE)
+                print(f"Reinstalled model: {model_path}", file=sys.stderr, flush=True)
+            else:
+                print(f"Verifying existing model: {existing}...", file=sys.stderr, flush=True)
+                try:
+                    validate_gguf(existing)
+                    verified = existing.stat().st_size == MODEL_SIZE and _sha256_file(existing) == MODEL_SHA256
+                except RuntimeError:
+                    verified = False
+                if not verified:
+                    hint = "python install.py" if os.name == "nt" else "python3 install.py"
+                    raise RuntimeError(
+                        f"Existing default model failed integrity check ({existing}). "
+                        f"Run `{hint} --force` to re-download it."
+                    )
+                model_path = existing
+                print(f"Already installed and verified: {model_path}", file=sys.stderr, flush=True)
+        else:
+            validate_gguf(existing)
+            model_path = existing
+            print(f"Using existing custom model: {model_path}", file=sys.stderr, flush=True)
 
     return exe_path, model_path
 
 
 def main(argv: list[str] | None = None) -> int:
+    if sys.version_info < (3, 12):
+        print("install error: Raven requires Python 3.12 or later.", file=sys.stderr)
+        return 1
     parser = argparse.ArgumentParser(
         prog="install.py",
         description="Download and verify llama-server and Qwen3.5-4B GGUF for Raven.",
     )
     parser.add_argument("--dry-run", action="store_true", help="show resolved downloads without writing files")
-    parser.add_argument("--force", action="store_true", help="re-download and reinstall even if already verified")
+    parser.add_argument("--force", action="store_true", help="re-download and reinstall verified default assets")
     parser.add_argument("--run", action="store_true", help="start Raven immediately after installation")
     args = parser.parse_args(argv)
     try:
@@ -362,8 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         return 0
     if args.run:
-        from raven.__main__ import main as run_raven
-        return run_raven([])
+        return run.main([])
     cmd = "python run.py" if os.name == "nt" else "python3 run.py"
     print(f"Setup complete. Start Raven with: {cmd}")
     return 0
