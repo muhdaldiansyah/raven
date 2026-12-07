@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""Download and verify llama-server (for this OS) and Qwen3.5-4B GGUF."""
+
+import argparse
+from contextlib import suppress
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import platform
+import shutil
+import stat
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+_ROOT = Path(__file__).resolve().parent
+_CHUNK_BYTES = 1_048_576
+_USER_AGENT = "raven-install/1.0"
+
+LLAMA_TAG = "b13041"
+LLAMA_BASE_URL = f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_TAG}"
+LLAMA_ASSETS: dict[tuple[str, str], tuple[str, str, int]] = {
+    ("darwin", "arm64"): (
+        f"llama-{LLAMA_TAG}-bin-macos-arm64.tar.gz",
+        "83ffec2854024e57601771881029bc06d730ae6f2b3de6b990ada24823472c64",
+        17_195_556,
+    ),
+    ("darwin", "x86_64"): (
+        f"llama-{LLAMA_TAG}-bin-macos-x64.tar.gz",
+        "f9af8801395ae03c74682f5046142d4e82c08f5586c0478ac40d7a8e2276bbc4",
+        12_803_107,
+    ),
+    ("linux", "x86_64"): (
+        f"llama-{LLAMA_TAG}-bin-ubuntu-x64.tar.gz",
+        "dd5996d2b31493e9de650e9751aaaed3d4fc019b7c92073f9c3024b7cf61ed9a",
+        23_819_012,
+    ),
+    ("linux", "arm64"): (
+        f"llama-{LLAMA_TAG}-bin-ubuntu-arm64.tar.gz",
+        "3ffe6acc7078816c6297aeb56a7469f3df6389a552d1572e634bfd4a28915a17",
+        19_359_041,
+    ),
+    ("windows", "x86_64"): (
+        f"llama-{LLAMA_TAG}-bin-win-cpu-x64.zip",
+        "014e9f29c16027b371c8bb6e73feb77b55a34db41a809ed0feba23d9c8699282",
+        25_631_494,
+    ),
+    ("windows", "arm64"): (
+        f"llama-{LLAMA_TAG}-bin-win-cpu-arm64.zip",
+        "11fc88dcd75c5e7d720b2bdf80dc698df711796bdd544177a9d8f1a6058982de",
+        13_560_673,
+    ),
+}
+
+MODEL_REPO = "ggml-org/Qwen3.5-4B-GGUF"
+MODEL_REVISION = "8d43d974efc48399cb58957ad49c8b26bf5a109c"
+MODEL_FILE = "Qwen3.5-4B-Q4_K_M.gguf"
+MODEL_URL = f"https://huggingface.co/{MODEL_REPO}/resolve/{MODEL_REVISION}/{MODEL_FILE}"
+MODEL_SHA256 = "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14"
+MODEL_SIZE = 3_032_091_584
+
+
+def _normalize_platform(system: str | None = None, machine: str | None = None) -> tuple[str, str]:
+    sys_name = (system or platform.system()).strip().lower()
+    arch_raw = (machine or platform.machine()).strip().lower()
+    arch = {
+        "arm64": "arm64",
+        "aarch64": "arm64",
+        "x86_64": "x86_64",
+        "amd64": "x86_64",
+        "x64": "x86_64",
+    }.get(arch_raw, arch_raw)
+    return sys_name, arch
+
+
+def platform_asset(system: str | None = None, machine: str | None = None) -> tuple[str, str, int, str]:
+    key = _normalize_platform(system, machine)
+    if key not in LLAMA_ASSETS:
+        supported = ", ".join(f"{os_name}/{cpu}" for os_name, cpu in sorted(LLAMA_ASSETS))
+        raise RuntimeError(f"Unsupported platform {key[0]}/{key[1]} (supported: {supported})")
+    asset_name, sha256, size = LLAMA_ASSETS[key]
+    exe_name = "llama-server.exe" if key[0] == "windows" else "llama-server"
+    return asset_name, sha256, size, exe_name
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(_CHUNK_BYTES):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _format_bytes(count: int) -> str:
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if count < 1024 or unit == "GiB":
+            return f"{count:.1f} {unit}" if unit != "B" else f"{count} B"
+        count /= 1024
+    return f"{count:.1f} GiB"
+
+
+def _urlopen(request: urllib.request.Request):
+    return urllib.request.urlopen(request, timeout=60)
+
+
+def _download(url: str, destination: Path, expected_sha256: str, expected_size: int | None = None,
+              *, label: str = "") -> Path:
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https":
+        raise RuntimeError(f"Refusing non-HTTPS download URL: {url}")
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    part = destination.with_name(destination.name + ".part")
+    name = label or destination.name
+
+    offset = part.stat().st_size if part.is_file() else 0
+    if expected_size is not None and offset == expected_size:
+        if _sha256_file(part) == expected_sha256:
+            os.replace(part, destination)
+            return destination
+        part.unlink()
+        offset = 0
+    elif expected_size is not None and offset > expected_size:
+        part.unlink()
+        offset = 0
+
+    for attempt in range(2):
+        headers = {"User-Agent": _USER_AGENT}
+        if offset > 0:
+            headers["Range"] = f"bytes={offset}-"
+        request = urllib.request.Request(url, headers=headers)
+        try:
+            response = _urlopen(request)
+        except urllib.error.HTTPError as error:
+            if error.code == 416 and offset > 0 and attempt == 0:
+                if expected_size is not None and offset == expected_size:
+                    break
+                part.unlink(missing_ok=True)
+                offset = 0
+                continue
+            raise RuntimeError(f"Download failed for {name}: HTTP {error.code}") from error
+        except OSError as error:
+            raise RuntimeError(f"Download failed for {name}: {error}") from error
+
+        with response:
+            status = getattr(response, "status", 200)
+            resuming = offset > 0 and status == 206
+            if not resuming:
+                offset = 0
+            length_header = response.headers.get("Content-Length") if hasattr(response, "headers") else None
+            total = (offset + int(length_header)) if length_header and length_header.isdigit() else expected_size
+            mode = "ab" if resuming else "wb"
+            written = offset
+            tty = sys.stderr.isatty()
+            last_report = 0.0
+            if resuming:
+                print(f"Resuming {name} at {_format_bytes(offset)}...", file=sys.stderr, flush=True)
+            else:
+                size_note = f" ({_format_bytes(total)})" if total else ""
+                print(f"Downloading {name}{size_note}...", file=sys.stderr, flush=True)
+            with part.open(mode) as out:
+                while chunk := response.read(_CHUNK_BYTES):
+                    out.write(chunk)
+                    written += len(chunk)
+                    now = time.monotonic()
+                    if tty and (now - last_report >= 0.25 or (total and written >= total)):
+                        pct = f" ({written * 100 / total:5.1f}%)" if total else ""
+                        print(f"\r  {_format_bytes(written)}{pct}", end="", file=sys.stderr, flush=True)
+                        last_report = now
+            if tty:
+                print(file=sys.stderr, flush=True)
+        break
+
+    print(f"Verifying SHA-256 for {name}...", file=sys.stderr, flush=True)
+    actual = _sha256_file(part)
+    if actual != expected_sha256:
+        part.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"SHA-256 mismatch for {name}: expected {expected_sha256}, got {actual}"
+        )
+    os.replace(part, destination)
+    return destination
+
+
+def _safe_extract_tar(archive: Path, dest: Path) -> None:
+    root = dest.resolve()
+    with tarfile.open(archive, "r:*") as tf:
+        if hasattr(tarfile, "data_filter"):
+            tf.extractall(root, filter="data")
+            return
+        members = tf.getmembers()
+        for member in members:
+            target = (root / member.name).resolve()
+            if not target.is_relative_to(root):
+                raise RuntimeError(f"Refusing unsafe archive member: {member.name}")
+            if member.issym():
+                link_target = (target.parent / member.linkname).resolve()
+                if not link_target.is_relative_to(root):
+                    raise RuntimeError(f"Refusing unsafe archive symlink: {member.name}")
+            elif member.islnk():
+                link_target = (root / member.linkname).resolve()
+                if not link_target.is_relative_to(root):
+                    raise RuntimeError(f"Refusing unsafe archive hardlink: {member.name}")
+            elif not (member.isfile() or member.isdir()):
+                raise RuntimeError(f"Refusing special archive entry: {member.name}")
+        tf.extractall(root, members=members)
+
+
+def _safe_extract_zip(archive: Path, dest: Path) -> None:
+    root = dest.resolve()
+    with zipfile.ZipFile(archive, "r") as zf:
+        for info in zf.infolist():
+            if stat.S_ISLNK((info.external_attr >> 16) & 0o170000):
+                raise RuntimeError(f"Refusing symlink inside zip archive: {info.filename}")
+            rel = PurePosixPath(info.filename.replace("\\", "/"))
+            if rel.is_absolute() or ".." in rel.parts or (rel.parts and ":" in rel.parts[0]):
+                raise RuntimeError(f"Refusing unsafe zip entry: {info.filename}")
+            target = (root / Path(*rel.parts)).resolve()
+            if not target.is_relative_to(root):
+                raise RuntimeError(f"Refusing escaping zip entry: {info.filename}")
+            if info.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info, "r") as src, target.open("wb") as dst:
+                shutil.copyfileobj(src, dst, _CHUNK_BYTES)
+
+
+def _extract_llama(archive: Path, target_dir: Path, exe_name: str, stamp: dict) -> Path:
+    target_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target_dir.parent, prefix=".llama-extract-") as tmp:
+        stage = Path(tmp) / "content"
+        stage.mkdir()
+        if archive.name.endswith(".zip"):
+            _safe_extract_zip(archive, stage)
+        else:
+            _safe_extract_tar(archive, stage)
+
+        matches = [path for path in stage.rglob(exe_name) if path.is_file()]
+        if not matches:
+            raise RuntimeError(f"Archive {archive.name} did not contain {exe_name}")
+        source_dir = matches[0].parent
+        if os.name != "nt":
+            matches[0].chmod(matches[0].stat().st_mode | 0o755)
+        (source_dir / ".installed.json").write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
+
+        backup = target_dir.parent / f".{target_dir.name}.old-{os.getpid()}"
+        if backup.exists():
+            shutil.rmtree(backup)
+        moved_old = False
+        try:
+            if target_dir.exists():
+                target_dir.rename(backup)
+                moved_old = True
+            shutil.move(str(source_dir), str(target_dir))
+        except BaseException:
+            if moved_old and backup.exists() and not target_dir.exists():
+                with suppress(OSError):
+                    backup.rename(target_dir)
+            raise
+        if moved_old and backup.exists():
+            shutil.rmtree(backup, ignore_errors=True)
+    return target_dir / exe_name
+
+
+def _llama_installed(llama_dir: Path, exe_name: str, expected_stamp: dict) -> bool:
+    exe = llama_dir / exe_name
+    stamp_path = llama_dir / ".installed.json"
+    if not exe.is_file() or not stamp_path.is_file():
+        return False
+    try:
+        return json.loads(stamp_path.read_text(encoding="utf-8")) == expected_stamp
+    except (OSError, ValueError):
+        return False
+
+
+def _model_installed(model_path: Path) -> bool:
+    if not model_path.is_file() or model_path.stat().st_size != MODEL_SIZE:
+        return False
+    return _sha256_file(model_path) == MODEL_SHA256
+
+
+def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
+            system: str | None = None, machine: str | None = None) -> tuple[Path, Path]:
+    asset_name, asset_sha, asset_size, exe_name = platform_asset(system, machine)
+    asset_url = f"{LLAMA_BASE_URL}/{asset_name}"
+    llama_dir = root / "bin" / "llama"
+    exe_path = llama_dir / exe_name
+    model_path = root / "models" / MODEL_FILE
+    stamp = {"tag": LLAMA_TAG, "asset": asset_name, "sha256": asset_sha}
+
+    if dry_run:
+        os_name, arch = _normalize_platform(system, machine)
+        print(f"Platform:     {os_name}/{arch}")
+        print(f"llama-server: {asset_url}")
+        print(f"  sha256:     {asset_sha} ({_format_bytes(asset_size)})")
+        print(f"  target:     {exe_path}")
+        print(f"Model:        {MODEL_URL}")
+        print(f"  sha256:     {MODEL_SHA256} ({_format_bytes(MODEL_SIZE)})")
+        print(f"  target:     {model_path}")
+        return exe_path, model_path
+
+    if not force and _llama_installed(llama_dir, exe_name, stamp):
+        print(f"Already installed: {exe_path} ({LLAMA_TAG})", file=sys.stderr, flush=True)
+    else:
+        (root / "bin").mkdir(parents=True, exist_ok=True)
+        archive_path = root / "bin" / asset_name
+        try:
+            _download(asset_url, archive_path, asset_sha, asset_size, label=asset_name)
+            _extract_llama(archive_path, llama_dir, exe_name, stamp)
+        finally:
+            archive_path.unlink(missing_ok=True)
+        print(f"Installed llama-server: {exe_path}", file=sys.stderr, flush=True)
+
+    if not force and _model_installed(model_path):
+        print(f"Already verified: {model_path}", file=sys.stderr, flush=True)
+    else:
+        _download(MODEL_URL, model_path, MODEL_SHA256, MODEL_SIZE, label=MODEL_FILE)
+        print(f"Installed model: {model_path}", file=sys.stderr, flush=True)
+
+    return exe_path, model_path
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="install.py",
+        description="Download and verify llama-server and Qwen3.5-4B GGUF for Raven.",
+    )
+    parser.add_argument("--dry-run", action="store_true", help="show resolved downloads without writing files")
+    parser.add_argument("--force", action="store_true", help="re-download and reinstall even if already verified")
+    parser.add_argument("--run", action="store_true", help="start Raven immediately after installation")
+    args = parser.parse_args(argv)
+    try:
+        install(dry_run=args.dry_run, force=args.force)
+    except RuntimeError as error:
+        print(f"install error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nInstallation cancelled.", file=sys.stderr)
+        return 130
+    if args.dry_run:
+        return 0
+    if args.run:
+        from raven.__main__ import main as run_raven
+        return run_raven([])
+    cmd = "python run.py" if os.name == "nt" else "python3 run.py"
+    print(f"Setup complete. Start Raven with: {cmd}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

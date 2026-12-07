@@ -49,12 +49,6 @@ def encode(value: Any) -> str:
         raise invalid("Expected encodable UTF-8 JSON") from error
 
 
-def fields(value, required: set[str], optional: set[str] | frozenset[str] = frozenset()) -> dict:
-    if not isinstance(value, dict) or not required <= value.keys() <= required | optional:
-        raise invalid("Expected an object with these required fields: " + ", ".join(sorted(required)))
-    return value
-
-
 def text(value, label: str, limit: int, *, empty: bool = False) -> str:
     if not isinstance(value, str) or (not value and not empty) or "\0" in value:
         raise invalid(f"{label} must be UTF-8 text")
