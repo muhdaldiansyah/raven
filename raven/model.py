@@ -78,7 +78,7 @@ class LocalModel:
             return left
 
         try:
-            document = probe._get("/v1/models", remaining)
+            document = probe._get("/v1/models", remaining, connect_timeout=0.25)
         except RavenError as error:
             if error.code == "timeout" or (error.code == "unavailable" and "loading or busy" in str(error)):
                 raise
@@ -147,8 +147,9 @@ class LocalModel:
             raise _http_error(status)
         return _reply(wire, self.model)
 
-    def _get(self, path: str, remaining: Callable[[], float]) -> dict:
-        with self._request(path, None, remaining) as response:
+    def _get(self, path: str, remaining: Callable[[], float], *,
+             connect_timeout: float | None = None) -> dict:
+        with self._request(path, None, remaining, connect_timeout=connect_timeout) as response:
             if response.status != 200:
                 raise _http_error(response.status)
             wire = _read_wire(response, remaining)
@@ -161,13 +162,27 @@ class LocalModel:
         return document
 
     @contextmanager
-    def _request(self, path: str, body: bytes | None, remaining: Callable[[], float]):
+    def _request(self, path: str, body: bytes | None, remaining: Callable[[], float], *,
+                 connect_timeout: float | None = None):
         if self._exited is not None and (code := self._exited()) is not None:
             raise RavenError("runtime", f"The managed model server exited with code {code}")
-        connection = HTTPConnection(self.host, self.port, timeout=remaining())
+        timeout = remaining()
+        connection = HTTPConnection(
+            self.host, self.port,
+            timeout=timeout if connect_timeout is None else min(timeout, connect_timeout),
+        )
         timer = None
         try:
-            connection.connect()
+            try:
+                connection.connect()
+            except TimeoutError as error:
+                if connect_timeout is not None:
+                    raise RavenError(
+                        "unavailable", "No local model server is listening at the selected endpoint",
+                    ) from error
+                raise
+            if connect_timeout is not None:
+                connection.sock.settimeout(remaining())
             # Socket timeouts cover individual operations. The timer also bounds
             # headers or a body that arrive in many short reads.
             timer = Timer(remaining(), _abort, args=(connection.sock,))
