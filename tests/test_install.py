@@ -101,6 +101,8 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(model, root / "models" / install.MODEL_FILE)
         self.assertIn("bin-ubuntu-x64.tar.gz", out.getvalue())
         self.assertIn(install.MODEL_SHA256, out.getvalue())
+        self.assertIn(f"prompt_toolkit=={install.run._TUI_VERSION}", out.getvalue())
+        self.assertIn(f"ddgs=={install.run._SEARCH_VERSION}", out.getvalue())
         self.assertFalse((root / "bin").exists())
         self.assertFalse((root / "models").exists())
         self.assertFalse((root / ".raven").exists())
@@ -458,6 +460,64 @@ class InstallTests(unittest.TestCase):
         self.assertTrue((root / ".raven/tui-3.0.52/prompt_toolkit/__init__.py").is_file())
 
 
+    def test_search_dependency_install_is_local_verified_and_idempotent(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+
+        def make_fake_pip(version: str = install.run._SEARCH_VERSION, *, omit: str | None = None):
+            def fake_pip(command, **kwargs):
+                target = Path(command[command.index("--target") + 1])
+                for package in ("ddgs", "click", "lxml", "primp"):
+                    if package == omit:
+                        continue
+                    (target / package).mkdir(exist_ok=True)
+                    (target / package / "__init__.py").write_text("", encoding="utf-8")
+                dist_info = target / f"ddgs-{version}.dist-info"
+                dist_info.mkdir(exist_ok=True)
+                (dist_info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: ddgs\nVersion: {version}\n", encoding="utf-8")
+                self.assertIn(f"ddgs=={install.run._SEARCH_VERSION}", command)
+                self.assertIn("--only-binary=:all:", command)
+                self.assertIn("https://pypi.org/simple", command)
+                self.assertTrue(kwargs["check"])
+            return fake_pip
+
+        with patch("install.subprocess.run", side_effect=make_fake_pip()) as pip, redirect_stderr(io.StringIO()):
+            install._install_search(root)
+            install._install_search(root)
+        pip.assert_called_once()
+        target_dir = root / install.run._SEARCH_DIR
+        self.assertTrue((target_dir / "ddgs/__init__.py").is_file())
+        self.assertTrue((target_dir / ".installed.json").is_file())
+
+        # Force reinstalls even when already valid.
+        with patch("install.subprocess.run", side_effect=make_fake_pip()) as pip, redirect_stderr(io.StringIO()):
+            install._install_search(root, force=True)
+        pip.assert_called_once()
+
+        # Incomplete installation (missing stamp or package) is repaired automatically.
+        (target_dir / ".installed.json").unlink()
+        with patch("install.subprocess.run", side_effect=make_fake_pip()) as pip, redirect_stderr(io.StringIO()):
+            install._install_search(root)
+        pip.assert_called_once()
+
+        # Wrong installed version in staged install fails closed and preserves existing valid install.
+        with (
+            patch("install.subprocess.run", side_effect=make_fake_pip(version="1.0.0")),
+            redirect_stderr(io.StringIO()),
+            self.assertRaisesRegex(RuntimeError, "version mismatch"),
+        ):
+            install._install_search(root, force=True)
+        self.assertTrue(install._search_installed(target_dir))
+
+        # Incomplete staged install (missing transitive package) fails closed.
+        with (
+            patch("install.subprocess.run", side_effect=make_fake_pip(omit="primp")),
+            redirect_stderr(io.StringIO()),
+            self.assertRaisesRegex(RuntimeError, "incomplete"),
+        ):
+            install._install_search(root, force=True)
+        self.assertTrue(install._search_installed(target_dir))
+
+
     def test_incomplete_oversized_and_cli_error_handling(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         payload = b"0123456789abcdef"
@@ -497,11 +557,13 @@ class InstallTests(unittest.TestCase):
         with (
             patch.object(install, "install", return_value=(root / "bin/llama/llama-server", root / "models/m.gguf")),
             patch("install._install_tui") as install_tui,
+            patch("install._install_search") as install_search,
             patch("run.main", return_value=0) as run_main,
         ):
             self.assertEqual(install.main(["--run"]), 0)
         run_main.assert_called_once_with([])
         install_tui.assert_called_once_with()
+        install_search.assert_called_once_with(force=False)
 
         # Python < 3.12 rejected clearly.
         with patch.object(install.sys, "version_info", (3, 11, 9)), redirect_stderr(io.StringIO()) as err:
