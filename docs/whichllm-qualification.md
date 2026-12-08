@@ -18,7 +18,7 @@ Run with Python 3.12 in an isolated qualification environment, installing only t
 
 Commands: hardware --json; recommendations with --json --context-length 8192 --top 30 --ram-budget available --speed any/usable/fast. Explicit --cpu-only on the Linux and Windows CI runners; macOS uses detected hardware. Run via python -m whichllm. No run, bench, report, snippet, or live mode. Index retrieval still requires network access on cold start; the probe requires index provenance rather than accepting live fallback as success. No generated command is executed. Do not send HF credentials.
 
-The workflow checks installation, JSON stdout, hardware fields, typed model fields, reported quality and speed thresholds, and presence of prebuilt index provenance. It prints bounded summaries of candidate rows, not the provider's local paths or recipes. Zero fast/usable rows are legitimate, not fabricated. A successful probe establishes the CLI contract on that runner only.
+The initial three-platform workflow failed before starting any jobs; the reason was not exposed by the available API. Retry on Linux first, with macOS and Windows checks still pending. The workflow checks installation, JSON stdout, hardware fields, typed model fields, reported quality and speed thresholds, and presence of prebuilt index provenance. It prints bounded summaries of candidate rows, not the provider's local paths or recipes. Zero fast/usable rows are legitimate, not fabricated. A successful probe establishes the CLI contract on that runner only.
 
 ## Integration decisions
 
