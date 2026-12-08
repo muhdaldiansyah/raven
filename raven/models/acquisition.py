@@ -25,6 +25,18 @@ class Artifact:
     sha256: str
     size: int
 
+    def __post_init__(self):
+        advisor._repo(self.repo)
+        advisor._filename(self.filename)
+        advisor._integer(self.size, low=1)
+        if (not re.fullmatch(r"[a-f0-9]{40}", self.revision)
+                or not re.fullmatch(r"[a-f0-9]{64}", self.sha256)
+                or not self.filename.lower().endswith(".gguf")
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}\\.gguf",
+                                    self.filename.rsplit("/", 1)[-1], re.I)
+                or re.search(r"-\\d+-of-\\d+\\.gguf$", self.filename, re.I)):
+            raise RavenError("Invalid artifact identity")
+
     @property
     def url(self):
         return f"{HF}/{self.repo}/resolve/{self.revision}/{quote(self.filename, safe='/')}"
