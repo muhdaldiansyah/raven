@@ -244,13 +244,14 @@ def _redirect_allowed(initial: URL, previous: URL, target: URL) -> bool:
     return target.scheme == "https" and target.host.removeprefix("www.") == initial.host.removeprefix("www.")
 
 
-def fetch(raw: str, deadline: float, *, resolver=socket.getaddrinfo, request=http_get) -> dict:
+def fetch(raw: str, deadline: float, *, resolver=socket.getaddrinfo, request=http_get,
+          max_requests: int = MAX_REDIRECTS + 1) -> dict:
     """Follow at most MAX_REDIRECTS hops. `resolver`/`request` exist for offline tests."""
     requests = 0
     try:
         initial = current = parse_url(raw)
         seen: set[str] = set()
-        for _ in range(MAX_REDIRECTS + 1):
+        for _ in range(min(max_requests, MAX_REDIRECTS + 1)):
             if current.url in seen:
                 raise Denied("redirect_loop")
             seen.add(current.url)
@@ -918,7 +919,7 @@ def main() -> int:
         _limit_resources(seconds)
         if request.get("lib_dir"):
             sys.path.insert(0, request["lib_dir"])
-        result = run_fetch(request["url"], seconds)
+        result = run_fetch(request["url"], seconds, max_requests=int(request.get("max_requests", 4)))
         sys.stdout.buffer.write(encode_result(result))
     except Exception:  # the parent only ever sees a fixed status, never parser internals
         sys.stdout.buffer.write(b'{"status": "worker_error", "requests": 1}')
