@@ -138,6 +138,8 @@ def _format_turn_footer(elapsed: float, reply: Reply, glyphs: _Glyphs) -> list[t
     lines: list[list[tuple[str, str]]] = [[]]
     if reply.finish == "length":
         lines.append([("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "[Truncated response] Output token limit reached.")])
+    for note in reply.notes:
+        lines.append([("class:warn", f"{glyphs.tool_warn} "), ("class:warn", note)])
     lines.append([("", "  "), ("class:muted", f" {glyphs.dot} ".join(parts))])
     lines.append([])
     return _join_visual_lines(lines, trailing_newline=True)

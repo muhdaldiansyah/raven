@@ -28,6 +28,8 @@ _MAX_TOKENS_LIMIT = 4096
 _PROMPT_BYTES = 16_384
 _MAX_TOOL_STEPS = 3
 _TOOLS = {"web_search": _WEB_SEARCH_TOOL, "web_fetch": _WEB_FETCH_TOOL, "web_find": _WEB_FIND_TOOL}
+_UNCITED_NOTE = "Unverified web answer: the retrieved evidence was not cited."
+_NO_EVIDENCE_NOTE = "Unverified answer: web retrieval did not succeed."
 _ACTIVITY = {"web_search": "Searching the web...", "web_fetch": "Reading page...",
              "web_find": "Searching the page..."}
 
@@ -69,6 +71,13 @@ class Reply:
     inference_calls: int = 1
     evidence: tuple[SourceSnapshot, ...] = ()
     context_usage: tuple[int, int, int] | None = None
+    cited: bool = True              # False: web evidence was used but not validly cited
+    notes: tuple[str, ...] = ()     # fixed verification notes shown after the answer
+
+    @property
+    def history_text(self) -> str:
+        """What later turns see: an unverified answer stays marked as such."""
+        return self.text if self.cited else "[Unverified web answer]\n" + self.text
 
 
 def _combine_decode_tps(outcomes: list[_StreamOutcome]) -> float | None:
@@ -223,6 +232,11 @@ class _Turn:
         return evidence, json.loads(evidence.to_tool_json())
 
 
+def _failure_text(evidence: SearchEvidence) -> str:
+    summary = _search_summary_line(evidence)
+    return f"{summary} I could not retrieve web evidence for this request, so I cannot verify the answer."
+
+
 def _label(target: str, reading: ReadingState, query: str) -> str:
     source = reading.sources.get(int(target)) if target.isdigit() and len(target) < 10 else None
     host = urllib.parse.urlsplit(source.url if source else target).hostname or target
@@ -362,6 +376,18 @@ def stream_chat(port: int, alias: str, prompt: str, *,
 
         names = turn.permitted(True)
         offered = frozenset(names)
+        if not names and not turn.current:
+            # Retrieval ended without evidence: a fixed reply, no model call, no guess.
+            text = _failure_text(evidence)
+            if on_text is not None:
+                on_text(text)
+            return Reply(
+                text, "stop", _sum_optional([o.input_tokens for o in outcomes]),
+                _sum_optional([o.output_tokens for o in outcomes]), _combine_decode_tps(outcomes),
+                searched=True, search_seconds=turn.tool_seconds, search_status=turn.status,
+                inference_calls=len(outcomes), cited=False, notes=(_NO_EVIDENCE_NOTE,),
+                context_usage=(fitted.tokens, fitted.retained, fitted.omitted) if fitted else None,
+            )
         payload = {**base_params, "messages": list(turn.messages)}
         if names:
             payload.update(tools=[_TOOLS[n] for n in names], tool_choice="auto", parallel_tool_calls=False)
@@ -384,6 +410,14 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     final_text = citation_filter.text
     if not final_text.strip():
         raise RavenError("The model stopped without returning any text")
+    notes = []
+    if citation_filter.removed:
+        notes.append(f"Removed {citation_filter.removed} citation(s) that match no retrieved source.")
+    cited = any(sid in turn.current for sid in citation_filter.cited_ids)
+    if not turn.current:
+        notes.append(_NO_EVIDENCE_NOTE)
+    elif not cited:
+        notes.append(_UNCITED_NOTE)
     return Reply(
         final_text, outcome.finish,
         _sum_optional([o.input_tokens for o in outcomes]),
@@ -397,4 +431,5 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         inference_calls=len(outcomes),
         evidence=tuple(turn.snippets[sid] for sid in sorted(turn.snippets)) if context is not None else (),
         context_usage=(fitted.tokens, fitted.retained, fitted.omitted) if fitted else None,
+        cited=cited, notes=tuple(notes),
     )
