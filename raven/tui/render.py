@@ -3,7 +3,7 @@ import urllib.parse
 
 from raven.chat.turn import Reply
 from raven.text import _sanitize
-from raven.tools.evidence import SearchEvidence, _SEARCH_USER_STATUS
+from raven.tools.evidence import SearchEvidence, _search_summary_line
 from .commands import _SLASH_COMMANDS
 from .layout import (_Glyphs, _truncate_width, _join_visual_lines, _display_width,
                      _merge_fragments, _wrap_styled_line)
@@ -81,14 +81,15 @@ def _format_search_result(
     glyphs: _Glyphs,
 ) -> list[tuple[str, str]]:
     q_text = _truncate_width(_sanitize(query or "").replace("\n", " "), 64, glyphs.ellipsis)
-    if evidence.status == "ok":
+    if evidence.status == "ok" and evidence.op == "search":
         count = len(evidence.source_map)
         summary = f"{count} {'source' if count == 1 else 'sources'}"
-        marker = ("class:tool.ok", f"{glyphs.tool_ok} ")
     else:
-        summary = _SEARCH_USER_STATUS.get(evidence.status, "Web search unavailable.").rstrip(".")
-        marker = ("class:tool.warn", f"{glyphs.tool_warn} ")
-    frags: list[tuple[str, str]] = [marker, ("class:tool.label", "Web search")]
+        summary = _search_summary_line(evidence).rstrip(".")
+    marker = (("class:tool.ok", f"{glyphs.tool_ok} ") if evidence.status == "ok"
+              else ("class:tool.warn", f"{glyphs.tool_warn} "))
+    label = {"fetch": "Read page", "find": "Find in page"}.get(evidence.op, "Web search")
+    frags: list[tuple[str, str]] = [marker, ("class:tool.label", label)]
     if q_text:
         frags.extend([("", "  "), ("class:tool.query", f'"{q_text}"')])
     frags.append(("class:muted", f"  {glyphs.dot} {summary} {glyphs.dot} {seconds:.2f}s"))
@@ -97,9 +98,9 @@ def _format_search_result(
 
 def _format_search_info_line(info: str, glyphs: _Glyphs) -> list[tuple[str, str]]:
     clean = _sanitize(info).strip()
-    if not clean or clean == "Searching the web...":
+    if not clean or clean.endswith("..."):
         return []
-    ok = "retrieved" in clean.lower()
+    ok = clean.endswith(("retrieved.", "Page read.", "Passages found."))
     marker = ("class:tool.ok", f"{glyphs.tool_ok} ") if ok else ("class:tool.warn", f"{glyphs.tool_warn} ")
     return _join_visual_lines([[marker, ("class:tool.label", "Web search"), ("class:muted", f"  {glyphs.dot} {clean}")], []], trailing_newline=True)
 

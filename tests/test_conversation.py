@@ -110,7 +110,7 @@ class CoreTests(unittest.TestCase):
         s = cv.ConversationSession()
         failed = s.begin()
         s.discard(failed)
-        self.assertEqual(s.begin().source_offset, 5)
+        self.assertEqual(s.begin().source_offset, 8)
         for i in range(80):
             add(s, str(i), "x" * 5000)
         self.assertLessEqual(len(s.turns), cv.MAX_TURNS)
@@ -171,19 +171,19 @@ class InferenceTests(unittest.TestCase):
             if len(seen) == 1:
                 return engine_stream._StreamOutcome("", "tool_calls", tool_calls=(
                     engine_stream.ToolCall("call", "web_search", '{"query":"Python docs"}'),))
-            kwargs["on_text"]("Found it [6].")
-            return engine_stream._StreamOutcome("Found it [6].", "stop")
+            kwargs["on_text"]("Found it [9].")
+            return engine_stream._StreamOutcome("Found it [9].", "stop")
         with patch("raven.chat.turn._count_context_tokens", return_value=300), \
              patch("raven.chat.turn._stream_completion", side_effect=stream), \
              patch("raven.chat.turn._execute_web_search", return_value=ev) as search:
             r = turn.stream_chat(1, "qwen", "Search Python docs", context=s.begin())
         self.assertEqual(r.inference_calls, 2)
-        self.assertEqual(r.sources, ((6, "https://example.com/"),))
-        self.assertEqual(r.evidence[0].id, 6)
+        self.assertEqual(r.sources, ((9, "https://example.com/"),))
+        self.assertEqual(r.evidence[0].id, 9)
         self.assertEqual(search.call_count, 1)
         for payload in seen:
             self.assertEqual(payload["messages"][1]["content"], "Earlier question")
-        self.assertEqual(json.loads(seen[1]["messages"][-1]["content"])["results"][0]["id"], 6)
+        self.assertEqual(json.loads(seen[1]["messages"][-1]["content"])["results"][0]["id"], 9)
 
     def test_history_only_query_never_dispatched(self):
         s = cv.ConversationSession()

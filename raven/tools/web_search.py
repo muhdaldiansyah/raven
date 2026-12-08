@@ -133,29 +133,10 @@ def _search_worker_command() -> list[str]:
     return [sys.executable, "-B", "-c", bootstrap, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))]
 
 
-def _execute_web_search(
-    query: str,
-    *,
-    deadline_seconds: float = _SEARCH_DEADLINE_SECONDS,
-    cancel_event: threading.Event | None = None,
-    child_poll: Callable[[], int | None] | None = None,
-) -> SearchEvidence:
-    if cancel_event is not None and cancel_event.is_set():
-        raise KeyboardInterrupt
-    if _privacy_block_reason(query) is not None:
-        return _error_evidence("privacy_blocked")
-
-    search_dir = local_path(_SEARCH_DIR)
-    payload = json.dumps({
-        "query": query,
-        "search_dir": str(search_dir),
-        "max_results": _SEARCH_MAX_RESULTS,
-        "timeout": _SEARCH_HTTP_TIMEOUT,
-        "backend": _SEARCH_BACKEND,
-        "region": _SEARCH_REGION,
-        "safesearch": _SEARCH_SAFESEARCH,
-    }, ensure_ascii=False, allow_nan=False).encode("utf-8")
-
+def _run_worker(command: list[str], payload: bytes, *, deadline_seconds: float, output_cap: int,
+                cancel_event: threading.Event | None,
+                child_poll: Callable[[], int | None] | None) -> tuple[str, bytes]:
+    """Run one isolated worker under a parent-owned deadline: ok | timeout | overflow."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_")}
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -167,7 +148,7 @@ def _execute_web_search(
 
     job: int | None = None
     proc = subprocess.Popen(
-        _search_worker_command(),
+        command,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -186,7 +167,7 @@ def _execute_web_search(
             assert proc.stdout is not None
             while data := proc.stdout.read(4096):
                 total += len(data)
-                if total > _SEARCH_OUTPUT_BYTES:
+                if total > output_cap:
                     overflow.set()
                     return
                 chunks.append(data)
@@ -216,10 +197,10 @@ def _execute_web_search(
             if child_poll is not None and (code := child_poll()) is not None:
                 raise RavenError(f"The managed model server exited with code {code}")
             if overflow.is_set():
-                return _error_evidence("unavailable")
+                return "overflow", b""
             left = deadline - time.monotonic()
             if left <= 0:
-                return _error_evidence("timeout")
+                return "timeout", b""
             if reader_done.wait(timeout=min(0.05, left)):
                 with suppress(subprocess.TimeoutExpired):
                     proc.wait(timeout=min(0.2, max(0.01, deadline - time.monotonic())))
@@ -242,10 +223,38 @@ def _execute_web_search(
         if reader.ident is not None:
             reader.join(timeout=1.0)
 
-    if overflow.is_set():
-        return _error_evidence("unavailable")
-    raw_out = b"".join(chunks).strip()
-    if not raw_out:
+    return ("overflow", b"") if overflow.is_set() else ("ok", b"".join(chunks).strip())
+
+
+def _execute_web_search(
+    query: str,
+    *,
+    deadline_seconds: float = _SEARCH_DEADLINE_SECONDS,
+    cancel_event: threading.Event | None = None,
+    child_poll: Callable[[], int | None] | None = None,
+) -> SearchEvidence:
+    if cancel_event is not None and cancel_event.is_set():
+        raise KeyboardInterrupt
+    if _privacy_block_reason(query) is not None:
+        return _error_evidence("privacy_blocked")
+
+    search_dir = local_path(_SEARCH_DIR)
+    payload = json.dumps({
+        "query": query,
+        "search_dir": str(search_dir),
+        "max_results": _SEARCH_MAX_RESULTS,
+        "timeout": _SEARCH_HTTP_TIMEOUT,
+        "backend": _SEARCH_BACKEND,
+        "region": _SEARCH_REGION,
+        "safesearch": _SEARCH_SAFESEARCH,
+    }, ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+    outcome, raw_out = _run_worker(_search_worker_command(), payload, deadline_seconds=deadline_seconds,
+                                   output_cap=_SEARCH_OUTPUT_BYTES, cancel_event=cancel_event,
+                                   child_poll=child_poll)
+    if outcome == "timeout":
+        return _error_evidence("timeout")
+    if outcome != "ok" or not raw_out:
         return _error_evidence("unavailable")
     try:
         doc = json.loads(raw_out.decode("utf-8"))
