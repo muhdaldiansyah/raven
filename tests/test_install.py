@@ -302,7 +302,10 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(dest.read_bytes(), payload)
 
         # Mismatched or missing Content-Range on 206 resume fails closed.
-        for cr_headers in ({"Content-Range": "bytes 0-15/16"}, {}):
+        for cr_headers in ({"Content-Range": "bytes 0-15/16"}, {},
+                           {"Content-Range": "bytes 6-15/17"},
+                           {"Content-Range": "bytes 6-15/16", "Content-Length": "9"},
+                           {"Content-Range": "bytes 6-14/16"}):
             bad_resume = root / "models/bad_resume.gguf"
             bad_resume.with_name(bad_resume.name + ".part").write_bytes(payload[:6])
             with (

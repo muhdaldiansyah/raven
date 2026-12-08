@@ -2,6 +2,7 @@
 from contextlib import suppress
 import hashlib
 import os
+import re
 from pathlib import Path
 import sys
 import time
@@ -27,9 +28,18 @@ class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_HTTPSOnlyRedirectHandler)
 
 
-def _sha256_file(path: Path) -> str:
+def _sha256_file(path: Path, *, cancel_event=None) -> str:
     with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+        if cancel_event is None:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
+        digest = hashlib.sha256()
+        while chunk := handle.read(_CHUNK_BYTES):
+            if cancel_event.is_set():
+                raise KeyboardInterrupt
+            digest.update(chunk)
+        if cancel_event.is_set():
+            raise KeyboardInterrupt
+        return digest.hexdigest()
 
 
 def _format_bytes(count: float) -> str:
@@ -59,7 +69,7 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
 
     offset = part.stat().st_size if part.is_file() else 0
     if expected_size is not None and offset == expected_size:
-        if _sha256_file(part) == expected_sha256:
+        if _sha256_file(part, cancel_event=cancel_event) == expected_sha256:
             check_cancel()
             os.replace(part, destination)
             return destination
@@ -98,8 +108,17 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
             resp_headers = getattr(response, "headers", None)
             if resuming:
                 content_range = resp_headers.get("Content-Range") if resp_headers is not None else None
-                if not content_range or not content_range.strip().startswith(f"bytes {offset}-"):
-                    raise RuntimeError(f"Invalid resume Content-Range for {name}: {content_range}")
+                match = re.fullmatch(r"bytes ([0-9]+)-([0-9]+)/([0-9]+)", (content_range or "").strip())
+                if not match:
+                    raise RuntimeError(f"Invalid resume Content-Range for {name}")
+                start, end, total_size = (int(x) for x in match.groups())
+                if (start != offset or end != total_size - 1 or start > end
+                        or (expected_size is not None and total_size != expected_size)):
+                    raise RuntimeError(f"Invalid resume Content-Range for {name}")
+                declared_length = resp_headers.get("Content-Length") if resp_headers else None
+                if declared_length is not None and (not declared_length.strip().isdigit()
+                        or int(declared_length.strip()) != end - start + 1):
+                    raise RuntimeError(f"Invalid resume Content-Range for {name}")
             else:
                 offset = 0
 
@@ -132,7 +151,7 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
                 print(file=sys.stderr, flush=True)
             if expected_size is not None and written < expected_size:
                 raise RuntimeError(
-                    f"Incomplete download for {name} ({written}/{expected_size} bytes). Re-run install.py to resume."
+                    f"Incomplete download for {name} ({written}/{expected_size} bytes). Retry the download to resume."
                 )
         break
 
@@ -141,7 +160,7 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
         progress("Verifying SHA-256...")
     if not quiet:
         print(f"Verifying SHA-256 for {name}...", file=sys.stderr, flush=True)
-    actual = _sha256_file(part)
+    actual = _sha256_file(part, cancel_event=cancel_event)
     if actual != expected_sha256:
         part.unlink(missing_ok=True)
         raise RuntimeError(f"SHA-256 mismatch for {name}: expected {expected_sha256}, got {actual}")

@@ -89,7 +89,13 @@ def prepare_advisor(root: Path = _ROOT, *, force: bool = False) -> bool:
         with workspace_lock(root):
             needed = [p for p in PROFILES if force or advisor_cache.load(p, root) is None]
             if not needed:
-                print("Model recommendations: cached.", file=sys.stderr, flush=True)
+                if _valid_environment(root):
+                    print("Model recommendations: cached.", file=sys.stderr, flush=True)
+                    return True
+                # Cached recommendations alone are not enough for fresh hardware
+                # checks at acquisition. Repair the provider without refreshing.
+                print("Repairing optional model advisor environment...", file=sys.stderr, flush=True)
+                _install_environment(root)
                 return True
             print("Preparing optional hardware-aware model recommendations...", file=sys.stderr, flush=True)
             if not _valid_environment(root):

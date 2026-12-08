@@ -18,10 +18,22 @@ class AdvisorSetupTests(unittest.TestCase):
             root = Path(tmp)
             for profile in advisor_setup.PROFILES:
                 advisor_cache.save(advisor.normalize(encode(payload()), profile), root)
-            with patch.object(advisor_setup, "_install_environment") as install_env, patch.object(
+            with patch.object(advisor_setup, "_valid_environment", return_value=True), patch.object(advisor_setup, "_install_environment") as install_env, patch.object(
                     advisor_provider, "discover") as discover:
                 self.assertTrue(advisor_setup.prepare_advisor(root))
                 install_env.assert_not_called()
+                discover.assert_not_called()
+
+    def test_cached_profiles_repair_missing_environment_without_discovery(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for profile in advisor_setup.PROFILES:
+                advisor_cache.save(advisor.normalize(encode(payload()), profile), root)
+            with patch.object(advisor_setup, "_valid_environment", return_value=False), patch.object(
+                    advisor_setup, "_install_environment") as install_env, patch.object(
+                    advisor_provider, "discover") as discover:
+                self.assertTrue(advisor_setup.prepare_advisor(root))
+                install_env.assert_called_once_with(root)
                 discover.assert_not_called()
 
     def test_refresh_partial_failure_preserves_previous_cache(self):
