@@ -2334,9 +2334,15 @@ def stream_chat(port: int, alias: str, prompt: str, *,
             except RavenError as error:
                 # A failed fetch must not turn a final-only protocol violation into
                 # an uncaught incomplete reply. Do not dispatch the prohibited call.
-                if fetch_recovery and str(error) in (
-                    "The model server attempted a prohibited second tool call",
-                    "Unsupported raw tool-call output from model server",
+                if fetch_recovery and (
+                    str(error) in (
+                        "The model server attempted a prohibited second tool call",
+                        "Unsupported raw tool-call output from model server",
+                    )
+                    or (
+                        not with_tools
+                        and str(error) == "Unsupported tool-call output from model server"
+                    )
                 ):
                     return retrieval_failure("fetch_recovery_failed", include_sources=True)
                 raise
