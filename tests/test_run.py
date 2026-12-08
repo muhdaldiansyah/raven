@@ -15,7 +15,7 @@ import time
 import unittest
 from unittest.mock import Mock, call, patch
 
-import install
+from raven.setup import installer, assets, download
 import run
 from raven.chat import turn
 from raven import errors
@@ -149,7 +149,7 @@ def _install_fake_runtime(root: Path, script: str) -> Path:
     executable.chmod(0o700)
     models_dir = root / paths._MODELS_DIR
     models_dir.mkdir(parents=True, exist_ok=True)
-    (models_dir / install.MODEL_FILE).write_bytes(_fake_gguf())
+    (models_dir / assets.MODEL_FILE).write_bytes(_fake_gguf())
     return executable
 
 
@@ -171,7 +171,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
                     pass
 
             _install_fake_runtime(root, "#!/bin/sh\n")
-            (root / paths._MODELS_DIR / install.MODEL_FILE).unlink()
+            (root / paths._MODELS_DIR / assets.MODEL_FILE).unlink()
 
             with self.assertRaisesRegex(errors.RavenError, "Missing GGUF model"):
                 with server.managed_server():
@@ -180,7 +180,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             (root / paths._MODELS_DIR / "a.gguf").write_bytes(_fake_gguf(b"a"))
             (root / paths._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
             self.assertEqual([p.name for p in registry.list_models(root)], ["a.gguf", "b.gguf"])
-            self.assertEqual(install.inspect_models(root).name, "a.gguf")
+            self.assertEqual(registry.inspect_models(root).name, "a.gguf")
             command, _, label = server._server_command(18081, "raven-test",
                 settings=registry.ModelSettings("b.gguf", "auto"))
             self.assertEqual(label, "b")
@@ -197,7 +197,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             self.assertIn("Invalid or corrupted GGUF", str(err.exception))
             self.assertNotIn("--force", str(err.exception))
             with self.assertRaisesRegex(RuntimeError, "Invalid or corrupted GGUF"):
-                install.validate_gguf(bad)
+                registry.validate_gguf(bad)
             bad.unlink()
 
             escaped = outside / "escape.gguf"
@@ -207,7 +207,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
                 with server.managed_server():
                     pass
             with self.assertRaisesRegex(RuntimeError, "outside Raven"):
-                install.inspect_models(root)
+                registry.inspect_models(root)
         popen.assert_not_called()
 
     def test_server_command_enforces_loopback_hardening_env_strip_and_linux_ld_path(self):
@@ -1287,10 +1287,10 @@ class SubprocessLifecycleTests(unittest.TestCase):
             self.assertTrue(_alive(active_pid))
 
             with (
-                patch.object(install._OPENER, "open", side_effect=AssertionError("unexpected network call")),
+                patch.object(download._OPENER, "open", side_effect=AssertionError("unexpected network call")),
                 self.assertRaisesRegex(RuntimeError, "currently running"),
             ):
-                install.install(self.root, system="Darwin", machine="arm64")
+                installer.install(self.root, system="Darwin", machine="arm64")
             self.assertTrue(_alive(active_pid))
 
             os.kill(p1.pid, signal.SIGKILL)

@@ -1,0 +1,1 @@
+"""Verified local installation."""
