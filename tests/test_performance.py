@@ -66,3 +66,15 @@ class PerformanceTests(unittest.TestCase):
         self.path.unlink()
         self.assertFalse(perf.record(self.settings, self.reply, self.root, now=self.now))
         self.assertIsNone(perf.observed(self.settings, self.root, now=self.now))
+
+
+    def test_unknown_identity_fields_are_not_retained(self):
+        target = self.root / perf.STORE
+        target.parent.mkdir()
+        identity = perf._identity(self.settings, self.root)
+        identity["unexpected"] = "private content"
+        target.write_text(json.dumps({"schema": perf.SCHEMA, "rows": [
+            {"identity": identity, "samples": [{"at": self.now, "tps": 20, "tokens": 64}]}
+        ]}))
+        self.assertTrue(perf.record(self.settings, self.reply, self.root, now=self.now))
+        self.assertNotIn("private content", target.read_text())
