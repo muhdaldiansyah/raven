@@ -1,0 +1,9 @@
+# Phase 07 — Performance intelligence
+
+WhichLLM estimates remain estimates and determine the original discovery/ranking floors. Raven does not silently substitute measurements, rerank the provider list or run additional inference. The existing SSE decode throughput is observed runtime-reported speed, not an independent benchmark.
+
+Record only successful single-call, non-search interactive responses with 32–4096 completion tokens and a finite positive decode rate. Exclude cancelled, truncated, missing timing and multi-call turns. Store no prompt, reply, source, or conversation history. Each observation retains only time, decode tok/s and token count. Local identity includes filename, byte size, modification timestamp, reasoning mode, pinned runtime tag, context length, OS/architecture and processor string. This is a lightweight identity, not a cryptographic file or complete hardware fingerprint; copied workspaces or same-size/same-mtime replacements can invalidate its assumptions. No network or background jobs. 
+
+The best-effort atomic JSON store is bounded to 64 identities, 20 samples each, 256 KiB and 30-day retention on read/write. Three observations are required before displaying median throughput and count in /status and the local model selector. No inference or startup failure results from unavailable statistics. Normal single-prompt execution does not persist measurements. Actual user workload and hardware qualification remain required; mocked data only establishes bookkeeping and UI behavior.
+
+Provisional defaults (minimum 32 completion tokens, three samples, 20 retained, 30-day age) avoid overinterpreting short measurements. Future calibration must match the exact artifact, hardware, backend and inference options before comparing estimated and observed throughput.
