@@ -78,7 +78,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         )
 
         def slow_search(query, **_kwargs):
-            self.assertEqual(query, "llama.cpp release café")
+            self.assertEqual(query, "llama.cpp latest version")
             time.sleep(0.15)
             return fake_evidence
 
@@ -111,6 +111,9 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         self.assertNotIn("tools", req2)
         self.assertEqual(req2["messages"][2]["tool_calls"][0]["id"], "call_123")
         self.assertEqual(req2["messages"][2]["tool_calls"][0]["function"]["name"], "web_search")
+        # The fragmented UTF-8 model arguments must survive native protocol assembly.
+        self.assertEqual(json.loads(req2["messages"][2]["tool_calls"][0]["function"]["arguments"])["query"],
+                         "llama.cpp release café")
         self.assertEqual(req2["messages"][3]["tool_call_id"], "call_123")
         # Full URLs must not be injected into model tool context.
         self.assertNotIn("https://github.com/ggml-org/llama.cpp/releases", req2["messages"][3]["content"])
@@ -217,7 +220,9 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
                 with (
                     sse_server(serve) as port,
                     patch("run._MAX_DISPATCHES", 1),
-                    patch("run._execute_web_search", return_value=run._error_evidence("rate_limited")) as search_mock,
+                    patch("run._execute_web_search", return_value=run._normalize_search_results([
+                        {"href": "https://example.org/test", "title": "Test", "body": "Test evidence"}
+                    ])) as search_mock,
                     self.assertRaises(run.RavenError),
                 ):
                     run.stream_chat(port, "raven-test", "Search test")
@@ -250,8 +255,11 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             reply = run.stream_chat(port, "raven-test", "Long query")
         search_mock.assert_not_called()
         self.assertEqual(seen_tool_payloads[0]["status"], "invalid_query")
-        # Nonexistent [1] on empty source map is stripped.
-        self.assertEqual(reply.text, "Query too long .")
+        # One correction is allowed, but its unsupported final guess is not published.
+        self.assertEqual(call_count[0], 2)
+        self.assertEqual(reply.search_status, "invalid_query")
+        self.assertEqual(reply.text, run._retrieval_failure_text("invalid_query", "Long query"))
+        self.assertFalse(reply.searched)
         self.assertEqual(reply.sources, ())
 
 
