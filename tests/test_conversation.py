@@ -72,10 +72,14 @@ class ConversationTests(unittest.TestCase):
     def test_search_cannot_leak_prior_conversation(self):
         session = run.Session()
         self.ask(session, "Private project identifier SECRET-EXAMPLE", say("Understood."))
-        _, script, searches, _ = self.ask(session, "Search public documentation",
-            call("web_search", query="SECRET-EXAMPLE"), say("Please give explicit keywords."))
+        reply, script, searches, _ = self.ask(session, "Search public documentation",
+            call("web_search", query="SECRET-EXAMPLE"), say("UNSUPPORTED GUESS"))
         self.assertEqual(searches, 0)
-        self.assertEqual(script.tool_results()[0]["status"], "authorization_denied")
+        self.assertEqual(reply.search_status, "query_not_authorized")
+        self.assertEqual(len(script.requests), 1)
+        self.assertFalse(reply.searched)
+        self.assertNotIn("SECRET-EXAMPLE", reply.text)
+        self.assertNotIn("UNSUPPORTED GUESS", reply.text)
 
     def test_search_uses_literal_current_keywords(self):
         session = run.Session()
