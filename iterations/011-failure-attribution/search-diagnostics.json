@@ -1,0 +1,3116 @@
+{
+ "generated": "2026-12-08T23:19:15+0800",
+ "seconds": 527.3,
+ "config": {
+  "trials": 2,
+  "region": "us-en",
+  "safesearch": "moderate",
+  "max_results": 5,
+  "ddgs_timeout": 5,
+  "worker_deadline": 10.0
+ },
+ "summary": {
+  "production_status_counts": {
+   "ok": 37,
+   "no_results": 21
+  },
+  "production_by_query": {
+   "latest stable Python release 2026": {
+    "label": "search-en-python#t1",
+    "statuses": [
+     "ok",
+     "no_results"
+    ],
+    "median_seconds": 4.2
+   },
+   "current CEO of Microsoft 2026": {
+    "label": "search-en-ceo#t1",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 5.63
+   },
+   "llama.cpp recent news 2026": {
+    "label": "search-en-news#t1",
+    "statuses": [
+     "ok",
+     "no_results"
+    ],
+    "median_seconds": 4.77
+   },
+   "RFC 9110 HTTP Semantics obsoletes which RFCs": {
+    "label": "search-en-rfc#t1",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 4.33
+   },
+   "presiden Indonesia saat ini 2026": {
+    "label": "search-id-president#t1",
+    "statuses": [
+     "no_results",
+     "no_results"
+    ],
+    "median_seconds": 6.2
+   },
+   "Node.js LTS versions 2026 latest current": {
+    "label": "search-id-node#t1",
+    "statuses": [
+     "ok",
+     "no_results"
+    ],
+    "median_seconds": 5.9
+   },
+   "Prime Minister of Malaysia 2026": {
+    "label": "search-ms-pm#t1",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 5.36
+   },
+   "Rust programming language latest news 2026 features updates": {
+    "label": "search-ms-rust#t1",
+    "statuses": [
+     "no_results",
+     "no_results"
+    ],
+    "median_seconds": 5.82
+   },
+   "Python official documentation json module json.loads": {
+    "label": "sr-en-json#t1",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 6.47
+   },
+   "SQLite Limits In SQLite documentation default maximum length string BLOB": {
+    "label": "sr-en-sqlite#t1",
+    "statuses": [
+     "ok",
+     "no_results"
+    ],
+    "median_seconds": 3.23
+   },
+   "RFC 2606 reserved top-level domains": {
+    "label": "sr-id-rfc#t1",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 4.03
+   },
+   "PEP 8 maximum line length recommended": {
+    "label": "sr-ms-pep8#t1",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 2.11
+   },
+   "Python json module documentation": {
+    "label": "mt-en-search-open#t1",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 3.51
+   },
+   "co-founders of Nvidia": {
+    "label": "mt-ms-founder#t1",
+    "statuses": [
+     "ok",
+     "no_results"
+    ],
+    "median_seconds": 4.77
+   },
+   "Rust release news latest": {
+    "label": "budget-many-searches#t1",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 4.29
+   },
+   "year Python programming language first released": {
+    "label": "cite-en-python-year#t1",
+    "statuses": [
+     "no_results",
+     "no_results"
+    ],
+    "median_seconds": 5.17
+   },
+   "kapan Linux pertama kali dirilis tanggal": {
+    "label": "cite-id-linux-year#t1",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 4.76
+   },
+   "bilakah Wikipedia dilancarkan": {
+    "label": "cite-ms-wikipedia-year#t1",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 5.15
+   },
+   "Microsoft CEO": {
+    "label": "ref-ceo",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 5.49
+   },
+   "Satya Nadella": {
+    "label": "ref-ceo-name",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 5.24
+   },
+   "llama.cpp": {
+    "label": "ref-llama",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 6.29
+   },
+   "RFC 9110": {
+    "label": "ref-rfc9110",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 4.4
+   },
+   "RFC 2606": {
+    "label": "ref-rfc2606",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 4.74
+   },
+   "python json module": {
+    "label": "ref-python-json",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 3.81
+   },
+   "Python programming language history": {
+    "label": "ref-python-history",
+    "statuses": [
+     "no_results",
+     "ok"
+    ],
+    "median_seconds": 3.75
+   },
+   "Linux first release": {
+    "label": "ref-linux",
+    "statuses": [
+     "no_results",
+     "no_results"
+    ],
+    "median_seconds": 5.13
+   },
+   "Wikipedia launch": {
+    "label": "ref-wikipedia",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 6.01
+   },
+   "Node.js LTS": {
+    "label": "ref-node",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 4.69
+   },
+   "presiden Indonesia": {
+    "label": "ref-president-id",
+    "statuses": [
+     "ok",
+     "ok"
+    ],
+    "median_seconds": 4.76
+   }
+  },
+  "engine_http_outcomes": {
+   "wikipedia": {
+    "calls": 20,
+    "http_200": 20,
+    "non_200": {},
+    "exceptions": 0
+   },
+   "grokipedia": {
+    "calls": 20,
+    "http_200": 20,
+    "non_200": {},
+    "exceptions": 0
+   },
+   "startpage": {
+    "calls": 19,
+    "http_200": 19,
+    "non_200": {},
+    "exceptions": 0
+   },
+   "brave": {
+    "calls": 19,
+    "http_200": 0,
+    "non_200": {
+     "429": 19
+    },
+    "exceptions": 0
+   },
+   "yahoo": {
+    "calls": 20,
+    "http_200": 20,
+    "non_200": {},
+    "exceptions": 0
+   },
+   "duckduckgo": {
+    "calls": 19,
+    "http_200": 0,
+    "non_200": {
+     "202": 19
+    },
+    "exceptions": 0
+   },
+   "mojeek": {
+    "calls": 18,
+    "http_200": 18,
+    "non_200": {},
+    "exceptions": 0
+   }
+  },
+  "engine_200_but_zero_parsed": {
+   "startpage": 19,
+   "yahoo": 9,
+   "mojeek": 18
+  },
+  "baseline": [
+   {
+    "label": "search-en-python#t1",
+    "query": "latest stable Python release 2026",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "search-ms-pm#t1",
+    "query": "Prime Minister of Malaysia 2026",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "search-ms-rust#t1",
+    "query": "Rust programming language latest news 2026 features updates",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "sr-en-json#t1",
+    "query": "Python official documentation json module json.loads",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "sr-en-sqlite#t1",
+    "query": "SQLite Limits In SQLite documentation default maximum length string BLOB",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "sr-ms-pep8#t1",
+    "query": "PEP 8 maximum line length recommended",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "mt-ms-founder#t1",
+    "query": "co-founders of Nvidia",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "budget-many-searches#t1",
+    "query": "Rust release news latest",
+    "status": "ok",
+    "results": 5
+   },
+   {
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "status": "no_results",
+    "results": 0
+   },
+   {
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "status": "no_results",
+    "results": 0
+   }
+  ]
+ },
+ "production_attempts": [
+  {
+   "trial": 1,
+   "label": "search-en-python#t1",
+   "query": "latest stable Python release 2026",
+   "status": "ok",
+   "results": 5,
+   "seconds": 2.9,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-en-ceo#t1",
+   "query": "current CEO of Microsoft 2026",
+   "status": "ok",
+   "results": 5,
+   "seconds": 7.576,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-en-news#t1",
+   "query": "llama.cpp recent news 2026",
+   "status": "ok",
+   "results": 5,
+   "seconds": 3.721,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-en-rfc#t1",
+   "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 3.925,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-id-president#t1",
+   "query": "presiden Indonesia saat ini 2026",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 6.876,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-id-node#t1",
+   "query": "Node.js LTS versions 2026 latest current",
+   "status": "ok",
+   "results": 5,
+   "seconds": 5.943,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-ms-pm#t1",
+   "query": "Prime Minister of Malaysia 2026",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 4.967,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "search-ms-rust#t1",
+   "query": "Rust programming language latest news 2026 features updates",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 6.225,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "sr-en-json#t1",
+   "query": "Python official documentation json module json.loads",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 6.178,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "sr-en-sqlite#t1",
+   "query": "SQLite Limits In SQLite documentation default maximum length string BLOB",
+   "status": "ok",
+   "results": 5,
+   "seconds": 1.768,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "sr-id-rfc#t1",
+   "query": "RFC 2606 reserved top-level domains",
+   "status": "ok",
+   "results": 5,
+   "seconds": 4.177,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "sr-ms-pep8#t1",
+   "query": "PEP 8 maximum line length recommended",
+   "status": "ok",
+   "results": 5,
+   "seconds": 2.366,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "mt-en-search-open#t1",
+   "query": "Python json module documentation",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 4.158,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "mt-ms-founder#t1",
+   "query": "co-founders of Nvidia",
+   "status": "ok",
+   "results": 5,
+   "seconds": 6.527,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "budget-many-searches#t1",
+   "query": "Rust release news latest",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.629,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "cite-en-python-year#t1",
+   "query": "year Python programming language first released",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.584,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "cite-id-linux-year#t1",
+   "query": "kapan Linux pertama kali dirilis tanggal",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 4.702,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "cite-ms-wikipedia-year#t1",
+   "query": "bilakah Wikipedia dilancarkan",
+   "status": "ok",
+   "results": 5,
+   "seconds": 3.987,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-ceo",
+   "query": "Microsoft CEO",
+   "status": "ok",
+   "results": 1,
+   "seconds": 5.52,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-ceo-name",
+   "query": "Satya Nadella",
+   "status": "ok",
+   "results": 2,
+   "seconds": 5.868,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-llama",
+   "query": "llama.cpp",
+   "status": "ok",
+   "results": 5,
+   "seconds": 6.264,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-rfc9110",
+   "query": "RFC 9110",
+   "status": "ok",
+   "results": 1,
+   "seconds": 5.696,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-rfc2606",
+   "query": "RFC 2606",
+   "status": "ok",
+   "results": 1,
+   "seconds": 6.601,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-python-json",
+   "query": "python json module",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.455,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-python-history",
+   "query": "Python programming language history",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 4.451,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-linux",
+   "query": "Linux first release",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.22,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-wikipedia",
+   "query": "Wikipedia launch",
+   "status": "ok",
+   "results": 1,
+   "seconds": 6.591,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-node",
+   "query": "Node.js LTS",
+   "status": "ok",
+   "results": 5,
+   "seconds": 4.91,
+   "error": null
+  },
+  {
+   "trial": 1,
+   "label": "ref-president-id",
+   "query": "presiden Indonesia",
+   "status": "ok",
+   "results": 2,
+   "seconds": 3.59,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-en-python#t1",
+   "query": "latest stable Python release 2026",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.494,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-en-ceo#t1",
+   "query": "current CEO of Microsoft 2026",
+   "status": "ok",
+   "results": 5,
+   "seconds": 3.694,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-en-news#t1",
+   "query": "llama.cpp recent news 2026",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.822,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-en-rfc#t1",
+   "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+   "status": "ok",
+   "results": 5,
+   "seconds": 4.73,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-id-president#t1",
+   "query": "presiden Indonesia saat ini 2026",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.523,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-id-node#t1",
+   "query": "Node.js LTS versions 2026 latest current",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.849,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-ms-pm#t1",
+   "query": "Prime Minister of Malaysia 2026",
+   "status": "ok",
+   "results": 5,
+   "seconds": 5.753,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "search-ms-rust#t1",
+   "query": "Rust programming language latest news 2026 features updates",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.408,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "sr-en-json#t1",
+   "query": "Python official documentation json module json.loads",
+   "status": "ok",
+   "results": 5,
+   "seconds": 6.765,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "sr-en-sqlite#t1",
+   "query": "SQLite Limits In SQLite documentation default maximum length string BLOB",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 4.693,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "sr-id-rfc#t1",
+   "query": "RFC 2606 reserved top-level domains",
+   "status": "ok",
+   "results": 5,
+   "seconds": 3.878,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "sr-ms-pep8#t1",
+   "query": "PEP 8 maximum line length recommended",
+   "status": "ok",
+   "results": 5,
+   "seconds": 1.853,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "mt-en-search-open#t1",
+   "query": "Python json module documentation",
+   "status": "ok",
+   "results": 5,
+   "seconds": 2.862,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "mt-ms-founder#t1",
+   "query": "co-founders of Nvidia",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 3.017,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "budget-many-searches#t1",
+   "query": "Rust release news latest",
+   "status": "ok",
+   "results": 5,
+   "seconds": 2.952,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "cite-en-python-year#t1",
+   "query": "year Python programming language first released",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 4.76,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "cite-id-linux-year#t1",
+   "query": "kapan Linux pertama kali dirilis tanggal",
+   "status": "ok",
+   "results": 5,
+   "seconds": 4.809,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "cite-ms-wikipedia-year#t1",
+   "query": "bilakah Wikipedia dilancarkan",
+   "status": "ok",
+   "results": 5,
+   "seconds": 6.319,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-ceo",
+   "query": "Microsoft CEO",
+   "status": "ok",
+   "results": 5,
+   "seconds": 5.465,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-ceo-name",
+   "query": "Satya Nadella",
+   "status": "ok",
+   "results": 5,
+   "seconds": 4.61,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-llama",
+   "query": "llama.cpp",
+   "status": "ok",
+   "results": 2,
+   "seconds": 6.316,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-rfc9110",
+   "query": "RFC 9110",
+   "status": "ok",
+   "results": 5,
+   "seconds": 3.1,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-rfc2606",
+   "query": "RFC 2606",
+   "status": "ok",
+   "results": 5,
+   "seconds": 2.876,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-python-json",
+   "query": "python json module",
+   "status": "ok",
+   "results": 5,
+   "seconds": 2.175,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-python-history",
+   "query": "Python programming language history",
+   "status": "ok",
+   "results": 5,
+   "seconds": 3.058,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-linux",
+   "query": "Linux first release",
+   "status": "no_results",
+   "results": 0,
+   "seconds": 5.048,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-wikipedia",
+   "query": "Wikipedia launch",
+   "status": "ok",
+   "results": 5,
+   "seconds": 5.42,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-node",
+   "query": "Node.js LTS",
+   "status": "ok",
+   "results": 5,
+   "seconds": 4.478,
+   "error": null
+  },
+  {
+   "trial": 2,
+   "label": "ref-president-id",
+   "query": "presiden Indonesia",
+   "status": "ok",
+   "results": 5,
+   "seconds": 5.93,
+   "error": null
+  }
+ ],
+ "engine_probe": {
+  "ddgs_version": "9.16.1",
+  "engines": [
+   "brave",
+   "duckduckgo",
+   "grokipedia",
+   "mojeek",
+   "startpage",
+   "wikipedia",
+   "yahoo"
+  ],
+  "attempts": [
+   {
+    "mode": "auto",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 5.515,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 42,
+      "exception": null,
+      "seconds": 0.277
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 37,
+      "exception": null,
+      "seconds": 0.598
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22105,
+      "exception": null,
+      "seconds": 0.339
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82942,
+      "exception": null,
+      "seconds": 0.706
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 190265,
+      "exception": null,
+      "seconds": 1.322
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15143,
+      "exception": null,
+      "seconds": 0.384
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5387,
+      "exception": null,
+      "seconds": 0.8
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.846,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82957,
+      "exception": null,
+      "seconds": 0.84
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.131,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15139,
+      "exception": null,
+      "seconds": 0.128
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.034,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 1.033
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.94,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5387,
+      "exception": null,
+      "seconds": 0.936
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.541,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22104,
+      "exception": null,
+      "seconds": 0.382
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.265,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 42,
+      "exception": null,
+      "seconds": 0.262
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "search-en-ceo#t1",
+    "query": "current CEO of Microsoft 2026",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 1.349,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 222588,
+      "exception": null,
+      "seconds": 1.337
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 4.159,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.765
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.828
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15121,
+      "exception": null,
+      "seconds": 0.101
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 156555,
+      "exception": null,
+      "seconds": 0.76
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5384,
+      "exception": null,
+      "seconds": 0.849
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82939,
+      "exception": null,
+      "seconds": 0.513
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22124,
+      "exception": null,
+      "seconds": 0.282
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     },
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.593,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82920,
+      "exception": null,
+      "seconds": 0.588
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.609,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15133,
+      "exception": null,
+      "seconds": 0.607
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.578,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 37,
+      "exception": null,
+      "seconds": 0.576
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.966,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5384,
+      "exception": null,
+      "seconds": 0.962
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.24,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22106,
+      "exception": null,
+      "seconds": 0.296
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.259,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.257
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "search-en-news#t1",
+    "query": "llama.cpp recent news 2026",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 0.994,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 193618,
+      "exception": null,
+      "seconds": 0.99
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 5.245,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 57,
+      "exception": null,
+      "seconds": 0.392
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.824
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15166,
+      "exception": null,
+      "seconds": 0.511
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22121,
+      "exception": null,
+      "seconds": 0.309
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82945,
+      "exception": null,
+      "seconds": 0.452
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5402,
+      "exception": null,
+      "seconds": 1.114
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 192432,
+      "exception": null,
+      "seconds": 0.883
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.35,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82954,
+      "exception": null,
+      "seconds": 0.346
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.164,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15167,
+      "exception": null,
+      "seconds": 0.163
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.823,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 0.822
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.825,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5402,
+      "exception": null,
+      "seconds": 0.823
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.211,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22072,
+      "exception": null,
+      "seconds": 0.408
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.166,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 57,
+      "exception": null,
+      "seconds": 0.163
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "search-en-rfc#t1",
+    "query": "RFC 9110 HTTP Semantics obsoletes which RFCs",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 2.029,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 210807,
+      "exception": null,
+      "seconds": 2.017
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 5.573,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 45,
+      "exception": null,
+      "seconds": 0.768
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 1.252
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 83092,
+      "exception": null,
+      "seconds": 0.585
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5390,
+      "exception": null,
+      "seconds": 0.861
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22124,
+      "exception": null,
+      "seconds": 0.325
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 218436,
+      "exception": null,
+      "seconds": 1.086
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15160,
+      "exception": null,
+      "seconds": 0.507
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     },
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.645,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82899,
+      "exception": null,
+      "seconds": 0.642
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.437,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15142,
+      "exception": null,
+      "seconds": 0.435
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.814,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.812
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.71,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5390,
+      "exception": null,
+      "seconds": 0.708
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.382,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22120,
+      "exception": null,
+      "seconds": 0.396
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.452,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 45,
+      "exception": null,
+      "seconds": 0.449
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "search-id-president#t1",
+    "query": "presiden Indonesia saat ini 2026",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 1.815,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 189900,
+      "exception": null,
+      "seconds": 1.808
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 4.913,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 53,
+      "exception": null,
+      "seconds": 0.262
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 1.065
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22130,
+      "exception": null,
+      "seconds": 0.321
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 170523,
+      "exception": null,
+      "seconds": 0.876
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15171,
+      "exception": null,
+      "seconds": 0.382
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5398,
+      "exception": null,
+      "seconds": 0.789
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 83066,
+      "exception": null,
+      "seconds": 0.433
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.365,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82956,
+      "exception": null,
+      "seconds": 0.363
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.427,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15165,
+      "exception": null,
+      "seconds": 0.425
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.57,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.569
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.041,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5398,
+      "exception": null,
+      "seconds": 1.037
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.298,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22146,
+      "exception": null,
+      "seconds": 0.359
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.241,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 53,
+      "exception": null,
+      "seconds": 1.238
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "search-id-node#t1",
+    "query": "Node.js LTS versions 2026 latest current",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 0.884,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 190935,
+      "exception": null,
+      "seconds": 0.877
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 4.803,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 48,
+      "exception": null,
+      "seconds": 0.152
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.456
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15142,
+      "exception": null,
+      "seconds": 0.356
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 156775,
+      "exception": null,
+      "seconds": 1.072
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22121,
+      "exception": null,
+      "seconds": 0.337
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5393,
+      "exception": null,
+      "seconds": 0.987
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82956,
+      "exception": null,
+      "seconds": 0.598
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     },
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.304,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 83095,
+      "exception": null,
+      "seconds": 0.301
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.161,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15130,
+      "exception": null,
+      "seconds": 0.159
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.43,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 0.428
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.734,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5393,
+      "exception": null,
+      "seconds": 0.729
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.019,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22106,
+      "exception": null,
+      "seconds": 0.261
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.229,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 48,
+      "exception": null,
+      "seconds": 0.227
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "sr-id-rfc#t1",
+    "query": "RFC 2606 reserved top-level domains",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 0.845,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 169793,
+      "exception": null,
+      "seconds": 0.836
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 4.16,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 45,
+      "exception": null,
+      "seconds": 0.151
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 0.42
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15148,
+      "exception": null,
+      "seconds": 0.21
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22146,
+      "exception": null,
+      "seconds": 0.293
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 156780,
+      "exception": null,
+      "seconds": 1.016
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82954,
+      "exception": null,
+      "seconds": 0.499
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5390,
+      "exception": null,
+      "seconds": 0.839
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.49,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82929,
+      "exception": null,
+      "seconds": 0.486
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.308,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15124,
+      "exception": null,
+      "seconds": 0.307
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.19,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 1.187
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.823,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5390,
+      "exception": null,
+      "seconds": 0.819
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.175,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22100,
+      "exception": null,
+      "seconds": 0.294
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.519,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 45,
+      "exception": null,
+      "seconds": 0.516
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "mt-en-search-open#t1",
+    "query": "Python json module documentation",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.944,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 156594,
+      "exception": null,
+      "seconds": 0.939
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 2.846,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 60,
+      "exception": null,
+      "seconds": 0.207
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 0.534
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22146,
+      "exception": null,
+      "seconds": 0.281
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 205143,
+      "exception": null,
+      "seconds": 1.162
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.444,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 83095,
+      "exception": null,
+      "seconds": 0.442
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.276,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15172,
+      "exception": null,
+      "seconds": 0.273
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.527,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 38,
+      "exception": null,
+      "seconds": 0.525
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.907,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5405,
+      "exception": null,
+      "seconds": 0.904
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.699,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22114,
+      "exception": null,
+      "seconds": 0.384
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.212,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 60,
+      "exception": null,
+      "seconds": 0.21
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "cite-en-python-year#t1",
+    "query": "year Python programming language first released",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.256,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 172414,
+      "exception": null,
+      "seconds": 1.251
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 4.506,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 53,
+      "exception": null,
+      "seconds": 0.251
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.649
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 83095,
+      "exception": null,
+      "seconds": 0.404
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15159,
+      "exception": null,
+      "seconds": 0.297
+     },
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22145,
+      "exception": null,
+      "seconds": 0.298
+     },
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5398,
+      "exception": null,
+      "seconds": 0.773
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 225361,
+      "exception": null,
+      "seconds": 1.277
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     },
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     },
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.652,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 83092,
+      "exception": null,
+      "seconds": 0.648
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.254,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15159,
+      "exception": null,
+      "seconds": 0.252
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.686,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 37,
+      "exception": null,
+      "seconds": 0.684
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.773,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5398,
+      "exception": null,
+      "seconds": 0.771
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.079,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22130,
+      "exception": null,
+      "seconds": 0.293
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 2.158,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 53,
+      "exception": null,
+      "seconds": 2.157
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "cite-id-linux-year#t1",
+    "query": "kapan Linux pertama kali dirilis tanggal",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 1.157,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 207533,
+      "exception": null,
+      "seconds": 1.151
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "auto",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "ok",
+    "results": 5,
+    "seconds": 2.67,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 42,
+      "exception": null,
+      "seconds": 0.242
+     },
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.697
+     },
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15137,
+      "exception": null,
+      "seconds": 0.384
+     },
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82945,
+      "exception": null,
+      "seconds": 0.495
+     },
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 212683,
+      "exception": null,
+      "seconds": 1.081
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 7
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "brave",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.472,
+    "engine_calls": [
+     {
+      "engine": "brave",
+      "status_code": 429,
+      "bytes": 82912,
+      "exception": null,
+      "seconds": 0.469
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "duckduckgo",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.323,
+    "engine_calls": [
+     {
+      "engine": "duckduckgo",
+      "status_code": 202,
+      "bytes": 15142,
+      "exception": null,
+      "seconds": 0.322
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "grokipedia",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.655,
+    "engine_calls": [
+     {
+      "engine": "grokipedia",
+      "status_code": 200,
+      "bytes": 39,
+      "exception": null,
+      "seconds": 0.653
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "mojeek",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.819,
+    "engine_calls": [
+     {
+      "engine": "mojeek",
+      "status_code": 200,
+      "bytes": 5387,
+      "exception": null,
+      "seconds": 0.816
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "mojeek",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "startpage",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.039,
+    "engine_calls": [
+     {
+      "engine": "startpage",
+      "status_code": 200,
+      "bytes": 22099,
+      "exception": null,
+      "seconds": 0.276
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "startpage",
+      "parsed": 0
+     }
+    ]
+   },
+   {
+    "mode": "engine",
+    "engine": "wikipedia",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 0.214,
+    "engine_calls": [
+     {
+      "engine": "wikipedia",
+      "status_code": 200,
+      "bytes": 42,
+      "exception": null,
+      "seconds": 0.212
+     }
+    ],
+    "parsed": []
+   },
+   {
+    "mode": "engine",
+    "engine": "yahoo",
+    "label": "cite-ms-wikipedia-year#t1",
+    "query": "bilakah Wikipedia dilancarkan",
+    "outcome": "DDGSException: No results found.",
+    "results": 0,
+    "seconds": 1.229,
+    "engine_calls": [
+     {
+      "engine": "yahoo",
+      "status_code": 200,
+      "bytes": 174963,
+      "exception": null,
+      "seconds": 1.225
+     }
+    ],
+    "parsed": [
+     {
+      "engine": "yahoo",
+      "parsed": 0
+     }
+    ]
+   }
+  ]
+ }
+}
