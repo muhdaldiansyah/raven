@@ -391,7 +391,7 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
             "time.sleep(30)\n"
         )
         t0 = time.monotonic()
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
             ev = run._execute_web_search("test query", deadline_seconds=0.35)
         elapsed = time.monotonic() - t0
         self.assertEqual(ev.status, "timeout")
@@ -421,7 +421,7 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
         t = Thread(target=trigger_cancel, daemon=True)
         t.start()
         t0 = time.monotonic()
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
             with self.assertRaises(KeyboardInterrupt):
                 run._execute_web_search("cancel me", deadline_seconds=5.0, cancel_event=cancel)
         t.join(2)
@@ -436,12 +436,12 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
             f"Path({str(pid_file)!r}).write_text(str(os.getpid()))\n"
             "sys.stdout.write('x' * 500000); sys.stdout.flush()\n"
         )
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", flood_script]):
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", flood_script]):
             ev = run._execute_web_search("flood", deadline_seconds=3.0)
         self.assertEqual(ev.status, "unavailable")
         self.assertTrue(self._wait_dead(int(pid_file.read_text())))
 
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", "import sys; sys.exit(2)"]):
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", "import sys; sys.exit(2)"]):
             ev2 = run._execute_web_search("crash", deadline_seconds=3.0)
         self.assertEqual(ev2.status, "unavailable")
 
@@ -460,11 +460,11 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
         fake_proc.wait.return_value = 0
         with (
             patch("run.os.name", "nt"),
-            patch("run.local_path", return_value="C:\\raven\\.raven\\search-9.16.1"),
+            patch("raven.tools.web_search.local_path", return_value="C:\\raven\\.raven\\search-9.16.1"),
             patch.object(run.subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200, create=True),
             patch("run.subprocess.Popen", return_value=fake_proc) as popen,
-            patch("run._attach_windows_job", return_value=0xABCD) as attach,
-            patch("run._close_windows_job") as close_job,
+            patch("raven.tools.web_search._attach_windows_job", return_value=0xABCD) as attach,
+            patch("raven.tools.web_search._close_windows_job") as close_job,
         ):
             ev = run._execute_web_search("windows test", deadline_seconds=2.0)
         self.assertEqual(ev.status, "no_results")
