@@ -9,3 +9,7 @@ Require actual GGUF artifact identifiers, a portable local basename, known conte
 Hardware identity compares reported OS, CPU, total RAM and GPU inventory. If a fresh observation is supplied, require matching identity and use the smaller transient budget. If not supplied, results remain snapshot-only. The caller must check cache age via advisor_cache.load, select the correct platform mode and measure workspace disk; the production installer and selector are not yet wired. All recommendations remain estimated and require revision, SHA-256, GGUF architecture/header, placement/runtime validation and explicit consent before acquisition or activation. The provider JSON does not supply sufficient artifact integrity or architecture proof. No model is qualified merely by passing this policy.
 
 Policy uses conservative provisional thresholds; they may exclude runnable candidates. Live macOS/Windows, runtime architecture qualification, actual inference and benchmark calibration remain pending.
+
+## Live qualification
+
+Linux CPU-only run 48057858575 at commit 46bc400: 100/100 PASS in 16.519s. Fast: 4 provider rows, 3 selected, 1 split GGUF rejected. Best Quality: 30 rows, 10 selected, 1 memory rejection, 6 missing GGUF artifact, 5 insufficient quality evidence; 8 further eligible rows fell outside the cap. All selected rows remain estimated and verification-required. These are runner-specific estimates, not target-hardware benchmarks. Temporary live gate removed after this experiment. https://github.com/muhdaldiansyah/raven/actions/runs/48057858575
