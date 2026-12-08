@@ -11,14 +11,11 @@ from http.client import HTTPConnection, HTTPException
 import ipaddress
 import json
 import logging
-import math
 import os
 from pathlib import Path
-import queue
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import threading
@@ -39,6 +36,8 @@ from raven.models.registry import (
 from raven.engine.control import _HOST, _REPLY_BYTES, ModelCapabilities, _runtime_capabilities, _confirm_idle
 from raven.engine.process import _attach_windows_job, _close_windows_job
 from raven.engine.server import managed_server
+from raven.engine.sse import _STREAM_BYTES
+from raven.engine.stream import _CHAT_SECONDS, _REQUEST_BYTES, ToolCall, _StreamOutcome, _stream_completion
 from raven.models.manager import ModelManager, managed_models
 from raven.text import _sanitize
 from raven.tui.layout import (
@@ -47,12 +46,9 @@ from raven.tui.layout import (
 )
 from raven.tui.stream import _StreamBlockCommitter
 
-_CHAT_SECONDS = 180
 _DEFAULT_MAX_TOKENS = 2048
 _MAX_TOKENS_LIMIT = 4096
 _PROMPT_BYTES = 16_384
-_REQUEST_BYTES = 65_536
-_STREAM_BYTES = 1_048_576
 _TUI_VERSION = "3.0.52"
 _TUI_DIR = Path(".raven") / f"tui-{_TUI_VERSION}"
 _SEARCH_VERSION = "9.16.1"
@@ -72,7 +68,6 @@ _SEARCH_MAX_EVIDENCE_BYTES = 6_144  # Conservative <= 2,048 tokens budget
 _SEARCH_HTTP_TIMEOUT = 5
 _SEARCH_DEADLINE_SECONDS = 10.0
 _SEARCH_OUTPUT_BYTES = 131_072
-_TOOL_ARGS_BYTES = 4_096
 
 _WEB_SEARCH_TOOL = {
     "type": "function",
@@ -118,24 +113,6 @@ def _system_prompt() -> str:
         "At most one search is allowed per turn. After receiving search results, answer in plain text without calling tools again.\n"
         "If search fails or returns no results, state only that limitation and do not guess or answer from memory."
     )
-
-
-@dataclass(frozen=True)
-class ToolCall:
-    id: str
-    name: str
-    arguments: str
-
-
-@dataclass(frozen=True)
-class _StreamOutcome:
-    text: str
-    finish: str
-    input_tokens: int | None = None
-    output_tokens: int | None = None
-    decode_tps: float | None = None
-    predicted_ms: float | None = None
-    tool_calls: tuple[ToolCall, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -660,54 +637,6 @@ def _execute_web_search(
     return _error_evidence("unavailable")
 
 
-class _Call1TextGuard:
-    """Hold back only leading whitespace / raw <tool_call prefix on Call #1."""
-
-    _TAG = "<tool_call>"
-
-    def __init__(self, sink: Callable[[str], None] | None) -> None:
-        self._sink = sink
-        self._held = ""
-        self._flushed = False
-        self._suppressed = False
-
-    def suppress(self) -> None:
-        self._suppressed = True
-        self._held = ""
-
-    def feed(self, text: str) -> None:
-        if self._suppressed or not text:
-            return
-        if self._flushed:
-            if self._sink is not None:
-                self._sink(text)
-            return
-        self._held += text
-        stripped = self._held.lstrip()
-        if not stripped:
-            if len(self._held) > 16:
-                self._flush()
-            return
-        lower = stripped.lower()
-        if len(lower) < len(self._TAG) and self._TAG.startswith(lower):
-            return
-        if lower.startswith(self._TAG):
-            self._suppressed = True
-            self._held = ""
-            raise RavenError("Unsupported raw tool-call output from model server")
-        self._flush()
-
-    def finish(self) -> None:
-        if not self._suppressed and self._held:
-            self._flush()
-
-    def _flush(self) -> None:
-        self._flushed = True
-        if self._held and self._sink is not None:
-            self._sink(self._held)
-        self._held = ""
-
-
 class _CitationStreamFilter:
     """Validate inline numeric citations [n] against turn source_map while streaming Call #2."""
 
@@ -833,296 +762,6 @@ class _CitationStreamFilter:
 # ---------------------------------------------------------------------------
 # 4. Bounded streaming SSE inference
 # ---------------------------------------------------------------------------
-
-def _iter_sse_events(response):
-    parts, total = [], 0
-    while line := response.readline(min(_REPLY_BYTES, _STREAM_BYTES - total) + 1):
-        total += len(line)
-        if len(line) > _REPLY_BYTES or total > _STREAM_BYTES:
-            raise RavenError("The model server stream exceeded the byte limit")
-        line = line.rstrip(b"\r\n")
-        if not line and parts:
-            yield b"\n".join(parts)
-            parts.clear()
-        elif line.startswith(b"data:"):
-            parts.append(line[5:].removeprefix(b" "))
-
-
-def _update_metrics(chunk: dict, finish: str | None,
-                    current: tuple[int | None, int | None, float | None, float | None]):
-    in_tok, out_tok, tps, pred_ms = current
-    if isinstance(usage := chunk.get("usage"), dict):
-        if type(p := usage.get("prompt_tokens")) is int and p >= 0:
-            in_tok = p
-        if type(c := usage.get("completion_tokens")) is int and c >= 0:
-            out_tok = c
-    if finish is not None and isinstance(timings := chunk.get("timings"), dict):
-        rate = timings.get("predicted_per_second")
-        if type(rate) in (int, float) and math.isfinite(rate) and rate > 0:
-            tps = float(rate)
-        ms = timings.get("predicted_ms")
-        if type(ms) in (int, float) and math.isfinite(ms) and ms > 0:
-            pred_ms = float(ms)
-    return in_tok, out_tok, tps, pred_ms
-
-
-def _parse_sse_chunk(raw_event: bytes, alias: str, finish: str | None, *,
-                     allow_tool_calls: bool = False) -> tuple[str | None, list[dict] | None, str | None, dict]:
-    try:
-        chunk = json.loads(raw_event.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as error:
-        raise RavenError("The model server returned malformed stream JSON") from error
-    if not isinstance(chunk, dict):
-        raise RavenError("The model server returned an invalid stream event")
-    if "error" in chunk:
-        raise RavenError("The model server reported an error during generation")
-    if chunk.get("model") != alias:
-        raise RavenError("The stream did not match the managed model identity")
-
-    choices = chunk.get("choices")
-    if not isinstance(choices, list) or len(choices) > 1:
-        raise RavenError("The model server returned invalid choices in stream")
-    if not choices:
-        return None, None, finish, chunk
-
-    choice = choices[0]
-    delta = choice.get("delta") if isinstance(choice, dict) else None
-    if (finish is not None or not isinstance(delta, dict)
-            or choice.get("index", 0) != 0 or delta.get("role") not in (None, "assistant")):
-        raise RavenError("The model server returned an invalid stream delta")
-    if delta.get("function_call") is not None:
-        raise RavenError("Unsupported tool-call output from model server")
-
-    raw_tcs = delta.get("tool_calls")
-    reason = choice.get("finish_reason")
-    if not allow_tool_calls:
-        if reason == "tool_calls" or raw_tcs not in (None, []):
-            raise RavenError("Unsupported tool-call output from model server")
-        if reason not in (None, "stop", "length"):
-            raise RavenError(f"Unsupported finish reason from model server: {reason}")
-        tc_deltas = None
-    else:
-        if reason not in (None, "stop", "length", "tool_calls"):
-            raise RavenError(f"Unsupported finish reason from model server: {reason}")
-        if raw_tcs is not None:
-            if not isinstance(raw_tcs, list) or not all(isinstance(item, dict) for item in raw_tcs):
-                raise RavenError("Unsupported tool-call output from model server")
-            tc_deltas = raw_tcs or None
-        else:
-            tc_deltas = None
-
-    content = delta.get("content")
-    if content is not None and (not isinstance(content, str) or "\0" in content):
-        raise RavenError("The model server returned invalid text content")
-    return content, tc_deltas, reason, chunk
-
-
-def _accumulate_tool_deltas(
-    slots: dict[int, dict[str, str]],
-    deltas: list[dict],
-    args_bytes: int,
-) -> int:
-    for item in deltas:
-        idx = item.get("index")
-        if type(idx) is not int or idx < 0:
-            raise RavenError("Unsupported tool-call output from model server")
-        slot = slots.setdefault(idx, {"id": "", "type": "", "name": "", "arguments": ""})
-        if len(slots) > 1 or idx != 0:
-            raise RavenError("Unsupported multiple tool calls from model server")
-        for field in ("id", "type"):
-            val = item.get(field)
-            if val is not None:
-                if not isinstance(val, str) or "\0" in val:
-                    raise RavenError("Unsupported tool-call output from model server")
-                if len(slot[field]) + len(val) > 256:
-                    raise RavenError("Tool-call metadata exceeded byte limit")
-                slot[field] += val
-        fn = item.get("function")
-        if fn is not None:
-            if not isinstance(fn, dict):
-                raise RavenError("Unsupported tool-call output from model server")
-            name = fn.get("name")
-            if name is not None:
-                if not isinstance(name, str) or "\0" in name:
-                    raise RavenError("Unsupported tool-call output from model server")
-                if len(slot["name"]) + len(name) > 128:
-                    raise RavenError("Tool-call function name exceeded byte limit")
-                slot["name"] += name
-            args = fn.get("arguments")
-            if args is not None:
-                if not isinstance(args, str) or "\0" in args:
-                    raise RavenError("Unsupported tool-call output from model server")
-                try:
-                    args_bytes += len(args.encode("utf-8"))
-                except UnicodeError as error:
-                    raise RavenError("Invalid UTF-8 in tool-call arguments") from error
-                if args_bytes > _TOOL_ARGS_BYTES:
-                    raise RavenError("Tool-call arguments exceeded byte limit")
-                slot["arguments"] += args
-    return args_bytes
-
-
-def _stream_completion(
-    port: int,
-    alias: str,
-    payload: dict[str, object],
-    *,
-    allow_tool_calls: bool = False,
-    on_text: Callable[[str], None] | None = None,
-    child_poll: Callable[[], int | None] | None = None,
-    timeout_seconds: float = _CHAT_SECONDS,
-    cancel_event: threading.Event | None = None,
-) -> _StreamOutcome:
-    if cancel_event is not None and cancel_event.is_set():
-        raise KeyboardInterrupt
-    body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
-    if len(body) > _REQUEST_BYTES:
-        raise RavenError("The request exceeds the transport byte limit")
-
-    deadline = time.monotonic() + timeout_seconds
-    events: queue.Queue[tuple[str, object]] = queue.Queue(maxsize=64)
-    cancelled = threading.Event()
-    sock_lock = threading.Lock()
-    active_sock: list[socket.socket | None] = [None]
-
-    def _put(item: tuple[str, object]) -> None:
-        while not cancelled.is_set():
-            try:
-                events.put(item, timeout=0.1)
-                return
-            except queue.Full:
-                continue
-
-    def _abort_socket() -> None:
-        cancelled.set()
-        with sock_lock:
-            sock = active_sock[0]
-        if sock is not None:
-            with suppress(OSError):
-                sock.shutdown(socket.SHUT_RDWR)
-
-    def _worker() -> None:
-        conn = HTTPConnection(_HOST, port, timeout=max(0.1, deadline - time.monotonic()))
-        try:
-            conn.connect()
-            with sock_lock:
-                active_sock[0] = conn.sock
-                if cancelled.is_set():
-                    return
-            conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
-            with conn.getresponse() as response:
-                if response.status != 200:
-                    raw_err = response.read(_REPLY_BYTES)
-                    if response.status == 400:
-                        with suppress(ValueError, UnicodeError, AttributeError):
-                            info = json.loads(raw_err.decode("utf-8")).get("error", {})
-                            if any(info.get(k) in ("exceed_context_size", "exceed_context_size_error", "context_length_exceeded")
-                                   for k in ("type", "code")):
-                                raise RavenError("The request exceeds the model context size")
-                    raise RavenError(f"The model server returned HTTP {response.status}")
-                if response.getheader("Content-Type", "").split(";", 1)[0].strip().lower() != "text/event-stream":
-                    raise RavenError("The model server did not return an SSE stream")
-
-                fragments: list[str] = []
-                text_bytes = 0
-                tool_slots: dict[int, dict[str, str]] = {}
-                tool_args_bytes = 0
-                finish: str | None = None
-                metrics: tuple[int | None, int | None, float | None, float | None] = (None, None, None, None)
-
-                for raw_event in _iter_sse_events(response):
-                    if cancelled.is_set():
-                        return
-                    if raw_event == b"[DONE]":
-                        if finish is None:
-                            break
-                        if tool_slots:
-                            if finish != "tool_calls":
-                                raise RavenError("Unsupported tool-call output from model server")
-                            slot = tool_slots[0]
-                            if slot["type"] not in ("", "function"):
-                                raise RavenError("Unsupported tool-call output from model server")
-                            tc = ToolCall(slot["id"], slot["name"], slot["arguments"])
-                            _put(("done", _StreamOutcome("", finish, *metrics, tool_calls=(tc,))))
-                            return
-                        if finish == "tool_calls":
-                            raise RavenError("Unsupported tool-call output from model server")
-                        full = "".join(fragments)
-                        if not full:
-                            raise RavenError("The model stopped without returning any text")
-                        _put(("done", _StreamOutcome(full, finish, *metrics)))
-                        return
-                    content, tc_deltas, finish, chunk = _parse_sse_chunk(
-                        raw_event, alias, finish, allow_tool_calls=allow_tool_calls
-                    )
-                    if tc_deltas:
-                        tool_args_bytes = _accumulate_tool_deltas(tool_slots, tc_deltas, tool_args_bytes)
-                        _put(("tool_seen", None))
-                    if content is not None:
-                        try:
-                            text_bytes += len(content.encode("utf-8"))
-                        except UnicodeError as error:
-                            raise RavenError("The model server returned invalid UTF-8 text") from error
-                        if text_bytes > _REPLY_BYTES:
-                            raise RavenError("The model response exceeded the byte limit")
-                        if content and not tool_slots:
-                            fragments.append(content)
-                            _put(("text", content))
-                    metrics = _update_metrics(chunk, finish, metrics)
-                raise RavenError("The model stream closed before completion")
-        except RavenError as error:
-            _put(("error", error))
-        except TimeoutError:
-            _put(("error", RavenError("The request timed out")))
-        except (OSError, HTTPException) as error:
-            _put(("error", RavenError(f"Connection to model server failed: {error}")))
-        except Exception as error:
-            _put(("error", RavenError(f"Unexpected stream error: {error}")))
-        finally:
-            with sock_lock:
-                active_sock[0] = None
-            conn.close()
-
-    worker = threading.Thread(target=_worker, daemon=True)
-    worker.start()
-    guard = _Call1TextGuard(on_text) if allow_tool_calls else None
-    try:
-        while True:
-            if cancel_event is not None and cancel_event.is_set():
-                raise KeyboardInterrupt
-            left = deadline - time.monotonic()
-            if left <= 0:
-                _abort_socket()
-                raise RavenError("The request timed out")
-            if child_poll is not None and (code := child_poll()) is not None:
-                _abort_socket()
-                raise RavenError(f"The managed model server exited with code {code}")
-            try:
-                kind, value = events.get(timeout=min(0.2, left))
-            except queue.Empty:
-                if not worker.is_alive() and events.empty():
-                    raise RavenError("The response stream worker stopped unexpectedly")
-                continue
-            if kind == "tool_seen":
-                if guard is not None:
-                    guard.suppress()
-            elif kind == "text":
-                if guard is not None:
-                    guard.feed(value)
-                elif on_text is not None:
-                    on_text(value)
-            elif kind == "done":
-                if guard is not None:
-                    guard.finish()
-                return value
-            elif kind == "error":
-                raise value
-    except BaseException:
-        _abort_socket()
-        raise
-    finally:
-        worker.join(timeout=1.0)
-
 
 def _combine_decode_tps(first: _StreamOutcome, second: _StreamOutcome) -> float | None:
     parts: list[tuple[float, float]] = []
