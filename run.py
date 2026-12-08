@@ -5,7 +5,6 @@ import argparse
 import asyncio
 from collections.abc import Callable
 from contextlib import contextmanager, suppress
-import ctypes
 from dataclasses import dataclass
 from datetime import datetime
 from http.client import HTTPConnection, HTTPException
@@ -17,13 +16,11 @@ import os
 from pathlib import Path
 import queue
 import re
-import secrets
 import shutil
 import signal
 import socket
 import subprocess
 import sys
-from tempfile import TemporaryFile
 import threading
 import time
 from unicodedata import category
@@ -39,6 +36,10 @@ from raven.models.registry import (
     ModelSettings, _REASONING_MODES, validate_gguf, list_models, inspect_models,
     _load_model_settings, _save_model_settings,
 )
+from raven.engine.control import _HOST, _REPLY_BYTES, ModelCapabilities, _runtime_capabilities, _confirm_idle
+from raven.engine.process import _attach_windows_job, _close_windows_job
+from raven.engine.server import managed_server
+from raven.models.manager import ModelManager, managed_models
 from raven.text import _sanitize
 from raven.tui.layout import (
     _Glyphs, _select_glyphs, _display_width, _tui_style_dict,
@@ -46,16 +47,11 @@ from raven.tui.layout import (
 )
 from raven.tui.stream import _StreamBlockCommitter
 
-_HOST = "127.0.0.1"
-_STARTUP_SECONDS = 60
-_STOP_SECONDS = 4
-_CANCEL_CONFIRM_SECONDS = 15.0
 _CHAT_SECONDS = 180
 _DEFAULT_MAX_TOKENS = 2048
 _MAX_TOKENS_LIMIT = 4096
 _PROMPT_BYTES = 16_384
 _REQUEST_BYTES = 65_536
-_REPLY_BYTES = 131_072
 _STREAM_BYTES = 1_048_576
 _TUI_VERSION = "3.0.52"
 _TUI_DIR = Path(".raven") / f"tui-{_TUI_VERSION}"
@@ -171,375 +167,6 @@ class Reply:
     inference_calls: int = 1
     evidence: tuple[SourceSnapshot, ...] = ()
     context_usage: tuple[int, int, int] | None = None
-
-
-# ---------------------------------------------------------------------------
-# 1. Asset discovery, validation, and workspace lock
-# ---------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class ModelCapabilities:
-    reasoning: bool | None = None
-    tools: bool | None = None
-
-
-def _runtime_capabilities(port: int) -> ModelCapabilities:
-    """Use explicit runtime metadata only; missing metadata means unknown."""
-    try:
-        status, doc = _http_get_json(port, "/props", 2.0)
-        caps = doc.get("chat_template_caps", {}) if status == 200 and isinstance(doc, dict) else {}
-        if not isinstance(caps, dict):
-            return ModelCapabilities()
-        def flag(*keys):
-            for key in keys:
-                if type(caps.get(key)) is bool:
-                    return caps[key]
-            return None
-        return ModelCapabilities(
-            reasoning=flag("supports_enable_thinking", "supports_thinking", "supports_reasoning"),
-            tools=flag("supports_tool_calls"),
-        )
-    except (OSError, HTTPException, ValueError, RavenError):
-        return ModelCapabilities()
-
-
-def _server_command(port: int, alias: str, *, settings: ModelSettings | None = None) -> tuple[list[str], dict[str, str], str]:
-    executable = local_path(_executable_path())
-    if not executable.is_file() or not os.access(executable, os.X_OK):
-        raise RavenError(f"The llama-server executable is unavailable ({executable}). Run `{_install_hint()}` first.")
-    weights = inspect_models(model_name=settings.model if settings is not None else None)
-    if weights is None:
-        raise RavenError(f"Missing GGUF model in models/. Run `{_install_hint()}` first.")
-    validate_gguf(weights)
-    command = [
-        str(executable), "-m", str(weights),
-        "--host", _HOST, "--port", str(port), "--alias", alias,
-        "--parallel", "1", "--ctx-size", str(CONTEXT_SIZE),
-        "--jinja", "--offline", "--no-context-shift",
-        "--reasoning", settings.reasoning if settings else "off", "--cache-ram", "0", "--no-cache-prompt", "--no-webui",
-    ]
-    env = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_")}
-    if sys.platform.startswith("linux"):
-        lib_dir = str(executable.parent)
-        existing = env.get("LD_LIBRARY_PATH", "")
-        env["LD_LIBRARY_PATH"] = f"{lib_dir}:{existing}" if existing else lib_dir
-    return command, env, weights.stem
-
-
-# ---------------------------------------------------------------------------
-# 2. Managed llama-server lifecycle
-# ---------------------------------------------------------------------------
-
-class _WinBasicLimit(ctypes.Structure):
-    _fields_ = [
-        ("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
-        ("LimitFlags", ctypes.c_uint32), ("MinimumWorkingSetSize", ctypes.c_size_t),
-        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", ctypes.c_uint32),
-        ("Affinity", ctypes.c_size_t), ("PriorityClass", ctypes.c_uint32), ("SchedulingClass", ctypes.c_uint32),
-    ]
-
-
-class _WinExtendedLimit(ctypes.Structure):
-    _fields_ = [
-        ("BasicLimitInformation", _WinBasicLimit), ("IoInfo", ctypes.c_uint64 * 6),
-        ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
-        ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t),
-    ]
-
-
-def _win_kernel32():
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    k32.CreateJobObjectW.argtypes, k32.CreateJobObjectW.restype = [ctypes.c_void_p, ctypes.c_wchar_p], ctypes.c_void_p
-    k32.SetInformationJobObject.argtypes, k32.SetInformationJobObject.restype = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32], ctypes.c_int
-    k32.AssignProcessToJobObject.argtypes, k32.AssignProcessToJobObject.restype = [ctypes.c_void_p, ctypes.c_void_p], ctypes.c_int
-    k32.CloseHandle.argtypes, k32.CloseHandle.restype = [ctypes.c_void_p], ctypes.c_int
-    return k32
-
-
-def _attach_windows_job(child: subprocess.Popen) -> int | None:
-    """Bind llama-server.exe to a kill-on-close Job Object on Windows."""
-    if os.name != "nt":
-        return None
-    k32 = _win_kernel32()
-    job = k32.CreateJobObjectW(None, None)
-    if not job:
-        raise RavenError(f"Failed to create Windows Job Object (error {ctypes.get_last_error()})")
-    info = _WinExtendedLimit()
-    info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    if not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
-        err = ctypes.get_last_error()
-        k32.CloseHandle(job)
-        raise RavenError(f"Failed to configure Windows Job Object (error {err})")
-    if not k32.AssignProcessToJobObject(job, int(child._handle)):
-        err = ctypes.get_last_error()
-        k32.CloseHandle(job)
-        if child.poll() is not None:
-            return None
-        raise RavenError(f"Failed to assign llama-server.exe to Windows Job Object (error {err})")
-    return job
-
-
-def _close_windows_job(job: int | None) -> None:
-    if job is not None and os.name == "nt":
-        with suppress(OSError, AttributeError):
-            _win_kernel32().CloseHandle(job)
-
-
-def _read_tail(log, limit: int = 4096) -> str:
-    log.seek(0, os.SEEK_END)
-    log.seek(max(0, log.tell() - limit))
-    return log.read(limit).decode("utf-8", errors="replace").strip()
-
-
-def _http_get_json(port: int, path: str, timeout: float) -> tuple[int, object]:
-    conn = HTTPConnection(_HOST, port, timeout=max(0.05, timeout))
-    try:
-        conn.request("GET", path)
-        with conn.getresponse() as resp:
-            raw = resp.read(_REPLY_BYTES + 1)
-            if len(raw) > _REPLY_BYTES:
-                raise RavenError("Local server control response exceeded byte limit")
-            return resp.status, json.loads(raw.decode("utf-8"))
-    finally:
-        conn.close()
-
-
-def _wait_ready(
-    child: subprocess.Popen,
-    port: int,
-    alias: str,
-    *,
-    on_tick: Callable[[int], None] | None = None,
-) -> None:
-    deadline = time.monotonic() + _STARTUP_SECONDS
-    tick = 0
-    while (left := deadline - time.monotonic()) > 0:
-        if on_tick is not None:
-            on_tick(tick)
-            tick += 1
-        if (code := child.poll()) is not None:
-            raise RavenError(f"The model server exited with code {code} before it was ready")
-        try:
-            status, doc = _http_get_json(port, "/health", min(0.5, left))
-            if status == 200 and isinstance(doc, dict) and doc.get("status") == "ok":
-                m_status, models = _http_get_json(port, "/v1/models", min(2.0, max(0.2, deadline - time.monotonic())))
-                if child.poll() is not None:
-                    continue
-                ids = (
-                    [m["id"] for m in models["data"] if isinstance(m, dict) and isinstance(m.get("id"), str)]
-                    if m_status == 200 and isinstance(models, dict) and isinstance(models.get("data"), list)
-                    else None
-                )
-                if ids != [alias]:
-                    raise RavenError("A different server responded on the selected local port")
-                return
-        except (OSError, HTTPException, TimeoutError, ValueError):
-            pass
-        time.sleep(0.1)
-    raise RavenError(f"The model did not become ready within {_STARTUP_SECONDS} seconds")
-
-
-def _confirm_idle(port: int, child: subprocess.Popen, timeout: float | None = None) -> None:
-    deadline = time.monotonic() + (_CANCEL_CONFIRM_SECONDS if timeout is None else timeout)
-    while (left := deadline - time.monotonic()) > 0:
-        if child.poll() is not None:
-            raise RavenError("The model server exited while cancelling the request")
-        try:
-            status, doc = _http_get_json(port, "/slots", min(0.5, left))
-            if status == 200 and isinstance(doc, list):
-                if all(isinstance(s, dict) and not s.get("is_processing", False) for s in doc):
-                    return
-            elif status == 404:
-                h_status, h_doc = _http_get_json(port, "/health", min(0.5, left))
-                if h_status == 200 and isinstance(h_doc, dict) and h_doc.get("status") == "ok":
-                    return
-        except (OSError, HTTPException, TimeoutError, ValueError):
-            pass
-        time.sleep(0.05)
-    raise RavenError("The model server did not release the cancelled request")
-
-
-def _stop(child: subprocess.Popen) -> None:
-    if child.poll() is not None:
-        return
-    try:
-        child.terminate()
-        child.wait(timeout=_STOP_SECONDS)
-    except subprocess.TimeoutExpired:
-        child.kill()
-        child.wait()
-    except BaseException:
-        child.kill()
-        child.wait()
-        raise
-
-
-@contextmanager
-def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettings | None = None,
-                           quiet: bool = False, cancel_event: threading.Event | None = None):
-    with socket.socket() as probe:
-        probe.bind((_HOST, 0))
-        port = probe.getsockname()[1]
-    alias = "raven-" + secrets.token_hex(12)
-    command, env, label = _server_command(port, alias, settings=settings)
-    job: int | None = None
-    child: subprocess.Popen | None = None
-    with TemporaryFile() as log:
-        use_spinner = spinner and sys.stderr.isatty() and os.getenv("TERM") != "dumb"
-        clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
-        last_spinner_len = 0
-        if not use_spinner and not quiet:
-            print("Loading llama-server...", file=sys.stderr, flush=True)
-        elif use_spinner:
-            glyphs = _select_glyphs(getattr(sys.stderr, "encoding", None))
-            use_ansi = "NO_COLOR" not in os.environ and os.name != "nt"
-
-            def _draw_spinner(tick: int) -> None:
-                nonlocal last_spinner_len
-                frame = glyphs.spinner[tick % len(glyphs.spinner)]
-                msg = f"{frame} Starting Raven {glyphs.dot} {clean_label}{glyphs.ellipsis}"
-                pad = max(0, last_spinner_len - len(msg))
-                last_spinner_len = max(last_spinner_len, len(msg))
-                if use_ansi:
-                    sys.stderr.write(f"\r\x1b[36m{frame}\x1b[0m Starting Raven \x1b[90m{glyphs.dot} {clean_label}{glyphs.ellipsis}\x1b[0m{' ' * pad}")
-                else:
-                    sys.stderr.write(f"\r{msg}{' ' * pad}")
-                sys.stderr.flush()
-
-            def _clear_spinner() -> None:
-                if last_spinner_len:
-                    if use_ansi:
-                        sys.stderr.write("\r\x1b[2K")
-                    else:
-                        sys.stderr.write("\r" + (" " * last_spinner_len) + "\r")
-                    sys.stderr.flush()
-
-        popen_kwargs = (
-            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-            if os.name == "nt"
-            else {"start_new_session": True, "pass_fds": (lock.fileno(),)}
-        )
-        child = subprocess.Popen(
-            command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-            env=env, **popen_kwargs,
-        )
-        try:
-            job = _attach_windows_job(child)
-            try:
-                if use_spinner:
-                    _wait_ready(child, port, alias, on_tick=_draw_spinner)
-                else:
-                    def check_cancel(_tick):
-                        if cancel_event is not None and cancel_event.is_set():
-                            raise KeyboardInterrupt
-                    if cancel_event is None:
-                        _wait_ready(child, port, alias)
-                    else:
-                        _wait_ready(child, port, alias, on_tick=check_cancel)
-            except RavenError as error:
-                detail = _read_tail(log)
-                raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
-            finally:
-                if use_spinner:
-                    _clear_spinner()
-            yield port, alias, child, label
-        finally:
-            try:
-                _stop(child)
-            finally:
-                _close_windows_job(job)
-
-
-@contextmanager
-def managed_server(*, spinner: bool = False):
-    with workspace_lock() as lock:
-        settings = _load_model_settings()
-        with _managed_server_locked(lock, spinner=spinner, settings=settings) as runtime:
-            yield runtime
-
-
-class ModelManager:
-    """Own exactly one managed child while retaining the workspace lock."""
-    def __init__(self, lock):
-        self.lock = lock
-        self.settings: ModelSettings | None = None
-        self.runtime = None
-        self.capabilities = ModelCapabilities()
-        self._server = None
-
-    def start(self, settings: ModelSettings | None, *, spinner: bool = False,
-              quiet: bool = False, cancel_event: threading.Event | None = None):
-        if self._server is not None:
-            raise RavenError("A model is already running.")
-        server = _managed_server_locked(self.lock, spinner=spinner, settings=settings,
-                                        quiet=quiet, cancel_event=cancel_event)
-        runtime = server.__enter__()
-        try:
-            caps = _runtime_capabilities(runtime[0])
-            if settings is not None and settings.reasoning == "on" and caps.reasoning is False:
-                raise RavenError("The loaded chat template reports no thinking support.")
-            if cancel_event is not None and cancel_event.is_set():
-                raise KeyboardInterrupt
-        except BaseException:
-            server.__exit__(*sys.exc_info())
-            raise
-        self._server, self.runtime = server, runtime
-        self.settings = settings or ModelSettings(runtime[3] + ".gguf")
-        self.capabilities = caps
-
-    def close(self):
-        server = self._server
-        self.runtime = None
-        if server is not None:
-            try:
-                server.__exit__(None, None, None)
-            finally:
-                self._server = None
-
-    def switch(self, settings: ModelSettings, *, cancel_event: threading.Event | None = None) -> tuple[bool, str]:
-        if settings == self.settings:
-            try:
-                _save_model_settings(settings)
-            except (RavenError, OSError) as error:
-                return False, f"Model is active but selection could not be saved: {error}"
-            return True, "Model already active; selection saved."
-        previous = self.settings
-        if previous is None or self.runtime is None:
-            raise RavenError("No active model to switch from.")
-        # Validate before stopping the known-good server.
-        try:
-            candidate = inspect_models(model_name=settings.model)
-            if candidate is None:
-                raise RavenError("Selected model is unavailable.")
-            validate_gguf(candidate)
-            if cancel_event is not None and cancel_event.is_set():
-                raise KeyboardInterrupt
-        except (RavenError, OSError, KeyboardInterrupt) as error:
-            return False, str(error) or "Model change cancelled."
-        self.close()
-        try:
-            self.start(settings, quiet=True, cancel_event=cancel_event)
-            _save_model_settings(settings)
-        except (RavenError, OSError, KeyboardInterrupt) as error:
-            self.close()
-            try:
-                self.start(previous, quiet=True)
-            except (RavenError, OSError) as rollback:
-                raise RavenError(f"Model change failed and rollback failed: {rollback}") from error
-            return False, f"Model change failed; previous model restored. {str(error) or 'Cancelled.'}"
-        return True, f"Model changed to {self.runtime[3]} (reasoning: {settings.reasoning})."
-
-
-@contextmanager
-def managed_models(*, spinner: bool = False):
-    with workspace_lock() as lock:
-        manager = ModelManager(lock)
-        settings = _load_model_settings()
-        try:
-            manager.start(settings, spinner=spinner)
-            yield manager
-        finally:
-            manager.close()
 
 
 # ---------------------------------------------------------------------------
