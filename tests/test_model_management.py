@@ -9,6 +9,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 import run
+from raven import paths
+from raven.models import registry
 
 
 def gguf(path):
@@ -18,10 +20,10 @@ def gguf(path):
 class ModelManagementTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
-        self.enterContext(patch("run._ROOT", self.root))
+        self.enterContext(patch("raven.paths._ROOT", self.root))
         models = self.root / "models"
         models.mkdir()
-        self.qwen = models / run._PREFERRED_MODEL
+        self.qwen = models / registry._PREFERRED_MODEL
         self.other = models / "MiniCPM5-2B-Q4_K_M.gguf"
         gguf(self.qwen)
         gguf(self.other)
@@ -49,7 +51,7 @@ class ModelManagementTests(unittest.TestCase):
         self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
         chosen = run.ModelSettings(self.other.name, "auto")
         run._save_model_settings(chosen)
-        config = self.root / run._MODEL_CONFIG
+        config = self.root / registry._MODEL_CONFIG
         self.assertEqual(json.loads(config.read_text()), {"model": self.other.name, "reasoning": "auto"})
         self.assertEqual(run._load_model_settings(), chosen)
         self.other.unlink()
@@ -197,7 +199,7 @@ class ModelManagementTests(unittest.TestCase):
     def test_interactive_picker_switches_and_preserves_visible_session(self):
         try:
             # The GGUF fixture overrides _ROOT; load the actual workspace-local UI dependency.
-            with patch("run._ROOT", Path(run.__file__).resolve().parent):
+            with patch("raven.paths._ROOT", Path(run.__file__).resolve().parent):
                 run._load_tui()
         except run.RavenError as error:
             self.skipTest(str(error))

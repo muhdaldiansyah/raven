@@ -17,6 +17,8 @@ from unittest.mock import Mock, call, patch
 
 import install
 import run
+from raven import paths
+from raven.models import registry
 from raven.text import _sanitize
 from raven.tui import layout, markdown, stream
 
@@ -137,7 +139,7 @@ def _install_fake_runtime(root: Path, script: str) -> Path:
     executable.parent.mkdir(parents=True, exist_ok=True)
     executable.write_text(script)
     executable.chmod(0o700)
-    models_dir = root / run._MODELS_DIR
+    models_dir = root / paths._MODELS_DIR
     models_dir.mkdir(parents=True, exist_ok=True)
     (models_dir / install.MODEL_FILE).write_bytes(_fake_gguf())
     return executable
@@ -155,20 +157,20 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
     def test_missing_corrupted_multiple_and_escaping_models_match_installer_contract(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         outside = Path(self.enterContext(TemporaryDirectory())).resolve()
-        with patch("run._ROOT", root), patch("run.subprocess.Popen") as popen:
+        with patch("raven.paths._ROOT", root), patch("run.subprocess.Popen") as popen:
             with self.assertRaisesRegex(run.RavenError, "llama-server executable is unavailable"):
                 with run.managed_server():
                     pass
 
             _install_fake_runtime(root, "#!/bin/sh\n")
-            (root / run._MODELS_DIR / install.MODEL_FILE).unlink()
+            (root / paths._MODELS_DIR / install.MODEL_FILE).unlink()
 
             with self.assertRaisesRegex(run.RavenError, "Missing GGUF model"):
                 with run.managed_server():
                     pass
 
-            (root / run._MODELS_DIR / "a.gguf").write_bytes(_fake_gguf(b"a"))
-            (root / run._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
+            (root / paths._MODELS_DIR / "a.gguf").write_bytes(_fake_gguf(b"a"))
+            (root / paths._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
             self.assertEqual([p.name for p in run.list_models(root)], ["a.gguf", "b.gguf"])
             self.assertEqual(install.inspect_models(root).name, "a.gguf")
             command, _, label = run._server_command(18081, "raven-test",
@@ -176,10 +178,10 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             self.assertEqual(label, "b")
             self.assertEqual(command[command.index("--reasoning") + 1], "auto")
             self.assertEqual(Path(command[command.index("-m") + 1]).name, "b.gguf")
-            (root / run._MODELS_DIR / "a.gguf").unlink()
-            (root / run._MODELS_DIR / "b.gguf").unlink()
+            (root / paths._MODELS_DIR / "a.gguf").unlink()
+            (root / paths._MODELS_DIR / "b.gguf").unlink()
 
-            bad = root / run._MODELS_DIR / "broken.gguf"
+            bad = root / paths._MODELS_DIR / "broken.gguf"
             bad.write_bytes(b"NOT_GGUF")
             with self.assertRaises(run.RavenError) as err:
                 with run.managed_server():
@@ -192,7 +194,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
 
             escaped = outside / "escape.gguf"
             escaped.write_bytes(_fake_gguf(b"out"))
-            (root / run._MODELS_DIR / "link.gguf").symlink_to(escaped)
+            (root / paths._MODELS_DIR / "link.gguf").symlink_to(escaped)
             with self.assertRaisesRegex(run.RavenError, "outside Raven"):
                 with run.managed_server():
                     pass
@@ -204,7 +206,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         _install_fake_runtime(root, "#!/bin/sh\n")
         with (
-            patch("run._ROOT", root),
+            patch("raven.paths._ROOT", root),
             patch.dict(os.environ, {"LLAMA_ARG_HOST": "0.0.0.0", "LLAMA_ARG_CTX_SIZE": "99999", "PATH": "/usr/bin"}, clear=True),
             patch("run.sys.platform", "linux"),
         ):
@@ -219,7 +221,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             self.assertIn(flag, command)
         self.assertNotIn("LLAMA_ARG_HOST", env)
         self.assertNotIn("LLAMA_ARG_CTX_SIZE", env)
-        self.assertEqual(env["LD_LIBRARY_PATH"], str(root / run._LLAMA_DIR))
+        self.assertEqual(env["LD_LIBRARY_PATH"], str(root / paths._LLAMA_DIR))
 
     def test_readiness_polling_exited_child_timeout_and_identity_mismatch(self):
         child = Mock()
@@ -1120,14 +1122,14 @@ class SubprocessLifecycleTests(unittest.TestCase):
                 os.kill(pid, signal.SIGKILL)
 
     def _control(self, **options) -> None:
-        (self.root / run._MODELS_DIR / "control.json").write_text(json.dumps(options))
+        (self.root / paths._MODELS_DIR / "control.json").write_text(json.dumps(options))
 
     def _spawn_runner(self, body: str) -> subprocess.Popen:
         code = (
             f"import signal, sys\nfrom pathlib import Path\n"
             f"sys.path.insert(0, {self.repo_root!r})\n"
             f"import run\n"
-            f"run._ROOT = Path({str(self.root)!r})\n"
+            f"run.paths._ROOT = Path({str(self.root)!r})\n"
             f"def _term(s, _f): raise SystemExit(128 + s)\n"
             f"signal.signal(signal.SIGTERM, _term)\n"
             f"signal.signal(signal.SIGHUP, _term)\n"
@@ -1194,7 +1196,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.assertTrue(self._wait_dead(child_pid))
 
-        with patch.object(run, "_ROOT", self.root), redirect_stderr(io.StringIO()):
+        with patch.object(paths, "_ROOT", self.root), redirect_stderr(io.StringIO()):
             # Early startup crash surfaces server log tail.
             self._control(exit_early=True)
             with self.assertRaisesRegex(run.RavenError, "simulated startup error"):
@@ -1271,7 +1273,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
         active_pid = int(pid_file.read_text())
         self._cleanup_pids.append(active_pid)
         try:
-            with patch.object(run, "_ROOT", self.root), self.assertRaisesRegex(run.RavenError, "already running"):
+            with patch.object(paths, "_ROOT", self.root), self.assertRaisesRegex(run.RavenError, "already running"):
                 with run.managed_server():
                     pass
             self.assertTrue(_alive(active_pid))
@@ -1285,7 +1287,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
 
             os.kill(p1.pid, signal.SIGKILL)
             p1.wait(timeout=5)
-            with patch.object(run, "_ROOT", self.root), self.assertRaisesRegex(run.RavenError, "already running"):
+            with patch.object(paths, "_ROOT", self.root), self.assertRaisesRegex(run.RavenError, "already running"):
                 with run.managed_server():
                     pass
         finally:
