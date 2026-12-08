@@ -228,6 +228,7 @@ class ModelManagementTests(unittest.TestCase):
 
         output = Output()
         initial, picker, switched, answered = Event(), Event(), Event(), Event()
+        categories = Event()
         first_answered = Event()
         loading, allow_switch = Event(), Event()
         cards = []
@@ -263,6 +264,8 @@ class ModelManagementTests(unittest.TestCase):
                     for y in range(screen.height))
                 if any("Ready" in line and self.qwen.stem in line for line in visible.splitlines()):
                     initial.set()
+                if "Select model category" in visible and "Custom" in visible:
+                    categories.set()
                 if "Select model" in visible and self.other.name in visible:
                     picker.set()
                 if any("Loading model..." in line and self.other.stem in line for line in visible.splitlines()):
@@ -302,6 +305,9 @@ class ModelManagementTests(unittest.TestCase):
                     pipe.send_text("Remember Aldi\r")
                     self.assertTrue(first_answered.wait(3), "first turn committed")
                     pipe.send_text("/model\r")
+                    self.assertTrue(categories.wait(3), "category menu")
+                    pipe.send_bytes(b"\x1b[A")  # Default wraps to Custom.
+                    pipe.send_text("\r")
                     self.assertTrue(picker.wait(3))
                     pipe.send_bytes(b"\x1b[B\x1b[C")
                     pipe.send_text("\r")
