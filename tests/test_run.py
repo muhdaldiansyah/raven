@@ -227,7 +227,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
     def test_readiness_polling_exited_child_timeout_and_identity_mismatch(self):
         child = Mock()
         child.poll.return_value = 7
-        with patch("control._http_get_json") as probe, self.assertRaisesRegex(run.RavenError, "exited with code 7"):
+        with patch("raven.engine.control._http_get_json") as probe, self.assertRaisesRegex(run.RavenError, "exited with code 7"):
             control._wait_ready(child, 18081, "raven-abc")
         probe.assert_not_called()
 
@@ -237,7 +237,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             (200, {"status": "ok"}),
             (200, {"data": [{"id": "raven-abc"}]}),
         ]
-        with patch("control._http_get_json", side_effect=responses) as probe, patch("run.time.sleep"):
+        with patch("raven.engine.control._http_get_json", side_effect=responses) as probe, patch("run.time.sleep"):
             control._wait_ready(child, 18081, "raven-abc")
         self.assertEqual([c.args[1] for c in probe.call_args_list], ["/health", "/health", "/v1/models"])
 
@@ -245,12 +245,12 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             (200, {"status": "ok"}),
             (200, {"data": [{"id": "foreign-model"}]}),
         ]
-        with patch("control._http_get_json", side_effect=bad_responses), self.assertRaisesRegex(run.RavenError, "different server"):
+        with patch("raven.engine.control._http_get_json", side_effect=bad_responses), self.assertRaisesRegex(run.RavenError, "different server"):
             control._wait_ready(child, 18081, "raven-abc")
 
         with (
-            patch("control._STARTUP_SECONDS", 0.05),
-            patch("control._http_get_json", side_effect=ConnectionRefusedError),
+            patch("raven.engine.control._STARTUP_SECONDS", 0.05),
+            patch("raven.engine.control._http_get_json", side_effect=ConnectionRefusedError),
             patch("run.time.sleep"),
             self.assertRaisesRegex(run.RavenError, "did not become ready"),
         ):
