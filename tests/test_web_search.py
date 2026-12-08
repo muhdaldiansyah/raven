@@ -120,11 +120,11 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         self.assertEqual(req1["tool_choice"], "auto")
         self.assertIs(req1["parallel_tool_calls"], False)
 
-        # Verify Call #2 native message structure and tool prohibition.
+        # Verify Call #2 native message structure: no second search, only reading a result.
         _, req2 = requests_seen[1]
         self.assertEqual([m["role"] for m in req2["messages"]], ["system", "user", "assistant", "tool"])
-        self.assertEqual(req2["tool_choice"], "none")
-        self.assertNotIn("tools", req2)
+        self.assertEqual(req2["tool_choice"], "auto")
+        self.assertEqual(req2["tools"], [protocol._WEB_FETCH_TOOL])
         self.assertEqual(req2["messages"][2]["tool_calls"][0]["id"], "call_123")
         self.assertEqual(req2["messages"][2]["tool_calls"][0]["function"]["name"], "web_search")
         self.assertEqual(req2["messages"][3]["tool_call_id"], "call_123")

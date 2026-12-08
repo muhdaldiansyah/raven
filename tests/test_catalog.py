@@ -13,7 +13,7 @@ from test_advisor import payload, encode
 class CatalogTests(unittest.TestCase):
     def test_default_is_fixed_and_custom_contains_all(self):
         with TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             models = root / "models"
             models.mkdir()
             other = models / "other.gguf"
@@ -26,7 +26,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_offline_cache_and_show_more(self):
         with TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             doc = payload()
             prototype = doc["models"][0]
             doc["models"] = [dict(prototype, model_id=f"test/model{i}",
@@ -49,7 +49,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_browse_refreshes_live_hardware_on_every_open(self):
         with TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             doc = payload()
             prototype = doc["models"][0]
             doc["models"] = [dict(prototype, model_id=f"test/model{i}",
