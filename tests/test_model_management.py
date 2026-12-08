@@ -1,6 +1,6 @@
-import sys
-import os
 """Model-management regressions; no GGUF download or GPU required."""
+import os
+import sys
 from contextlib import contextmanager
 import io
 import json
@@ -12,7 +12,6 @@ from unittest.mock import Mock, patch
 
 import run
 from raven import errors
-from raven.models import manager as model_manager
 from raven.engine import stream as engine_stream
 from raven.chat import turn
 from raven.tui import dependencies
@@ -39,20 +38,20 @@ class ModelManagementTests(unittest.TestCase):
 
     def test_dynamic_discovery_default_and_exact_selection(self):
         self.assertEqual(registry.list_models(), (self.qwen, self.other))
-        self.assertEqual(run.inspect_models(), self.qwen)
-        self.assertEqual(run.inspect_models(model_name=self.other.name), self.other)
+        self.assertEqual(registry.inspect_models(), self.qwen)
+        self.assertEqual(registry.inspect_models(model_name=self.other.name), self.other)
         third = self.root / "models" / "Alpha.gguf"
         gguf(third)
         self.assertEqual(registry.list_models(), (self.qwen, third, self.other))
         self.qwen.unlink()
-        self.assertEqual(run.inspect_models(), third)
+        self.assertEqual(registry.inspect_models(), third)
 
     def test_reject_path_traversal_and_unknown_selection(self):
         for name in ("../evil.gguf", "/evil.gguf", "foo\\evil.gguf", "no.txt"):
             with self.subTest(name=name), self.assertRaises(errors.RavenError):
                 registry.ModelSettings(name)
         with self.assertRaises(errors.RavenError):
-            run.inspect_models(model_name="not-installed.gguf")
+            registry.inspect_models(model_name="not-installed.gguf")
         with self.assertRaises(errors.RavenError):
             registry.ModelSettings(self.other.name, "high")
 

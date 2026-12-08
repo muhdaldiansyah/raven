@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 import run
 from raven.tools import protocol
 from raven.tools import evidence
-from raven.chat import turn
+from raven.chat import turn as chat_turn
 from raven.engine import stream as engine_stream
 from raven import errors
 from raven.tools import web_search
@@ -103,7 +103,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             sse_server(serve) as port,
             patch("raven.chat.turn._execute_web_search", side_effect=slow_search) as search_mock,
         ):
-            reply = turn.stream_chat(
+            reply = chat_turn.stream_chat(
                 port, "raven-test", "What is the latest llama.cpp release?",
                 on_text=streamed.append,
                 on_status=statuses.append,
@@ -202,7 +202,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
                 patch("raven.chat.turn._execute_web_search") as search_mock,
                 self.assertRaisesRegex(errors.RavenError, pattern),
             ):
-                turn.stream_chat(port, "raven-test", "Search something")
+                chat_turn.stream_chat(port, "raven-test", "Search something")
             search_mock.assert_not_called()
 
     def test_second_call_prohibits_recursive_tool_calls_both_structured_and_raw_xml(self):
@@ -235,7 +235,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
                     patch("raven.chat.turn._execute_web_search", return_value=evidence._error_evidence("no_results")) as search_mock,
                     self.assertRaises(errors.RavenError),
                 ):
-                    turn.stream_chat(port, "raven-test", "Search test")
+                    chat_turn.stream_chat(port, "raven-test", "Search test")
                 self.assertEqual(call_count[0], 2)
                 search_mock.assert_called_once()
 
@@ -262,7 +262,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             sse_server(serve) as port,
             patch("raven.chat.turn._execute_web_search") as search_mock,
         ):
-            reply = turn.stream_chat(port, "raven-test", "Long query")
+            reply = chat_turn.stream_chat(port, "raven-test", "Long query")
         search_mock.assert_not_called()
         self.assertEqual(seen_tool_payloads[0]["status"], "invalid_query")
         # Nonexistent [1] on empty source map is stripped.
@@ -496,7 +496,7 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
                 on_search_info("1 source retrieved.")
             if on_text:
                 on_text("Answer [1].")
-            return turn.Reply(
+            return chat_turn.Reply(
                 "Answer [1].", "stop", 640, 95, 22.5,
                 sources=((1, "https://github.com/ggml-org/llama.cpp/releases"),),
                 searched=True, search_seconds=1.25, search_status="ok", search_result_count=1, inference_calls=2,
@@ -602,7 +602,7 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
             on_search_info("1 source retrieved.")
             on_status("Generating...")
             on_text("Grounded answer [1].")
-            return turn.Reply(
+            return chat_turn.Reply(
                 "Grounded answer [1].", "stop", 500, 40, 23.0,
                 sources=((1, "https://example.org/release"),),
                 searched=True, search_seconds=0.80, search_status="ok", search_result_count=1, inference_calls=2,
@@ -647,9 +647,6 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
         self.assertIn("search 0.80s", emitted)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class SearchFailureRenderingTests(unittest.TestCase):
     def test_failed_search_status_renders_without_exception(self):
@@ -662,3 +659,6 @@ class SearchFailureRenderingTests(unittest.TestCase):
                 text = "".join(value for _, value in result)
                 self.assertIn("Web search", text)
                 self.assertIn("public query", text)
+
+if __name__ == "__main__":
+    unittest.main()
