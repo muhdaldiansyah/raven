@@ -21,7 +21,9 @@ def activity_fragments(cols: int, glyphs: _Glyphs, *, status: str, elapsed: floa
         ]
         right_txt = "Esc cancel"
     else:
-        phase = "Loading model..." if switching_model else ("Generating..." if has_text else "Thinking...")
+        phase = ("Loading model..." if switching_model else status
+                 if status.startswith(("Checking model", "Downloading model", "Verifying", "Loading model"))
+                 else ("Generating..." if has_text else "Thinking..."))
         left = [
             ("class:status.spinner", f"{frame} "),
             ("class:status.text", f"{phase} {elapsed:.1f}s"),
@@ -88,7 +90,7 @@ def status_bar_fragments(cols: int, glyphs: _Glyphs, *, status: str, clean_label
             tokens = last_usage[0]
             left.append(("class:muted", f" {glyphs.dot} input {100 * tokens // CONTEXT_SIZE}%"))
         if choosing_model:
-            right_txt = "Enter save | Esc cancel"
+            right_txt = "See model menu | Esc back"
         elif has_menu:
             right_txt = f"Up/Down select {glyphs.dot} Tab complete {glyphs.dot} Enter run"
         elif has_input:

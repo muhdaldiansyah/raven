@@ -9,11 +9,12 @@ from raven.chat.turn import stream_chat, _DEFAULT_MAX_TOKENS
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
 from raven.models.manager import ModelManager
+from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
 from raven.tools.evidence import _format_sources
 from .render import _format_footer
-from .catalog import CATEGORIES, browse, local_choices, candidate_label, EMPTY, PENDING
+from .catalog import CATEGORIES, browse, local_choices, candidate_label, EMPTY
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
@@ -139,12 +140,34 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                         print(EMPTY)
                         continue
                     print('Cached estimates; runtime verification required.')
-                    for rec in browser.visible:
-                        print(_sanitize(candidate_label(rec)))
+                    shown = browser.visible
+                    for i, rec in enumerate(shown, 1):
+                        print(f"{i}. {_sanitize(candidate_label(rec))}")
                     if browser.has_more and input('Show more? [y/N]: ').strip().lower() == 'y':
-                        for rec in browser.rows[3:]:
-                            print(_sanitize(candidate_label(rec)))
-                    print(PENDING)
+                        shown = browser.rows
+                        for i, rec in enumerate(shown[3:], 4):
+                            print(f"{i}. {_sanitize(candidate_label(rec))}")
+                    choice = input("Select number (empty cancels): ").strip()
+                    if not re.fullmatch(r"[0-9]{1,2}", choice) or not 1 <= int(choice) <= len(shown):
+                        continue
+                    rec = shown[int(choice)-1]
+                    row = rec.candidate
+                    print(_sanitize(f'Source: huggingface.co/{row["artifact_repo_id"]}/{row["artifact_filename"]}'))
+                    print(f'Expected size: {row["file_size_bytes"]:,} bytes')
+                    if input("Download, verify and activate? Type yes: ").strip().lower() != "yes":
+                        continue
+                    try:
+                        path = acquire_recommendation(rec, confirmed=True, progress=print)
+                        ok, message = manager.switch(ModelSettings(path.name, "off"))
+                        print(_sanitize(message))
+                    except KeyboardInterrupt:
+                        print("Model acquisition cancelled.")
+                    except (OSError, ValueError, RuntimeError) as error:
+                        print(_sanitize(str(error)))
+                    if manager.runtime is None:
+                        return 1
+                    port, alias, child, label = manager.runtime
+                    session.last_usage = None
                     continue
                 choices = local_choices(category)
                 for i, model in enumerate(choices, 1):

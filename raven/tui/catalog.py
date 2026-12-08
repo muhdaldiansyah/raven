@@ -13,7 +13,7 @@ from pathlib import Path
 CATEGORIES = ("Default", "Fast", "Best Quality", "Custom")
 DESCRIPTIONS = ("Pinned Qwen3.5-4B Q4_K_M", "Estimated 30+ tok/s",
                 "Quality-ranked, estimated 8+ tok/s", "Installed GGUF files")
-PENDING = "Estimated candidate; verified acquisition is not available yet."
+PENDING = "Estimated candidate; confirmation and verification required."
 EMPTY = "No eligible cached recommendations. Run install.py to refresh."
 
 
@@ -39,6 +39,10 @@ class Browse:
     def move(self, delta):
         if self.count:
             self.index = (self.index + delta) % self.count
+
+    @property
+    def selected(self):
+        return self.visible[self.index] if self.index < len(self.visible) else None
 
     def enter(self):
         if not self.count:

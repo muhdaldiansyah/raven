@@ -12,6 +12,7 @@ from raven.chat.turn import Reply, stream_chat
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
 from raven.models.manager import ModelManager
+from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
 from raven.tools.evidence import SearchEvidence
@@ -20,8 +21,8 @@ from .commands import _matching_slash_commands, _copy_to_clipboard
 from .layout import _select_glyphs, _tui_style_dict, _merge_fragments, _join_visual_lines, _truncate_width, _display_width
 from .stream import _StreamBlockCommitter
 from .chrome import activity_fragments, menu_fragments, status_bar_fragments
-from .selector import model_picker_fragments, category_fragments, recommendation_fragments
-from .catalog import CATEGORIES, Browse, browse, local_choices
+from .selector import model_picker_fragments, category_fragments, recommendation_fragments, confirmation_fragments
+from .catalog import CATEGORIES, Browse, browse, local_choices, PENDING
 from .view import build_application
 from .render import (_format_welcome_card, _format_user_turn, _format_search_result,
                      _format_search_info_line, _format_sources_block, _format_turn_footer,
@@ -75,6 +76,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     category_index = 0
     browser = Browse('Fast')
     switching_model = False
+    acquiring_label = None
 
     menu_index = 0
     menu_dismissed_text: str | None = None
@@ -289,8 +291,9 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         return False
 
     def _finish_model_switch(ok: bool, message: str) -> None:
-        nonlocal port, alias, child, label, clean_label, status, switching_model, fatal
+        nonlocal port, alias, child, label, clean_label, status, switching_model, fatal, acquiring_label
         switching_model = False
+        acquiring_label = None
         status = "Ready"
         if manager.runtime is None:
             fatal = message
@@ -342,6 +345,50 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                 ok, message = False, str(error)
             with suppress(RuntimeError):
                 loop.call_soon_threadsafe(_finish_model_switch, ok, message)
+        worker = threading.Thread(target=change, daemon=True)
+        worker.start()
+        app.invalidate()
+
+    def _acquire_selected_model() -> None:
+        nonlocal choosing_model, worker, status, turn_started, acquiring_label
+        rec = browser.selected
+        if rec is None:
+            return
+        choosing_model = False
+        composer_buf.reset()
+        if worker is not None:
+            worker.join()
+        acquiring_label = rec.candidate["model_id"]
+        status = "Checking model compatibility..."
+        turn_started = time.monotonic()
+        cancel.clear()
+        _ensure_ticker()
+        loop = app.loop
+
+        def set_progress(message):
+            nonlocal status
+            if not cancel.is_set():
+                status = message
+                app.invalidate()
+
+        def progress(message):
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(set_progress, message)
+
+        def change():
+            try:
+                path = acquire_recommendation(rec, confirmed=True, cancel=cancel, progress=progress)
+                if cancel.is_set():
+                    raise KeyboardInterrupt
+                progress("Loading model...")
+                ok, message = manager.switch(ModelSettings(path.name, "off"), cancel_event=cancel)
+            except KeyboardInterrupt:
+                ok, message = False, "Model acquisition cancelled."
+            except Exception as error:
+                ok, message = False, str(error)
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(_finish_model_switch, ok, message)
+
         worker = threading.Thread(target=change, daemon=True)
         worker.start()
         app.invalidate()
@@ -414,16 +461,18 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     @keys.add("enter")
     def submit(event) -> None:
-        nonlocal hist_index, hist_draft, menu_dismissed_text
+        nonlocal hist_index, hist_draft, menu_dismissed_text, picker_page
         if choosing_model:
             if picker_page == 'categories':
                 _open_category()
             elif picker_page == 'recommendations':
                 message = browser.enter()
-                if message:
+                if message == PENDING and browser.selected is not None:
+                    picker_page = 'confirm'
+                elif message:
                     _set_notice(message, 5.0)
                 app.invalidate()
-            else:
+            elif picker_page == 'local':
                 _apply_model_selection()
             return
         matches = _active_menu()
@@ -468,6 +517,11 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                 del prompt_history[:-200]
         _start_turn(prompt)
 
+    @keys.add("y", filter=Condition(lambda: choosing_model and picker_page == "confirm"))
+    @keys.add("Y", filter=Condition(lambda: choosing_model and picker_page == "confirm"))
+    def confirm_acquisition(event) -> None:
+        _acquire_selected_model()
+
     @keys.add("c-j")
     @keys.add("escape", "enter")
     def insert_newline(event) -> None:
@@ -487,6 +541,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             if picker_page == 'categories':
                 category_index = (category_index - 1) % len(CATEGORIES)
                 app.invalidate()
+                return
+            if picker_page == 'confirm':
                 return
             if picker_page == 'recommendations':
                 browser.move(-1)
@@ -521,6 +577,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             if picker_page == 'categories':
                 category_index = (category_index + 1) % len(CATEGORIES)
                 app.invalidate()
+                return
+            if picker_page == 'confirm':
                 return
             if picker_page == 'recommendations':
                 browser.move(+1)
@@ -564,6 +622,11 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     def key_escape(event) -> None:
         nonlocal status, menu_dismissed_text, choosing_model, picker_page
         if choosing_model:
+            if picker_page == 'confirm':
+                picker_page = 'recommendations'
+                composer_buf.reset()
+                app.invalidate()
+                return
             if picker_page != 'categories':
                 picker_page = 'categories'
                 app.invalidate()
@@ -630,6 +693,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         cols, rows = _term_size()
         if picker_page == 'categories':
             return category_fragments(cols, glyphs, category_index)
+        if picker_page == 'confirm':
+            return confirmation_fragments(cols, glyphs, browser.selected)
         if picker_page == 'recommendations':
             return recommendation_fragments(cols, rows, glyphs, browser)
         return model_picker_fragments(cols, rows, glyphs, model_choices=model_choices,
@@ -644,7 +709,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     def _status_bar_fragments() -> list[tuple[str, str]]:
         cols, _ = _term_size()
         candidate_label = (_sanitize(model_choices[model_index].stem).replace("\n", " ").replace("\t", " ")
-                           if switching_model else None)
+                           if switching_model else acquiring_label)
         return status_bar_fragments(cols, glyphs, status=status, clean_label=clean_label,
                                     candidate_label=candidate_label, notice_text=notice_text,
                                     notice_active=time.monotonic() < notice_until,
