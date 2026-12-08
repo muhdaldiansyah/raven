@@ -642,7 +642,11 @@ class ModelManager:
 
     def switch(self, settings: ModelSettings, *, cancel_event: threading.Event | None = None) -> tuple[bool, str]:
         if settings == self.settings:
-            return True, "Model already active."
+            try:
+                _save_model_settings(settings)
+            except (RavenError, OSError) as error:
+                return False, f"Model is active but selection could not be saved: {error}"
+            return True, "Model already active; selection saved."
         previous = self.settings
         if previous is None or self.runtime is None:
             raise RavenError("No active model to switch from.")
@@ -1658,7 +1662,11 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     turn_deadline = time.monotonic() + timeout_seconds
     system_prompt = _system_prompt()
     if not tools_enabled:
-        system_prompt += "\nWeb tools are unavailable for this model. Do not guess current facts."
+        system_prompt = ("You are Raven, a helpful local AI assistant.\n"
+                         f"Current date: {datetime.now().date().isoformat()}.\n"
+                         "Web tools are unavailable for this model. Answer ordinary questions directly; "
+                         "for requests requiring current external facts, explain that you cannot verify them. "
+                         "Do not invent sources or guess current facts.")
     base_params: dict[str, object] = {
         "model": alias,
         "max_tokens": max_tokens,
@@ -2763,7 +2771,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if command in ("/quit", "/exit"):
             return 0
         if command == "/help":
-            print("/quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
+            print("/model selects a local model and reasoning mode. /quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
             continue
         if command in ("/model", "/models") and manager is not None:
             try:
@@ -3033,6 +3041,10 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         if cmd in ("/model", "/status"):
             notice_text, notice_until = "", 0.0
             emit_above(_format_model_block(clean_label, max_tokens, turns_count, total_in_tokens, total_out_tokens, glyphs))
+            if manager is not None:
+                reasoning = manager.settings.reasoning
+                tool_state = "unverified" if manager.capabilities.tools is None else ("reported supported" if manager.capabilities.tools else "unavailable")
+                emit_above([("class:muted", f"  Reasoning: {reasoning} | Native web tools: {tool_state}\n\n")])
             return True
         return False
 
@@ -3053,9 +3065,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         nonlocal choosing_model, switching_model, worker, status, turn_started
         settings = ModelSettings(model_choices[model_index].name, reasoning_choice)
         choosing_model = False
-        if settings == manager.settings:
-            app.invalidate()
-            return
+        composer_buf.reset()
         if worker is not None:
             worker.join()
         status = "Loading model..."
