@@ -1,3 +1,0 @@
-# Iteration 004 gate: NOT_YET_QUALIFIED
-
-Structural and Trafilatura comparison candidates; JSON and feed parsers; UTF-8 text only. No PDF or browser. Install/verify candidate lxml, Trafilatura and defusedxml in a disposable lab environment, not Raven production. Test suite skips unavailable optional dependencies; skipped cases are NOT passes. HN listing extraction, article gold spans, malformed content, charset handling, exact table associations and parser isolation/RSS must be evaluated. XML depth/node checks occur after safe defusedxml parsing within the input cap; do not claim a pre-parse depth guarantee. Extraction is not yet wired into the isolated fetch worker. No corpus results or performance measurements are claimed.

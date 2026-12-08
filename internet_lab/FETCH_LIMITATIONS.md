@@ -1,3 +1,0 @@
-# Iteration 003 gate: NOT_YET_QUALIFIED
-
-Candidate urllib3 pinned-address connection and strict same-origin redirects. Transport dependencies are not installed by the Raven installer. Verify exact urllib3 API/version, TLS hostname/SNI, actual socket peer, header-parser limits, deadline and process behavior on Windows and Mac before production. Header cap is checked after library parsing; worker IPC receive and process startup/cleanup are not independently proven hard-bounded. Worker is not an OS sandbox, inherits environment, and has no qualified RSS cap. Unicode domains are conservatively rejected; IDNA and literal IPv6 support need dedicated tests. No live network or security qualification has been executed. Do not enable in run.py.
