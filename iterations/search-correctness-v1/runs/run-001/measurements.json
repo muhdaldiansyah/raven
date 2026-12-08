@@ -1,0 +1,45 @@
+{
+  "arms": {
+    "S0": {
+      "cases": 12,
+      "non_empty": "9/12",
+      "intent_relevant": "9/12",
+      "temporal_eligible": "2/2",
+      "joint": "9/12",
+      "p50_s": 3.696,
+      "p95_s": 9.052,
+      "max_s": 9.202
+    },
+    "S4": {
+      "cases": 12,
+      "non_empty": "12/12",
+      "intent_relevant": "12/12",
+      "temporal_eligible": "0/2",
+      "joint": "10/12",
+      "p50_s": 1.159,
+      "p95_s": 1.33,
+      "max_s": 1.331
+    },
+    "S5": {
+      "cases": 12,
+      "non_empty": "12/12",
+      "intent_relevant": "12/12",
+      "temporal_eligible": "0/2",
+      "joint": "10/12",
+      "p50_s": 4.087,
+      "p95_s": 8.439,
+      "max_s": 9.597
+    },
+    "S6": {
+      "cases": 12,
+      "non_empty": "7/12",
+      "intent_relevant": "7/12",
+      "temporal_eligible": "0/2",
+      "joint": "6/12",
+      "p50_s": 2.892,
+      "p95_s": 9.473,
+      "max_s": 10.453
+    }
+  },
+  "timestamp_utc": "2026-12-08T03:18:47.688638+00:00"
+}

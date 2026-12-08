@@ -15,3 +15,5 @@ CLAUDE.md
 /iterations/*
 !/iterations/search-reliability-v1/
 !/iterations/search-reliability-v1/**
+!/iterations/search-correctness-v1/
+!/iterations/search-correctness-v1/**

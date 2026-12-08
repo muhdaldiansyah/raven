@@ -1,0 +1,7 @@
+{
+  "corpus": "development.jsonl",
+  "sha256": "acc09a641e0f89198183123090d31534fb47059913d5bd3c9957f81cd52447c7",
+  "cases": 60,
+  "note": "Retained 60-case dev for regression comparison. Ungoverned for unanswerable (0 unanswerable) and language skew 44/11/5 (F10). Independent confirmation corpus frozen separately before comparative execution.",
+  "sealed_holdout_reused": false
+}

@@ -1,0 +1,48 @@
+{"case_id": "g01", "arm": "S0", "query": "llama.cpp official releases GitHub", "attempts": 1}
+{"case_id": "n01", "arm": "S0", "query": "Indonesia latest news headlines", "attempts": 1}
+{"case_id": "t01", "arm": "S0", "query": "llama.cpp llama-server documentation", "attempts": 1}
+{"case_id": "r01", "arm": "S0", "query": "llama.cpp GitHub releases ggml-org", "attempts": 1}
+{"case_id": "w01", "arm": "S0", "query": "github.com ggml-org llama.cpp", "attempts": 1}
+{"case_id": "h01", "arm": "S0", "query": "Who invented Python Guido van Rossum", "attempts": 1}
+{"case_id": "g02", "arm": "S0", "query": "Qwen3.5 model official release notes", "attempts": 1}
+{"case_id": "n02", "arm": "S0", "query": "berita Indonesia hari ini terkini", "attempts": 1}
+{"case_id": "t02", "arm": "S0", "query": "Python 3.15 unittest module documentation", "attempts": 1}
+{"case_id": "r02", "arm": "S0", "query": "Qwen3.5-4B GGUF HuggingFace", "attempts": 1}
+{"case_id": "w02", "arm": "S0", "query": "docs.python.org Python documentation", "attempts": 1}
+{"case_id": "h02", "arm": "S0", "query": "When was llama.cpp first released", "attempts": 1}
+{"case_id": "g01", "arm": "S4", "query": "llama.cpp official releases GitHub", "attempts": 1}
+{"case_id": "n01", "arm": "S4", "query": "Indonesia latest news headlines", "attempts": 1}
+{"case_id": "t01", "arm": "S4", "query": "llama.cpp llama-server documentation", "attempts": 1}
+{"case_id": "r01", "arm": "S4", "query": "llama.cpp GitHub releases ggml-org", "attempts": 1}
+{"case_id": "w01", "arm": "S4", "query": "github.com ggml-org llama.cpp", "attempts": 1}
+{"case_id": "h01", "arm": "S4", "query": "Who invented Python Guido van Rossum", "attempts": 1}
+{"case_id": "g02", "arm": "S4", "query": "Qwen3.5 model official release notes", "attempts": 1}
+{"case_id": "n02", "arm": "S4", "query": "berita Indonesia hari ini terkini", "attempts": 1}
+{"case_id": "t02", "arm": "S4", "query": "Python 3.15 unittest module documentation", "attempts": 1}
+{"case_id": "r02", "arm": "S4", "query": "Qwen3.5-4B GGUF HuggingFace", "attempts": 1}
+{"case_id": "w02", "arm": "S4", "query": "docs.python.org Python documentation", "attempts": 1}
+{"case_id": "h02", "arm": "S4", "query": "When was llama.cpp first released", "attempts": 1}
+{"case_id": "g01", "arm": "S5", "query": "llama.cpp official releases GitHub", "attempts": 1}
+{"case_id": "n01", "arm": "S5", "query": "Indonesia latest news headlines", "attempts": 2}
+{"case_id": "t01", "arm": "S5", "query": "llama.cpp llama-server documentation", "attempts": 1}
+{"case_id": "r01", "arm": "S5", "query": "llama.cpp GitHub releases ggml-org", "attempts": 1}
+{"case_id": "w01", "arm": "S5", "query": "github.com ggml-org llama.cpp", "attempts": 1}
+{"case_id": "h01", "arm": "S5", "query": "Who invented Python Guido van Rossum", "attempts": 2}
+{"case_id": "g02", "arm": "S5", "query": "Qwen3.5 model official release notes", "attempts": 1}
+{"case_id": "n02", "arm": "S5", "query": "berita Indonesia hari ini terkini", "attempts": 2}
+{"case_id": "t02", "arm": "S5", "query": "Python 3.15 unittest module documentation", "attempts": 2}
+{"case_id": "r02", "arm": "S5", "query": "Qwen3.5-4B GGUF HuggingFace", "attempts": 1}
+{"case_id": "w02", "arm": "S5", "query": "docs.python.org Python documentation", "attempts": 1}
+{"case_id": "h02", "arm": "S5", "query": "When was llama.cpp first released", "attempts": 2}
+{"case_id": "g01", "arm": "S6", "query": "llama.cpp official releases GitHub", "attempts": 1}
+{"case_id": "n01", "arm": "S6", "query": "Indonesia latest news headlines", "attempts": 2}
+{"case_id": "t01", "arm": "S6", "query": "llama.cpp llama-server documentation", "attempts": 1}
+{"case_id": "r01", "arm": "S6", "query": "llama.cpp GitHub releases ggml-org", "attempts": 1}
+{"case_id": "w01", "arm": "S6", "query": "github.com ggml-org llama.cpp", "attempts": 2}
+{"case_id": "h01", "arm": "S6", "query": "Who invented Python Guido van Rossum", "attempts": 2}
+{"case_id": "g02", "arm": "S6", "query": "Qwen3.5 model official release notes", "attempts": 2}
+{"case_id": "n02", "arm": "S6", "query": "berita Indonesia hari ini terkini", "attempts": 2}
+{"case_id": "t02", "arm": "S6", "query": "Python 3.15 unittest module documentation", "attempts": 2}
+{"case_id": "r02", "arm": "S6", "query": "Qwen3.5-4B GGUF HuggingFace", "attempts": 2}
+{"case_id": "w02", "arm": "S6", "query": "docs.python.org Python documentation", "attempts": 2}
+{"case_id": "h02", "arm": "S6", "query": "When was llama.cpp first released", "attempts": 2}

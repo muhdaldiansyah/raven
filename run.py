@@ -63,7 +63,11 @@ _SEARCH_REGION = "us-en"
 # Optional hosted fallback (You.com free MCP) — disabled by default per Phase G.
 # Explicit opt-in requires RAVEN_SEARCH_FALLBACK=1; no keys, no model-selected providers.
 # Ordinary chat never imports search provider deps unless this is enabled.
+# Provider ordering is explicitly opt-in:
+#   RAVEN_SEARCH_PROVIDER=ddgs|ddgs_then_you|you|you_then_ddgs
+# Default behavior when RAVEN_SEARCH_FALLBACK=1 is ddgs_then_you (preserves prior iteration).
 _SEARCH_FALLBACK_ENABLED = os.environ.get("RAVEN_SEARCH_FALLBACK", "") == "1"
+_SEARCH_PROVIDER_ORDER = os.environ.get("RAVEN_SEARCH_PROVIDER", "").strip().lower()
 _SEARCH_SAFESEARCH = "moderate"
 _SEARCH_MAX_QUERY_CHARS = 300
 _SEARCH_MAX_RESULTS = 5
@@ -1726,27 +1730,81 @@ class _Turn:
                 "message": "No further searches are allowed after reading web content. "
                            "Use web_fetch on a listed id, or answer now.", "results": []}, "authorization_denied"
 
-        # One bounded mechanical fallback with the same query. It only ever relaxes the provider's
-        # discovery filter; the acceptance window applied below never changes.
-        attempts = [(mode, _TIMELIMITS.get(freshness) if mode == "news" else None), ("web", None)]
-        budget_end = time.monotonic() + self.left(_SEARCH_DEADLINE_SECONDS)
+        # Provider ordering (opt-in via RAVEN_SEARCH_PROVIDER). Default is ddgs (no hosted call).
+        # RAVEN_SEARCH_FALLBACK=1 selects ddgs_then_you unless RAVEN_SEARCH_PROVIDER overrides.
+        _provider_order = _SEARCH_PROVIDER_ORDER or ("ddgs_then_you" if _SEARCH_FALLBACK_ENABLED else "ddgs")
+        if _provider_order not in ("ddgs", "ddgs_then_you", "you", "you_then_ddgs"):
+            _provider_order = "ddgs_then_you" if _SEARCH_FALLBACK_ENABLED else "ddgs"
+        # You-first orderings must not run the DDGS loop before You.com (would invert ordering).
+        # Handle you-first before the DDGS attempts; DDGS-first keeps original loop first.
         evidence = _error_evidence("unavailable")
-        for attempt_mode, timelimit in attempts:
-            remaining = budget_end - time.monotonic()
-            if self.searches >= _MAX_SEARCH_INVOCATIONS or remaining < 1.0:
-                break
-            self.searches += 1
-            evidence = _execute_web_search(
-                query, mode=attempt_mode, timelimit=timelimit,
-                deadline_seconds=min(remaining, _SEARCH_PRIMARY_SECONDS),
-                cancel_event=self.cancel_event, child_poll=self.child_poll,
-            )
-            if evidence.status not in ("no_results", "timeout", "unavailable"):
-                break
-        # Optional hosted fallback: bounded You.com free MCP, same intent, never relaxes freshness.
-        # Disabled by default; requires RAVEN_SEARCH_FALLBACK=1. Mechanical only, no inference,
-        # shared deadline, privacy-blocked / authorization / rate violations never bypassed.
-        if evidence.status in ("no_results", "timeout", "unavailable") and _SEARCH_FALLBACK_ENABLED:
+        budget_end = time.monotonic() + self.left(_SEARCH_DEADLINE_SECONDS)
+        if _provider_order in ("you", "you_then_ddgs") and _SEARCH_FALLBACK_ENABLED and not self.exposed_external and _privacy_block_reason(query) is None:
+            remaining0 = budget_end - time.monotonic()
+            if self.searches < _MAX_SEARCH_INVOCATIONS and remaining0 >= 1.0:
+                if self.cancel_event is not None and self.cancel_event.is_set():
+                    raise KeyboardInterrupt
+                try:
+                    import search as _search_y
+                    _reqy = _search_y.SearchRequest(query=query, mode="web", freshness=freshness, region=_SEARCH_REGION, max_results=_SEARCH_MAX_RESULTS)
+                    _budget_y = _search_y.SearchBudget(deadline_seconds=remaining0, max_attempts=1)
+                    self.searches += 1
+                    _respy = _search_y.YouComFreeProvider().search(_reqy, _budget_y)
+                    _budget_y.record(_respy)
+                    if _respy.status == "ok" and _respy.hits:
+                        _rawy = [{"title": h.title, "href": h.url, "body": h.snippet, "date": h.published_at or ""} for h in _respy.hits]
+                        _ev_y = _normalize_search_results(_rawy)
+                        if _ev_y.status == "ok":
+                            evidence = _ev_y
+                        elif _provider_order == "you_then_ddgs":
+                            # You returned hits but none validate — fall through to DDGS below
+                            pass
+                        else:
+                            if _respy.status == "rate_limited":
+                                evidence = _error_evidence("rate_limited")
+                            elif _respy.status == "timeout":
+                                evidence = _error_evidence("timeout")
+                            else:
+                                evidence = _error_evidence("no_results")
+                    elif _provider_order == "you":
+                        if _respy.status == "rate_limited":
+                            evidence = _error_evidence("rate_limited")
+                        elif _respy.status == "timeout":
+                            evidence = _error_evidence("timeout")
+                        else:
+                            evidence = _error_evidence("no_results")
+                    # you_then_ddgs falls through to DDGS attempts on You failure
+                except ImportError:
+                    pass
+                except KeyboardInterrupt:
+                    raise
+                except Exception:
+                    pass
+        # DDGS attempts: run when ordering includes ddgs and (ddgs-first, or you_then_ddgs with You failure).
+        _need_ddgs = _provider_order in ("ddgs", "ddgs_then_you") or (_provider_order == "you_then_ddgs" and evidence.status in ("no_results", "timeout", "unavailable"))
+        if _need_ddgs:
+            attempts = [(mode, _TIMELIMITS.get(freshness) if mode == "news" else None), ("web", None)]
+            for attempt_mode, timelimit in attempts:
+                remaining = budget_end - time.monotonic()
+                if self.searches >= _MAX_SEARCH_INVOCATIONS or remaining < 1.0:
+                    break
+                # Do not run DDGS after a successful You result in you_then_ddgs
+                if _provider_order == "you_then_ddgs" and evidence.status == "ok":
+                    break
+                self.searches += 1
+                candidate = _execute_web_search(
+                    query, mode=attempt_mode, timelimit=timelimit,
+                    deadline_seconds=min(remaining, _SEARCH_PRIMARY_SECONDS),
+                    cancel_event=self.cancel_event, child_poll=self.child_poll,
+                )
+                # In you_then_ddgs, DDGS only adds evidence on failure; merge by keeping first success
+                if _provider_order == "you_then_ddgs" and evidence.status == "ok":
+                    break
+                evidence = candidate
+                if evidence.status not in ("no_results", "timeout", "unavailable"):
+                    break
+        # Standard ddgs_then_you fallback (preserves prior iteration behavior)
+        if evidence.status in ("no_results", "timeout", "unavailable") and _SEARCH_FALLBACK_ENABLED and _provider_order in ("", "ddgs_then_you"):
             remaining = budget_end - time.monotonic()
             if self.searches < _MAX_SEARCH_INVOCATIONS and remaining >= 1.0 and _privacy_block_reason(query) is None:
                 if self.cancel_event is not None and self.cancel_event.is_set():
