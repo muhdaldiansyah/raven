@@ -32,9 +32,9 @@ class Artifact:
         if (not re.fullmatch(r"[a-f0-9]{40}", self.revision)
                 or not re.fullmatch(r"[a-f0-9]{64}", self.sha256)
                 or not self.filename.lower().endswith(".gguf")
-                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}\\.gguf",
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}\.gguf",
                                     self.filename.rsplit("/", 1)[-1], re.I)
-                or re.search(r"-\\d+-of-\\d+\\.gguf$", self.filename, re.I)):
+                or re.search(r"-\d+-of-\d+\.gguf$", self.filename, re.I)):
             raise RavenError("Invalid artifact identity")
 
     @property
