@@ -6,7 +6,7 @@ import sys
 
 from raven.errors import RavenError
 from raven.paths import local_path
-from raven.models import advisor_cache, recommendation
+from raven.models import advisor_cache, advisor_provider, recommendation
 from raven.models.registry import _PREFERRED_MODEL, list_models
 from pathlib import Path
 
@@ -68,10 +68,21 @@ def browse(category, root=None):
         snapshot = advisor_cache.load(recommendation.PROFILE[key], root)
         if snapshot is not None:
             mode = "metal" if sys.platform == "darwin" and platform.machine().lower() == "arm64" else "cpu"
-            # Cached hardware is a snapshot, not live verification.
             expected_os = {"win32": "windows", "darwin": "darwin", "linux": "linux"}.get(sys.platform)
             if snapshot["hardware"]["os"] == expected_os:
+                try:
+                    # Fresh observation on every open: the list must match
+                    # what the acquisition recheck will accept.
+                    current = advisor_provider.observe_hardware(root)
+                    # The hardware-only command lacks a RAM-budget flag. Current
+                    # available RAM is a conservative upper bound.
+                    current["ram_budget_bytes"] = current["ram_available_bytes"]
+                except (OSError, ValueError, RavenError):
+                    # Provider unavailable (offline): fall back to the snapshot
+                    # budget. The acquisition recheck still guards downloads.
+                    current = None
                 result = recommendation.select(snapshot, key, runtime_mode=mode,
+                    current_hardware=current,
                     disk_free_bytes=shutil.disk_usage(local_path(Path("."), root)).free)
                 return Browse(category, result.recommendations)
     except (OSError, ValueError, RavenError):

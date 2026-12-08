@@ -588,6 +588,30 @@ class InferenceTests(unittest.TestCase):
 
 
 class TerminalInterfaceTests(unittest.TestCase):
+    def test_menu_styles_carry_no_background_after_default_ui_merge(self):
+        # prompt_toolkit's default UI style paints parent class "menu" with
+        # bg:#888888, which renders as white boxes behind every menu row
+        # unless our own rules clear it. Only the selected row keeps a
+        # highlight bar. Replicate the Application merge.
+        try:
+            dependencies._load_tui()
+        except errors.RavenError as error:
+            self.skipTest(str(error))
+        from prompt_toolkit.styles import Style, merge_styles
+        from prompt_toolkit.styles.defaults import default_ui_style
+        merged = merge_styles([default_ui_style(), Style.from_dict(layout._tui_style_dict(False))])
+        for cls in ("menu", "menu.cmd", "menu.desc"):
+            with self.subTest(cls=cls):
+                attrs = merged.get_attrs_for_style_str(f"class:{cls}")
+                self.assertIn(attrs.bgcolor, ("", "default"), cls)
+                self.assertFalse(attrs.reverse, cls)
+        for cls in ("menu.selected", "menu.selected.cmd", "menu.selected.desc"):
+            with self.subTest(cls=cls):
+                attrs = merged.get_attrs_for_style_str(f"class:{cls}")
+                self.assertEqual(attrs.bgcolor, "5b9bd5", cls)
+                self.assertFalse(attrs.reverse, cls)
+                self.assertFalse(attrs.bold, cls)
+
     def test_fixed_input_during_stream_cancel_and_next_turn(self):
         try:
             dependencies._load_tui()

@@ -4,7 +4,12 @@ from pathlib import Path
 from raven.text import _sanitize
 from raven.models import performance
 from raven.models.registry import ModelSettings
-from .layout import _Glyphs, _truncate_width, _join_visual_lines
+from .layout import _Glyphs, _display_width, _truncate_width, _join_visual_lines
+
+
+def _pad_selected(text: str, cols: int) -> str:
+    """Stretch the selected row so its highlight bar spans the full width."""
+    return text + " " * max(0, cols - _display_width(text))
 
 
 def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
@@ -22,14 +27,16 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
         except OSError:
             size = "  unavailable"
         name = _truncate_width(_sanitize(path.name) + active, max(8, cols - len(size) - 5), glyphs.ellipsis)
-        style = "class:menu.selected.cmd" if i == model_index else "class:menu.cmd"
-        lines.append([(style, ("  > " if i == model_index else "    ") + name + size)])
+        selected = i == model_index
+        style = "class:menu.selected.cmd" if selected else "class:menu.cmd"
+        text = ("  > " if selected else "    ") + name + size
+        lines.append([(style, _pad_selected(text, cols) if selected else text)])
     cap = reasoning_supported if model_choices[model_index].name == current_model else None
     support = "reported supported" if cap is True else ("reported unsupported" if cap is False else "unverified")
     lines.extend([
-        [("class:muted", performance.summary(ModelSettings(model_choices[model_index].name, reasoning_choice)))],
-        [("class:muted", f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
-        [("class:muted", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
+        [("class:menu.desc", performance.summary(ModelSettings(model_choices[model_index].name, reasoning_choice)))],
+        [("class:menu.desc", f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
+        [("class:menu.desc", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
     ])
     return _join_visual_lines(lines, trailing_newline=False)
 
@@ -38,10 +45,12 @@ def category_fragments(cols, glyphs, index):
     from .catalog import CATEGORIES, DESCRIPTIONS
     lines = [[("class:md.h3", "Select model category")]]
     for i, (name, description) in enumerate(zip(CATEGORIES, DESCRIPTIONS)):
-        style = "class:menu.selected.cmd" if i == index else "class:menu.cmd"
-        text = ("> " if i == index else "  ") + name + "  " + description
-        lines.append([(style, _truncate_width(text, cols - 1, glyphs.ellipsis))])
-    lines.append([("class:muted", "Up/Down category | Enter open | Esc cancel")])
+        selected = i == index
+        style = "class:menu.selected.cmd" if selected else "class:menu.cmd"
+        text = ("> " if selected else "  ") + name + "  " + description
+        text = _truncate_width(text, cols, glyphs.ellipsis)
+        lines.append([(style, _pad_selected(text, cols) if selected else text)])
+    lines.append([("class:menu.desc", "Up/Down category | Enter open | Esc cancel")])
     return _join_visual_lines(lines)
 
 
@@ -52,14 +61,16 @@ def recommendation_fragments(cols, rows, glyphs, browser):
     if browser.has_more:
         options.append("Show more")
     if not options:
-        lines.append([("class:muted", _truncate_width(EMPTY, cols - 1, glyphs.ellipsis))])
+        lines.append([("class:menu.desc", _truncate_width(EMPTY, cols - 1, glyphs.ellipsis))])
     visible = max(1, rows - 10)
     first = min(max(0, browser.index - visible + 1), max(0, len(options) - visible))
     for i in range(first, min(len(options), first + visible)):
-        style = "class:menu.selected.cmd" if i == browser.index else "class:menu.cmd"
-        text = ("> " if i == browser.index else "  ") + _sanitize(options[i])
-        lines.append([(style, _truncate_width(text, cols - 1, glyphs.ellipsis))])
-    lines.append([("class:muted", "Estimated only | Enter details | Esc back")])
+        selected = i == browser.index
+        style = "class:menu.selected.cmd" if selected else "class:menu.cmd"
+        text = ("> " if selected else "  ") + _sanitize(options[i])
+        text = _truncate_width(text, cols, glyphs.ellipsis)
+        lines.append([(style, _pad_selected(text, cols) if selected else text)])
+    lines.append([("class:menu.desc", "Estimated only | Enter details | Esc back")])
     return _join_visual_lines(lines)
 
 
@@ -75,5 +86,5 @@ def confirmation_fragments(cols, glyphs, rec):
                  "The current model stays active until verification succeeds.",
                  "Press Y to download and activate | Esc back"):
         for segment in textwrap.wrap(_sanitize(text), width=max(12, cols-2)):
-            lines.append([("class:muted", segment)])
+            lines.append([("class:menu.desc", segment)])
     return _join_visual_lines(lines)

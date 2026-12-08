@@ -47,6 +47,25 @@ class CatalogTests(unittest.TestCase):
             self.assertIn("cached estimates", text)
             self.assertIn("tok/s", text)
 
+    def test_browse_refreshes_live_hardware_on_every_open(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            doc = payload()
+            prototype = doc["models"][0]
+            doc["models"] = [dict(prototype, model_id=f"test/model{i}",
+                artifact_filename=f"model{i}.gguf", estimated_tok_per_sec=30+i) for i in range(6)]
+            advisor_cache.save(advisor.normalize(encode(doc), "fast"), root)
+            snap = advisor_cache.load("fast", root)
+            live = dict(snap["hardware"], ram_available_bytes=1, ram_budget_bytes=1)
+            with patch.object(catalog.sys, "platform", "linux"), patch.object(
+                catalog.shutil, "disk_usage", return_value=type("Disk", (), {"free": 20_000_000_000})()):
+                with patch.object(catalog.advisor_provider, "observe_hardware", return_value=live):
+                    self.assertFalse(catalog.browse("Fast", root).rows)
+                # Provider unavailable: snapshot budget still lists candidates.
+                with patch.object(catalog.advisor_provider, "observe_hardware",
+                                   side_effect=advisor.AdvisorError("offline")):
+                    self.assertEqual(len(catalog.browse("Fast", root).rows), 6)
+
     def test_missing_cache_and_category_render(self):
         with TemporaryDirectory() as tmp:
             b = catalog.browse("Best Quality", Path(tmp))
