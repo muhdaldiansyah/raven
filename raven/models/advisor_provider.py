@@ -12,7 +12,7 @@ import time
 from raven.chat.session import CONTEXT_SIZE
 from raven.engine.process import _attach_windows_job, _close_windows_job
 from raven.paths import local_path
-from .advisor import AdvisorError, FLOORS, MAX_BYTES, TOP, VERSION, normalize
+from .advisor import AdvisorError, FLOORS, MAX_BYTES, TOP, VERSION, normalize, strict_json, _hardware
 
 TIMEOUT_SECONDS = 45
 ADVISOR_DIR = Path(".raven") / f"whichllm-{VERSION}"
@@ -101,13 +101,23 @@ def _capture(args, env, timeout, limit=MAX_BYTES):
                 proc.stdout.close()
 
 
-def discover(profile, root=None, *, timeout=TIMEOUT_SECONDS):
-    args = command(profile, root)
+def _run_provider(args, root, timeout):
     if not Path(args[0]).is_file():
         raise AdvisorError("WhichLLM environment unavailable")
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("HF_", "HUGGING_FACE_", "WHICHLLM_", "PYTHON"))}
     env["NO_COLOR"] = "1"
     env["XDG_CACHE_HOME"] = str(local_path(Path(".raven/whichllm-cache"), root))
-    raw = _capture(args, env, timeout)
-    return normalize(raw, profile)
+    return _capture(args, env, timeout)
+
+
+def discover(profile, root=None, *, timeout=TIMEOUT_SECONDS):
+    return normalize(_run_provider(command(profile, root), root, timeout), profile)
+
+
+def observe_hardware(root=None, *, timeout=20):
+    base = command('any', root)
+    args = base[:5] + ['hardware', '--json']
+    if '--cpu-only' in base:
+        args.append('--cpu-only')
+    return _hardware(strict_json(_run_provider(args, root, timeout)).get('hardware'))
