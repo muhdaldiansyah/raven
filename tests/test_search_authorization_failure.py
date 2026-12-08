@@ -116,7 +116,8 @@ class SearchFailureTests(unittest.TestCase):
             with self.subTest(failure=failure):
                 reply, model, provider, chunks, _, session = self.invoke(
                     "Apa versi terbaru llama.cpp?", "llama.cpp latest version 2026", failure)
-                model.assert_called_once()
+                model.assert_not_called()
+                self.assertEqual(reply.inference_calls, 0)
                 self.assertGreaterEqual(provider.call_count, 1)
                 self.assertLessEqual(provider.call_count, run._MAX_SEARCH_INVOCATIONS)
                 for call in provider.call_args_list:
@@ -130,7 +131,7 @@ class SearchFailureTests(unittest.TestCase):
 
     def test_denial_does_not_reenter_model_or_trace_query(self):
         reply, model, provider, chunks, traces, _ = self.invoke(
-            "Berapa versi terbarunya?", "AcmeInternal latest version")
+            "Which one should I search?", "AcmeInternal latest version")
         model.assert_called_once()
         provider.assert_not_called()
         self.assertFalse(reply.searched)
@@ -140,25 +141,76 @@ class SearchFailureTests(unittest.TestCase):
 
     def test_privacy_failure_does_not_invoke_provider(self):
         reply, model, provider, _, traces, _ = self.invoke(
-            "Apa versi terbaru llama.cpp?", "llama.cpp password=secret123")
+            "Look up llama.cpp", "llama.cpp password=secret123")
         model.assert_called_once()
         provider.assert_not_called()
         self.assertEqual(reply.search_status, "privacy_blocked")
         self.assertNotIn("secret123", json.dumps(traces))
 
-    def test_required_search_cannot_stream_direct_guess(self):
+    def test_explicit_search_runs_before_any_model_inference(self):
+        from tests.test_turn import found
         chunks = []
-        def pretend_model(*args, **kwargs):
-            if kwargs["on_text"]:
-                kwargs["on_text"]("v0.0.90")
-            return run._StreamOutcome("v0.0.90", "stop", 20, 8)
-        with patch.object(run, "_stream_completion", side_effect=pretend_model), \
-                patch.object(run, "_count_tokens", return_value=100):
-            reply = run.stream_chat(0, "test", "Apa versi terbaru llama.cpp?",
-                                    on_text=chunks.append)
-        self.assertEqual(reply.search_status, "retrieval_required")
+        session = history_session()
+        with patch.multiple(run, _SEARCH_PROVIDER_ORDER="ddgs",
+                            _SEARCH_FALLBACK_ENABLED=False):
+            for prompt, expected in (
+                ("Apa versi terbaru Python?", "Python latest version"),
+                ("Apa versi terbaru MariaDB?", "MariaDB latest version"),
+                ("Apa versi terbaru llama.cpp?", "llama.cpp latest version"),
+            ):
+                with self.subTest(prompt=prompt):
+                    def pretend_model(*args, **kwargs):
+                        provider.assert_called_once()
+                        self.assertEqual(provider.call_args.args[0], expected)
+                        messages = args[2]["messages"]
+                        self.assertEqual(messages[-1]["role"], "tool")
+                        self.assertEqual(json.loads(messages[-1]["content"])["status"], "ok")
+                        kwargs["on_text"]("Verified result [1].")
+                        return run._StreamOutcome("Verified result [1].", "stop", 20, 8)
+                    chunks.clear()
+                    with patch.object(run, "_execute_web_search", return_value=found(
+                            ("https://docs.example.com/release", "Release evidence", ""))) as provider, \
+                            patch.object(run, "_stream_completion", side_effect=pretend_model) as model, \
+                            patch.object(run, "_count_tokens", return_value=100):
+                        reply = run.stream_chat(0, "test", prompt, session=session,
+                                                on_text=chunks.append)
+                    model.assert_called_once()
+                    self.assertEqual(reply.inference_calls, 1)
+                    self.assertEqual(reply.tool_calls, 1)
+                    self.assertTrue(reply.searched)
+                    self.assertEqual("".join(chunks), reply.text)
+                    self.assertIn("[1]", reply.text)
+
+    def test_ambiguous_latest_request_clarifies_without_model_or_provider(self):
+        chunks = []
+        with patch.object(run, "_stream_completion") as model, \
+                patch.object(run, "_execute_web_search") as provider:
+            reply = run.stream_chat(0, "test", "Berapa versi terbarunya?",
+                                    session=history_session(), on_text=chunks.append)
+        model.assert_not_called()
+        provider.assert_not_called()
+        self.assertEqual(reply.search_status, "ambiguous_search_subject")
+        self.assertEqual(reply.inference_calls, 0)
+        self.assertFalse(reply.searched)
         self.assertEqual("".join(chunks), reply.text)
-        self.assertNotIn("v0.0.90", reply.text)
+        self.assertIn("software", reply.text)
+
+    def test_explicit_today_with_stale_or_undated_results_does_not_generate(self):
+        from tests.test_turn import found
+        for date in ("2024-01-01T00:00:00Z", ""):
+            with self.subTest(date=date), \
+                    patch.multiple(run, _SEARCH_PROVIDER_ORDER="ddgs", _SEARCH_FALLBACK_ENABLED=False), \
+                    patch.object(run, "_execute_web_search", return_value=found(
+                        ("https://example.org/news", "Old or undated story", date))) as provider, \
+                    patch.object(run, "_stream_completion") as model:
+                reply = run.stream_chat(0, "test", "Cari berita AI hari ini",
+                                        session=history_session())
+                model.assert_not_called()
+                provider.assert_called_once()
+                self.assertEqual(provider.call_args.kwargs["timelimit"], "d")
+                self.assertEqual(reply.search_status, "freshness_unverified")
+                self.assertEqual(reply.sources, ())
+                self.assertFalse(reply.cited)
 
     def test_ordinary_chat_still_streams(self):
         chunks = []
