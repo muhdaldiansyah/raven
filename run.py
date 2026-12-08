@@ -1771,7 +1771,8 @@ def _literal_query_in_prompt(query: str, prompt: str) -> bool:
 _SEARCH_PROJECTIONS = (
     (r"(?:apa(?:kah)?|berapa|apakah|what is|what's)\s+(?:the\s+)?(?:versi terbaru|versi terkini|latest version|current version)(?:\s+(?:of|for))?\s+(.+)", "latest version"),
     (r"(?:what is|what's)\s+(?:the\s+)?latest\s+(.+?)\s+(?:version|release)", "latest version"),
-    (r"(?:cari|carikan|search for|find)\s+(?:berita|news)\s+(.+?)\s+(?:hari ini|today|terkini|terbaru)", "news today"),
+    (r"(?:cari|carikan|search for|find)\s+(?:berita|news)\s+(.+?)\s+(?:hari ini|today)", "news today"),
+    (r"(?:cari|carikan|search for|find)\s+(?:berita|news)\s+(.+?)\s+(?:terkini|terbaru|latest|recent)", "latest news"),
     (r"(?:cari|carikan|search for|find)\s+(?:dokumentasi|documentation|docs)\s+(.+)", "documentation"),
     (r"(?:apa|what is|what's)\s+(?:dokumentasi|documentation|docs)(?:\s+(?:of|for))?\s+(.+)", "documentation"),
     (r"(?:siapa|who is|who's)\s+(?:the\s+)?CEO\s+(.+?)\s+(?:sekarang|saat ini|currently|now)", "current CEO"),
