@@ -31,7 +31,7 @@ def model_bytes(arch="qwen35", context=8192, split=1):
 
 class AcquisitionTests(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
         self.raw = model_bytes()
         self.digest = hashlib.sha256(self.raw).hexdigest()
         self.row = {"artifact_repo_id": "org/model", "artifact_filename": "model.gguf",
