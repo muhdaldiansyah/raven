@@ -131,8 +131,10 @@ def acquire_file(artifact, root=None, *, cancel=None, progress=None, before_publ
         return destination
     staging = _safe_path(Path(".raven/acquisitions") / (artifact.sha256 + ".gguf"), root)
     part = _safe_path(Path(".raven/acquisitions") / (artifact.sha256 + ".gguf.part"), root)
-    if staging.exists() and (not staging.is_file() or staging.stat().st_size != artifact.size):
-        raise RavenError("Invalid staged artifact; remove the private staged file and retry")
+    if staging.exists() and not staging.is_file():
+        raise RavenError("Invalid staged artifact path")
+    if staging.exists() and staging.stat().st_size != artifact.size:
+        staging.unlink()
     if not staging.exists():
         remaining = artifact.size - min(artifact.size, part.stat().st_size if part.is_file() else 0)
         if shutil.disk_usage(local_path(Path("."), root)).free < remaining + recommendation.DISK_HEADROOM_BYTES:

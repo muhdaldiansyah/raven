@@ -15,12 +15,17 @@ raven/
     assets.py                # pinned runtime/model catalog
     download.py, archive.py  # verified acquisition and extraction
     dependencies.py          # workspace-local packages
+    advisor_setup.py         # optional installation-time discovery
   engine/
     server.py, process.py     # managed server and process cleanup
     control.py, context.py   # readiness, capabilities, token accounting
     sse.py, stream.py        # bounded inference protocol
   models/
     registry.py, manager.py  # local model discovery, settings, switching
+    advisor.py, advisor_provider.py, advisor_cache.py
+    recommendation.py        # compatibility and ranking
+    acquisition.py, gguf.py  # verified recommended artifacts
+    performance.py           # local decode observations
   chat/
     session.py, turn.py      # bounded history and chat/tool orchestration
   tools/
@@ -30,6 +35,7 @@ raven/
   tui/
     app.py, plain.py         # event/session coordination, plain interface
     commands.py, selector.py # slash commands and model selection
+    catalog.py               # offline category browsing
     dependencies.py          # lazy terminal dependency loading
     view.py, chrome.py       # layout and status/menu presentation
     layout.py, render.py     # width-aware styling and turn rendering
@@ -41,13 +47,13 @@ models/, bin/, .raven/       # ignored local assets and generated state
 
 ## Dependency boundaries
 
-Entry points call orchestration. The TUI delegates to chat and model management. Chat uses engine and tools; model management owns the active runtime. The engine uses the model registry, shared workspace contracts, shared terminal glyphs for its startup spinner and the model-independent context-size constant in chat/session.py. Engine modules do not import the interactive TUI. The isolated web search worker imports its own module directly, not the CLI. Setup imports the pinned dependency declarations but does not load prompt_toolkit or DDGS until needed. No new runtime dependency was introduced by the refactor.
+Entry points call orchestration. The TUI delegates to chat and model management. Chat uses engine and tools; model management owns the active runtime. The engine uses the model registry, shared workspace contracts, shared terminal glyphs for its startup spinner and the model-independent context-size constant in chat/session.py. Engine modules do not import the interactive TUI. The isolated web search worker imports its own module directly, not the CLI. Setup imports the pinned dependency declarations but does not load prompt_toolkit or DDGS until needed. The core runtime dependencies remain unchanged; the optional WhichLLM environment is installed separately.
 
-Keep imports acyclic. Shared paths, text and glyphs must not depend on higher-level modules. Keep the current single active model; the future advisor supplies candidates, not runtime ownership.
+Keep imports acyclic. Shared paths, text and glyphs must not depend on higher-level modules. Keep the current single active model; the advisor supplies candidates, not runtime ownership.
 
 ## Storage and invariants
 
-Retain the existing flat single-file GGUF layout in models/, binaries in bin/llama/, workspace-local packages, config and lock in .raven/. No migration or automatic download/switch is part of this refactor. Preserve the pinned default Qwen3.5-4B Q4_K_M, llama.cpp b13041, 8192-token context, bounded RAM-only conversation, native tool security, cancellation, process cleanup and model switching rollback. Existing CLI options and terminal interaction remain stable.
+Retain the existing flat single-file GGUF layout in models/, binaries in bin/llama/, workspace-local packages, config and lock in .raven/. No migration or silent recommended-model download/switch. Preserve the pinned default Qwen3.5-4B Q4_K_M, llama.cpp b13041, 8192-token context, bounded RAM-only conversation, native tool security, cancellation, process cleanup and model switching rollback. Existing CLI options and terminal interaction remain stable.
 
 ## Phase 00 review
 
@@ -57,6 +63,6 @@ The largest remaining production module is tui/app.py (634 lines), which owns on
 
 Verification: `python3 -B -m unittest discover -s tests -v` after preparing workspace-local dependencies. GitHub Actions executes the Linux suite with fake servers and mocked platform-specific paths; live inference, actual Windows process handling, hardware memory/performance and live DDGS availability are not established by these tests.
 
-## Next milestone: hardware-aware model selection
+## Hardware-aware model selection
 
-Qualify a pinned whichllm release against actual output and hardware support before adding the dependency. Discovery belongs in installation, with a versioned local recommendation cache and explicit runtime compatibility filtering. Default remains fixed; Fast and Best Quality are candidate lists; Custom remains user controlled. No silent download or switch. Estimated speed, measured speed and unknown quality must remain distinct. Keep the existing entry points.
+WhichLLM 0.6.10 has Linux CLI qualification. Discovery runs during installation, with a versioned local recommendation cache and explicit runtime compatibility filtering. Default remains fixed; Fast and Best Quality are candidate lists; Custom remains user controlled. No silent download or switch. Estimated speed, observed decode speed and unknown quality remain distinct. See [Final qualification](final-qualification.md) for the evidence and remaining platform gates.
