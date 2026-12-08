@@ -35,7 +35,7 @@ def _format_welcome_card(width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
     info_rows: list[list[tuple[str, str]]] = [
         [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} local intelligence")],
         [("", "Local inference"), ("class:muted", f" {glyphs.dot} llama.cpp")],
-        [("class:muted", f"Web search {glyphs.dot} stateless turns")],
+        [("class:muted", f"Web search {glyphs.dot} RAM-only context")],
         [("class:muted", f"/help {glyphs.dot} ^J newline {glyphs.dot} Esc cancel")],
     ]
     info_widths = [sum(_display_width(t) for _, t in row) for row in info_rows]

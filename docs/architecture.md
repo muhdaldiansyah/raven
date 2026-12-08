@@ -1,64 +1,62 @@
 # Raven architecture
 
-## Purpose
+Raven is a minimal terminal interface for local intelligence. Its development philosophy is: There is always a better way to understand.
 
-Raven is a minimal terminal interface for local intelligence. Use the existing TUI and one managed inference server. Keep the entry points stable. The package layout below is a target, not an instruction to create empty directories.
-
-## Baseline
-
-Baseline commit: `038ea350d511a6fbd6511f7c7de1b15d4483326a`.
-
-The current source consists of `run.py` (3,768 physical lines), `install.py` (493), and `conversation.py` (182), assuming a final newline. The five existing test files cover installation, conversation, model management, runtime/TUI, and web search. Their imports and mock targets depend on the current top-level modules, so moving functions without updating their call sites and patch targets can invalidate tests.
-
-The installer imports model discovery, path validation, GGUF validation, and locking from `run.py`. The runtime, model management, streaming, search, chat orchestration, and TUI are also coupled inside that file. Establish a regression baseline before extracting these responsibilities.
-
-## Target boundaries
+## Current source layout
 
 ```text
-install.py                  # stable entry point
-run.py                      # stable entry point
+run.py, install.py           # stable six-line entry points
 raven/
-  app.py                    # application orchestration
-  config.py                 # user preferences
-  paths.py                  # workspace paths and containment
-  setup/                    # installation, dependencies, verified assets
-  engine/                   # server lifecycle, HTTP, streaming, capabilities
-  models/                   # local discovery, switching, advisor, downloads, telemetry
-  chat/                     # turn orchestration, session and context
-  tools/                    # bounded tool dispatch and web search
-  tui/                      # input, commands, selector, rendering and status
-tests/                      # existing tests and new focused tests
-docs/                       # concise engineering decisions
-models/                     # ignored user model artifacts
-bin/                        # ignored runtime binaries
-.raven/                     # ignored generated state and dependencies
+  app.py                     # CLI and application lifecycle
+  errors.py, paths.py        # operational errors, workspace paths and locking
+  text.py, glyphs.py         # shared sanitization and encoding-aware glyphs
+  setup/
+    installer.py             # installation orchestration
+    assets.py                # pinned runtime/model catalog
+    download.py, archive.py  # verified acquisition and extraction
+    dependencies.py          # workspace-local packages
+  engine/
+    server.py, process.py     # managed server and process cleanup
+    control.py, context.py   # readiness, capabilities, token accounting
+    sse.py, stream.py        # bounded inference protocol
+  models/
+    registry.py, manager.py  # local model discovery, settings, switching
+  chat/
+    session.py, turn.py      # bounded history and chat/tool orchestration
+  tools/
+    config.py, protocol.py   # pinned dependency, schema and privacy
+    evidence.py, citations.py
+    web_search.py            # isolated DDGS worker
+  tui/
+    app.py, plain.py         # event/session coordination, plain interface
+    commands.py, selector.py # slash commands and model selection
+    dependencies.py          # lazy terminal dependency loading
+    view.py, chrome.py       # layout and status/menu presentation
+    layout.py, render.py     # width-aware styling and turn rendering
+    markdown.py, stream.py   # incremental Markdown and scrollback
+tests/                       # regression and entry-point tests
+docs/                        # engineering decisions
+models/, bin/, .raven/       # ignored local assets and generated state
 ```
 
-Create only modules that own existing or newly needed responsibilities. Split cohesive code only when the boundary reduces complexity. Package initialization must not start servers or perform network operations.
+## Dependency boundaries
 
-## Dependency direction
+Entry points call orchestration. The TUI delegates to chat and model management. Chat uses engine and tools; model management owns the active runtime. The engine uses the model registry, shared workspace contracts, shared terminal glyphs for its startup spinner and the model-independent context-size constant in chat/session.py. Engine modules do not import the interactive TUI. The isolated web search worker imports its own module directly, not the CLI. Setup imports the pinned dependency declarations but does not load prompt_toolkit or DDGS until needed. No new runtime dependency was introduced by the refactor.
 
-Entry points call application/setup orchestration. TUI delegates to orchestration, chat and model management; chat/model management use engine and tools. Engine and tools do not depend on TUI. Advisor supplies data to model management and must not control the active server. Shared paths and configuration must not import higher-level modules. Avoid circular imports and compatibility shims that duplicate mutable state.
+Keep imports acyclic. Shared paths, text and glyphs must not depend on higher-level modules. Keep the current single active model; the future advisor supplies candidates, not runtime ownership.
 
 ## Storage and invariants
 
-Keep existing `models/`, `bin/`, and `.raven/` paths during behavior-preserving extraction. Retain the flat single-file GGUF layout and existing configuration, package and runtime lock paths. Do not migrate working files just for appearance. Introduce cache/state subdirectories only when new features need them. Never put model weights into category-specific directories; Fast and Best Quality are logical classifications.
+Retain the existing flat single-file GGUF layout in models/, binaries in bin/llama/, workspace-local packages, config and lock in .raven/. No migration or automatic download/switch is part of this refactor. Preserve the pinned default Qwen3.5-4B Q4_K_M, llama.cpp b13041, 8192-token context, bounded RAM-only conversation, native tool security, cancellation, process cleanup and model switching rollback. Existing CLI options and terminal interaction remain stable.
 
-Preserve the pinned default Qwen3.5-4B Q4_K_M, current llama.cpp runtime and 8192-token context, single active model, bounded RAM-only conversation, native tool security, cancellation, process cleanup, and switching rollback. Preserve existing CLI options, TUI behavior, offline operation, and default/custom model selection.
+## Phase 00 review
 
-## Phase 00: migration gates
+Baseline commit: `038ea350d511a6fbd6511f7c7de1b15d4483326a`. The original run.py had 3,768 lines; installer and conversation code lived beside it. The baseline suite passed 78 tests. The extracted TUI and installer entry points now each have six lines. The previous regression run (commit ecb3573) passed 79 tests, including a new search-failure rendering test. The final review adds CLI/import smoke tests and removes the engine-to-TUI glyph dependency. Qualification of this final commit requires its own successful regression run; earlier results are not evidence of its success.
 
-1. Establish philosophy, boundaries and the unchanged baseline test command.
-2. Extract one cohesive boundary at a time, starting with the model-independent conversation code or shared filesystem contracts.
-3. Separate runtime lifecycle/client and model management; move callers and mock targets together.
-4. Extract bounded tool handling and chat orchestration, then TUI rendering/input.
-5. Reduce entry points to orchestration wrappers only when script subprocess invocation, workspace root resolution, and all tests remain correct.
-6. Re-run the complete regression suite after every extraction. Qualify actual local inference separately.
+The largest remaining production module is tui/app.py (634 lines), which owns one prompt-toolkit application, its event callbacks and mutable session state. Its rendering and selector are already separate. Splitting the remaining closures would require a new state object and more cross-module event coordination. Retain it for now as a reviewed exception, and revisit the boundary when model-selection behavior changes. The guideline is a review trigger, not a hard line limit.
 
-Baseline command (after workspace-local dependencies are prepared): `python3 -B -m unittest discover -s tests -v`.
+Verification: `python3 -B -m unittest discover -s tests -v` after preparing workspace-local dependencies. GitHub Actions executes the Linux suite with fake servers and mocked platform-specific paths; live inference, actual Windows process handling, hardware memory/performance and live DDGS availability are not established by these tests.
 
-Phase 00 is not qualified merely by documenting the architecture. No new model recommendation feature belongs in the behavior-preserving extraction commits.
+## Next milestone: hardware-aware model selection
 
-## Next milestone
-
-After qualification, evaluate a pinned whichllm release against actual JSON output. Discovery belongs in installation, with an optional cached advisor and runtime compatibility filtering. Default remains fixed; Fast and Best Quality are candidate lists, Custom remains user controlled. No automatic model download or switch. Estimated speed and measured speed must remain distinct.
+Qualify a pinned whichllm release against actual output and hardware support before adding the dependency. Discovery belongs in installation, with a versioned local recommendation cache and explicit runtime compatibility filtering. Default remains fixed; Fast and Best Quality are candidate lists; Custom remains user controlled. No silent download or switch. Estimated speed, measured speed and unknown quality must remain distinct. Keep the existing entry points.
