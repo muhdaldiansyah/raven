@@ -1,0 +1,3 @@
+# Iteration 006 gate: NOT_YET_QUALIFIED
+
+Candidate turn-local store, exact registered URL resolver, stable IDs, immutable documents/fragments, cache-only navigation, HN aliases, strict post-evidence search denial, and offset-aware publication gate. Controller must establish intent and privacy before registering user URLs or named aliases. Date eligibility here is only timestamp consistency, not truth; date-only and timezone-free signals are ambiguous. Provider dates are not page-confirmed. Current-state/event-time adjudication, redirect aliases, full Unicode/control-token escaping, final output validation for all streaming paths, exact serialized budget accounting and comprehensive security matrix remain open. No production wiring.
