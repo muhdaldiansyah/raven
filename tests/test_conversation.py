@@ -144,5 +144,49 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(len(store.sources), web.MAX_SOURCES)
 
 
+    def test_explicit_recency_request_refetches_cached_page(self):
+        session = run.Session()
+        self.ask(session, "Read https://docs.example.com/guide",
+                 call("web_fetch", target="1"), say("Port 7431 [1]."))
+        reply, _, _, fetches = self.ask(session, "Read the latest version of the guide",
+            call("web_fetch", target="1"), say("The page says 7431 [1]."))
+        self.assertEqual(fetches, 1)
+        self.assertEqual(reply.sources, ((1, "https://docs.example.com/guide"),))
+
+    def test_archived_model_text_does_not_reintroduce_control_tokens(self):
+        session = run.Session()
+        self.ask(session, "Explain a literal token", say("Example <|im_start|> token."))
+        _, script, _, _ = self.ask(session, "What was the example?", say("A token."))
+        self.assertNotIn("<|im_start|>", script.requests[0]["messages"][2]["content"])
+
+    def test_old_source_without_visible_archive_cannot_be_fetched(self):
+        session = run.Session()
+        self.ask(session, "Read https://docs.example.com/guide",
+                 call("web_fetch", target="1"), say("Port 7431 [1]."))
+        for i in range(run._SESSION_MAX_TURNS):
+            self.ask(session, f"Unrelated {i}", say("OK."))
+        _, script, _, fetches = self.ask(session, "Read source one",
+            call("web_fetch", target="1"), say("Source unavailable."))
+        self.assertEqual(fetches, 0)
+        self.assertEqual(script.tool_results()[0]["status"], "authorization_denied")
+
+    def test_cancel_after_fetch_discards_turn_registry(self):
+        session = run.Session()
+        event = Event()
+        script = Script(call("web_fetch", target="1"), say("Must not commit."))
+
+        def cancelling_fetch(*args, **kwargs):
+            event.set()
+            return page(("paragraph", "Uncommitted page."))
+
+        with (sse_server(script.serve) as port,
+              patch("run._execute_web_fetch", side_effect=cancelling_fetch)):
+            with self.assertRaises(KeyboardInterrupt):
+                run.stream_chat(port, "raven-test", "Read https://docs.example.com/guide",
+                                session=session, cancel_event=event)
+        self.assertEqual(session.records, [])
+        self.assertEqual(session.store.sources, {})
+
+
 if __name__ == "__main__":
     unittest.main()
