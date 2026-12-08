@@ -1,0 +1,15 @@
+# Phase 03 — Recommendation policy
+
+The default remains the pinned Qwen3.5-4B Q4_K_M. Custom remains local and user controlled. No installer or TUI call site changes are included yet.
+
+Fast is sorted by estimated decode speed descending (30 tok/s floor), then speed confidence and quality evidence. Best Quality is sorted by provider general quality score descending (8 tok/s floor), then evidence confidence and speed. Best Quality excludes missing, zero-confidence and self-reported evidence. Neither score nor rank is a measured Raven benchmark. Use the provider's separate top-30 profile queries, retain up to 10 deduplicated results, show the first three later. Empty sets stay empty; no automatic threshold relaxation. These rankings are conditional on the provider's prefilter, not global rankings.
+
+Require actual GGUF artifact identifiers, a portable local basename, known context >=8192, supported llama.cpp engine and placement, no split files, lookup tables, engine packs or multi-GPU. CPU-only placement on current non-Apple-Silicon advisor paths; full GPU placement only on the single Apple unified-memory path. No arbitrary provider commands. Require estimated total memory (provider vram_required_bytes includes CPU-only total) to fit the conservative minimum of reported RAM/budget/availability and Metal memory where applicable. Never sum unified RAM and VRAM. Require current workspace free disk supplied by caller, plus a provisional 512 MiB reserve. Disk checking is conservative even for already installed models until acquisition can identify verified local artifacts.
+
+Hardware identity compares reported OS, CPU, total RAM and GPU inventory. If a fresh observation is supplied, require matching identity and use the smaller transient budget. If not supplied, results remain snapshot-only. The caller must check cache age via advisor_cache.load, select the correct platform mode and measure workspace disk; the production installer and selector are not yet wired. All recommendations remain estimated and require revision, SHA-256, GGUF architecture/header, placement/runtime validation and explicit consent before acquisition or activation. The provider JSON does not supply sufficient artifact integrity or architecture proof. No model is qualified merely by passing this policy.
+
+Policy uses conservative provisional thresholds; they may exclude runnable candidates. Live macOS/Windows, runtime architecture qualification, actual inference and benchmark calibration remain pending.
+
+## Live qualification
+
+Linux CPU-only run 48057858575 at commit 46bc400: 100/100 PASS in 16.519s. Fast: 4 provider rows, 3 selected, 1 split GGUF rejected. Best Quality: 30 rows, 10 selected, 1 memory rejection, 6 missing GGUF artifact, 5 insufficient quality evidence; 8 further eligible rows fell outside the cap. All selected rows remain estimated and verification-required. These are runner-specific estimates, not target-hardware benchmarks. Temporary live gate removed after this experiment. https://github.com/muhdaldiansyah/raven/actions/runs/48057858575
