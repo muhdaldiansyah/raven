@@ -29,3 +29,32 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
         [("class:muted", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
     ])
     return _join_visual_lines(lines, trailing_newline=False)
+
+
+def category_fragments(cols, glyphs, index):
+    from .catalog import CATEGORIES, DESCRIPTIONS
+    lines = [[("class:md.h3", "Select model category")]]
+    for i, (name, description) in enumerate(zip(CATEGORIES, DESCRIPTIONS)):
+        style = "class:menu.selected.cmd" if i == index else "class:menu.cmd"
+        text = ("> " if i == index else "  ") + name + "  " + description
+        lines.append([(style, _truncate_width(text, cols - 1, glyphs.ellipsis))])
+    lines.append([("class:muted", "Up/Down category | Enter open | Esc cancel")])
+    return _join_visual_lines(lines)
+
+
+def recommendation_fragments(cols, rows, glyphs, browser):
+    from .catalog import EMPTY, candidate_label
+    lines = [[("class:md.h3", browser.category + " (cached estimates)")]]
+    options = [candidate_label(rec) for rec in browser.visible]
+    if browser.has_more:
+        options.append("Show more")
+    if not options:
+        lines.append([("class:muted", _truncate_width(EMPTY, cols - 1, glyphs.ellipsis))])
+    visible = max(1, rows - 10)
+    first = min(max(0, browser.index - visible + 1), max(0, len(options) - visible))
+    for i in range(first, min(len(options), first + visible)):
+        style = "class:menu.selected.cmd" if i == browser.index else "class:menu.cmd"
+        text = ("> " if i == browser.index else "  ") + _sanitize(options[i])
+        lines.append([(style, _truncate_width(text, cols - 1, glyphs.ellipsis))])
+    lines.append([("class:muted", "Estimated only | Enter details | Esc back")])
+    return _join_visual_lines(lines)
