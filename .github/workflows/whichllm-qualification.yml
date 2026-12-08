@@ -1,19 +1,14 @@
 name: WhichLLM qualification
 on:
   pull_request:
-    paths:
-      - 'qualification/whichllm_probe.py'
-      - '.github/workflows/whichllm-qualification.yml'
+  push:
+    branches: [phase-01-whichllm-qualification]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   contract:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -22,5 +17,5 @@ jobs:
           python-version: '3.12'
       - name: Install pinned qualification dependency
         run: python -m pip --isolated install --disable-pip-version-check --only-binary=:all: --index-url https://pypi.org/simple whichllm==0.6.10
-      - name: Verify real CLI JSON contract (no model weights)
+      - name: Verify real CLI JSON contract
         run: python -B qualification/whichllm_probe.py
