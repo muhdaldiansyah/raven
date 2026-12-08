@@ -5,10 +5,8 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-/docs/
 /models/
 /bin/
 /llamacpp/
 .DS_Store
-AGENTS.md
 CLAUDE.md

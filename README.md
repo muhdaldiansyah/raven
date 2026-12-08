@@ -1,5 +1,7 @@
 # Raven
 
+*There is always a better way to understand.*
+
 Raven is a minimal terminal interface for local intelligence with automatic native web search. It runs a local GGUF language model (default `Qwen3.5-4B-Q4_K_M.gguf`) through a managed `llama-server` (`llama.cpp` `b13041`) process using the Python standard library, `prompt_toolkit` for its inline scrollback terminal interface, and `ddgs` for bounded web search.
 
 ## Prerequisites
