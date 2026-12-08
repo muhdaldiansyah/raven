@@ -17,6 +17,7 @@ from unittest.mock import Mock, call, patch
 
 import install
 import run
+from raven.chat import turn
 from raven import errors
 from raven.tools import protocol
 from raven.tui import dependencies
