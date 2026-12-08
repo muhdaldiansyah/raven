@@ -1,0 +1,178 @@
+"""Offline regression tests for Raven's search authorization/failure boundary."""
+import json
+import time
+import unittest
+from unittest.mock import patch
+
+import run
+
+
+def history_session():
+    session = run.Session()
+    session.records.append(run._HistoryTurn(
+        "My private project is AcmeInternal", "Understood.", (), "2026-12-08"))
+    return session
+
+
+def tool_outcome(query):
+    return run._StreamOutcome(
+        "", "tool_calls", input_tokens=30, output_tokens=10,
+        tool_calls=(run.ToolCall("call_1", "web_search",
+                                 json.dumps({"query": query})),))
+
+
+class SearchAuthorizationTests(unittest.TestCase):
+    def authorize(self, query, prompt, *, history=True, exposed=False):
+        return run._authorize_search_query(
+            query, prompt, history_restricted=history, exposed_external=exposed)
+
+    def test_literal_query(self):
+        self.assertEqual(self.authorize("llama.cpp", "Cari llama.cpp"),
+                         ("llama.cpp", "ok"))
+
+    def test_reformulated_latest_version(self):
+        for history in (False, True):
+            with self.subTest(history=history):
+                self.assertEqual(self.authorize(
+                    "llama.cpp latest version 2026", "Apa versi terbaru llama.cpp?",
+                    history=history), ("llama.cpp latest version", "ok"))
+
+    def test_malay_version(self):
+        self.assertEqual(self.authorize("Python release", "Apakah versi terkini Python?"),
+                         ("Python latest version", "ok"))
+
+    def test_english_version(self):
+        self.assertEqual(self.authorize("latest llama.cpp build 2026",
+                                        "What is the latest llama.cpp release?"),
+                         ("llama.cpp latest version", "ok"))
+
+    def test_news_today(self):
+        self.assertEqual(self.authorize("AI news today", "Cari berita AI hari ini"),
+                         ("AI news today", "ok"))
+
+    def test_recent_news_is_not_today(self):
+        self.assertEqual(run._project_current_search("Cari berita AI terbaru"),
+                         "AI latest news")
+
+    def test_history_term_not_exported_in_projection(self):
+        self.assertEqual(self.authorize("llama.cpp latest version AcmeInternal",
+                                        "Apa versi terbaru llama.cpp?"),
+                         ("llama.cpp latest version", "ok"))
+
+    def test_ambiguous_follow_up_does_not_export_history(self):
+        self.assertEqual(self.authorize("AcmeInternal latest version",
+                                        "Berapa versi terbarunya?"),
+                         (None, "query_not_authorized"))
+
+    def test_sensitive_query_not_retried(self):
+        self.assertEqual(self.authorize("llama.cpp password=secret123",
+                                        "Apa versi terbaru llama.cpp?"),
+                         (None, "privacy_blocked"))
+
+    def test_sensitive_prompt_not_projected(self):
+        self.assertIsNone(run._project_current_search(
+            "Apa versi terbaru Python? password=secret123"))
+
+    def test_compound_request_not_blindly_projected(self):
+        self.assertIsNone(run._project_current_search(
+            "Apa versi terbaru Python dan MariaDB?"))
+
+    def test_post_evidence_boundary(self):
+        self.assertEqual(self.authorize("llama.cpp", "Cari llama.cpp", exposed=True),
+                         (None, "authorization_denied"))
+
+    def test_distinct_status_labels(self):
+        self.assertNotEqual(
+            run._search_summary_line(run.SearchEvidence("query_not_authorized", (), {})),
+            run._search_summary_line(run.SearchEvidence("authorization_denied", (), {})))
+
+    def test_denial_never_invokes_provider(self):
+        turn = run._Turn("Berapa versi terbarunya?", "two", time.monotonic() + 30,
+                         None, None, history_session())
+        with patch.object(run, "_execute_web_search") as provider:
+            evidence, result, status = turn.search({"query": "AcmeInternal"}, lambda *_: None)
+        provider.assert_not_called()
+        self.assertEqual(turn.searches, 0)
+        self.assertEqual(status, "query_not_authorized")
+        self.assertEqual(result["results"], [])
+
+
+class SearchFailureTests(unittest.TestCase):
+    def invoke(self, prompt, query, failure="timeout"):
+        session = history_session()
+        chunks, traces = [], []
+        with patch.multiple(run, _SEARCH_PROVIDER_ORDER="ddgs",
+                            _SEARCH_FALLBACK_ENABLED=False), \
+                patch.object(run, "_stream_completion", return_value=tool_outcome(query)) as model, \
+                patch.object(run, "_count_tokens", return_value=100), \
+                patch.object(run, "_execute_web_search",
+                             return_value=run._error_evidence(failure)) as provider:
+            reply = run.stream_chat(0, "test", prompt, session=session,
+                                    on_text=chunks.append, on_trace=traces.append)
+        return reply, model, provider, chunks, traces, session
+
+    def test_terminal_provider_failures_do_not_reenter_model(self):
+        for failure in ("timeout", "no_results", "rate_limited", "unavailable"):
+            with self.subTest(failure=failure):
+                reply, model, provider, chunks, _, session = self.invoke(
+                    "Apa versi terbaru llama.cpp?", "llama.cpp latest version 2026", failure)
+                model.assert_called_once()
+                self.assertGreaterEqual(provider.call_count, 1)
+                self.assertLessEqual(provider.call_count, run._MAX_SEARCH_INVOCATIONS)
+                for call in provider.call_args_list:
+                    self.assertEqual(call.args[0], "llama.cpp latest version")
+                self.assertEqual(reply.search_status, failure)
+                self.assertFalse(reply.cited)
+                self.assertEqual(reply.sources, ())
+                self.assertEqual("".join(chunks), reply.text)
+                self.assertIn("[Retrieval failed:", session.records[-1].assistant)
+                self.assertNotIn("v0.0.90", reply.text)
+
+    def test_denial_does_not_reenter_model_or_trace_query(self):
+        reply, model, provider, chunks, traces, _ = self.invoke(
+            "Berapa versi terbarunya?", "AcmeInternal latest version")
+        model.assert_called_once()
+        provider.assert_not_called()
+        self.assertFalse(reply.searched)
+        self.assertEqual(reply.search_status, "query_not_authorized")
+        self.assertEqual("".join(chunks), reply.text)
+        self.assertNotIn("AcmeInternal", json.dumps(traces))
+
+    def test_privacy_failure_does_not_invoke_provider(self):
+        reply, model, provider, _, traces, _ = self.invoke(
+            "Apa versi terbaru llama.cpp?", "llama.cpp password=secret123")
+        model.assert_called_once()
+        provider.assert_not_called()
+        self.assertEqual(reply.search_status, "privacy_blocked")
+        self.assertNotIn("secret123", json.dumps(traces))
+
+    def test_required_search_cannot_stream_direct_guess(self):
+        chunks = []
+        def pretend_model(*args, **kwargs):
+            if kwargs["on_text"]:
+                kwargs["on_text"]("v0.0.90")
+            return run._StreamOutcome("v0.0.90", "stop", 20, 8)
+        with patch.object(run, "_stream_completion", side_effect=pretend_model), \
+                patch.object(run, "_count_tokens", return_value=100):
+            reply = run.stream_chat(0, "test", "Apa versi terbaru llama.cpp?",
+                                    on_text=chunks.append)
+        self.assertEqual(reply.search_status, "retrieval_required")
+        self.assertEqual("".join(chunks), reply.text)
+        self.assertNotIn("v0.0.90", reply.text)
+
+    def test_ordinary_chat_still_streams(self):
+        chunks = []
+        def pretend_model(*args, **kwargs):
+            kwargs["on_text"]("Semantic parsing")
+            return run._StreamOutcome("Semantic parsing", "stop", 20, 8)
+        with patch.object(run, "_stream_completion", side_effect=pretend_model) as model, \
+                patch.object(run, "_count_tokens", return_value=100):
+            reply = run.stream_chat(0, "test", "Apa itu semantic parsing?",
+                                    on_text=chunks.append)
+        model.assert_called_once()
+        self.assertEqual(reply.text, "Semantic parsing")
+        self.assertEqual(chunks, ["Semantic parsing"])
+
+
+if __name__ == "__main__":
+    unittest.main()
