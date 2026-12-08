@@ -203,6 +203,8 @@ class InferenceTests(unittest.TestCase):
         search.assert_not_called()
         self.assertEqual(r.search_status, "history_query_blocked")
         self.assertEqual(r.evidence, ())
+        self.assertEqual(len(seen), 1)
+        self.assertIn("restate the public search keywords", r.text)
 
     def test_historical_citation_stream_preserves_numeric_arrays(self):
         s = cv.ConversationSession()

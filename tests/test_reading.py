@@ -130,11 +130,17 @@ class FailureAndSecurityTests(unittest.TestCase):
         self.assertEqual(reply.search_status, "timeout")
 
     def test_failed_search_ends_tool_use(self):
-        script = Script(call("web_search", query="python news"), "Search failed.")
-        reply, _, _ = run(script, "python news", search=evidence._error_evidence("timeout"))
-        self.assertEqual(script.payloads[1]["tool_choice"], "none")
-        self.assertNotIn("tools", script.payloads[1])
-        self.assertEqual(reply.search_status, "timeout")
+        script = Script(call("web_search", query="python news"))
+        streamed = []
+        with patch("raven.chat.turn._stream_completion", side_effect=script), \
+             patch("raven.chat.turn._execute_web_search", return_value=evidence._error_evidence("timeout")):
+            reply = turn.stream_chat(1, "qwen", "python news", on_text=streamed.append)
+        self.assertEqual(reply.inference_calls, 1)  # no model call can guess an answer
+        self.assertEqual(reply.text, "Web search timed out. I could not retrieve web evidence for this "
+                                     "request, so I cannot verify the answer.")
+        self.assertEqual("".join(streamed), reply.text)
+        self.assertEqual((reply.search_status, reply.cited), ("timeout", False))
+        self.assertTrue(reply.history_text.startswith("[Unverified web answer]"))
 
     def test_malicious_and_invented_urls_never_reach_the_network(self):
         cases = (("http://169.254.169.254/latest/meta-data", "unsafe_destination"),
@@ -202,6 +208,35 @@ class FailureAndSecurityTests(unittest.TestCase):
             return {"status": "redirect_limit", "requests": 4}
         run(script, "python news", fetch=fetch)
         self.assertEqual(grants, [4, 4])
+
+
+class CitationVerificationTests(unittest.TestCase):
+    def test_uncited_web_answer_is_marked_unverified(self):
+        script = Script(call("web_search", query="python release"), "Python 3.14 is out.")
+        reply, _, _ = run(script, "latest python release")
+        self.assertFalse(reply.cited)
+        self.assertIn("Unverified web answer: the retrieved evidence was not cited.", reply.notes)
+        self.assertEqual(len(reply.sources), 2)  # retrieved sources are still listed
+        self.assertTrue(reply.history_text.startswith("[Unverified web answer]\n"))
+
+    def test_invalid_citations_are_removed_and_counted(self):
+        script = Script(call("web_search", query="python release"), "Out now [1][7].")
+        reply, _, _ = run(script, "latest python release")
+        self.assertTrue(reply.cited)
+        self.assertEqual(reply.text, "Out now [1].")
+        self.assertIn("Removed 1 citation(s) that match no retrieved source.", reply.notes)
+        self.assertEqual(reply.history_text, reply.text)
+
+    def test_answer_after_failed_read_without_evidence_is_flagged(self):
+        script = Script(call("web_fetch", target="https://example.com/x"), "It probably says hello.")
+        reply, _, _ = run(script, "Read https://example.com/x",
+                          fetch=lambda *a, **k: {"status": "blocked", "requests": 1})
+        self.assertFalse(reply.cited)
+        self.assertEqual(reply.notes, ("Unverified answer: web retrieval did not succeed.",))
+
+    def test_ordinary_answers_carry_no_notes(self):
+        reply, _, _ = run(Script("Hello."), "Hi")
+        self.assertEqual((reply.cited, reply.notes, reply.history_text), (True, (), "Hello."))
 
 
 class MultilingualAndContinuityTests(unittest.TestCase):
