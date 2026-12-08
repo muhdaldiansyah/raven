@@ -60,6 +60,10 @@ _SEARCH_BACKEND = "auto"
 # ddgs 9.16.1 splits region into (country, lang) for wikipedia/startpage/mojeek;
 # "wt-wt" causes wt.wikipedia.org DNS failures, whereas ddgs's default "us-en" resolves cleanly.
 _SEARCH_REGION = "us-en"
+# Optional hosted fallback (You.com free MCP) — disabled by default per Phase G.
+# Explicit opt-in requires RAVEN_SEARCH_FALLBACK=1; no keys, no model-selected providers.
+# Ordinary chat never imports search provider deps unless this is enabled.
+_SEARCH_FALLBACK_ENABLED = os.environ.get("RAVEN_SEARCH_FALLBACK", "") == "1"
 _SEARCH_SAFESEARCH = "moderate"
 _SEARCH_MAX_QUERY_CHARS = 300
 _SEARCH_MAX_RESULTS = 5
@@ -1739,6 +1743,43 @@ class _Turn:
             )
             if evidence.status not in ("no_results", "timeout", "unavailable"):
                 break
+        # Optional hosted fallback: bounded You.com free MCP, same intent, never relaxes freshness.
+        # Disabled by default; requires RAVEN_SEARCH_FALLBACK=1. Mechanical only, no inference,
+        # shared deadline, privacy-blocked / authorization / rate violations never bypassed.
+        if evidence.status in ("no_results", "timeout", "unavailable") and _SEARCH_FALLBACK_ENABLED:
+            remaining = budget_end - time.monotonic()
+            if self.searches < _MAX_SEARCH_INVOCATIONS and remaining >= 1.0 and _privacy_block_reason(query) is None:
+                if self.cancel_event is not None and self.cancel_event.is_set():
+                    raise KeyboardInterrupt
+                try:
+                    import search as _search  # local import: not loaded for ordinary chat
+
+                    _req = _search.SearchRequest(query=query, mode="web", freshness=freshness,
+                                                region=_SEARCH_REGION, max_results=_SEARCH_MAX_RESULTS)
+                    _budget = _search.SearchBudget(deadline_seconds=remaining, max_attempts=1)
+                    # Enforce shared deadline already in budget; provider also bounded internally
+                    self.searches += 1
+                    _resp = _search.YouComFreeProvider().search(_req, _budget)
+                    _budget.record(_resp)
+                    if _resp.status == "ok" and _resp.hits:
+                        _raw = [{"title": h.title, "href": h.url, "body": h.snippet, "date": h.published_at or ""} for h in _resp.hits]
+                        evidence = _normalize_search_results(_raw)
+                        if evidence.status == "ok":
+                            # fall through to bounds/register below without extra worker
+                            pass
+                        else:
+                            evidence = _error_evidence("no_results")
+                    elif _resp.status == "rate_limited":
+                        evidence = _error_evidence("rate_limited")
+                    elif _resp.status == "timeout":
+                        evidence = _error_evidence("timeout")
+                except ImportError:
+                    pass  # explicit fallback unavailable without extra deps; keep DDGS outcome
+                except KeyboardInterrupt:
+                    raise
+                except Exception:
+                    # Fallback failure must not mask the DDGS terminal status; keep prior evidence.
+                    pass
         if evidence.status != "ok":
             result = {"status": evidence.status, "results": []}
             if evidence.message:
