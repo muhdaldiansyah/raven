@@ -106,6 +106,16 @@ class AdvisorTests(unittest.TestCase):
             target.write_text('{"schema_version":0}')
             self.assertIsNone(advisor_cache.load("fast", root, now=1001))
 
+    @unittest.skipIf(os.name == "nt", "Symlink creation requires Windows privileges")
+    def test_cache_outside_workspace_fails_closed(self):
+        with TemporaryDirectory() as tmp, TemporaryDirectory() as outside:
+            root = Path(tmp)
+            private = root / ".raven"
+            private.mkdir()
+            (private / "advisor-fast.json").symlink_to(Path(outside) / "foreign.json")
+            self.assertIsNone(advisor_cache.load("fast", root))
+            self.assertIsNone(advisor_cache.load([], root))
+
     def test_command_is_fixed_and_cpu_only_on_windows(self):
         with TemporaryDirectory() as tmp, patch("raven.models.advisor_provider.sys.platform", "win32"):
             args = advisor_provider.command("usable", Path(tmp))

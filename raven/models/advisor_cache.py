@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 import time
 
+from raven.errors import RavenError
 from raven.paths import local_path
 from .advisor import AdvisorError, FLOORS, MAX_BYTES, strict_json, validate_snapshot
 
@@ -12,7 +13,7 @@ CACHE_TTL_SECONDS = 7 * 24 * 3600
 
 
 def _path(profile, root):
-    if profile not in FLOORS:
+    if not isinstance(profile, str) or profile not in FLOORS:
         raise AdvisorError("Invalid advisor profile")
     return local_path(Path(".raven") / f"advisor-{profile}.json", root)
 
@@ -48,5 +49,5 @@ def load(profile: str, root: Path | None = None, *, now: float | None = None,
         if not -300 <= age <= max_age:
             return None
         return clean
-    except (OSError, ValueError):
+    except (OSError, ValueError, RavenError):
         return None

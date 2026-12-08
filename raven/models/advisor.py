@@ -1,5 +1,5 @@
 """Normalize pinned WhichLLM output. Estimates are not runtime qualification."""
-from datetime import datetime, timezone
+from datetime import datetime
 import json
 import math
 import re
@@ -215,7 +215,7 @@ def _provider_candidate(row, profile):
 
 
 def normalize(raw: bytes, profile: str, *, now: float | None = None) -> dict:
-    require(profile in FLOORS, "Invalid profile")
+    require(isinstance(profile, str) and profile in FLOORS, "Invalid profile")
     doc = strict_json(raw)
     rows = doc.get("models")
     require(isinstance(rows, list) and len(rows) <= TOP, "Invalid models list")
@@ -238,7 +238,7 @@ def normalize(raw: bytes, profile: str, *, now: float | None = None) -> dict:
 
 
 def validate_snapshot(doc: dict, profile: str) -> dict:
-    require(profile in FLOORS and isinstance(doc, dict), "Invalid snapshot")
+    require(isinstance(profile, str) and profile in FLOORS and isinstance(doc, dict), "Invalid snapshot")
     require(type(doc.get("schema_version")) is int and doc["schema_version"] == SCHEMA_VERSION
             and doc.get("provider_version") == VERSION
             and doc.get("context_length") == CONTEXT_SIZE
