@@ -1,0 +1,285 @@
+"""Model-management regressions; no GGUF download or GPU required."""
+from contextlib import contextmanager
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+import unittest
+from unittest.mock import Mock, patch
+
+import run
+
+
+def gguf(path):
+    path.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + bytes(16))
+
+
+class ModelManagementTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.enterContext(patch("run._ROOT", self.root))
+        models = self.root / "models"
+        models.mkdir()
+        self.qwen = models / run._PREFERRED_MODEL
+        self.other = models / "MiniCPM5-2B-Q4_K_M.gguf"
+        gguf(self.qwen)
+        gguf(self.other)
+
+    def test_dynamic_discovery_default_and_exact_selection(self):
+        self.assertEqual(run.list_models(), (self.qwen, self.other))
+        self.assertEqual(run.inspect_models(), self.qwen)
+        self.assertEqual(run.inspect_models(model_name=self.other.name), self.other)
+        third = self.root / "models" / "Alpha.gguf"
+        gguf(third)
+        self.assertEqual(run.list_models(), (self.qwen, third, self.other))
+        self.qwen.unlink()
+        self.assertEqual(run.inspect_models(), third)
+
+    def test_reject_path_traversal_and_unknown_selection(self):
+        for name in ("../evil.gguf", "/evil.gguf", "foo\\evil.gguf", "no.txt"):
+            with self.subTest(name=name), self.assertRaises(run.RavenError):
+                run.ModelSettings(name)
+        with self.assertRaises(run.RavenError):
+            run.inspect_models(model_name="not-installed.gguf")
+        with self.assertRaises(run.RavenError):
+            run.ModelSettings(self.other.name, "high")
+
+    def test_config_roundtrip_missing_and_corrupt_fallback(self):
+        self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
+        chosen = run.ModelSettings(self.other.name, "auto")
+        run._save_model_settings(chosen)
+        config = self.root / run._MODEL_CONFIG
+        self.assertEqual(json.loads(config.read_text()), {"model": self.other.name, "reasoning": "auto"})
+        self.assertEqual(run._load_model_settings(), chosen)
+        self.other.unlink()
+        with patch("sys.stderr", new=io.StringIO()):
+            self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
+            config.write_text("{invalid")
+            self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
+
+    def test_failed_atomic_save_preserves_previous_configuration(self):
+        old = run.ModelSettings(self.qwen.name)
+        run._save_model_settings(old)
+        with patch("run.os.replace", side_effect=OSError("disk failure")):
+            with self.assertRaises(OSError):
+                run._save_model_settings(run.ModelSettings(self.other.name, "on"))
+        self.assertEqual(run._load_model_settings(), old)
+        self.assertEqual(list((self.root / ".raven").glob(".model-config-*")), [])
+
+    def test_capability_metadata_is_explicit_and_missing_is_unknown(self):
+        with patch("run._http_get_json", return_value=(200, {"chat_template_caps": {
+            "supports_enable_thinking": True, "supports_tool_calls": False}})):
+            self.assertEqual(run._runtime_capabilities(1), run.ModelCapabilities(True, False))
+        with patch("run._http_get_json", return_value=(200, {"chat_template_caps": {
+            "supports_enable_thinking": "yes"}})):
+            self.assertEqual(run._runtime_capabilities(1), run.ModelCapabilities())
+        with patch("run._http_get_json", side_effect=OSError("unavailable")):
+            self.assertEqual(run._runtime_capabilities(1), run.ModelCapabilities())
+
+    def fake_servers(self, *, failing_model=None):
+        events = []
+        live = []
+        child = Mock()
+        child.poll.return_value = None
+
+        @contextmanager
+        def launch(lock, *, settings, **kwargs):
+            self.assertEqual(live, [], "Never load two models simultaneously")
+            events.append(("start", settings))
+            if settings.model == failing_model:
+                raise run.RavenError("load failed")
+            live.append(settings)
+            try:
+                yield 12345, "alias", child, Path(settings.model).stem
+            finally:
+                events.append(("stop", settings))
+                live.remove(settings)
+
+        return events, live, launch
+
+    def test_switch_stops_old_before_loading_and_saves_after_success(self):
+        old = run.ModelSettings(self.qwen.name)
+        new = run.ModelSettings(self.other.name, "on")
+        events, live, launch = self.fake_servers()
+        manager = run.ModelManager(Mock())
+        with patch("run._managed_server_locked", side_effect=launch), \
+                patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)):
+            manager.start(old)
+            try:
+                ok, _ = manager.switch(new)
+                self.assertTrue(ok)
+                self.assertEqual(manager.settings, new)
+                self.assertEqual(run._load_model_settings(), new)
+                self.assertEqual(live, [new])
+                self.assertEqual(events, [("start", old), ("stop", old), ("start", new)])
+                self.assertTrue(manager.switch(new)[0])
+                self.assertEqual(len(events), 3)
+                # A reasoning-only change is also a server reconfiguration.
+                auto = run.ModelSettings(self.other.name, "auto")
+                self.assertTrue(manager.switch(auto)[0])
+                self.assertEqual(events[-2:], [("stop", new), ("start", auto)])
+            finally:
+                manager.close()
+        self.assertEqual(live, [])
+
+    def test_failed_switch_rolls_back_without_saving(self):
+        old = run.ModelSettings(self.qwen.name)
+        new = run.ModelSettings(self.other.name, "on")
+        run._save_model_settings(old)
+        events, live, launch = self.fake_servers(failing_model=self.other.name)
+        manager = run.ModelManager(Mock())
+        with patch("run._managed_server_locked", side_effect=launch), \
+                patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)):
+            manager.start(old)
+            try:
+                ok, message = manager.switch(new)
+                self.assertFalse(ok)
+                self.assertIn("previous model restored", message)
+                self.assertEqual(manager.settings, old)
+                self.assertEqual(run._load_model_settings(), old)
+                self.assertEqual(events, [("start", old), ("stop", old), ("start", new), ("start", old)])
+                self.assertEqual(live, [old])
+            finally:
+                manager.close()
+
+    def test_corrupt_candidate_and_cancel_do_not_stop_active_model(self):
+        old = run.ModelSettings(self.qwen.name)
+        new = run.ModelSettings(self.other.name)
+        events, live, launch = self.fake_servers()
+        manager = run.ModelManager(Mock())
+        with patch("run._managed_server_locked", side_effect=launch), \
+                patch("run._runtime_capabilities", return_value=run.ModelCapabilities()):
+            manager.start(old)
+            try:
+                self.other.write_bytes(b"not a gguf")
+                self.assertFalse(manager.switch(new)[0])
+                gguf(self.other)
+                cancel = Event()
+                cancel.set()
+                self.assertFalse(manager.switch(new, cancel_event=cancel)[0])
+                self.assertEqual(events, [("start", old)])
+                self.assertEqual(live, [old])
+            finally:
+                manager.close()
+
+    def test_known_unsupported_reasoning_rolls_back(self):
+        old = run.ModelSettings(self.qwen.name)
+        new = run.ModelSettings(self.other.name, "on")
+        events, live, launch = self.fake_servers()
+        manager = run.ModelManager(Mock())
+        with patch("run._managed_server_locked", side_effect=launch), \
+                patch("run._runtime_capabilities", side_effect=[
+                    run.ModelCapabilities(True, True), run.ModelCapabilities(False, False),
+                    run.ModelCapabilities(True, True)]):
+            manager.start(old)
+            try:
+                self.assertFalse(manager.switch(new)[0])
+                self.assertEqual(manager.settings, old)
+                self.assertEqual(live, [old])
+                self.assertEqual(events, [("start", old), ("stop", old), ("start", new),
+                                          ("stop", new), ("start", old)])
+            finally:
+                manager.close()
+
+    def test_unsupported_native_tools_not_in_payload(self):
+        def fake_stream(port, alias, payload, **kwargs):
+            self.assertNotIn("tools", payload)
+            self.assertEqual(payload["tool_choice"], "none")
+            self.assertNotIn("chat_template_kwargs", payload)
+            self.assertFalse(kwargs["allow_tool_calls"])
+            return run._StreamOutcome("Hello", "stop")
+        with patch("run._stream_completion", side_effect=fake_stream) as stream:
+            reply = run.stream_chat(0, "alias", "Hello", tools_enabled=False)
+        self.assertEqual(reply.text, "Hello")
+        stream.assert_called_once()
+
+    def test_interactive_picker_switches_and_preserves_visible_session(self):
+        try:
+            run._load_tui()
+        except run.RavenError as error:
+            self.skipTest(str(error))
+        from prompt_toolkit.application import Application, create_app_session
+        from prompt_toolkit.data_structures import Size
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
+
+        class Output(DummyOutput):
+            def __init__(self):
+                self.written = []
+
+            def get_size(self):
+                return Size(rows=24, columns=100)
+
+            def write(self, data):
+                self.written.append(data)
+
+        output = Output()
+        initial, picker, switched, answered = Event(), Event(), Event(), Event()
+        errors = []
+        old = run.ModelSettings(self.qwen.name)
+        new = run.ModelSettings(self.other.name, "auto")
+        events, live, launch = self.fake_servers()
+        manager = run.ModelManager(Mock())
+
+        def factory(*args, **kwargs):
+            app = Application(*args, **kwargs)
+            def observe(app):
+                screen = app.renderer.last_rendered_screen
+                if screen is None:
+                    return
+                visible = "\n".join(
+                    "".join(screen.data_buffer[y][x].char for x in range(100))
+                    for y in range(screen.height))
+                initial.set()
+                if "Select model" in visible and self.other.name in visible:
+                    picker.set()
+                if "Ready" in visible and self.other.stem in visible:
+                    switched.set()
+                if "reply" in "".join(output.written) and "Ready" in visible:
+                    answered.set()
+            app.after_render += observe
+            return app
+
+        def fake_stream(port, alias, prompt, *, on_text, **kwargs):
+            self.assertEqual(manager.settings, new)
+            self.assertEqual(prompt, "Hello")
+            on_text("reply")
+            return run.Reply("reply", "stop", 5, 1)
+
+        with patch("run._managed_server_locked", side_effect=launch), \
+                patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)), \
+                create_pipe_input() as pipe:
+            manager.start(old)
+            def send():
+                try:
+                    self.assertTrue(initial.wait(3))
+                    pipe.send_text("/model\r")
+                    self.assertTrue(picker.wait(3))
+                    pipe.send_bytes(b"\x1b[B\x1b[C")
+                    pipe.send_text("\r")
+                    self.assertTrue(switched.wait(5))
+                    pipe.send_text("Hello\r")
+                    self.assertTrue(answered.wait(3))
+                    pipe.send_text("/exit\r")
+                except Exception as error:
+                    errors.append(error)
+                    pipe.send_bytes(b"\x03")
+                    pipe.send_text("/exit\r")
+            thread = Thread(target=send, daemon=True)
+            thread.start()
+            try:
+                with create_app_session(input=pipe, output=output), \
+                        patch("prompt_toolkit.application.Application", side_effect=factory), \
+                        patch("run.stream_chat", side_effect=fake_stream):
+                    self.assertEqual(run._tui(*manager.runtime, max_tokens=20, manager=manager), 0)
+            finally:
+                manager.close()
+            thread.join(2)
+        self.assertFalse(errors, errors)
+        self.assertEqual(run._load_model_settings(), new)
+        self.assertEqual(live, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

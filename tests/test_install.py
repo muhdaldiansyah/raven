@@ -224,11 +224,14 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(custom.read_bytes(), custom_bytes)
             self.assertEqual(calls, [asset_url, asset_url])
 
-            # Multiple GGUF files fail clearly without downloading anything.
+            # Additional local GGUFs are preserved without another download.
             extra = models_dir / "second.gguf"
-            extra.write_bytes(_fake_gguf(b"second"))
-            with self.assertRaisesRegex(RuntimeError, "Multiple GGUF files"):
-                install.install(root, system="Darwin", machine="arm64")
+            extra_bytes = _fake_gguf(b"second")
+            extra.write_bytes(extra_bytes)
+            _, selected = install.install(root, system="Darwin", machine="arm64")
+            self.assertEqual(selected, custom)
+            self.assertEqual(extra.read_bytes(), extra_bytes)
+            self.assertEqual(calls, [asset_url, asset_url])
             extra.unlink()
 
             # Invalid custom GGUF fails clearly without deleting it or giving a misleading --force hint.

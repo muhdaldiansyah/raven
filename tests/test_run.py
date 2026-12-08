@@ -167,11 +167,13 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
 
             (root / run._MODELS_DIR / "a.gguf").write_bytes(_fake_gguf(b"a"))
             (root / run._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
-            with self.assertRaisesRegex(run.RavenError, "Multiple GGUF files"):
-                with run.managed_server():
-                    pass
-            with self.assertRaisesRegex(RuntimeError, "Multiple GGUF files"):
-                install.inspect_models(root)
+            self.assertEqual([p.name for p in run.list_models(root)], ["a.gguf", "b.gguf"])
+            self.assertEqual(install.inspect_models(root).name, "a.gguf")
+            command, _, label = run._server_command(18081, "raven-test",
+                settings=run.ModelSettings("b.gguf", "auto"))
+            self.assertEqual(label, "b")
+            self.assertEqual(command[command.index("--reasoning") + 1], "auto")
+            self.assertEqual(Path(command[command.index("-m") + 1]).name, "b.gguf")
             (root / run._MODELS_DIR / "a.gguf").unlink()
             (root / run._MODELS_DIR / "b.gguf").unlink()
 
