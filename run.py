@@ -2481,22 +2481,21 @@ class _StreamBlockCommitter:
         return self._commit(remaining, width, close_unclosed_code=True)
 
 
-def _format_welcome_card(label: str, width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
-    clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+def _format_welcome_card(width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    """Static application identity; live model state belongs in the status bar."""
     if width < 60:
         lines: list[list[tuple[str, str]]] = [
-            [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} "), ("", _truncate_width(clean_label, max(12, width - 10), glyphs.ellipsis))],
+            [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} " + _truncate_width("local intelligence", max(1, width - 8), glyphs.ellipsis))],
             [("class:muted", _truncate_width(f"local llama.cpp {glyphs.dot} web search {glyphs.dot} /help", max(12, width - 2), glyphs.ellipsis))],
             [],
         ]
         return _join_visual_lines(lines, trailing_newline=True)
 
     logo_col = 10
-    max_label_w = max(14, min(36, width - 34))
     info_rows: list[list[tuple[str, str]]] = [
         [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} local intelligence")],
-        [("", _truncate_width(clean_label, max_label_w, glyphs.ellipsis)), ("class:muted", f" {glyphs.dot} llama.cpp")],
-        [("class:muted", f"Web search ready {glyphs.dot} stateless turns")],
+        [("", "Local inference"), ("class:muted", f" {glyphs.dot} llama.cpp")],
+        [("class:muted", f"Web search {glyphs.dot} stateless turns")],
         [("class:muted", f"/help {glyphs.dot} ^J newline {glyphs.dot} Esc cancel")],
     ]
     info_widths = [sum(_display_width(t) for _, t in row) for row in info_rows]
@@ -2932,7 +2931,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         app.output.erase_screen()
         app.output.cursor_goto(0, 0)
         app.output.flush()
-        app.print_text(FormattedText(_format_welcome_card(clean_label, cols, glyphs)))
+        app.print_text(FormattedText(_format_welcome_card(cols, glyphs)))
         if app.is_running:
             app._request_absolute_cursor_position()
             app._redraw()
@@ -3410,10 +3409,14 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         if status != "Ready":
             dot_style = "class:warn" if status == "Cancelling..." else "class:status.spinner"
             dot_glyph = glyphs.tool_warn if status == "Cancelling..." else glyphs.tool_ok
-            model_short = _truncate_width(clean_label, max(12, cols - 48), glyphs.ellipsis)
+            # While switching, the selected candidate is not yet the active model.
+            display_label = (_sanitize(model_choices[model_index].stem).replace("\n", " ").replace("\t", " ")
+                             if switching_model else clean_label)
+            prefix = f"{status} {glyphs.dot} "
+            model_short = _truncate_width(display_label, max(1, cols - _display_width(prefix) - _display_width(dot_glyph) - 2), glyphs.ellipsis)
             left: list[tuple[str, str]] = [
                 (dot_style, f"{dot_glyph} "),
-                ("class:status.text", f"{status} {glyphs.dot} {model_short}"),
+                ("class:status.text", prefix + model_short),
             ]
             right_txt = "Esc or ^C cancel"
         elif notice_text and now < notice_until:
@@ -3505,7 +3508,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     app.timeoutlen = 0.1
 
     init_cols, _ = _term_size()
-    app.print_text(FormattedText(_format_welcome_card(clean_label, init_cols, glyphs)))
+    app.print_text(FormattedText(_format_welcome_card(init_cols, glyphs)))
 
     try:
         result = app.run()
