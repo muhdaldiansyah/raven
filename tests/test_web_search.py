@@ -21,17 +21,14 @@ def _tc_event(deltas, *, model="raven-test", finish_reason=None, **fields) -> by
 
 
 class NativeWebSearchProtocolTests(unittest.TestCase):
-    def test_tool_schema_exposes_only_web_search_query(self):
-        tool = run._WEB_SEARCH_TOOL
-        self.assertEqual(tool["type"], "function")
-        fn = tool["function"]
-        self.assertEqual(fn["name"], "web_search")
-        params = fn["parameters"]
-        self.assertEqual(params["type"], "object")
-        self.assertEqual(list(params["properties"].keys()), ["query"])
-        self.assertEqual(params["properties"]["query"]["type"], "string")
-        self.assertEqual(params["required"], ["query"])
-        self.assertIs(params["additionalProperties"], False)
+    def test_tool_schemas_expose_two_strict_read_only_tools(self):
+        search, fetch = (t["function"] for t in run._tool_schemas("two"))
+        self.assertEqual((search["name"], fetch["name"]), ("web_search", "web_fetch"))
+        self.assertEqual(set(search["parameters"]["properties"]), {"query", "mode", "freshness"})
+        self.assertEqual(set(fetch["parameters"]["properties"]), {"target", "query"})
+        for tool, required in ((search, ["query"]), (fetch, ["target"])):
+            self.assertEqual(tool["parameters"]["required"], required)
+            self.assertIs(tool["parameters"]["additionalProperties"], False)
 
     def test_fragmented_sse_tool_call_round_trip_metrics_and_sources(self):
         requests_seen = []
@@ -87,6 +84,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
         with (
             sse_server(serve) as port,
+            patch("run._MAX_DISPATCHES", 1),
             patch("run._execute_web_search", side_effect=slow_search) as search_mock,
         ):
             reply = run.stream_chat(
@@ -102,7 +100,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         # Verify Call #1 payload.
         _, req1 = requests_seen[0]
         self.assertEqual([m["role"] for m in req1["messages"]], ["system", "user"])
-        self.assertEqual(req1["tools"], [run._WEB_SEARCH_TOOL])
+        self.assertEqual(req1["tools"], run._tool_schemas(run._TOOL_ARM))
         self.assertEqual(req1["tool_choice"], "auto")
         self.assertIs(req1["parallel_tool_calls"], False)
 
@@ -218,7 +216,8 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
                 with (
                     sse_server(serve) as port,
-                    patch("run._execute_web_search", return_value=run._error_evidence("no_results")) as search_mock,
+                    patch("run._MAX_DISPATCHES", 1),
+                    patch("run._execute_web_search", return_value=run._error_evidence("rate_limited")) as search_mock,
                     self.assertRaises(run.RavenError),
                 ):
                     run.stream_chat(port, "raven-test", "Search test")

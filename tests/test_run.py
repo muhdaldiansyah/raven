@@ -378,7 +378,7 @@ class InferenceTests(unittest.TestCase):
                 self.assertEqual(payload["max_tokens"], 2048)
                 self.assertEqual([m["role"] for m in payload["messages"]], ["system", "user"])
                 self.assertEqual(payload["messages"][1]["content"], "Say hello")
-                self.assertEqual(payload["tools"], [run._WEB_SEARCH_TOOL])
+                self.assertEqual(payload["tools"], run._tool_schemas(run._TOOL_ARM))
                 self.assertEqual(payload["tool_choice"], "auto")
                 self.assertIs(payload["parallel_tool_calls"], False)
                 self.assertEqual(received, ["Hé", "llo"])
