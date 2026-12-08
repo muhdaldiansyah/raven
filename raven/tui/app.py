@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from raven.chat.session import ConversationSession, TurnContext, CONTEXT_SIZE
+from raven.chat.session import ConversationSession, TurnContext
 from raven.chat.turn import Reply, stream_chat
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
@@ -19,6 +19,9 @@ from .dependencies import _load_tui
 from .commands import _matching_slash_commands, _copy_to_clipboard
 from .layout import _select_glyphs, _tui_style_dict, _merge_fragments, _join_visual_lines, _truncate_width, _display_width
 from .stream import _StreamBlockCommitter
+from .chrome import activity_fragments, menu_fragments, status_bar_fragments
+from .selector import model_picker_fragments
+from .view import build_application
 from .render import (_format_welcome_card, _format_user_turn, _format_search_result,
                      _format_search_info_line, _format_sources_block, _format_turn_footer,
                      _format_help_block, _format_model_block)
@@ -26,17 +29,12 @@ from .render import (_format_welcome_card, _format_user_turn, _format_search_res
 
 def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None = None):
     _load_tui()
-    from prompt_toolkit.application import Application, get_app_session
+    from prompt_toolkit.application import get_app_session
     from prompt_toolkit.buffer import Buffer
     from prompt_toolkit.document import Document
     from prompt_toolkit.filters import Condition
     from prompt_toolkit.formatted_text import FormattedText
     from prompt_toolkit.key_binding import KeyBindings
-    from prompt_toolkit.layout import ConditionalContainer, Dimension, HSplit, Layout, Window
-    from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
-    from prompt_toolkit.layout.processors import AfterInput, ConditionalProcessor
-    from prompt_toolkit.output import ColorDepth
-    from prompt_toolkit.styles import Style
 
     session_output = get_app_session().output
     out_encoding = session_output.encoding() if hasattr(session_output, "encoding") else None
@@ -579,123 +577,31 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     def _activity_fragments() -> list[tuple[str, str]]:
         cols, _ = _term_size()
-        elapsed = max(0.0, time.monotonic() - turn_started)
-        frame = glyphs.spinner[spinner_tick % len(glyphs.spinner)]
-        if status == "Cancelling...":
-            left: list[tuple[str, str]] = [("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "Cancelling...")]
-            right_txt = ""
-        elif status == "Searching the web...":
-            q_part = f' "{_truncate_width(_sanitize(active_query), max(12, cols - 44), glyphs.ellipsis)}"' if active_query else ""
-            left = [
-                ("class:status.spinner", f"{frame} "),
-                ("class:tool.label", "Searching the web..."),
-                ("class:tool.query", q_part),
-                ("class:status.text", f"  {elapsed:.1f}s"),
-            ]
-            right_txt = "Esc cancel"
-        else:
-            phase = "Loading model..." if switching_model else ("Generating..." if committer.full_raw else "Thinking...")
-            left = [
-                ("class:status.spinner", f"{frame} "),
-                ("class:status.text", f"{phase} {elapsed:.1f}s"),
-            ]
-            right_txt = "Esc cancel"
-        left_w = sum(_display_width(t) for _, t in left)
-        if right_txt and cols - left_w - len(right_txt) >= 3:
-            pad = cols - left_w - len(right_txt) - 1
-            return _merge_fragments([*left, ("", " " * pad), ("class:muted", right_txt)])
-        return _merge_fragments(left)
+        return activity_fragments(cols, glyphs, status=status,
+                                  elapsed=max(0.0, time.monotonic() - turn_started),
+                                  spinner_tick=spinner_tick, active_query=active_query,
+                                  switching_model=switching_model, has_text=bool(committer.full_raw))
 
     def _model_picker_fragments() -> list[tuple[str, str]]:
         cols, rows = _term_size()
-        lines = [[("class:md.h3", "Select model")]]
-        visible = max(1, rows - 10)
-        first = min(max(0, model_index - visible + 1), max(0, len(model_choices) - visible))
-        for i in range(first, min(len(model_choices), first + visible)):
-            path = model_choices[i]
-            active = " (current)" if path.name == manager.settings.model else ""
-            try:
-                size = f"  {path.stat().st_size / 1e9:.2f} GB"
-            except OSError:
-                size = "  unavailable"
-            name = _truncate_width(_sanitize(path.name) + active, max(8, cols - len(size) - 5), glyphs.ellipsis)
-            style = "class:menu.selected.cmd" if i == model_index else "class:menu.cmd"
-            lines.append([(style, ("  > " if i == model_index else "    ") + name + size)])
-        cap = manager.capabilities.reasoning if model_choices[model_index].name == manager.settings.model else None
-        support = "reported supported" if cap is True else ("reported unsupported" if cap is False else "unverified")
-        lines.extend([
-            [("class:muted", f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
-            [("class:muted", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
-        ])
-        return _join_visual_lines(lines, trailing_newline=False)
+        return model_picker_fragments(cols, rows, glyphs, model_choices=model_choices,
+                                      model_index=model_index, current_model=manager.settings.model,
+                                      reasoning_choice=reasoning_choice,
+                                      reasoning_supported=manager.capabilities.reasoning)
 
     def _menu_fragments() -> list[tuple[str, str]]:
-        matches = _active_menu()
-        if not matches:
-            return []
         cols, _ = _term_size()
-        sel = menu_index % len(matches)
-        lines: list[list[tuple[str, str]]] = []
-        for idx, (cmd, desc) in enumerate(matches):
-            desc_fit = _truncate_width(desc, max(8, cols - 15), glyphs.ellipsis)
-            if idx == sel:
-                row_txt = f"  {cmd:<10} {desc_fit}"
-                pad = max(0, min(cols, 76) - _display_width(row_txt))
-                lines.append([
-                    ("class:menu.selected", "  "),
-                    ("class:menu.selected.cmd", f"{cmd:<10}"),
-                    ("class:menu.selected.desc", f" {desc_fit}{' ' * pad}"),
-                ])
-            else:
-                lines.append([
-                    ("", "  "),
-                    ("class:menu.cmd", f"{cmd:<10}"),
-                    ("class:menu.desc", f" {desc_fit}"),
-                ])
-        return _join_visual_lines(lines, trailing_newline=False)
+        return menu_fragments(_active_menu(), menu_index, cols, glyphs)
 
     def _status_bar_fragments() -> list[tuple[str, str]]:
         cols, _ = _term_size()
-        now = time.monotonic()
-        if status != "Ready":
-            dot_style = "class:warn" if status == "Cancelling..." else "class:status.spinner"
-            dot_glyph = glyphs.tool_warn if status == "Cancelling..." else glyphs.tool_ok
-            # While switching, the selected candidate is not yet the active model.
-            display_label = (_sanitize(model_choices[model_index].stem).replace("\n", " ").replace("\t", " ")
-                             if switching_model else clean_label)
-            prefix = f"{status} {glyphs.dot} "
-            model_short = _truncate_width(display_label, max(1, cols - _display_width(prefix) - _display_width(dot_glyph) - 2), glyphs.ellipsis)
-            left: list[tuple[str, str]] = [
-                (dot_style, f"{dot_glyph} "),
-                ("class:status.text", prefix + model_short),
-            ]
-            right_txt = "Esc or ^C cancel"
-        elif notice_text and now < notice_until:
-            left = [("class:status.notice", f"{glyphs.tool_ok} {notice_text}")]
-            right_txt = ""
-        else:
-            model_short = _truncate_width(clean_label, max(12, cols - 48), glyphs.ellipsis)
-            left = [
-                ("class:status.ready", f"{glyphs.tool_ok} "),
-                ("class:muted", f"Ready {glyphs.dot} {model_short}"),
-            ]
-            if session.last_usage is not None and not choosing_model:
-                tokens = session.last_usage[0]
-                left.append(("class:muted", f" {glyphs.dot} input {100 * tokens // CONTEXT_SIZE}%"))
-            if choosing_model:
-                right_txt = "Enter save | Esc cancel"
-            elif _active_menu():
-                right_txt = f"Up/Down select {glyphs.dot} Tab complete {glyphs.dot} Enter run"
-            elif composer_buf.text:
-                right_txt = f"Enter send {glyphs.dot} ^J newline {glyphs.dot} ^C clear"
-            else:
-                right_txt = f"Enter send {glyphs.dot} ^J newline {glyphs.dot} /help"
-
-        left_w = sum(_display_width(t) for _, t in left)
-        if right_txt and cols - left_w - _display_width(right_txt) >= 3:
-            pad = cols - left_w - _display_width(right_txt) - 1
-            return _merge_fragments([*left, ("", " " * pad), ("class:muted", right_txt)])
-        return _merge_fragments(left)
+        candidate_label = (_sanitize(model_choices[model_index].stem).replace("\n", " ").replace("\t", " ")
+                           if switching_model else None)
+        return status_bar_fragments(cols, glyphs, status=status, clean_label=clean_label,
+                                    candidate_label=candidate_label, notice_text=notice_text,
+                                    notice_active=time.monotonic() < notice_until,
+                                    last_usage=session.last_usage, choosing_model=choosing_model,
+                                    has_menu=bool(_active_menu()), has_input=bool(composer_buf.text))
 
     def _composer_prefix(line_number: int, wrap_count: int) -> list[tuple[str, str]]:
         if line_number == 0 and wrap_count == 0:
@@ -703,63 +609,14 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             return [(glyph_style, f"{glyphs.prompt} ")]
         return [("", "  ")]
 
-    placeholder_text = f"Ask Raven anything{glyphs.ellipsis}  (/help for commands)"
-    composer_window = Window(
-        content=BufferControl(
-            buffer=composer_buf,
-            input_processors=[
-                ConditionalProcessor(
-                    AfterInput(placeholder_text, style="class:placeholder"),
-                    filter=Condition(lambda: not composer_buf.text),
-                ),
-            ],
-        ),
-        wrap_lines=True,
-        dont_extend_height=True,
-        get_line_prefix=_composer_prefix,
-        height=Dimension(min=1, max=6),
+    app = build_application(
+        composer_buf=composer_buf, keys=keys, glyphs=glyphs, no_color=no_color,
+        _composer_prefix=_composer_prefix, _live_preview_fragments=_live_preview_fragments,
+        _activity_fragments=_activity_fragments, _menu_fragments=_menu_fragments,
+        _model_picker_fragments=_model_picker_fragments, _status_bar_fragments=_status_bar_fragments,
+        has_preview=lambda: bool(committer.pending_raw.strip()), is_busy=lambda: status != "Ready",
+        has_menu=lambda: bool(_active_menu()), is_choosing_model=lambda: choosing_model,
     )
-
-    live_preview = ConditionalContainer(
-        Window(content=FormattedTextControl(_live_preview_fragments), dont_extend_height=True, wrap_lines=False),
-        filter=Condition(lambda: bool(committer.pending_raw.strip())),
-    )
-    activity_row = ConditionalContainer(
-        Window(content=FormattedTextControl(_activity_fragments), height=1, dont_extend_height=True),
-        filter=Condition(lambda: status != "Ready"),
-    )
-    slash_menu = ConditionalContainer(
-        Window(content=FormattedTextControl(_menu_fragments), dont_extend_height=True),
-        filter=Condition(lambda: bool(_active_menu())),
-    )
-
-    layout = Layout(
-        HSplit([
-            live_preview,
-            activity_row,
-            Window(height=1, char=glyphs.h_rule, style="class:border"),
-            composer_window,
-            Window(height=1, char=glyphs.h_rule, style="class:border"),
-            slash_menu,
-            ConditionalContainer(Window(content=FormattedTextControl(_model_picker_fragments), dont_extend_height=True),
-                                 filter=Condition(lambda: choosing_model)),
-            Window(content=FormattedTextControl(_status_bar_fragments), height=1, dont_extend_height=True),
-        ]),
-        focused_element=composer_window,
-    )
-
-    style = Style.from_dict(_tui_style_dict(no_color))
-    app = Application(
-        layout=layout,
-        key_bindings=keys,
-        full_screen=False,
-        erase_when_done=True,
-        style=style,
-        color_depth=ColorDepth.DEPTH_1_BIT if no_color else None,
-        min_redraw_interval=0.03,
-    )
-    app.ttimeoutlen = 0.05
-    app.timeoutlen = 0.1
 
     init_cols, _ = _term_size()
     app.print_text(FormattedText(_format_welcome_card(init_cols, glyphs)))
