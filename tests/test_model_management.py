@@ -196,7 +196,9 @@ class ModelManagementTests(unittest.TestCase):
 
     def test_interactive_picker_switches_and_preserves_visible_session(self):
         try:
-            run._load_tui()
+            # The GGUF fixture overrides _ROOT; load the actual workspace-local UI dependency.
+            with patch("run._ROOT", Path(run.__file__).resolve().parent):
+                run._load_tui()
         except run.RavenError as error:
             self.skipTest(str(error))
         from prompt_toolkit.application import Application, create_app_session
@@ -216,6 +218,7 @@ class ModelManagementTests(unittest.TestCase):
 
         output = Output()
         initial, picker, switched, answered = Event(), Event(), Event(), Event()
+        first_answered = Event()
         loading, allow_switch = Event(), Event()
         cards = []
         errors = []
@@ -256,16 +259,28 @@ class ModelManagementTests(unittest.TestCase):
                     loading.set()
                 if any("Ready" in line and self.other.stem in line for line in visible.splitlines()):
                     switched.set()
-                if "reply" in "".join(output.written) and "Ready" in visible:
+                emitted = "".join(output.written)
+                if "before-switch-answer" in emitted and "Ready" in visible:
+                    first_answered.set()
+                if "after-switch-answer" in emitted and "Ready" in visible:
                     answered.set()
             app.after_render += observe
             return app
 
-        def fake_stream(port, alias, prompt, *, on_text, **kwargs):
-            self.assertEqual(manager.settings, new)
-            self.assertEqual(prompt, "Hello")
-            on_text("reply")
-            return run.Reply("reply", "stop", 5, 1)
+        def fake_stream(port, alias, prompt, *, on_text, context, **kwargs):
+            if prompt == "Remember Aldi":
+                self.assertEqual(manager.settings, old)
+                self.assertEqual(context.turns, ())
+                text = "before-switch-answer"
+            else:
+                self.assertEqual(manager.settings, new)
+                self.assertEqual(prompt, "Hello")
+                self.assertEqual(len(context.turns), 1)
+                self.assertEqual(context.turns[0].user, "Remember Aldi")
+                self.assertEqual(context.turns[0].assistant, "before-switch-answer")
+                text = "after-switch-answer"
+            on_text(text)
+            return run.Reply(text, "stop", 5, 1)
 
         with patch("run._managed_server_locked", side_effect=launch), \
                 patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)), \
@@ -274,6 +289,8 @@ class ModelManagementTests(unittest.TestCase):
             def send():
                 try:
                     self.assertTrue(initial.wait(3))
+                    pipe.send_text("Remember Aldi\r")
+                    self.assertTrue(first_answered.wait(3), "first turn committed")
                     pipe.send_text("/model\r")
                     self.assertTrue(picker.wait(3))
                     pipe.send_bytes(b"\x1b[B\x1b[C")
