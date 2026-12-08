@@ -1,0 +1,39 @@
+{
+ "budget_then_text": {
+  "outcome": "reply",
+  "text": "Answer [6].",
+  "notes": [],
+  "inference_calls": 4,
+  "final_request": {
+   "tool_choice": "none",
+   "tools": []
+  }
+ },
+ "budget_then_raw_call": {
+  "outcome": "error",
+  "error": "The model server attempted a prohibited second tool call",
+  "inference_calls": 4,
+  "final_request": {
+   "tool_choice": "none",
+   "tools": []
+  }
+ },
+ "budget_then_text_and_raw_call": {
+  "outcome": "error",
+  "error": "The model server attempted a prohibited second tool call",
+  "inference_calls": 4,
+  "final_request": {
+   "tool_choice": "none",
+   "tools": []
+  }
+ },
+ "repeat_then_raw_call": {
+  "outcome": "error",
+  "error": "The model server attempted a prohibited second tool call",
+  "inference_calls": 3,
+  "final_request": {
+   "tool_choice": "none",
+   "tools": []
+  }
+ }
+}

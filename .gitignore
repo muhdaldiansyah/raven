@@ -10,4 +10,8 @@ dist/
 /llamacpp/
 .DS_Store
 CLAUDE.md
-iterations/
+iterations/*
+!iterations/010-qualification/
+!iterations/011-failure-attribution/
+iterations/**/*.log
+iterations/010-qualification/runs/*-dry/

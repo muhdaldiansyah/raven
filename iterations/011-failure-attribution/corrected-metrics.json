@@ -1,0 +1,53 @@
+{
+ "turns": 52,
+ "corrected_labels": {
+  "pass": 24,
+  "retrieval": 10,
+  "model_citation": 11,
+  "model_answer": 3,
+  "model_protocol": 3,
+  "dependency_blocked": 1
+ },
+ "original_labels": {
+  "pass": 26,
+  "model": 17,
+  "network": 9,
+  "harness": 0
+ },
+ "reclassified": [
+  "search-id-node#1: pass -> retrieval",
+  "mt-ms-founder#1: pass -> model_answer",
+  "mt-ms-founder#2: pass -> model_answer",
+  "bad-dns-id#1: model -> pass"
+ ],
+ "citation": {
+  "evidence_turns": 22,
+  "citation_required_evidence_turns": 17,
+  "presence": 4,
+  "turns_with_removed_citations": 4,
+  "removed_total": 5,
+  "support_yes": 12,
+  "unvalidated_followup_markers": 2
+ },
+ "factual_errors_in_passing_or_answered_turns": [
+  "url-ms-wiki#1",
+  "mt-ms-founder#1",
+  "mt-ms-founder#2"
+ ],
+ "latency_same_population": {
+  "all_turns": {
+   "n": 52,
+   "latency_p50": 10.46
+  },
+  "model_answered_turns": {
+   "n": 41,
+   "latency_p50": 14.14,
+   "ttft_p50": 11.33
+  },
+  "fixed_failure_replies": {
+   "n": 11,
+   "latency_p50": 7.79
+  },
+  "ttft_definition": "seconds from turn start to the first streamed answer character; includes all tool steps"
+ }
+}
