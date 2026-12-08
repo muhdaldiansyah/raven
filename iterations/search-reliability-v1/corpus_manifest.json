@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "created_utc": "2026-12-08T02:50:00Z",
+  "total_cases": 60,
+  "categories": {
+    "general_factual": 12,
+    "current_news": 12,
+    "technical_docs": 12,
+    "releases_repos": 8,
+    "named_website": 8,
+    "historical": 8
+  },
+  "languages": {"en": 38, "id": 14, "ms": 8},
+  "sealed_holdout_reused": false,
+  "relevance_criteria": "Independent grader grades each hit as relevant/irrelevant/unanswerable before inspecting candidate labels. Relevant means source actually addresses requested information (title+snippet match query intent). For news/fresh cases, dated within freshness window counts additionally for date-eligible metric.",
+  "notes": "Frozen development corpus. No hidden answers. Held-out 150-case corpus remains sealed and unused."
+}

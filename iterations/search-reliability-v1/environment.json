@@ -1,0 +1,28 @@
+{
+  "platform": "Apple MacBook Air M2 16GB (uname Darwin arm64)",
+  "python": "3.15.2",
+  "llama_cpp": "b13041 (bin/llama/llama-server)",
+  "model": "Qwen3.5-4B-Q4_K_M",
+  "context_window": 8192,
+  "ddgs": "9.16.1 (workspace .raven/search-9.16.1)",
+  "lxml": "6.2.1",
+  "prompt_toolkit": "3.0.52",
+  "governing_commits": {
+    "base": "863f919 (main production baseline)",
+    "candidate": "fe0ad42 feat(run): add bounded web search and page reading with cited evidence",
+    "branch": "internet-harness-search-reliability-v1"
+  },
+  "provider_endpoints": {
+    "ddgs": "https://github.com/deedy5/ddgs (engines: auto aggregation)",
+    "firecrawl": "https://api.firecrawl.dev/v2/search",
+    "you_mcp_free": "https://api.you.com/mcp/free"
+  },
+  "budgets": {
+    "provider_attempts": 2,
+    "wall_clock_seconds": 10,
+    "max_results": 5,
+    "concurrency": 1,
+    "additional_llm_calls": 0
+  },
+  "timestamp_utc": "2026-12-08T02:50:00Z"
+}

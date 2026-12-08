@@ -1,0 +1,60 @@
+{"id": "g01", "category": "general_factual", "lang": "en", "query": "llama.cpp official releases GitHub", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true, "notes": "factual release discovery"}
+{"id": "g02", "category": "general_factual", "lang": "en", "query": "Qwen3.5 model official release notes", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "g03", "category": "general_factual", "lang": "en", "query": "Python 3.15 official documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "g04", "category": "general_factual", "lang": "en", "query": "What is the capital of Australia", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "g05", "category": "general_factual", "lang": "en", "query": "Who is the current President of Indonesia 2026", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "g06", "category": "general_factual", "lang": "id", "query": "siapa presiden Indonesia saat ini 2026", "mode": "web", "freshness": "any", "region": "id-id", "answerable": true}
+{"id": "g07", "category": "general_factual", "lang": "id", "query": "siapa Perdana Menteri Malaysia terkini", "mode": "web", "freshness": "any", "region": "my-my", "answerable": true}
+{"id": "g08", "category": "general_factual", "lang": "ms", "query": "harga emas Antam hari ini", "mode": "web", "freshness": "today", "region": "id-id", "answerable": true}
+{"id": "g09", "category": "general_factual", "lang": "en", "query": "latest llama.cpp b13041 release notes", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "g10", "category": "general_factual", "lang": "en", "query": "prompt_toolkit 3.0.52 documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "g11", "category": "general_factual", "lang": "id", "query": "berita terbaru Indonesia hari ini", "mode": "news", "freshness": "today", "region": "id-id", "answerable": true}
+{"id": "g12", "category": "general_factual", "lang": "en", "query": "Indonesia latest news today", "mode": "news", "freshness": "today", "region": "us-en", "answerable": true}
+{"id": "n01", "category": "current_news", "lang": "en", "query": "Indonesia latest news headlines", "mode": "news", "freshness": "today", "region": "us-en", "answerable": true}
+{"id": "n02", "category": "current_news", "lang": "id", "query": "berita Indonesia hari ini terkini", "mode": "news", "freshness": "today", "region": "id-id", "answerable": true}
+{"id": "n03", "category": "current_news", "lang": "ms", "query": "berita Malaysia hari ini", "mode": "news", "freshness": "today", "region": "my-my", "answerable": true}
+{"id": "n04", "category": "current_news", "lang": "en", "query": "Malaysia latest news today", "mode": "news", "freshness": "today", "region": "us-en", "answerable": true}
+{"id": "n05", "category": "current_news", "lang": "en", "query": "llama.cpp release news December 2026", "mode": "news", "freshness": "month", "region": "us-en", "answerable": true}
+{"id": "n06", "category": "current_news", "lang": "id", "query": "harga emas Antam naik turun hari ini", "mode": "news", "freshness": "today", "region": "id-id", "answerable": true}
+{"id": "n07", "category": "current_news", "lang": "en", "query": "latest technology news today", "mode": "news", "freshness": "today", "region": "us-en", "answerable": true}
+{"id": "n08", "category": "current_news", "lang": "en", "query": "Qwen3.5 4B model announcement", "mode": "news", "freshness": "month", "region": "us-en", "answerable": true}
+{"id": "n09", "category": "current_news", "lang": "id", "query": "cuaca Jakarta hari ini", "mode": "news", "freshness": "today", "region": "id-id", "answerable": true}
+{"id": "n10", "category": "current_news", "lang": "en", "query": "Jakarta weather today forecast", "mode": "web", "freshness": "today", "region": "us-en", "answerable": true}
+{"id": "n11", "category": "current_news", "lang": "en", "query": "Hacker News top stories today", "mode": "news", "freshness": "today", "region": "us-en", "answerable": true, "notes": "named site but fresh"}
+{"id": "n12", "category": "current_news", "lang": "en", "query": "Indonesia economy news this week", "mode": "news", "freshness": "week", "region": "us-en", "answerable": true}
+{"id": "t01", "category": "technical_docs", "lang": "en", "query": "llama.cpp llama-server documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t02", "category": "technical_docs", "lang": "en", "query": "Python 3.15 unittest module documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t03", "category": "technical_docs", "lang": "en", "query": "prompt_toolkit async documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t04", "category": "technical_docs", "lang": "en", "query": "DDGS 9.16.1 documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t05", "category": "technical_docs", "lang": "en", "query": "lxml Python documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t06", "category": "technical_docs", "lang": "id", "query": "dokumentasi Python asyncio Bahasa Indonesia", "mode": "web", "freshness": "any", "region": "id-id", "answerable": true}
+{"id": "t07", "category": "technical_docs", "lang": "en", "query": "GGUF file format specification", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t08", "category": "technical_docs", "lang": "en", "query": "llama.cpp Q4_K_M quantization explanation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t09", "category": "technical_docs", "lang": "en", "query": "mcp-server specification Model Context Protocol", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t10", "category": "technical_docs", "lang": "en", "query": "You.com MCP server documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t11", "category": "technical_docs", "lang": "en", "query": "Firecrawl search API documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "t12", "category": "technical_docs", "lang": "ms", "query": "panduan Python threading", "mode": "web", "freshness": "any", "region": "my-my", "answerable": true}
+{"id": "r01", "category": "releases_repos", "lang": "en", "query": "llama.cpp GitHub releases ggml-org", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "r02", "category": "releases_repos", "lang": "en", "query": "Qwen3.5-4B GGUF HuggingFace", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "r03", "category": "releases_repos", "lang": "en", "query": "ddgs 9.16.1 release notes deedy5", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "r04", "category": "releases_repos", "lang": "en", "query": "llama.cpp b13041 download", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "r05", "category": "releases_repos", "lang": "id", "query": "rilis terbaru llama.cpp GitHub", "mode": "web", "freshness": "any", "region": "id-id", "answerable": true}
+{"id": "r06", "category": "releases_repos", "lang": "en", "query": "raven muhdaldiansyah GitHub repository", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "r07", "category": "releases_repos", "lang": "en", "query": "Firecrawl GitHub firecrawl/firecrawl", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "r08", "category": "releases_repos", "lang": "en", "query": "You.com GitHub youdotcom", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w01", "category": "named_website", "lang": "en", "query": "github.com ggml-org llama.cpp", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w02", "category": "named_website", "lang": "en", "query": "docs.python.org Python documentation", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w03", "category": "named_website", "lang": "en", "query": "en.wikipedia.org Llama.cpp", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w04", "category": "named_website", "lang": "en", "query": "huggingface.co ggml-org Qwen3.5", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w05", "category": "named_website", "lang": "id", "query": "antaranews.com harga emas Antam", "mode": "web", "freshness": "any", "region": "id-id", "answerable": true}
+{"id": "w06", "category": "named_website", "lang": "en", "query": "news.ycombinator.com Hacker News", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w07", "category": "named_website", "lang": "en", "query": "wikipedia.org President of Indonesia", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "w08", "category": "named_website", "lang": "ms", "query": "bharian.com.my berita Malaysia", "mode": "web", "freshness": "any", "region": "my-my", "answerable": true}
+{"id": "h01", "category": "historical", "lang": "en", "query": "Who invented Python Guido van Rossum", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "h02", "category": "historical", "lang": "en", "query": "When was llama.cpp first released", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "h03", "category": "historical", "lang": "id", "query": "sejarah Python bahasa pemrograman", "mode": "web", "freshness": "any", "region": "id-id", "answerable": true}
+{"id": "h04", "category": "historical", "lang": "en", "query": "First release of llama.cpp 2023 exact date", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "h05", "category": "historical", "lang": "en", "query": "Python 3.0 release date 2008", "mode": "web", "freshness": "any", "region": "us-en", "answerable": true}
+{"id": "h06", "category": "historical", "lang": "ms", "query": "sejarah Indonesia kemerdekaan 1945", "mode": "web", "freshness": "any", "region": "my-my", "answerable": true}
+{"id": "h07", "category": "historical", "lang": "id", "query": "harga emas Antam setahun lalu 2025", "mode": "web", "freshness": "year", "region": "id-id", "answerable": true}
+{"id": "h08", "category": "historical", "lang": "en", "query": "Indonesia presidential election 2024 results", "mode": "web", "freshness": "year", "region": "us-en", "answerable": true}

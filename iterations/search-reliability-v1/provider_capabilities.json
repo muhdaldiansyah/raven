@@ -1,0 +1,51 @@
+{
+  "ddgs_9_16_1": {
+    "engines": {
+      "text": ["brave", "duckduckgo", "grokipedia", "mojeek", "startpage", "wikipedia", "yahoo"],
+      "news": ["bing", "duckduckgo", "yahoo"],
+      "disabled": ["bing_text (disabled=True, not in ENGINES['text'])"]
+    },
+    "auto_behavior": "shuffled all keys, wikipedia+grokipedia prepended for text; max_workers=min(unique_providers, ceil(max_results/10)+1)=2 for max_results=5; ThreadPoolExecutor with wait(FIRST_EXCEPTION, timeout=self._timeout); SimpleFilterRanker (wikipedia top, then token buckets)",
+    "backend_auto": "aggregates; falls back silently for invalid backend (logs warning, retries auto)",
+    "region": "us-en, uk-en, etc; wikipedia/startpage/mojeek split (country, lang)",
+    "timelimit": "d/w/m/y accepted but ignored by mojeek, wikipedia, grokipedia; honored by bing, brave, duckduckgo, yahoo, startpage",
+    "rate_limit": "RatelimitException defined but never raised (issue #478 open, verified in 9.16.1); rate limits collapse to DDGSException('No results found.')",
+    "error_propagation": "all engines 200-empty, blocked (202/429), and timeout collapse to DDGSException; TimeoutException only if err string contains 'timed out'",
+    "issues": {
+      "427": "closed in 9.16.1 via PR #496 'add one iteration to extract results from pending futures'; code still uses FIRST_EXCEPTION but drains pending futures in final iteration. Not attributed to current failures without reproduction.",
+      "478": "OPEN in 9.16.1: RatelimitException never raised (grep confirms zero raise sites in ddgs/ and primp path). run.py catch for RatelimitException is dead code; rate_limited status unreachable except via message pattern 'ratelimit/429' which upstream never emits. Confirmed.",
+      "498": "closed but behavior reproduced in this env: Brave 429 and DuckDuckGo 202/empty still surface as 'No results found.'; yahoo/mojeek/startpage markup drift still parser-empty. Issue description matches live pilot."
+    },
+    "upstream_concurrency": "internal ThreadPoolExecutor (2 workers for 5 results) — DDGS invocations ≠ HTTP request count; actual upstream counts unknown, reported unknown",
+    "verdict": "BASELINE ONLY — insufficient reliability as single provider per measurements"
+  },
+  "firecrawl_keyless": {
+    "endpoint": "https://api.firecrawl.dev/v2/search",
+    "auth": "docs: 'No API key needed to get started — add one for higher rate limits'; OpenAPI security bearerAuth but keyless documented",
+    "keyless_status": "BLOCKED from this host: HTTP 403 'your IP looks like VPN/proxy, can't be used without API key' with signup_url https://firecrawl.dev/k/... requires free API key (1000 credits). Keyless is IP-reputation-conditional, not guaranteed. No key provided per task constraints.",
+    "limits": "docs imply per-IP + daily + credit system; free tier 1000 credits with key. Keyless limits undisclosed, same credit system likely.",
+    "params": {"query_max": 500, "limit_per_source_max": 100, "sources": ["web", "news", "images", "alexandria"], "country_iso": true, "location": true, "categories": ["research", "pdf", "developer", "gov"], "tbs": "qdr:h/d/w/m/y, cdr ranges, sbd:1", "includeDomains/excludeDomains": true},
+    "response": {"success": true, "data": {"web": [{"url","title","description"}], "news": [{"url","title","snippet","date"}], "images": [..]}},
+    "http_errors": "401/403 auth, 429 rate, 5xx; error JSON {success:false, error}",
+    "privacy_tos": "queries sent to hosted service; retention depends on zero-data-retention toggle (Alexandria tools note). No local inference privacy guarantee for queries.",
+    "verdict": "UNAVAILABLE in this environment without key; adapter implemented (stdlib REST) but gated. BLOCKED per instructions (no key authorized)."
+  },
+  "you_com_free_mcp": {
+    "endpoint": "https://api.you.com/mcp/free",
+    "auth": "none, keyless",
+    "quota": "100 queries/day (you-search, you-extract, you-discover). Keyless extract may pass only url.",
+    "transport": "streamable HTTP, JSON-RPC 2.0, SSE (text/event-stream), protocol 2025-03-26. No persistent session required for free profile in practice; initialize → tools/list → tools/call works with single POST each.",
+    "tools": ["you-search", "you-extract", "you-discover"],
+    "you_search_schema": {"query": "string 1..400 chars, natural phrase", "count": "1..100 default 30", "freshness": "day/week/month/year or YYYY-MM-DDtoYYYY-MM-DD", "offset": "0..9", "extraction": "none|highlights|full_page default highlights", "knowledge": "standard|pro|off", "safesearch": "off|moderate|strict", "exclude_domains": "array", "_meta.com.you.com/search": {"language": "ISO list incl EN, ID (via lang param?)", "country": "list incl ID,MY,US", "include_domains": [], "boost_domains": []}},
+    "output": {"results": {"web": [{"url","title","description","snippets","page_age","thumbnail_url","favicon_url","contents.highlights"}], "news": [{"url","title","description","page_age"}]}},
+    "errors": "HTTP 429 rate, 403 Cloudflare browser_signature_banned if default urllib UA (requires fixed browser UA), 401/403 auth, 5xx. JSON-RPC notifications/message info. Structured error via HTTP status + JSON body.",
+    "privacy": "hosted; queries sent externally; Raven query privacy guard must run before outbound. No credentials in query still enforced.",
+    "integration": "smallest correct client = single POST tools/call with SSE parsing, stdlib only, no heavyweight MCP framework. Implemented in search.py YouComFreeProvider. Session cleanup N/A (stateless).",
+    "verdict": "IMPLEMENTABLE — qualified as fallback S4/S5/S6 when enabled. Disabled by default pending owner approval per Phase G."
+  },
+  "other_candidates": {
+    "searxng": "requires self-host deployment; meaningful setup vs marginal gain; deferred unless DDGS+You.com insufficient",
+    "brave_api": "requires API key; not keyless; deferred",
+    "tavily": "requires API key / paid; deferred"
+  }
+}

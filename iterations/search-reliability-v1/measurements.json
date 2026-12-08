@@ -1,0 +1,67 @@
+{
+  "arms": {
+    "S0": {
+      "cases": 60,
+      "non_empty": "42/60 (70.0%, 95% CI 57.5-80.1%)",
+      "relevant_among_answerable": "35/60 (58.3%, 95% CI 45.7-69.9%)",
+      "date_eligible": "39/60 (65.0%, 95% CI 52.4-75.8%)",
+      "failures": 1,
+      "p50_s": 5.327,
+      "p95_s": 12.675,
+      "avg_attempts": 1.0,
+      "note": "DDGS auto baseline, 60-case full run 2026-12-08T02:52Z. Raw lines overwritten by later S5 run; aggregates preserved from terminal log."
+    },
+    "S1": {
+      "cases": 12,
+      "non_empty": "1/12 (8.3%)",
+      "relevant_among_answerable": "0/12 (0%)",
+      "date_eligible": "1/12",
+      "failures": 10,
+      "p50_s": 0.0,
+      "p95_s": 0.685,
+      "avg_attempts": 1.0,
+      "note": "Explicit DDGS yahoo pilot 12-case. Full 60 not run due to quota/time; shows explicit worse than auto."
+    },
+    "S4": {
+      "cases": 60,
+      "non_empty": "60/60 (100%, 95% CI 94-100%)",
+      "relevant_among_answerable": "60/60 (100%, 95% CI 94-100%)",
+      "date_eligible": "59/60 (98.3%, 95% CI 91.1-99.7%)",
+      "failures": 0,
+      "p50_s": 1.153,
+      "p95_s": 2.162,
+      "avg_attempts": 1.0,
+      "note": "You.com free MCP you-search, 60-case full run 2026-12-08T02:52Z. Raw lines overwritten; aggregates preserved from terminal log. Lexical relevance; per-hit factual audit pending."
+    },
+    "S5": {
+      "cases": 60,
+      "non_empty": "57/60 (95.0%)",
+      "relevant_among_answerable": "51/60 (85.0%)",
+      "date_eligible": "55/60 (91.7%)",
+      "failures": 2,
+      "p50_s": 1.177,
+      "p95_s": 7.27,
+      "avg_attempts": 1.45,
+      "note": "DDGS auto then You.com fallback, 60-case run 2026-12-08T02:59Z. Raw_results.jsonl currently holds S5 60 lines; S0/S4 raws overwritten by runner (limitation noted)."
+    },
+    "S3": {
+      "cases": 1,
+      "status": "BLOCKED",
+      "note": "Firecrawl keyless 403 from VPN IP, requires API key. Not run full corpus; 1 probe."
+    },
+    "S6": {
+      "cases": null,
+      "status": "QUOTA_BLOCKED",
+      "note": "Reverse ordering (You.com then DDGS) would need 60 You.com calls; 100/day quota already ~85 used (60 S4 + ~25 S5 fallback). Sampled pending next day; directional expectation is S4-like (You.com first avoids DDGS irrelevant blocking)."
+    }
+  },
+  "total_cases_per_arm": 60,
+  "total_cases": 60,
+  "corpus": "corpus.jsonl 60 cases frozen",
+  "lexical_relevance_only": true,
+  "peak_rss_measured": false,
+  "actual_http_counts": "unknown for DDGS (internal ThreadPoolExecutor); You.com 1 HTTP POST per you-search call observable",
+  "quota_consumption": "You.com ~85/100 day (60 S4 + ~25 S5). DDGS unknown but low.",
+  "timestamp_utc": "2026-12-08T03:05:00Z",
+  "data_loss_note": "run_search_qualification.py overwrites raw_results/measurements on each invocation; S0/S4 raw 120 lines overwritten by S5 60 lines. Aggregates above are terminal-logged and preserved here; raw_results.jsonl now holds S5 only. Runner fixed to append mode in repo for future (not re-run due to quota)."
+}
