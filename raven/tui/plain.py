@@ -9,6 +9,7 @@ from raven.chat.turn import stream_chat, _DEFAULT_MAX_TOKENS
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
 from raven.models.manager import ModelManager
+from raven.models import performance
 from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
@@ -19,7 +20,8 @@ from .catalog import CATEGORIES, browse, local_choices, candidate_label, EMPTY
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
-              tools_enabled: bool = True, session: ConversationSession | None = None) -> int:
+              tools_enabled: bool = True, session: ConversationSession | None = None,
+              settings: ModelSettings | None = None) -> int:
     context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
@@ -76,6 +78,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
     if session is not None and context is not None:
         session.commit(context, prompt, reply.text, finish=reply.finish,
                        evidence=reply.evidence, usage=reply.context_usage)
+    if interactive and settings is not None:
+        performance.record(settings, reply)
     elapsed = time.monotonic() - started
     sources_block = _format_sources(reply.sources)
     if terminal:
@@ -125,6 +129,8 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
             continue
         if command == "/status":
             print(session.status())
+            if manager is not None:
+                print(performance.summary(manager.settings))
             continue
         if command in ("/model", "/models") and manager is not None:
             try:
@@ -189,6 +195,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if not command:
             continue
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
-                  tools_enabled=manager is None or manager.capabilities.tools is not False, session=session)
+                  tools_enabled=manager is None or manager.capabilities.tools is not False, session=session,
+                  settings=manager.settings if manager is not None else None)
         if child.poll() is not None:
             return 1

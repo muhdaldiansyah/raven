@@ -12,6 +12,7 @@ from raven.chat.turn import Reply, stream_chat
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
 from raven.models.manager import ModelManager
+from raven.models import performance
 from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
@@ -224,6 +225,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         flushed = committer.flush(cols)
         out_frags.extend(flushed)
         if reply is not None:
+            if manager is not None:
+                performance.record(manager.settings, reply)
             last_reply_text = reply.text
             turns_count += 1
             total_in_tokens += reply.input_tokens or 0
@@ -286,7 +289,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             if manager is not None:
                 reasoning = manager.settings.reasoning
                 tool_state = "unverified" if manager.capabilities.tools is None else ("reported supported" if manager.capabilities.tools else "unavailable")
-                emit_above([("class:muted", f"  Reasoning: {reasoning} | Native web tools: {tool_state}\n\n")])
+                emit_above([("class:muted", f"  Reasoning: {reasoning} | Native web tools: {tool_state}\n")])
+                emit_above([("class:muted", "  " + performance.summary(manager.settings) + "\n\n")])
             return True
         return False
 

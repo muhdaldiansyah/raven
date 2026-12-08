@@ -2,6 +2,8 @@
 from pathlib import Path
 
 from raven.text import _sanitize
+from raven.models import performance
+from raven.models.registry import ModelSettings
 from .layout import _Glyphs, _truncate_width, _join_visual_lines
 
 
@@ -25,6 +27,7 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
     cap = reasoning_supported if model_choices[model_index].name == current_model else None
     support = "reported supported" if cap is True else ("reported unsupported" if cap is False else "unverified")
     lines.extend([
+        [("class:muted", performance.summary(ModelSettings(model_choices[model_index].name, reasoning_choice)))],
         [("class:muted", f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
         [("class:muted", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
     ])
