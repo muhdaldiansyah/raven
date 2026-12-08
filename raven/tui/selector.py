@@ -58,3 +58,19 @@ def recommendation_fragments(cols, rows, glyphs, browser):
         lines.append([(style, _truncate_width(text, cols - 1, glyphs.ellipsis))])
     lines.append([("class:muted", "Estimated only | Enter details | Esc back")])
     return _join_visual_lines(lines)
+
+
+def confirmation_fragments(cols, glyphs, rec):
+    import textwrap
+    from .catalog import candidate_label
+    row = rec.candidate
+    lines = [[("class:md.h3", "Confirm download and activation")]]
+    for text in (candidate_label(rec), "Source: huggingface.co/" + row["artifact_repo_id"],
+                 "File: " + row["artifact_filename"],
+                 f'Expected size: {row["file_size_bytes"]:,} bytes',
+                 "Raven will verify revision, SHA-256, GGUF and current hardware.",
+                 "The current model stays active until verification succeeds.",
+                 "Press Y to download and activate | Esc back"):
+        for segment in textwrap.wrap(_sanitize(text), width=max(12, cols-2)):
+            lines.append([("class:muted", segment)])
+    return _join_visual_lines(lines)

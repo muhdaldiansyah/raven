@@ -30,7 +30,7 @@ python run.py
 
 `install.py` detects your OS and CPU architecture, downloads the pinned `llama.cpp` release (`b13041`) into `bin/llama/` and `Qwen3.5-4B-Q4_K_M.gguf` from [ggml-org/Qwen3.5-4B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF) into `models/` over HTTPS-only connections (including redirects), verifies expected sizes and SHA-256 checksums, safely extracts the runtime archive, and installs the workspace-local TUI and web search packages into `.raven/`.
 
-The installer also attempts to prepare optional hardware-aware recommendations using WhichLLM 0.6.10 in an isolated workspace environment. Discovery runs only during installation, not normal startup. It does not download recommended model weights or switch models. If the optional dependency or discovery fails, Default and Custom continue working. Recommendation cache entries expire after seven days; rerun the installer to refresh expired entries. The advisor's source-only dependency dbgpu is pinned to 2025.12 and built inside the optional environment. Estimates are not measured Raven performance. The selector browses cached recommendations offline; recommended model acquisition is not yet enabled.
+The installer also attempts to prepare optional hardware-aware recommendations using WhichLLM 0.6.10 in an isolated workspace environment. Discovery runs only during installation, not normal startup. It does not download recommended model weights or switch models. If the optional dependency or discovery fails, Default and Custom continue working. Recommendation cache entries expire after seven days; rerun the installer to refresh expired entries. The advisor's source-only dependency dbgpu is pinned to 2025.12 and built inside the optional environment. Estimates are not measured Raven performance. The selector browses cached recommendations offline. A separate explicit confirmation is required for network access and model acquisition.
 
 Installer options:
 
@@ -60,7 +60,7 @@ Download GGUF models yourself and place regular, complete model files directly i
 
 Run `python3 run.py`, type `/model`, then:
 
-- Up/Down selects Default, Fast, Best Quality or Custom; Enter opens the category. Default selects the pinned local filename, Custom lists installed GGUF files. Fast and Best Quality show up to three cached estimates, with Show more for up to ten. Enter on a recommended model reports that verified acquisition is pending. No network call is made by the selector.
+- Up/Down selects Default, Fast, Best Quality or Custom; Enter opens the category. Default selects the pinned local filename, Custom lists installed GGUF files. Fast and Best Quality show up to three cached estimates, with Show more for up to ten. Enter shows the exact proposed repository, artifact and size. Press Y to explicitly approve download, verification and activation; Esc goes back. Only confirmed acquisition accesses the network.
 - For Default or Custom, Up/Down selects an installed model, with the current model marked and file sizes shown.
 - Left/Right selects Off, Auto, or On reasoning. Off is the default for a newly selected model; Auto delegates to llama.cpp's chat template, and On requests thinking. These are runtime modes, not guarantees of intelligence, token budgets, or reasoning support.
 - Enter applies and saves a local choice; Esc returns to categories or cancels without changing the active model. `/status` displays session statistics.
@@ -69,7 +69,7 @@ Raven retains the workspace lock, stops the old server before starting the new o
 
 Raven checks explicit `chat_template_caps` metadata from the active local server's `/props` endpoint. If the runtime explicitly reports no thinking support, On is unavailable for the active model and a requested On switch to such a model is rejected. Missing metadata is labeled unverified, not inferred from a filename. Native web tools are withheld when the active template explicitly reports no tool-call support. Unknown capability and successful loading do not establish reliable tool calling or thinking. Custom models must be compatible with the installed llama.cpp build, its templates, and the fixed context size.
 
-> **Custom GGUF trust boundary:** For the pinned default model, `install.py` verifies both expected byte size and SHA-256. Other local GGUFs receive basic header, readability and workspace containment checks; this does not establish provenance, full integrity, or native tool-calling compatibility. No split GGUF assembly or model downloader is included.
+> **Custom GGUF trust boundary:** For the pinned default model, `install.py` verifies both expected byte size and SHA-256. Other local GGUFs receive basic header, readability and workspace containment checks; this does not establish provenance, full integrity, or native tool-calling compatibility. Recommended downloads are restricted to public ungated single-file GGUF artifacts, resolved to a commit SHA with exact size and LFS SHA-256 metadata. The file is staged privately, checked for integrity, known architecture and context, and published without overwriting existing files. Current hardware is rechecked before activation; failed activation uses existing rollback. This is not a guarantee of model quality or safety. No split GGUF assembly is included.
 
 
 ## Conversation Context V1
