@@ -30,10 +30,13 @@ python run.py
 
 `install.py` detects your OS and CPU architecture, downloads the pinned `llama.cpp` release (`b13041`) into `bin/llama/` and `Qwen3.5-4B-Q4_K_M.gguf` from [ggml-org/Qwen3.5-4B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF) into `models/` over HTTPS-only connections (including redirects), verifies expected sizes and SHA-256 checksums, safely extracts the runtime archive, and installs the workspace-local TUI and web search packages into `.raven/`.
 
+The installer also attempts to prepare optional hardware-aware recommendations using WhichLLM 0.6.10 in an isolated workspace environment. Discovery runs only during installation, not normal startup. It does not download recommended model weights or switch models. If the optional dependency or discovery fails, Default and Custom continue working. Recommendation cache entries expire after seven days; rerun the installer to refresh expired entries. The advisor's source-only dependency dbgpu is pinned to 2025.12 and built inside the optional environment. Estimates are not measured Raven performance. The recommendation selector is not enabled until its integration is complete.
+
 Installer options:
 
 - `python3 install.py --dry-run` — print resolved downloads, checksums, and local package targets without writing files.
 - `python3 install.py --force` — re-download and reinstall the pinned runtime, default model (preserves any custom GGUF file), and pinned search dependency.
+- `python3 install.py --skip-advisor` — skip optional WhichLLM setup and discovery.
 - `python3 install.py --run` — install and launch Raven immediately.
 
 ## Usage
