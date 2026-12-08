@@ -173,7 +173,7 @@ class JourneyTests(unittest.TestCase):
                     if app_holder:
                         running = app_holder[0]
                         if running.loop is not None:
-                            running.loop.call_soon_threadsafe(running.exit, result=1)
+                            running.loop.call_soon_threadsafe(lambda: running.exit(result=1))
 
             thread = Thread(target=send, daemon=True)
             thread.start()
