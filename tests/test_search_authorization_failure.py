@@ -226,5 +226,73 @@ class SearchFailureTests(unittest.TestCase):
         self.assertEqual(chunks, ["Semantic parsing"])
 
 
+class FetchRecoveryTests(unittest.TestCase):
+    def invoke(self, *steps):
+        from tests.test_run import sse_server
+        from tests.test_turn import Script, found, page
+        script = Script(*steps)
+        chunks = []
+        url = "https://docs.example.com/releases"
+        with (sse_server(script.serve) as port,
+              patch.multiple(run, _SEARCH_PROVIDER_ORDER="ddgs", _SEARCH_FALLBACK_ENABLED=False),
+              patch.object(run, "_execute_web_search", return_value=found(
+                  (url, "Latest release is 12.3.4.", ""))) as provider,
+              patch.object(run, "_execute_web_fetch", return_value=page(
+                  ("paragraph", "Latest release is 12.3.4."))) as fetcher):
+            reply = run.stream_chat(port, "raven-test", "Apa versi terbaru MariaDB?",
+                                    session=history_session(), on_text=chunks.append)
+        provider.assert_called_once()
+        self.assertEqual(provider.call_args.args[0], "MariaDB latest version")
+        self.assertEqual("".join(chunks), reply.text)
+        return reply, script, fetcher, url
+
+    def test_unauthorized_homepage_corrected_to_source_id(self):
+        from tests.test_turn import call, say
+        reply, script, fetcher, url = self.invoke(
+            call("web_fetch", target="https://docs.example.com/"),
+            call("web_fetch", target="1"),
+            say("Versi 12.3.4 [1]."))
+        fetcher.assert_called_once()
+        self.assertEqual(fetcher.call_args.args[0], url)
+        self.assertEqual(len(script.requests), 3)
+        self.assertEqual(reply.text, "Versi 12.3.4 [1].")
+        self.assertTrue(reply.cited)
+        self.assertIn("authorized numeric source ID", script.tool_results(1)[-1]["message"])
+
+    def test_second_unauthorized_target_returns_safe_limitation(self):
+        from tests.test_turn import call
+        reply, script, fetcher, url = self.invoke(
+            call("web_fetch", target="https://docs.example.com/"),
+            call("web_fetch", target="https://unlisted.example.org/"))
+        fetcher.assert_not_called()
+        self.assertEqual(len(script.requests), 2)
+        self.assertEqual(reply.search_status, "fetch_recovery_failed")
+        self.assertEqual(reply.sources, ((1, url),))
+        self.assertFalse(reply.cited)
+
+    def test_prohibited_final_call_after_correction_does_not_dispatch(self):
+        from tests.test_turn import call
+        reply, script, fetcher, url = self.invoke(
+            call("web_fetch", target="https://docs.example.com/"),
+            call("web_fetch", target="1"),
+            call("web_fetch", target="https://unlisted.example.org/"))
+        fetcher.assert_called_once()
+        self.assertEqual(fetcher.call_args.args[0], url)
+        self.assertEqual(len(script.requests), 3)
+        self.assertEqual(reply.search_status, "fetch_recovery_failed")
+        self.assertFalse(reply.cited)
+
+    def test_uncited_answer_after_denial_is_not_published(self):
+        from tests.test_turn import call, say
+        reply, script, fetcher, url = self.invoke(
+            call("web_fetch", target="https://docs.example.com/"),
+            say("Unsupported version 99.99.99"))
+        fetcher.assert_not_called()
+        self.assertEqual(reply.search_status, "fetch_recovery_failed")
+        self.assertNotIn("99.99.99", reply.text)
+        self.assertEqual(reply.sources, ((1, url),))
+        self.assertFalse(reply.cited)
+
+
 if __name__ == "__main__":
     unittest.main()
