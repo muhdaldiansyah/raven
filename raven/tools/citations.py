@@ -16,6 +16,7 @@ class _CitationStreamFilter:
         self._source_map = source_map
         self._sink = sink
         self.cited_ids: list[int] = []
+        self.removed = 0  # citations that matched no available source
         self._emitted: list[str] = []
         self._bracket_buf: str | None = None
         self._tag_buf: str | None = None
@@ -100,6 +101,7 @@ class _CitationStreamFilter:
                 return f"[{inner}]"
             sid = int(match[1])
             if sid not in self._source_map:
+                self.removed += 1
                 return ""
             if sid not in self.cited_ids:
                 self.cited_ids.append(sid)
@@ -111,6 +113,7 @@ class _CitationStreamFilter:
         if any(n == 0 for n in nums):
             return f"[{inner}]"
         valid = [n for n in nums if n in self._source_map]
+        self.removed += len(nums) - len(valid)
         for n in valid:
             if n not in self.cited_ids:
                 self.cited_ids.append(n)

@@ -76,7 +76,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         return 1
 
     if session is not None and context is not None:
-        session.commit(context, prompt, reply.text, finish=reply.finish,
+        session.commit(context, prompt, reply.history_text, finish=reply.finish,
                        evidence=reply.evidence, usage=reply.context_usage)
     if interactive and settings is not None:
         performance.record(settings, reply)
@@ -94,6 +94,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         sys.stdout.write(output if output.endswith("\n") else output + "\n")
         sys.stdout.flush()
 
+    for note in reply.notes:
+        print(note, file=sys.stderr, flush=True)
     status = 0
     if reply.finish == "length":
         print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)

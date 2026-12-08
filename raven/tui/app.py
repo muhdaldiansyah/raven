@@ -216,7 +216,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             reply = None
             notice_lines = [[("class:warn", "[Cancelled]")], []]
         if context is not None and reply is not None:
-            session.commit(context, prompt, reply.text, finish=reply.finish,
+            session.commit(context, prompt, reply.history_text, finish=reply.finish,
                            evidence=reply.evidence, usage=reply.context_usage)
         elif session.pending is not None:
             session.discard(session.pending)
