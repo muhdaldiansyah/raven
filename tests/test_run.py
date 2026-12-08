@@ -1015,20 +1015,23 @@ class TerminalInterfaceTests(unittest.TestCase):
         self.assertEqual((code, out.getvalue()), (130, ""))
         self.assertIn("Cancelled.", err.getvalue())
 
-    def test_interactive_stateless_commands_abort_confirmation_and_cli_rejection(self):
+    def test_interactive_context_reset_abort_confirmation_and_cli_rejection(self):
         child = Mock()
         child.poll.return_value = None
 
         seen_prompts = []
+        seen_contexts = []
         outcomes = iter([
             run.Reply("Hello Alex", "stop", 12, 3, None),
             KeyboardInterrupt(),
             run.RavenError("The request timed out"),
+            run.Reply("Alex", "stop", 10, 2, None),
             run.Reply("No memory", "stop", 10, 2, None),
         ])
 
-        def fake_stream(port, alias, prompt, *, on_text=None, **kwargs):
+        def fake_stream(port, alias, prompt, *, on_text=None, context, **kwargs):
             seen_prompts.append(prompt)
+            seen_contexts.append(tuple(t.user for t in context.turns))
             item = next(outcomes)
             if isinstance(item, BaseException):
                 if on_text:
@@ -1038,7 +1041,8 @@ class TerminalInterfaceTests(unittest.TestCase):
                 on_text(item.text)
             return item
 
-        inputs = ["My name is Alex.", "   ", "Cancel me", "Timeout me", "What is my name?", "/help", "/exit"]
+        inputs = ["My name is Alex.", "   ", "Cancel me", "Timeout me", "What is my name?",
+                  "/status", "/reset", "What is my name?", "/help", "/exit"]
         with (
             patch("builtins.input", side_effect=inputs),
             patch("run.stream_chat", side_effect=fake_stream),
@@ -1049,7 +1053,12 @@ class TerminalInterfaceTests(unittest.TestCase):
         ):
             code = run._plain_interactive(12345, "raven-test", child, "Qwen3.5-4B-Q4_K_M")
         self.assertEqual(code, 0)
-        self.assertEqual(seen_prompts, ["My name is Alex.", "Cancel me", "Timeout me", "What is my name?"])
+        self.assertEqual(seen_prompts, ["My name is Alex.", "Cancel me", "Timeout me",
+                                        "What is my name?", "What is my name?"])
+        self.assertEqual(seen_contexts, [(), ("My name is Alex.",), ("My name is Alex.",),
+                                         ("My name is Alex.",), ()])
+        self.assertIn("Conversation reset.", out.getvalue())
+        self.assertIn("2 stored turns", out.getvalue())
         # Both cancellation and timeout confirm slot idle before resuming prompt.
         self.assertEqual(confirm_idle.call_count, 2)
         self.assertIn("Hello Alex", out.getvalue())
