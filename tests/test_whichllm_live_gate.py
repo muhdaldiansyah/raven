@@ -18,7 +18,7 @@ class LiveWhichLLMQualification(unittest.TestCase):
             subprocess.run([sys.executable, "-m", "venv", str(Path(tmp) / "venv")], check=True, timeout=60)
             python = Path(tmp) / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
             subprocess.run([str(python), "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
-                            "--only-binary=:all:", "--index-url", "https://pypi.org/simple",
-                            "whichllm==0.6.10"], check=True, timeout=180, env=env)
+                            "--only-binary=:all:", "--no-binary=dbgpu", "--index-url", "https://pypi.org/simple",
+                            "whichllm==0.6.10", "dbgpu[fuzz]==2025.12"], check=True, timeout=180, env=env)
             subprocess.run([str(python), "-B", str(ROOT / "qualification/whichllm_probe.py")],
                            check=True, timeout=500, env=env)
