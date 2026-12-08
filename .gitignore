@@ -15,3 +15,6 @@ iterations/*
 !iterations/011-failure-attribution/
 iterations/**/*.log
 iterations/010-qualification/runs/*-dry/
+/docs/REVIEW-RAVEN.md
+/docs/github-guard-eval/
+/docs/raven-baseline/
