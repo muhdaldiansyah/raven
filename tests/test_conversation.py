@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import run
 import web
-from tests.test_run import sse_server
+from tests.test_run import sse_server, _sse_event
 from tests.test_turn import Script, call, say, found, page
 
 
@@ -91,9 +91,9 @@ class ConversationTests(unittest.TestCase):
             call("web_fetch", target="1"), say("The port is invented 9999."))
         self.assertIn("9999", reply.text)
         self.assertFalse(reply.cited)
-        self.assertTrue(reply.text.startswith("**Unverified web answer (missing citations)**"))
+        self.assertNotIn("Unverified web answer", reply.text)
         self.assertNotIn("[1]", reply.text)
-        self.assertIn("not been verified", " ".join(reply.notes))
+        self.assertIn("Unverified web answer", " ".join(reply.notes))
         self.assertEqual(reply.sources, ((1, "https://docs.example.com/guide"),))
         self.assertIn("Unverified web answer", session.records[-1].assistant)
 
@@ -105,7 +105,7 @@ class ConversationTests(unittest.TestCase):
         self.assertNotIn("[99]", reply.text)
         self.assertNotIn("[1]", reply.text)
         self.assertFalse(reply.cited)
-        self.assertTrue(reply.text.startswith("**Unverified web answer (missing citations)**"))
+        self.assertIn("Unverified web answer", " ".join(reply.notes))
 
     def test_completed_turns_bounded(self):
         session = run.Session()
@@ -199,6 +199,77 @@ class ConversationTests(unittest.TestCase):
                                 session=session, cancel_event=event)
         self.assertEqual(session.records, [])
         self.assertEqual(session.store.sources, {})
+
+    def test_grounded_web_answer_streams_before_completion(self):
+        self._assert_incremental_grounded_stream(previous=False)
+
+    def test_grounded_followup_streams_before_completion(self):
+        self._assert_incremental_grounded_stream(previous=True)
+
+    def _assert_incremental_grounded_stream(self, *, previous):
+        session = run.Session()
+        if previous:
+            self.ask(session, "Read https://docs.example.com/guide",
+                     call("web_fetch", target="1"), say("Port 7431 [1]."))
+        prefix = "The guide describes port 7431. " * 8
+        final_step = say(prefix, "Invalid [", "99] and valid [", "1].")
+        script = Script(*([final_step] if previous else
+                          [call("web_fetch", target="1"), final_step]))
+        original = script.serve
+        observed_before_finish = []
+        first_text = Event()
+        shown = []
+
+        def serve(body, path):
+            status, chunks = original(body, path)
+            if path != "/v1/chat/completions" or len(script.requests) != (1 if previous else 2):
+                return status, chunks
+
+            def paced():
+                yield chunks[0]
+                observed_before_finish.append(first_text.wait(3.0))
+                yield from chunks[1:]
+
+            return status, paced()
+
+        def receive(text):
+            shown.append(text)
+            first_text.set()
+
+        with (sse_server(serve) as port,
+              patch("run._execute_web_fetch", return_value=page(
+                  ("paragraph", "The listen port is 7431."))) as fetch):
+            prompt = "Explain the earlier guide." if previous else "Read https://docs.example.com/guide"
+            reply = run.stream_chat(port, "raven-test", prompt, session=session, on_text=receive)
+        self.assertEqual(observed_before_finish, [True])
+        self.assertEqual("".join(shown), reply.text)
+        self.assertNotIn("[99]", reply.text)
+        self.assertIn("[1]", reply.text)
+        self.assertEqual(reply.sources, ((1, "https://docs.example.com/guide"),))
+        self.assertEqual(fetch.call_count, 0 if previous else 1)
+
+    def test_late_grounded_tool_call_after_streaming_is_not_dispatched(self):
+        session = run.Session()
+        self.ask(session, "Read https://docs.example.com/guide",
+                 call("web_fetch", target="1"), say("Port 7431 [1]."))
+        script = Script(call("web_fetch", target="1"))
+        original = script.serve
+
+        def serve(body, path):
+            status, chunks = original(body, path)
+            if path == "/v1/chat/completions":
+                preamble = _sse_event([{"index": 0, "delta": {
+                    "content": "An unfinished claim. " * 12}, "finish_reason": None}])
+                chunks = (preamble, *chunks)
+            return status, chunks
+
+        with (sse_server(serve) as port,
+              patch("run._execute_web_fetch") as fetch):
+            with self.assertRaisesRegex(run.RavenError, "after starting its answer"):
+                run.stream_chat(port, "raven-test", "Explain the guide",
+                                session=session, on_text=lambda _: None)
+        fetch.assert_not_called()
+        self.assertEqual(len(session.records), 1)
 
 
 if __name__ == "__main__":

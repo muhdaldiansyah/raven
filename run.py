@@ -1587,6 +1587,10 @@ class _HoldText:
         if len(self._held) >= self._limit:
             self.release()
 
+    @property
+    def released(self) -> bool:
+        return self._open
+
     def release(self) -> None:
         self._open = True
         if self._held:
@@ -2152,13 +2156,17 @@ def stream_chat(port: int, alias: str, prompt: str, *,
             raise RavenError("The request exceeds the model context size")
 
         grounded = bool(turn.results) or bool(turn.store.protected) or bool(turn.history_sources)
-        guard = None
+        guard = hold = None
         sink = on_text
         if grounded:
-            # Grounded text is buffered until final citation validation.
-            guard = _LinkGuard(turn.known_text(), None)
+            # Validate complete citations and links incrementally, not after the
+            # entire completion. Briefly hold possible pre-tool-call prose.
+            guard = _LinkGuard(turn.known_text(), on_text)
             citations = _CitationStreamFilter(turn.source_map(), guard.feed)
-            sink = None
+            sink = citations.feed
+            if with_tools:
+                hold = _HoldText(citations.feed)
+                sink = hold.feed
         started = time.monotonic()
         outcome = _stream_completion(
             port, alias, payload, allow_tool_calls=with_tools, on_text=sink, child_poll=child_poll,
@@ -2170,6 +2178,10 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                       "input_tokens": outcome.input_tokens, "output_tokens": outcome.output_tokens})
         if outcome.finish != "tool_calls":
             break
+        if hold is not None and hold.released:
+            # A late tool call must not turn already displayed prose into a
+            # supposedly final answer or execute another external operation.
+            raise RavenError("The model requested a tool after starting its answer; please retry")
 
         dispatches += 1  # charged before validation, so invalid calls cost budget too
         try:
@@ -2243,7 +2255,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     text, cited_ids, notes = outcome.text, [], []
     current_sources = turn.current_source_map()
     if guard is not None:
-        citations.feed(outcome.text)
+        if hold is not None:
+            hold.release()
         citations.finish()
         guard.finish()
         text, cited_ids = guard.text, citations.cited_ids
@@ -2254,12 +2267,9 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         if not text.strip():
             raise RavenError("The model stopped without returning any text")
         if current_sources and not any(sid in current_sources for sid in cited_ids):
-            # A missing citation is a grounding limitation, not a retrieval failure.
-            # Preserve the answer, but never manufacture an attribution.
-            text = "**Unverified web answer (missing citations)**\n\n" + text
-            notes.append("Current web evidence was not cited; claims have not been verified against the retrieved sources.")
-        if on_text is not None:
-            on_text(text)
+            # Final citation status is a footer note, not a retroactive edit
+            # of text that has already streamed to the terminal.
+            notes.append("Unverified web answer: current evidence was not cited.")
     source_map = turn.source_map()
     current_uncited = bool(current_sources) and not any(sid in current_sources for sid in cited_ids)
     reply_source_map = source_map if cited_ids else current_sources
@@ -2270,7 +2280,9 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     if session is not None and outcome.finish == "stop":
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
-        session.commit(prompt, text, turn)
+        archived_text = ("[Unverified web answer: current evidence was not cited.]\n" + text
+                         if current_uncited else text)
+        session.commit(prompt, archived_text, turn)
     decode = outcomes[0]
     tps = decode.decode_tps
     if len(outcomes) > 1:
