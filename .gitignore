@@ -12,4 +12,6 @@ dist/
 .DS_Store
 AGENTS.md
 CLAUDE.md
-/iterations/
+/iterations/*
+!/iterations/search-reliability-v1/
+!/iterations/search-reliability-v1/**
