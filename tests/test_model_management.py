@@ -192,7 +192,7 @@ class ModelManagementTests(unittest.TestCase):
             self.assertNotIn("chat_template_kwargs", payload)
             self.assertFalse(kwargs["allow_tool_calls"])
             return run._StreamOutcome("Hello", "stop")
-        with patch("run._stream_completion", side_effect=fake_stream) as stream:
+        with patch("raven.chat.turn._stream_completion", side_effect=fake_stream) as stream:
             reply = run.stream_chat(0, "alias", "Hello", tools_enabled=False)
         self.assertEqual(reply.text, "Hello")
         stream.assert_called_once()

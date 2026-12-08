@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryFile
 import threading
 
-from conversation import CONTEXT_SIZE
+from raven.chat.session import CONTEXT_SIZE
 from raven.errors import RavenError
 from raven.paths import _executable_path, _install_hint, local_path, workspace_lock
 from raven.models.registry import ModelSettings, inspect_models, validate_gguf, _load_model_settings
