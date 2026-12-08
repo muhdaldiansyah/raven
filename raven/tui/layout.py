@@ -56,11 +56,15 @@ def _tui_style_dict(no_color: bool) -> dict[str, str]:
         "source.url": "ansibrightblack underline",
         "warn": "ansiyellow",
         "error": "ansired bold",
-        "menu.cmd": "ansicyan bold",
-        "menu.desc": "ansibrightblack",
-        "menu.selected": "reverse",
-        "menu.selected.cmd": "reverse bold",
-        "menu.selected.desc": "reverse",
+        # prompt_toolkit's default UI style paints class "menu" (our parent
+        # class) with bg:#888888, which every menu.* row would inherit as a
+        # white box. bg:default clears it back to the terminal background.
+        "menu": "bg:default",
+        "menu.cmd": "ansiwhite bg:default",
+        "menu.desc": "ansiwhite bg:default",
+        "menu.selected": "ansiblack bg:#5b9bd5",
+        "menu.selected.cmd": "ansiblack bg:#5b9bd5",
+        "menu.selected.desc": "ansiblack bg:#5b9bd5",
     }
 
 
