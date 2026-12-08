@@ -216,14 +216,31 @@ class ModelManagementTests(unittest.TestCase):
 
         output = Output()
         initial, picker, switched, answered = Event(), Event(), Event(), Event()
+        loading, allow_switch = Event(), Event()
+        cards = []
         errors = []
         old = run.ModelSettings(self.qwen.name)
         new = run.ModelSettings(self.other.name, "auto")
         events, live, launch = self.fake_servers()
         manager = run.ModelManager(Mock())
+        original_switch = manager.switch
+
+        def delayed_switch(settings, **kwargs):
+            if not allow_switch.wait(5):
+                raise run.RavenError("test did not observe loading state")
+            return original_switch(settings, **kwargs)
 
         def factory(*args, **kwargs):
             app = Application(*args, **kwargs)
+            original_print = app.print_text
+
+            def record_print(text, *args, **kwargs):
+                fragments = "".join(part[1] for part in text)
+                if "local intelligence" in fragments:
+                    cards.append(fragments)
+                return original_print(text, *args, **kwargs)
+
+            app.print_text = record_print
             def observe(app):
                 screen = app.renderer.last_rendered_screen
                 if screen is None:
@@ -231,10 +248,13 @@ class ModelManagementTests(unittest.TestCase):
                 visible = "\n".join(
                     "".join(screen.data_buffer[y][x].char for x in range(100))
                     for y in range(screen.height))
-                initial.set()
+                if any("Ready" in line and self.qwen.stem in line for line in visible.splitlines()):
+                    initial.set()
                 if "Select model" in visible and self.other.name in visible:
                     picker.set()
-                if "Ready" in visible and self.other.stem in visible:
+                if any("Loading model..." in line and self.other.stem in line for line in visible.splitlines()):
+                    loading.set()
+                if any("Ready" in line and self.other.stem in line for line in visible.splitlines()):
                     switched.set()
                 if "reply" in "".join(output.written) and "Ready" in visible:
                     answered.set()
@@ -258,12 +278,15 @@ class ModelManagementTests(unittest.TestCase):
                     self.assertTrue(picker.wait(3))
                     pipe.send_bytes(b"\x1b[B\x1b[C")
                     pipe.send_text("\r")
+                    self.assertTrue(loading.wait(3), "loading should show the candidate")
+                    allow_switch.set()
                     self.assertTrue(switched.wait(5))
                     pipe.send_text("Hello\r")
                     self.assertTrue(answered.wait(3))
                     pipe.send_text("/exit\r")
                 except Exception as error:
                     errors.append(error)
+                    allow_switch.set()
                     pipe.send_bytes(b"\x03")
                     pipe.send_text("/exit\r")
             thread = Thread(target=send, daemon=True)
@@ -271,12 +294,16 @@ class ModelManagementTests(unittest.TestCase):
             try:
                 with create_app_session(input=pipe, output=output), \
                         patch("prompt_toolkit.application.Application", side_effect=factory), \
-                        patch("run.stream_chat", side_effect=fake_stream):
+                        patch("run.stream_chat", side_effect=fake_stream), \
+                        patch.object(manager, "switch", side_effect=delayed_switch):
                     self.assertEqual(run._tui(*manager.runtime, max_tokens=20, manager=manager), 0)
             finally:
                 manager.close()
             thread.join(2)
         self.assertFalse(errors, errors)
+        self.assertEqual(len(cards), 1, "switch must not reprint the welcome banner")
+        self.assertNotIn(self.qwen.stem, cards[0])
+        self.assertNotIn(self.other.stem, cards[0])
         self.assertEqual(run._load_model_settings(), new)
         self.assertEqual(live, [])
 
