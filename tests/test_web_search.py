@@ -78,7 +78,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         )
 
         def slow_search(query, **_kwargs):
-            self.assertEqual(query, "llama.cpp latest version")
+            self.assertEqual(query, "llama.cpp release café")
             time.sleep(0.15)
             return fake_evidence
 
@@ -88,7 +88,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             patch("run._execute_web_search", side_effect=slow_search) as search_mock,
         ):
             reply = run.stream_chat(
-                port, "raven-test", "What is the latest llama.cpp release?",
+                port, "raven-test", "Search for llama.cpp releases",
                 on_text=streamed.append,
                 on_status=statuses.append,
                 on_search_info=search_infos.append,
