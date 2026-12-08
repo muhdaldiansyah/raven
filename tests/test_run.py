@@ -18,6 +18,7 @@ from unittest.mock import Mock, call, patch
 import install
 import run
 from raven import paths
+from raven.engine import control, process, server
 from raven.models import registry
 from raven.text import _sanitize
 from raven.tui import layout, markdown, stream
@@ -173,7 +174,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             (root / paths._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
             self.assertEqual([p.name for p in run.list_models(root)], ["a.gguf", "b.gguf"])
             self.assertEqual(install.inspect_models(root).name, "a.gguf")
-            command, _, label = run._server_command(18081, "raven-test",
+            command, _, label = server._server_command(18081, "raven-test",
                 settings=run.ModelSettings("b.gguf", "auto"))
             self.assertEqual(label, "b")
             self.assertEqual(command[command.index("--reasoning") + 1], "auto")
@@ -210,7 +211,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             patch.dict(os.environ, {"LLAMA_ARG_HOST": "0.0.0.0", "LLAMA_ARG_CTX_SIZE": "99999", "PATH": "/usr/bin"}, clear=True),
             patch("run.sys.platform", "linux"),
         ):
-            command, env, label = run._server_command(18081, "raven-abc")
+            command, env, label = server._server_command(18081, "raven-abc")
         self.assertEqual(label, "Qwen3.5-4B-Q4_K_M")
         self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
         self.assertEqual(command[command.index("--port") + 1], "18081")
@@ -226,8 +227,8 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
     def test_readiness_polling_exited_child_timeout_and_identity_mismatch(self):
         child = Mock()
         child.poll.return_value = 7
-        with patch("run._http_get_json") as probe, self.assertRaisesRegex(run.RavenError, "exited with code 7"):
-            run._wait_ready(child, 18081, "raven-abc")
+        with patch("control._http_get_json") as probe, self.assertRaisesRegex(run.RavenError, "exited with code 7"):
+            control._wait_ready(child, 18081, "raven-abc")
         probe.assert_not_called()
 
         child.poll.return_value = None
@@ -236,42 +237,42 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             (200, {"status": "ok"}),
             (200, {"data": [{"id": "raven-abc"}]}),
         ]
-        with patch("run._http_get_json", side_effect=responses) as probe, patch("run.time.sleep"):
-            run._wait_ready(child, 18081, "raven-abc")
+        with patch("control._http_get_json", side_effect=responses) as probe, patch("run.time.sleep"):
+            control._wait_ready(child, 18081, "raven-abc")
         self.assertEqual([c.args[1] for c in probe.call_args_list], ["/health", "/health", "/v1/models"])
 
         bad_responses = [
             (200, {"status": "ok"}),
             (200, {"data": [{"id": "foreign-model"}]}),
         ]
-        with patch("run._http_get_json", side_effect=bad_responses), self.assertRaisesRegex(run.RavenError, "different server"):
-            run._wait_ready(child, 18081, "raven-abc")
+        with patch("control._http_get_json", side_effect=bad_responses), self.assertRaisesRegex(run.RavenError, "different server"):
+            control._wait_ready(child, 18081, "raven-abc")
 
         with (
-            patch("run._STARTUP_SECONDS", 0.05),
-            patch("run._http_get_json", side_effect=ConnectionRefusedError),
+            patch("control._STARTUP_SECONDS", 0.05),
+            patch("control._http_get_json", side_effect=ConnectionRefusedError),
             patch("run.time.sleep"),
             self.assertRaisesRegex(run.RavenError, "did not become ready"),
         ):
-            run._wait_ready(child, 18081, "raven-abc")
+            control._wait_ready(child, 18081, "raven-abc")
 
     def test_shutdown_escalates_on_timeout_and_interrupt(self):
         child = Mock()
         child.poll.return_value = None
         child.wait.side_effect = [subprocess.TimeoutExpired("llama-server", 4), -9]
-        run._stop(child)
+        process._stop(child)
         self.assertEqual(child.mock_calls, [call.poll(), call.terminate(), call.wait(timeout=4), call.kill(), call.wait()])
 
         child2 = Mock()
         child2.poll.return_value = None
         child2.wait.side_effect = [KeyboardInterrupt(), -9]
         with self.assertRaises(KeyboardInterrupt):
-            run._stop(child2)
+            process._stop(child2)
         self.assertEqual(child2.mock_calls, [call.poll(), call.terminate(), call.wait(timeout=4), call.kill(), call.wait()])
 
     def test_windows_job_object_struct_flags_and_lifecycle_binding(self):
         expected_size = 144 if ctypes.sizeof(ctypes.c_size_t) == 8 else 112
-        self.assertEqual(ctypes.sizeof(run._WinExtendedLimit), expected_size)
+        self.assertEqual(ctypes.sizeof(process._WinExtendedLimit), expected_size)
 
         observed_flags = []
         kernel32 = Mock()
@@ -281,7 +282,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             self.assertEqual(job_handle, 0x1234)
             self.assertEqual(info_class, 9)
             self.assertEqual(info_size, expected_size)
-            struct_obj = ctypes.cast(info_ptr, ctypes.POINTER(run._WinExtendedLimit)).contents
+            struct_obj = ctypes.cast(info_ptr, ctypes.POINTER(process._WinExtendedLimit)).contents
             observed_flags.append(struct_obj.BasicLimitInformation.LimitFlags)
             return 1
 
@@ -292,16 +293,16 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
 
         with (
             patch("run.os.name", "nt"),
-            patch.object(run.ctypes, "WinDLL", return_value=kernel32, create=True) as windll_cls,
-            patch.object(run.ctypes, "get_last_error", return_value=5, create=True),
+            patch.object(process.ctypes, "WinDLL", return_value=kernel32, create=True) as windll_cls,
+            patch.object(process.ctypes, "get_last_error", return_value=5, create=True),
         ):
-            job = run._attach_windows_job(child)
+            job = process._attach_windows_job(child)
             self.assertEqual(job, 0x1234)
             windll_cls.assert_called_once_with("kernel32", use_last_error=True)
             self.assertEqual(observed_flags, [0x2000])
             kernel32.AssignProcessToJobObject.assert_called_once_with(0x1234, 0x5678)
 
-            run._close_windows_job(job)
+            process._close_windows_job(job)
             kernel32.CloseHandle.assert_called_once_with(0x1234)
 
         with patch("run.os.name", "nt"):
@@ -314,11 +315,11 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
         kernel32_fail.AssignProcessToJobObject.return_value = 0
         with (
             patch("run.os.name", "nt"),
-            patch.object(run.ctypes, "WinDLL", return_value=kernel32_fail, create=True),
-            patch.object(run.ctypes, "get_last_error", return_value=5, create=True),
+            patch.object(process.ctypes, "WinDLL", return_value=kernel32_fail, create=True),
+            patch.object(process.ctypes, "get_last_error", return_value=5, create=True),
             self.assertRaisesRegex(run.RavenError, "Windows Job Object.*error 5"),
         ):
-            run._attach_windows_job(child)
+            process._attach_windows_job(child)
         kernel32_fail.CloseHandle.assert_called_once_with(0x2222)
 
         # Signal setup works without SIGHUP (Windows).
@@ -523,7 +524,7 @@ class InferenceTests(unittest.TestCase):
 
 
     def test_cancellation_confirms_idle_or_fails_closed_for_safe_shutdown(self):
-        self.assertGreaterEqual(run._CANCEL_CONFIRM_SECONDS, 10.0)
+        self.assertGreaterEqual(control._CANCEL_CONFIRM_SECONDS, 10.0)
 
         # Confirm idle succeeds once /slots transitions from processing to idle.
         calls = []
@@ -1216,7 +1217,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
             # Child ignoring SIGTERM is escalated to SIGKILL and leaves no orphan.
             pid_file = self.root / "ignore_term.pid"
             self._control(ignore_term=True, pid_file=str(pid_file))
-            with patch.object(run, "_STOP_SECONDS", 0.2):
+            with patch.object(process, "_STOP_SECONDS", 0.2):
                 with run.managed_server() as (port, alias, _, _):
                     reply = run.stream_chat(port, alias, "Hi")
                     self.assertEqual(reply.text, "OK")
@@ -1234,7 +1235,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
                 raise KeyboardInterrupt
 
             self._control(pid_file=str(pid_file))
-            with patch.object(run, "_wait_ready", side_effect=cancel_after_spawn):
+            with patch.object(server, "_wait_ready", side_effect=cancel_after_spawn):
                 with self.assertRaises(KeyboardInterrupt):
                     with run.managed_server():
                         pass
@@ -1246,7 +1247,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
             pid_file = self.root / "stuck_cancel.pid"
             self._control(stuck_slot=True, pid_file=str(pid_file))
             with (
-                patch.object(run, "_CANCEL_CONFIRM_SECONDS", 0.15),
+                patch.object(control, "_CANCEL_CONFIRM_SECONDS", 0.15),
                 patch("builtins.input", side_effect=["Long prompt"]),
                 patch("run.stream_chat", side_effect=KeyboardInterrupt),
                 redirect_stdout(io.StringIO()),
