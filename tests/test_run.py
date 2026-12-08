@@ -928,9 +928,21 @@ class TerminalInterfaceTests(unittest.TestCase):
         confirm.assert_called_once_with(12345, child)
         # Verify ASCII fallback glyphs and welcome card alignment.
         self.assertEqual(run._select_glyphs("ascii"), run._ASCII_GLYPHS)
-        ascii_card = "".join(t for _, t in run._format_welcome_card("Model-X", 80, run._ASCII_GLYPHS))
+        ascii_card = "".join(t for _, t in run._format_welcome_card(80, run._ASCII_GLYPHS))
         self.assertIn("+--", ascii_card)
-        self.assertIn("Model-X", ascii_card)
+        self.assertIn("Local inference", ascii_card)
+        self.assertNotIn("Model-X", ascii_card)
+
+    def test_welcome_card_is_model_independent_at_wide_and_narrow_widths(self):
+        for glyphs in (run._ASCII_GLYPHS, run._select_glyphs("utf-8")):
+            for width in (20, 40, 59, 60, 80, 100):
+                with self.subTest(width=width, glyphs=glyphs):
+                    card = "".join(t for _, t in run._format_welcome_card(width, glyphs))
+                    self.assertIn("Raven", card)
+                    self.assertIn("llama.cpp", card)
+                    self.assertNotIn("Qwen", card)
+                    self.assertNotIn("MiniCPM", card)
+                    self.assertNotIn("Web search ready", card)
 
 
     def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):
