@@ -34,7 +34,7 @@ from raven.engine.control import _HOST, _REPLY_BYTES, ModelCapabilities, _runtim
 from raven.engine.server import managed_server
 from raven.tools.config import (
     _SEARCH_VERSION, _SEARCH_DIR, _SEARCH_MAX_RESULTS, _SEARCH_MAX_SNIPPET_CHARS,
-    _SEARCH_MAX_EVIDENCE_BYTES,
+    _SEARCH_MAX_EVIDENCE_BYTES, _SEARCH_DEADLINE_SECONDS,
 )
 from raven.tools.protocol import _WEB_SEARCH_TOOL, _privacy_block_reason, _validate_tool_call
 from raven.tools.evidence import (
