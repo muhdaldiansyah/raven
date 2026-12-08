@@ -1,4 +1,6 @@
 """Model-management regressions; no GGUF download or GPU required."""
+import os
+import sys
 from contextlib import contextmanager
 import io
 import json
@@ -9,6 +11,14 @@ import unittest
 from unittest.mock import Mock, patch
 
 import run
+from raven import errors
+from raven.engine import stream as engine_stream
+from raven.chat import turn
+from raven.tui import dependencies
+from raven.tui import app as tui_app
+from raven import paths
+from raven.models import registry, manager as model_manager
+from raven.engine import control
 
 
 def gguf(path):
@@ -18,64 +28,64 @@ def gguf(path):
 class ModelManagementTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
-        self.enterContext(patch("run._ROOT", self.root))
+        self.enterContext(patch("raven.paths._ROOT", self.root))
         models = self.root / "models"
         models.mkdir()
-        self.qwen = models / run._PREFERRED_MODEL
+        self.qwen = models / registry._PREFERRED_MODEL
         self.other = models / "MiniCPM5-2B-Q4_K_M.gguf"
         gguf(self.qwen)
         gguf(self.other)
 
     def test_dynamic_discovery_default_and_exact_selection(self):
-        self.assertEqual(run.list_models(), (self.qwen, self.other))
-        self.assertEqual(run.inspect_models(), self.qwen)
-        self.assertEqual(run.inspect_models(model_name=self.other.name), self.other)
+        self.assertEqual(registry.list_models(), (self.qwen, self.other))
+        self.assertEqual(registry.inspect_models(), self.qwen)
+        self.assertEqual(registry.inspect_models(model_name=self.other.name), self.other)
         third = self.root / "models" / "Alpha.gguf"
         gguf(third)
-        self.assertEqual(run.list_models(), (self.qwen, third, self.other))
+        self.assertEqual(registry.list_models(), (self.qwen, third, self.other))
         self.qwen.unlink()
-        self.assertEqual(run.inspect_models(), third)
+        self.assertEqual(registry.inspect_models(), third)
 
     def test_reject_path_traversal_and_unknown_selection(self):
         for name in ("../evil.gguf", "/evil.gguf", "foo\\evil.gguf", "no.txt"):
-            with self.subTest(name=name), self.assertRaises(run.RavenError):
-                run.ModelSettings(name)
-        with self.assertRaises(run.RavenError):
-            run.inspect_models(model_name="not-installed.gguf")
-        with self.assertRaises(run.RavenError):
-            run.ModelSettings(self.other.name, "high")
+            with self.subTest(name=name), self.assertRaises(errors.RavenError):
+                registry.ModelSettings(name)
+        with self.assertRaises(errors.RavenError):
+            registry.inspect_models(model_name="not-installed.gguf")
+        with self.assertRaises(errors.RavenError):
+            registry.ModelSettings(self.other.name, "high")
 
     def test_config_roundtrip_missing_and_corrupt_fallback(self):
-        self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
-        chosen = run.ModelSettings(self.other.name, "auto")
-        run._save_model_settings(chosen)
-        config = self.root / run._MODEL_CONFIG
+        self.assertEqual(registry._load_model_settings(), registry.ModelSettings(self.qwen.name))
+        chosen = registry.ModelSettings(self.other.name, "auto")
+        registry._save_model_settings(chosen)
+        config = self.root / registry._MODEL_CONFIG
         self.assertEqual(json.loads(config.read_text()), {"model": self.other.name, "reasoning": "auto"})
-        self.assertEqual(run._load_model_settings(), chosen)
+        self.assertEqual(registry._load_model_settings(), chosen)
         self.other.unlink()
         with patch("sys.stderr", new=io.StringIO()):
-            self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
+            self.assertEqual(registry._load_model_settings(), registry.ModelSettings(self.qwen.name))
             config.write_text("{invalid")
-            self.assertEqual(run._load_model_settings(), run.ModelSettings(self.qwen.name))
+            self.assertEqual(registry._load_model_settings(), registry.ModelSettings(self.qwen.name))
 
     def test_failed_atomic_save_preserves_previous_configuration(self):
-        old = run.ModelSettings(self.qwen.name)
-        run._save_model_settings(old)
-        with patch("run.os.replace", side_effect=OSError("disk failure")):
+        old = registry.ModelSettings(self.qwen.name)
+        registry._save_model_settings(old)
+        with patch("os.replace", side_effect=OSError("disk failure")):
             with self.assertRaises(OSError):
-                run._save_model_settings(run.ModelSettings(self.other.name, "on"))
-        self.assertEqual(run._load_model_settings(), old)
+                registry._save_model_settings(registry.ModelSettings(self.other.name, "on"))
+        self.assertEqual(registry._load_model_settings(), old)
         self.assertEqual(list((self.root / ".raven").glob(".model-config-*")), [])
 
     def test_capability_metadata_is_explicit_and_missing_is_unknown(self):
-        with patch("run._http_get_json", return_value=(200, {"chat_template_caps": {
+        with patch("raven.engine.control._http_get_json", return_value=(200, {"chat_template_caps": {
             "supports_enable_thinking": True, "supports_tool_calls": False}})):
-            self.assertEqual(run._runtime_capabilities(1), run.ModelCapabilities(True, False))
-        with patch("run._http_get_json", return_value=(200, {"chat_template_caps": {
+            self.assertEqual(control._runtime_capabilities(1), control.ModelCapabilities(True, False))
+        with patch("raven.engine.control._http_get_json", return_value=(200, {"chat_template_caps": {
             "supports_enable_thinking": "yes"}})):
-            self.assertEqual(run._runtime_capabilities(1), run.ModelCapabilities())
-        with patch("run._http_get_json", side_effect=OSError("unavailable")):
-            self.assertEqual(run._runtime_capabilities(1), run.ModelCapabilities())
+            self.assertEqual(control._runtime_capabilities(1), control.ModelCapabilities())
+        with patch("raven.engine.control._http_get_json", side_effect=OSError("unavailable")):
+            self.assertEqual(control._runtime_capabilities(1), control.ModelCapabilities())
 
     def fake_servers(self, *, failing_model=None):
         events = []
@@ -88,7 +98,7 @@ class ModelManagementTests(unittest.TestCase):
             self.assertEqual(live, [], "Never load two models simultaneously")
             events.append(("start", settings))
             if settings.model == failing_model:
-                raise run.RavenError("load failed")
+                raise errors.RavenError("load failed")
             live.append(settings)
             try:
                 yield 12345, "alias", child, Path(settings.model).stem
@@ -99,24 +109,24 @@ class ModelManagementTests(unittest.TestCase):
         return events, live, launch
 
     def test_switch_stops_old_before_loading_and_saves_after_success(self):
-        old = run.ModelSettings(self.qwen.name)
-        new = run.ModelSettings(self.other.name, "on")
+        old = registry.ModelSettings(self.qwen.name)
+        new = registry.ModelSettings(self.other.name, "on")
         events, live, launch = self.fake_servers()
-        manager = run.ModelManager(Mock())
-        with patch("run._managed_server_locked", side_effect=launch), \
-                patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)):
+        manager = model_manager.ModelManager(Mock())
+        with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(True, True)):
             manager.start(old)
             try:
                 ok, _ = manager.switch(new)
                 self.assertTrue(ok)
                 self.assertEqual(manager.settings, new)
-                self.assertEqual(run._load_model_settings(), new)
+                self.assertEqual(registry._load_model_settings(), new)
                 self.assertEqual(live, [new])
                 self.assertEqual(events, [("start", old), ("stop", old), ("start", new)])
                 self.assertTrue(manager.switch(new)[0])
                 self.assertEqual(len(events), 3)
                 # A reasoning-only change is also a server reconfiguration.
-                auto = run.ModelSettings(self.other.name, "auto")
+                auto = registry.ModelSettings(self.other.name, "auto")
                 self.assertTrue(manager.switch(auto)[0])
                 self.assertEqual(events[-2:], [("stop", new), ("start", auto)])
             finally:
@@ -124,32 +134,32 @@ class ModelManagementTests(unittest.TestCase):
         self.assertEqual(live, [])
 
     def test_failed_switch_rolls_back_without_saving(self):
-        old = run.ModelSettings(self.qwen.name)
-        new = run.ModelSettings(self.other.name, "on")
-        run._save_model_settings(old)
+        old = registry.ModelSettings(self.qwen.name)
+        new = registry.ModelSettings(self.other.name, "on")
+        registry._save_model_settings(old)
         events, live, launch = self.fake_servers(failing_model=self.other.name)
-        manager = run.ModelManager(Mock())
-        with patch("run._managed_server_locked", side_effect=launch), \
-                patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)):
+        manager = model_manager.ModelManager(Mock())
+        with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(True, True)):
             manager.start(old)
             try:
                 ok, message = manager.switch(new)
                 self.assertFalse(ok)
                 self.assertIn("previous model restored", message)
                 self.assertEqual(manager.settings, old)
-                self.assertEqual(run._load_model_settings(), old)
+                self.assertEqual(registry._load_model_settings(), old)
                 self.assertEqual(events, [("start", old), ("stop", old), ("start", new), ("start", old)])
                 self.assertEqual(live, [old])
             finally:
                 manager.close()
 
     def test_corrupt_candidate_and_cancel_do_not_stop_active_model(self):
-        old = run.ModelSettings(self.qwen.name)
-        new = run.ModelSettings(self.other.name)
+        old = registry.ModelSettings(self.qwen.name)
+        new = registry.ModelSettings(self.other.name)
         events, live, launch = self.fake_servers()
-        manager = run.ModelManager(Mock())
-        with patch("run._managed_server_locked", side_effect=launch), \
-                patch("run._runtime_capabilities", return_value=run.ModelCapabilities()):
+        manager = model_manager.ModelManager(Mock())
+        with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities()):
             manager.start(old)
             try:
                 self.other.write_bytes(b"not a gguf")
@@ -164,14 +174,14 @@ class ModelManagementTests(unittest.TestCase):
                 manager.close()
 
     def test_known_unsupported_reasoning_rolls_back(self):
-        old = run.ModelSettings(self.qwen.name)
-        new = run.ModelSettings(self.other.name, "on")
+        old = registry.ModelSettings(self.qwen.name)
+        new = registry.ModelSettings(self.other.name, "on")
         events, live, launch = self.fake_servers()
-        manager = run.ModelManager(Mock())
-        with patch("run._managed_server_locked", side_effect=launch), \
-                patch("run._runtime_capabilities", side_effect=[
-                    run.ModelCapabilities(True, True), run.ModelCapabilities(False, False),
-                    run.ModelCapabilities(True, True)]):
+        manager = model_manager.ModelManager(Mock())
+        with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
+                patch("raven.models.manager._runtime_capabilities", side_effect=[
+                    control.ModelCapabilities(True, True), control.ModelCapabilities(False, False),
+                    control.ModelCapabilities(True, True)]):
             manager.start(old)
             try:
                 self.assertFalse(manager.switch(new)[0])
@@ -188,18 +198,18 @@ class ModelManagementTests(unittest.TestCase):
             self.assertEqual(payload["tool_choice"], "none")
             self.assertNotIn("chat_template_kwargs", payload)
             self.assertFalse(kwargs["allow_tool_calls"])
-            return run._StreamOutcome("Hello", "stop")
-        with patch("run._stream_completion", side_effect=fake_stream) as stream:
-            reply = run.stream_chat(0, "alias", "Hello", tools_enabled=False)
+            return engine_stream._StreamOutcome("Hello", "stop")
+        with patch("raven.chat.turn._stream_completion", side_effect=fake_stream) as stream:
+            reply = turn.stream_chat(0, "alias", "Hello", tools_enabled=False)
         self.assertEqual(reply.text, "Hello")
         stream.assert_called_once()
 
     def test_interactive_picker_switches_and_preserves_visible_session(self):
         try:
             # The GGUF fixture overrides _ROOT; load the actual workspace-local UI dependency.
-            with patch("run._ROOT", Path(run.__file__).resolve().parent):
-                run._load_tui()
-        except run.RavenError as error:
+            with patch("raven.paths._ROOT", Path(run.__file__).resolve().parent):
+                dependencies._load_tui()
+        except errors.RavenError as error:
             self.skipTest(str(error))
         from prompt_toolkit.application import Application, create_app_session
         from prompt_toolkit.data_structures import Size
@@ -222,15 +232,15 @@ class ModelManagementTests(unittest.TestCase):
         loading, allow_switch = Event(), Event()
         cards = []
         errors = []
-        old = run.ModelSettings(self.qwen.name)
-        new = run.ModelSettings(self.other.name, "auto")
+        old = registry.ModelSettings(self.qwen.name)
+        new = registry.ModelSettings(self.other.name, "auto")
         events, live, launch = self.fake_servers()
-        manager = run.ModelManager(Mock())
+        manager = model_manager.ModelManager(Mock())
         original_switch = manager.switch
 
         def delayed_switch(settings, **kwargs):
             if not allow_switch.wait(5):
-                raise run.RavenError("test did not observe loading state")
+                raise errors.RavenError("test did not observe loading state")
             return original_switch(settings, **kwargs)
 
         def factory(*args, **kwargs):
@@ -280,10 +290,10 @@ class ModelManagementTests(unittest.TestCase):
                 self.assertEqual(context.turns[0].assistant, "before-switch-answer")
                 text = "after-switch-answer"
             on_text(text)
-            return run.Reply(text, "stop", 5, 1)
+            return turn.Reply(text, "stop", 5, 1)
 
-        with patch("run._managed_server_locked", side_effect=launch), \
-                patch("run._runtime_capabilities", return_value=run.ModelCapabilities(True, True)), \
+        with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(True, True)), \
                 create_pipe_input() as pipe:
             manager.start(old)
             def send():
@@ -311,9 +321,9 @@ class ModelManagementTests(unittest.TestCase):
             try:
                 with create_app_session(input=pipe, output=output), \
                         patch("prompt_toolkit.application.Application", side_effect=factory), \
-                        patch("run.stream_chat", side_effect=fake_stream), \
+                        patch("raven.tui.app.stream_chat", side_effect=fake_stream), \
                         patch.object(manager, "switch", side_effect=delayed_switch):
-                    self.assertEqual(run._tui(*manager.runtime, max_tokens=20, manager=manager), 0)
+                    self.assertEqual(tui_app._tui(*manager.runtime, max_tokens=20, manager=manager), 0)
             finally:
                 manager.close()
             thread.join(2)
@@ -321,7 +331,7 @@ class ModelManagementTests(unittest.TestCase):
         self.assertEqual(len(cards), 1, "switch must not reprint the welcome banner")
         self.assertNotIn(self.qwen.stem, cards[0])
         self.assertNotIn(self.other.stem, cards[0])
-        self.assertEqual(run._load_model_settings(), new)
+        self.assertEqual(registry._load_model_settings(), new)
         self.assertEqual(live, [])
 
 

@@ -1,3 +1,4 @@
+import subprocess
 from contextlib import contextmanager, redirect_stderr, redirect_stdout, suppress
 import io
 import json
@@ -12,6 +13,19 @@ import unittest
 from unittest.mock import Mock, patch
 
 import run
+from raven.tools import protocol
+from raven.tools import evidence
+from raven.chat import turn as chat_turn
+from raven.engine import stream as engine_stream
+from raven import errors
+from raven.tools import web_search
+from raven.tools import config as search_config
+from raven.tools import citations
+from raven.tui import plain
+from raven.tui import dependencies
+from raven.tui import app as tui_app
+from raven import paths
+from raven.models import registry
 from tests.test_run import _alive, _sse_event, sse_server
 
 
@@ -22,7 +36,7 @@ def _tc_event(deltas, *, model="raven-test", finish_reason=None, **fields) -> by
 
 class NativeWebSearchProtocolTests(unittest.TestCase):
     def test_tool_schema_exposes_only_web_search_query(self):
-        tool = run._WEB_SEARCH_TOOL
+        tool = protocol._WEB_SEARCH_TOOL
         self.assertEqual(tool["type"], "function")
         fn = tool["function"]
         self.assertEqual(fn["name"], "web_search")
@@ -68,7 +82,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             )
             return 200, chunks
 
-        fake_evidence = run.SearchEvidence(
+        fake_evidence = evidence.SearchEvidence(
             status="ok",
             results=(
                 {"id": 1, "title": "llama.cpp Releases", "domain": "github.com", "snippet": "b13500"},
@@ -87,9 +101,9 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
         with (
             sse_server(serve) as port,
-            patch("run._execute_web_search", side_effect=slow_search) as search_mock,
+            patch("raven.chat.turn._execute_web_search", side_effect=slow_search) as search_mock,
         ):
-            reply = run.stream_chat(
+            reply = chat_turn.stream_chat(
                 port, "raven-test", "What is the latest llama.cpp release?",
                 on_text=streamed.append,
                 on_status=statuses.append,
@@ -102,7 +116,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         # Verify Call #1 payload.
         _, req1 = requests_seen[0]
         self.assertEqual([m["role"] for m in req1["messages"]], ["system", "user"])
-        self.assertEqual(req1["tools"], [run._WEB_SEARCH_TOOL])
+        self.assertEqual(req1["tools"], [protocol._WEB_SEARCH_TOOL])
         self.assertEqual(req1["tool_choice"], "auto")
         self.assertIs(req1["parallel_tool_calls"], False)
 
@@ -136,29 +150,29 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
     def test_validation_rejects_unauthorized_malformed_duplicate_and_partial_tool_calls(self):
         cases = (
-            ("wrong_name", (run.ToolCall("c1", "run_shell", '{"query":"hi"}'),), "Unsupported tool call"),
-            ("empty_id", (run.ToolCall("", "web_search", '{"query":"hi"}'),), "Invalid tool-call ID"),
-            ("whitespace_id", (run.ToolCall("bad id", "web_search", '{"query":"hi"}'),), "Invalid tool-call ID"),
-            ("oversized_id", (run.ToolCall("x" * 129, "web_search", '{"query":"hi"}'),), "Invalid tool-call ID"),
-            ("malformed_json", (run.ToolCall("c1", "web_search", '{"query":'),), "Malformed tool-call arguments"),
-            ("non_object_json", (run.ToolCall("c1", "web_search", '["hi"]'),), "Malformed tool-call arguments"),
-            ("duplicate_keys", (run.ToolCall("c1", "web_search", '{"query":"safe","query":"evil"}'),), "Duplicate JSON key"),
-            ("unexpected_arg", (run.ToolCall("c1", "web_search", '{"query":"ok","backend":"brave"}'),), "did not match web_search schema"),
-            ("missing_query", (run.ToolCall("c1", "web_search", '{}'),), "did not match web_search schema"),
-            ("wrong_type_int", (run.ToolCall("c1", "web_search", '{"query":123}'),), "valid string"),
-            ("wrong_type_null", (run.ToolCall("c1", "web_search", '{"query":null}'),), "valid string"),
-            ("nul_query", (run.ToolCall("c1", "web_search", '{"query":"a\\u0000b"}'),), "valid string"),
-            ("multiple_calls", (run.ToolCall("c1", "web_search", '{"query":"a"}'), run.ToolCall("c2", "web_search", '{"query":"b"}')), "multiple"),
+            ("wrong_name", (engine_stream.ToolCall("c1", "run_shell", '{"query":"hi"}'),), "Unsupported tool call"),
+            ("empty_id", (engine_stream.ToolCall("", "web_search", '{"query":"hi"}'),), "Invalid tool-call ID"),
+            ("whitespace_id", (engine_stream.ToolCall("bad id", "web_search", '{"query":"hi"}'),), "Invalid tool-call ID"),
+            ("oversized_id", (engine_stream.ToolCall("x" * 129, "web_search", '{"query":"hi"}'),), "Invalid tool-call ID"),
+            ("malformed_json", (engine_stream.ToolCall("c1", "web_search", '{"query":'),), "Malformed tool-call arguments"),
+            ("non_object_json", (engine_stream.ToolCall("c1", "web_search", '["hi"]'),), "Malformed tool-call arguments"),
+            ("duplicate_keys", (engine_stream.ToolCall("c1", "web_search", '{"query":"safe","query":"evil"}'),), "Duplicate JSON key"),
+            ("unexpected_arg", (engine_stream.ToolCall("c1", "web_search", '{"query":"ok","backend":"brave"}'),), "did not match web_search schema"),
+            ("missing_query", (engine_stream.ToolCall("c1", "web_search", '{}'),), "did not match web_search schema"),
+            ("wrong_type_int", (engine_stream.ToolCall("c1", "web_search", '{"query":123}'),), "valid string"),
+            ("wrong_type_null", (engine_stream.ToolCall("c1", "web_search", '{"query":null}'),), "valid string"),
+            ("nul_query", (engine_stream.ToolCall("c1", "web_search", '{"query":"a\\u0000b"}'),), "valid string"),
+            ("multiple_calls", (engine_stream.ToolCall("c1", "web_search", '{"query":"a"}'), engine_stream.ToolCall("c2", "web_search", '{"query":"b"}')), "multiple"),
             ("empty_calls", (), "multiple or empty"),
         )
         for name, tcs, pattern in cases:
-            with self.subTest(case=name), self.assertRaisesRegex(run.RavenError, pattern):
-                run._validate_tool_call(tcs)
+            with self.subTest(case=name), self.assertRaisesRegex(errors.RavenError, pattern):
+                protocol._validate_tool_call(tcs)
 
         # Empty and oversized (>300 chars) queries return (tc, None) so no network call occurs.
         for bad_q in ("", "   \t\n ", "a" * 301):
-            tc = run.ToolCall("c1", "web_search", json.dumps({"query": bad_q}))
-            parsed_tc, query = run._validate_tool_call((tc,))
+            tc = engine_stream.ToolCall("c1", "web_search", json.dumps({"query": bad_q}))
+            parsed_tc, query = protocol._validate_tool_call((tc,))
             self.assertEqual(parsed_tc, tc)
             self.assertIsNone(query)
 
@@ -185,10 +199,10 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             with (
                 self.subTest(case=name),
                 sse_server(lambda *_, c=chunks: (200, c)) as port,
-                patch("run._execute_web_search") as search_mock,
-                self.assertRaisesRegex(run.RavenError, pattern),
+                patch("raven.chat.turn._execute_web_search") as search_mock,
+                self.assertRaisesRegex(errors.RavenError, pattern),
             ):
-                run.stream_chat(port, "raven-test", "Search something")
+                chat_turn.stream_chat(port, "raven-test", "Search something")
             search_mock.assert_not_called()
 
     def test_second_call_prohibits_recursive_tool_calls_both_structured_and_raw_xml(self):
@@ -218,10 +232,10 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
                 with (
                     sse_server(serve) as port,
-                    patch("run._execute_web_search", return_value=run._error_evidence("no_results")) as search_mock,
-                    self.assertRaises(run.RavenError),
+                    patch("raven.chat.turn._execute_web_search", return_value=evidence._error_evidence("no_results")) as search_mock,
+                    self.assertRaises(errors.RavenError),
                 ):
-                    run.stream_chat(port, "raven-test", "Search test")
+                    chat_turn.stream_chat(port, "raven-test", "Search test")
                 self.assertEqual(call_count[0], 2)
                 search_mock.assert_called_once()
 
@@ -246,9 +260,9 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
         with (
             sse_server(serve) as port,
-            patch("run._execute_web_search") as search_mock,
+            patch("raven.chat.turn._execute_web_search") as search_mock,
         ):
-            reply = run.stream_chat(port, "raven-test", "Long query")
+            reply = chat_turn.stream_chat(port, "raven-test", "Long query")
         search_mock.assert_not_called()
         self.assertEqual(seen_tool_payloads[0]["status"], "invalid_query")
         # Nonexistent [1] on empty source map is stripped.
@@ -276,9 +290,9 @@ class PrivacyEvidenceAndCitationTests(unittest.TestCase):
         ]
         for query in blocked:
             with self.subTest(blocked=query):
-                self.assertIsNotNone(run._privacy_block_reason(query))
-                with patch("run.subprocess.Popen") as popen:
-                    ev = run._execute_web_search(query)
+                self.assertIsNotNone(protocol._privacy_block_reason(query))
+                with patch("subprocess.Popen") as popen:
+                    ev = web_search._execute_web_search(query)
                 popen.assert_not_called()
                 self.assertEqual(ev.status, "privacy_blocked")
 
@@ -293,7 +307,7 @@ class PrivacyEvidenceAndCitationTests(unittest.TestCase):
         ]
         for query in allowed:
             with self.subTest(allowed=query):
-                self.assertIsNone(run._privacy_block_reason(query))
+                self.assertIsNone(protocol._privacy_block_reason(query))
 
     def test_evidence_normalization_url_validation_dedup_token_neutralization_and_budget(self):
         raw_rows = [
@@ -324,7 +338,7 @@ class PrivacyEvidenceAndCitationTests(unittest.TestCase):
                 "body": "Python documentation snippet.",
             },
         ]
-        ev = run._normalize_search_results(raw_rows)
+        ev = evidence._normalize_search_results(raw_rows)
         self.assertEqual(ev.status, "ok")
         self.assertEqual(len(ev.results), 2)
         self.assertEqual(ev.source_map, {
@@ -340,24 +354,24 @@ class PrivacyEvidenceAndCitationTests(unittest.TestCase):
         self.assertNotIn("<tool_call>", first["snippet"])
         self.assertNotIn("[INST]", first["snippet"])
         self.assertIn("Halo dunia 日本語", first["snippet"])
-        self.assertLessEqual(len(first["snippet"]), run._SEARCH_MAX_SNIPPET_CHARS)
-        self.assertLessEqual(len(ev.to_tool_json().encode("utf-8")), run._SEARCH_MAX_EVIDENCE_BYTES)
+        self.assertLessEqual(len(first["snippet"]), search_config._SEARCH_MAX_SNIPPET_CHARS)
+        self.assertLessEqual(len(ev.to_tool_json().encode("utf-8")), search_config._SEARCH_MAX_EVIDENCE_BYTES)
 
         # Oversized aggregate budget trims cleanly under _SEARCH_MAX_EVIDENCE_BYTES.
         many = [
             {"title": f"Title {i} " + "é" * 80, "href": f"https://site{i}.example.org/p", "body": "漢" * 400}
             for i in range(10)
         ]
-        ev_big = run._normalize_search_results(many)
+        ev_big = evidence._normalize_search_results(many)
         self.assertEqual(ev_big.status, "ok")
-        self.assertLessEqual(len(ev_big.results), run._SEARCH_MAX_RESULTS)
-        self.assertLessEqual(len(ev_big.to_tool_json().encode("utf-8")), run._SEARCH_MAX_EVIDENCE_BYTES)
+        self.assertLessEqual(len(ev_big.results), search_config._SEARCH_MAX_RESULTS)
+        self.assertLessEqual(len(ev_big.to_tool_json().encode("utf-8")), search_config._SEARCH_MAX_EVIDENCE_BYTES)
         self.assertEqual(set(ev_big.source_map.keys()), {r["id"] for r in ev_big.results})
 
     def test_citation_stream_filter_validates_ids_and_preserves_code(self):
         smap = {1: "https://a.example", 2: "https://b.example"}
         out = []
-        flt = run._CitationStreamFilter(smap, out.append)
+        flt = citations._CitationStreamFilter(smap, out.append)
         for chunk in ("Fact [1", ", 99] and [5] and arr[0] and\n```python\nx = a[99]\n```\ndone [2]."):
             flt.feed(chunk)
         flt.finish()
@@ -365,7 +379,7 @@ class PrivacyEvidenceAndCitationTests(unittest.TestCase):
         self.assertEqual("".join(out), expected)
         self.assertEqual(flt.text, expected)
         self.assertEqual(flt.cited_ids, [1, 2])
-        self.assertEqual(run._select_sources(smap, flt.cited_ids), ((1, "https://a.example"), (2, "https://b.example")))
+        self.assertEqual(evidence._select_sources(smap, flt.cited_ids), ((1, "https://a.example"), (2, "https://b.example")))
 
 
 class SearchSubprocessIsolationTests(unittest.TestCase):
@@ -389,8 +403,8 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
             "time.sleep(30)\n"
         )
         t0 = time.monotonic()
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
-            ev = run._execute_web_search("test query", deadline_seconds=0.35)
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
+            ev = web_search._execute_web_search("test query", deadline_seconds=0.35)
         elapsed = time.monotonic() - t0
         self.assertEqual(ev.status, "timeout")
         self.assertLess(elapsed, 2.0)
@@ -419,9 +433,9 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
         t = Thread(target=trigger_cancel, daemon=True)
         t.start()
         t0 = time.monotonic()
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", hanging_script]):
             with self.assertRaises(KeyboardInterrupt):
-                run._execute_web_search("cancel me", deadline_seconds=5.0, cancel_event=cancel)
+                web_search._execute_web_search("cancel me", deadline_seconds=5.0, cancel_event=cancel)
         t.join(2)
         self.assertLess(time.monotonic() - t0, 2.0)
         self.assertTrue(self._wait_dead(int(pid_file.read_text())))
@@ -434,19 +448,19 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
             f"Path({str(pid_file)!r}).write_text(str(os.getpid()))\n"
             "sys.stdout.write('x' * 500000); sys.stdout.flush()\n"
         )
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", flood_script]):
-            ev = run._execute_web_search("flood", deadline_seconds=3.0)
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", flood_script]):
+            ev = web_search._execute_web_search("flood", deadline_seconds=3.0)
         self.assertEqual(ev.status, "unavailable")
         self.assertTrue(self._wait_dead(int(pid_file.read_text())))
 
-        with patch("run._search_worker_command", return_value=[sys.executable, "-B", "-c", "import sys; sys.exit(2)"]):
-            ev2 = run._execute_web_search("crash", deadline_seconds=3.0)
+        with patch("raven.tools.web_search._search_worker_command", return_value=[sys.executable, "-B", "-c", "import sys; sys.exit(2)"]):
+            ev2 = web_search._execute_web_search("crash", deadline_seconds=3.0)
         self.assertEqual(ev2.status, "unavailable")
 
     def test_worker_missing_dependency_reports_unavailable_gracefully(self):
         tmp = Path(self.enterContext(TemporaryDirectory())).resolve()
-        with patch("run._ROOT", tmp):
-            ev = run._execute_web_search("python release", deadline_seconds=5.0)
+        with patch("raven.paths._ROOT", tmp):
+            ev = web_search._execute_web_search("python release", deadline_seconds=5.0)
         self.assertEqual(ev.status, "unavailable")
         self.assertIn("install.py", ev.message or "")
 
@@ -457,14 +471,14 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
         fake_proc.poll.return_value = 0
         fake_proc.wait.return_value = 0
         with (
-            patch("run.os.name", "nt"),
-            patch("run.local_path", return_value="C:\\raven\\.raven\\search-9.16.1"),
-            patch.object(run.subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200, create=True),
-            patch("run.subprocess.Popen", return_value=fake_proc) as popen,
-            patch("run._attach_windows_job", return_value=0xABCD) as attach,
-            patch("run._close_windows_job") as close_job,
+            patch("os.name", "nt"),
+            patch("raven.tools.web_search.local_path", return_value="C:\\raven\\.raven\\search-9.16.1"),
+            patch.object(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200, create=True),
+            patch("subprocess.Popen", return_value=fake_proc) as popen,
+            patch("raven.tools.web_search._attach_windows_job", return_value=0xABCD) as attach,
+            patch("raven.tools.web_search._close_windows_job") as close_job,
         ):
-            ev = run._execute_web_search("windows test", deadline_seconds=2.0)
+            ev = web_search._execute_web_search("windows test", deadline_seconds=2.0)
         self.assertEqual(ev.status, "no_results")
         self.assertEqual(popen.call_args.kwargs["creationflags"], 0x200)
         attach.assert_called_once_with(fake_proc)
@@ -482,19 +496,19 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
                 on_search_info("1 source retrieved.")
             if on_text:
                 on_text("Answer [1].")
-            return run.Reply(
+            return chat_turn.Reply(
                 "Answer [1].", "stop", 640, 95, 22.5,
                 sources=((1, "https://github.com/ggml-org/llama.cpp/releases"),),
                 searched=True, search_seconds=1.25, search_status="ok", search_result_count=1, inference_calls=2,
             )
 
         with (
-            patch("run.stream_chat", side_effect=fake_stream),
+            patch("raven.tui.plain.stream_chat", side_effect=fake_stream),
             redirect_stdout(io.StringIO()) as out,
             redirect_stderr(io.StringIO()) as err,
             patch.object(out, "isatty", return_value=True),
         ):
-            code = run._run_turn(12345, "raven-test", child, "Latest release?")
+            code = plain._run_turn(12345, "raven-test", child, "Latest release?")
         self.assertEqual((code, err.getvalue()), (0, ""))
         text = out.getvalue()
         self.assertIn("Searching the web...", text)
@@ -503,12 +517,12 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
         self.assertIn("(search 1.25s) | 22.5 tok/s | 640 in | 95 out", text)
 
         with (
-            patch("run.stream_chat", side_effect=fake_stream),
+            patch("raven.tui.plain.stream_chat", side_effect=fake_stream),
             redirect_stdout(io.StringIO()) as out,
             redirect_stderr(io.StringIO()) as err,
             patch.object(out, "isatty", return_value=False),
         ):
-            code = run._run_turn(12345, "raven-test", child, "Latest release?")
+            code = plain._run_turn(12345, "raven-test", child, "Latest release?")
         self.assertEqual((code, err.getvalue()), (0, ""))
         self.assertEqual(
             out.getvalue(),
@@ -517,8 +531,8 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
 
     def test_tui_shows_search_status_sources_and_cancels_during_search(self):
         try:
-            run._load_tui()
-        except run.RavenError as error:
+            dependencies._load_tui()
+        except errors.RavenError as error:
             self.skipTest(str(error))
         from prompt_toolkit.application import Application, create_app_session
         from prompt_toolkit.data_structures import Size
@@ -583,12 +597,12 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
                 raise KeyboardInterrupt
             if on_search_event is not None:
                 on_search_event("start", "latest llama release", None, 0.0)
-                ev = run.SearchEvidence("ok", (), {1: "https://example.org/release"})
+                ev = evidence.SearchEvidence("ok", (), {1: "https://example.org/release"})
                 on_search_event("done", "latest llama release", ev, 0.80)
             on_search_info("1 source retrieved.")
             on_status("Generating...")
             on_text("Grounded answer [1].")
-            return run.Reply(
+            return chat_turn.Reply(
                 "Grounded answer [1].", "stop", 500, 40, 23.0,
                 sources=((1, "https://example.org/release"),),
                 searched=True, search_seconds=0.80, search_status="ok", search_result_count=1, inference_calls=2,
@@ -616,10 +630,10 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
             with (
                 create_app_session(input=pipe, output=output),
                 patch("prompt_toolkit.application.Application", side_effect=app_factory),
-                patch("run.stream_chat", side_effect=fake_stream),
-                patch("run._confirm_idle"),
+                patch("raven.tui.app.stream_chat", side_effect=fake_stream),
+                patch("raven.tui.app._confirm_idle"),
             ):
-                code = run._tui(12345, "raven-test", child, "Qwen3.5-4B", max_tokens=20)
+                code = tui_app._tui(12345, "raven-test", child, "Qwen3.5-4B", max_tokens=20)
             sender.join(2)
 
         self.assertFalse(errors, f"TUI test errors: {errors}")
@@ -632,6 +646,19 @@ class SearchedTurnInterfaceTests(unittest.TestCase):
         self.assertIn("https://example.org/release", emitted)
         self.assertIn("search 0.80s", emitted)
 
+
+
+class SearchFailureRenderingTests(unittest.TestCase):
+    def test_failed_search_status_renders_without_exception(self):
+        from raven.tools.evidence import _error_evidence
+        from raven.tui.layout import _ASCII_GLYPHS
+        from raven.tui.render import _format_search_result
+        for status in ("no_results", "timeout", "rate_limited", "unavailable", "invalid_query", "privacy_blocked", "history_query_blocked"):
+            with self.subTest(status=status):
+                result = _format_search_result("public query", _error_evidence(status), 0.1, _ASCII_GLYPHS)
+                text = "".join(value for _, value in result)
+                self.assertIn("Web search", text)
+                self.assertIn("public query", text)
 
 if __name__ == "__main__":
     unittest.main()

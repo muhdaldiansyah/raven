@@ -1,0 +1,132 @@
+"""Verified resumable HTTPS downloads."""
+from contextlib import suppress
+import hashlib
+import os
+from pathlib import Path
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+_CHUNK_BYTES = 1_048_576
+_USER_AGENT = "raven-install/1.0"
+
+
+class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject non-HTTPS redirects before opening the redirected connection."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme.lower() != "https":
+            with suppress(Exception):
+                fp.close()
+            raise RuntimeError(f"Refusing redirect to non-HTTPS URL: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_HTTPSOnlyRedirectHandler)
+
+
+def _sha256_file(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def _format_bytes(count: float) -> str:
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if count < 1024 or unit == "GiB":
+            return f"{count:.1f} {unit}" if unit != "B" else f"{int(count)} B"
+        count /= 1024
+    return f"{count:.1f} GiB"
+
+
+def _download(url: str, destination: Path, expected_sha256: str, expected_size: int | None = None,
+              *, label: str = "", force: bool = False) -> Path:
+    if urllib.parse.urlsplit(url).scheme.lower() != "https":
+        raise RuntimeError(f"Refusing non-HTTPS download URL: {url}")
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    part = destination.with_name(destination.name + ".part")
+    name = label or destination.name
+    if force:
+        part.unlink(missing_ok=True)
+
+    offset = part.stat().st_size if part.is_file() else 0
+    if expected_size is not None and offset == expected_size:
+        if _sha256_file(part) == expected_sha256:
+            os.replace(part, destination)
+            return destination
+        part.unlink()
+        offset = 0
+    elif expected_size is not None and offset > expected_size:
+        part.unlink()
+        offset = 0
+
+    for attempt in range(2):
+        headers = {"User-Agent": _USER_AGENT}
+        if offset > 0:
+            headers["Range"] = f"bytes={offset}-"
+        try:
+            response = _OPENER.open(urllib.request.Request(url, headers=headers), timeout=60)
+        except urllib.error.HTTPError as error:
+            if error.code == 416 and offset > 0 and attempt == 0:
+                part.unlink(missing_ok=True)
+                offset = 0
+                continue
+            raise RuntimeError(f"Download failed for {name}: HTTP {error.code}") from error
+        except OSError as error:
+            raise RuntimeError(f"Download failed for {name}: {error}") from error
+
+        with response:
+            final_url = response.geturl() if hasattr(response, "geturl") else url
+            if final_url and urllib.parse.urlsplit(final_url).scheme.lower() != "https":
+                raise RuntimeError(f"Refusing non-HTTPS download destination: {final_url}")
+
+            status = getattr(response, "status", 200)
+            if status not in (200, 206) or (status == 206 and offset == 0):
+                raise RuntimeError(f"Unexpected HTTP {status} downloading {name}")
+
+            resuming = offset > 0 and status == 206
+            resp_headers = getattr(response, "headers", None)
+            if resuming:
+                content_range = resp_headers.get("Content-Range") if resp_headers is not None else None
+                if not content_range or not content_range.strip().startswith(f"bytes {offset}-"):
+                    raise RuntimeError(f"Invalid resume Content-Range for {name}: {content_range}")
+            else:
+                offset = 0
+
+            length = resp_headers.get("Content-Length") if resp_headers is not None else None
+            total = (offset + int(length.strip())) if (length and length.strip().isdigit()) else expected_size
+            written, tty, last_report = offset, sys.stderr.isatty(), 0.0
+            note = f"Resuming {name} at {_format_bytes(offset)}..." if resuming else (
+                f"Downloading {name} ({_format_bytes(total)})..." if total else f"Downloading {name}..."
+            )
+            print(note, file=sys.stderr, flush=True)
+            with part.open("ab" if resuming else "wb") as out:
+                while chunk := response.read(_CHUNK_BYTES):
+                    written += len(chunk)
+                    if expected_size is not None and written > expected_size:
+                        out.close()
+                        part.unlink(missing_ok=True)
+                        raise RuntimeError(f"Download exceeded expected size for {name}")
+                    out.write(chunk)
+                    now = time.monotonic()
+                    if tty and (now - last_report >= 0.25 or (total and written >= total)):
+                        pct = f" ({written * 100 / total:5.1f}%)" if total else ""
+                        print(f"\r  {_format_bytes(written)}{pct}", end="", file=sys.stderr, flush=True)
+                        last_report = now
+            if tty:
+                print(file=sys.stderr, flush=True)
+            if expected_size is not None and written < expected_size:
+                raise RuntimeError(
+                    f"Incomplete download for {name} ({written}/{expected_size} bytes). Re-run install.py to resume."
+                )
+        break
+
+    print(f"Verifying SHA-256 for {name}...", file=sys.stderr, flush=True)
+    actual = _sha256_file(part)
+    if actual != expected_sha256:
+        part.unlink(missing_ok=True)
+        raise RuntimeError(f"SHA-256 mismatch for {name}: expected {expected_sha256}, got {actual}")
+    os.replace(part, destination)
+    return destination
