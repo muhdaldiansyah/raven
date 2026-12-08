@@ -591,6 +591,7 @@ _SEARCH_USER_STATUS: dict[str, str] = {
     "authorization_denied": "Further search blocked after reading web content.",
     "query_not_authorized": "Search skipped: query is not authorized by the current message.",
     "retrieval_required": "Search required, but no verified results are available.",
+    "freshness_unverified": "No result is confirmed within the requested date window.",
     "repeated_call": "Repeated request skipped.",
 }
 
@@ -1821,6 +1822,14 @@ def _authorize_search_query(query: str, prompt: str, *, history_restricted: bool
     return None, "query_not_authorized"
 
 
+def _ambiguous_latest_followup(prompt: str) -> bool:
+    clean = " ".join(prompt.split()).rstrip("?!").strip()
+    return bool(re.fullmatch(
+        r"(?:berapa|apa(?:kah)?)\s+(?:versi terbarunya|versi terkininya|versi terbaru(?:nya)? itu)"
+        r"|(?:what is|what's)\s+(?:its latest version|the latest version(?: of it)?)",
+        clean, flags=re.IGNORECASE))
+
+
 def _retrieval_failure_text(status: str, prompt: str) -> str:
     """No model inference, query echo or unsupported claim on terminal failure."""
     indonesian = bool(re.search(r"(?i)\b(?:apa|apakah|berapa|siapa|cari|carikan|tolong|jelaskan|gimana|bagaimana|versi|berita|terbaru|terkini|hari ini)\b", prompt))
@@ -1833,6 +1842,8 @@ def _retrieval_failure_text(status: str, prompt: str) -> str:
             "no_results": "Pencarian web tidak menemukan hasil yang dapat digunakan. Saya tidak dapat memverifikasi informasi yang diminta.",
             "rate_limited": "Penyedia pencarian membatasi permintaan. Saya tidak dapat memverifikasi informasi yang diminta.",
             "retrieval_required": "Saya belum mendapatkan sumber web untuk memverifikasi informasi yang diminta.",
+            "ambiguous_search_subject": "Versi terbaru untuk software atau produk apa yang kamu maksud?",
+            "freshness_unverified": "Saya belum menemukan hasil yang terkonfirmasi dalam rentang tanggal yang diminta.",
             "invalid_query": "Kata kunci pencarian tidak valid. Saya tidak dapat memverifikasi informasi yang diminta.",
         }
         return messages.get(status, "Pencarian web tidak tersedia. Saya tidak dapat memverifikasi informasi yang diminta.")
@@ -1844,6 +1855,8 @@ def _retrieval_failure_text(status: str, prompt: str) -> str:
         "no_results": "Web search returned no usable results. I cannot verify the requested information.",
         "rate_limited": "Web search was rate limited. I cannot verify the requested information.",
         "retrieval_required": "I have not obtained web evidence to verify the requested information.",
+        "ambiguous_search_subject": "Which software or product do you mean?",
+        "freshness_unverified": "I found no results confirmed within the requested date window.",
         "invalid_query": "The search query was invalid. I cannot verify the requested information.",
     }
     return messages.get(status, "Web search is unavailable. I cannot verify the requested information.")
@@ -1918,7 +1931,7 @@ class _Turn:
         query = args["query"]
         mode = args.get("mode") or ("news" if _NEWS_RE.search(self.prompt) else "web")
         freshness = args.get("freshness", "any")
-        if freshness == "any" and _TODAY_RE.search(self.prompt):
+        if _TODAY_RE.search(self.prompt):
             freshness = "today"  # the user's own constraint survives a model that omits it
         self.search_requests += 1
         self.last_executed_query = None
@@ -2066,7 +2079,15 @@ class _Turn:
         result: dict = {"status": "ok", "results": items}
         if bounds:
             within = [i for i in items if i["date_status"] == "within"]
-            if within:
+            if freshness == "today":
+                # Fail closed for explicit calendar-day requests. Undated and stale
+                # snippets are not evidence of publication today.
+                result["results"] = within
+                if not within:
+                    message = _retrieval_failure_text("freshness_unverified", self.prompt)
+                    return SearchEvidence("freshness_unverified", (), {}, message), {
+                        "status": "freshness_unverified", "message": message, "results": []}, "freshness_unverified"
+            elif within:
                 result["results"] = [i for i in items if i["date_status"] != "outside"]
             else:
                 result["issues"] = ["no_result_has_a_verified_date_in_the_requested_window"]
@@ -2201,7 +2222,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     result_slots: list[int] = []  # message index of each entry in turn.results
     outcomes: list[_StreamOutcome] = []
     dispatches, final_only, status = 0, False, None
-    explicit_retrieval = _project_current_search(prompt) is not None
+    projected_query = _project_current_search(prompt)
+    explicit_retrieval = projected_query is not None
     search_requested = False
 
     def retrieval_failure(reason: str) -> Reply:
@@ -2221,6 +2243,9 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                      searched=turn.searches > 0 or turn.fetch_requests > 0,
                      search_seconds=turn.tool_seconds, search_status=reason,
                      inference_calls=len(outcomes), cited=False, tool_calls=dispatches)
+
+    if _ambiguous_latest_followup(prompt):
+        return retrieval_failure("ambiguous_search_subject")
 
     def fitted(with_tools: bool) -> dict | None:
         """Payload that provably fits the context, shrinking evidence if necessary."""
@@ -2259,45 +2284,58 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
         with_tools = not final_only and dispatches < limit
-        if on_status is not None:
-            on_status("Generating...")
-        payload = fitted(with_tools)
-        if payload is None:
-            raise RavenError("The request exceeds the model context size")
+        # A narrowly recognized public request needs no model routing decision.
+        # Use the same native message contract, authorization gate and dispatch budget.
+        if projected_query is not None and dispatches == 0:
+            if not with_tools:
+                return retrieval_failure("retrieval_required")
+            call_args = {"query": projected_query}
+            if _TODAY_RE.search(prompt):
+                call_args["freshness"] = "today"
+            if arm != "two_inferred" and _NEWS_RE.search(prompt):
+                call_args["mode"] = "news"
+            outcome = _StreamOutcome("", "tool_calls", tool_calls=(
+                ToolCall("raven_presearch_1", "web_search", json.dumps(call_args)),))
+        else:
+            if on_status is not None:
+                on_status("Generating...")
+            payload = fitted(with_tools)
+            if payload is None:
+                raise RavenError("The request exceeds the model context size")
 
-        grounded = bool(turn.results) or bool(turn.store.protected) or bool(turn.history_sources)
-        guard = hold = None
-        sink = on_text
-        awaiting_required_evidence = (explicit_retrieval or search_requested) and not turn.current_source_map()
-        if awaiting_required_evidence:
-            # Do not stream an unsupported direct answer before retrieval is available.
-            sink = None
-        if grounded:
-            # Validate complete citations and links incrementally, not after the
-            # entire completion. Briefly hold possible pre-tool-call prose.
-            guard = _LinkGuard(turn.known_text(), None if awaiting_required_evidence else on_text)
-            citations = _CitationStreamFilter(turn.source_map(), guard.feed)
-            sink = citations.feed
-            if with_tools:
-                hold = _HoldText(citations.feed)
-                sink = hold.feed
-        started = time.monotonic()
-        outcome = _stream_completion(
-            port, alias, payload, allow_tool_calls=with_tools, on_text=sink, child_poll=child_poll,
-            timeout_seconds=turn.left(timeout_seconds), cancel_event=cancel_event,
-        )
-        outcomes.append(outcome)
-        if on_trace is not None:
-            on_trace({"inference": len(outcomes), "finish": outcome.finish, "seconds": time.monotonic() - started,
-                      "input_tokens": outcome.input_tokens, "output_tokens": outcome.output_tokens})
-        if outcome.finish != "tool_calls":
+            grounded = bool(turn.results) or bool(turn.store.protected) or bool(turn.history_sources)
+            guard = hold = None
+            sink = on_text
+            awaiting_required_evidence = (explicit_retrieval or search_requested) and not turn.current_source_map()
             if awaiting_required_evidence:
-                return retrieval_failure(status if status and status != "ok" else "retrieval_required")
-            break
-        if hold is not None and hold.released:
-            # A late tool call must not turn already displayed prose into a
-            # supposedly final answer or execute another external operation.
-            raise RavenError("The model requested a tool after starting its answer; please retry")
+                # Do not stream an unsupported direct answer before retrieval is available.
+                sink = None
+            if grounded:
+                # Validate complete citations and links incrementally, not after the
+                # entire completion. Briefly hold possible pre-tool-call prose.
+                guard = _LinkGuard(turn.known_text(), None if awaiting_required_evidence else on_text)
+                citations = _CitationStreamFilter(turn.source_map(), guard.feed)
+                sink = citations.feed
+                if with_tools:
+                    hold = _HoldText(citations.feed)
+                    sink = hold.feed
+            started = time.monotonic()
+            outcome = _stream_completion(
+                port, alias, payload, allow_tool_calls=with_tools, on_text=sink, child_poll=child_poll,
+                timeout_seconds=turn.left(timeout_seconds), cancel_event=cancel_event,
+            )
+            outcomes.append(outcome)
+            if on_trace is not None:
+                on_trace({"inference": len(outcomes), "finish": outcome.finish, "seconds": time.monotonic() - started,
+                          "input_tokens": outcome.input_tokens, "output_tokens": outcome.output_tokens})
+            if outcome.finish != "tool_calls":
+                if awaiting_required_evidence:
+                    return retrieval_failure(status if status and status != "ok" else "retrieval_required")
+                break
+            if hold is not None and hold.released:
+                # A late tool call must not turn already displayed prose into a
+                # supposedly final answer or execute another external operation.
+                raise RavenError("The model requested a tool after starting its answer; please retry")
 
         dispatches += 1  # charged before validation, so invalid calls cost budget too
         try:
