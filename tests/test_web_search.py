@@ -89,7 +89,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
         with (
             sse_server(serve) as port,
-            patch("run._execute_web_search", side_effect=slow_search) as search_mock,
+            patch("raven.chat.turn._execute_web_search", side_effect=slow_search) as search_mock,
         ):
             reply = run.stream_chat(
                 port, "raven-test", "What is the latest llama.cpp release?",
@@ -187,7 +187,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
             with (
                 self.subTest(case=name),
                 sse_server(lambda *_, c=chunks: (200, c)) as port,
-                patch("run._execute_web_search") as search_mock,
+                patch("raven.chat.turn._execute_web_search") as search_mock,
                 self.assertRaisesRegex(run.RavenError, pattern),
             ):
                 run.stream_chat(port, "raven-test", "Search something")
@@ -220,7 +220,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
                 with (
                     sse_server(serve) as port,
-                    patch("run._execute_web_search", return_value=run._error_evidence("no_results")) as search_mock,
+                    patch("raven.chat.turn._execute_web_search", return_value=run._error_evidence("no_results")) as search_mock,
                     self.assertRaises(run.RavenError),
                 ):
                     run.stream_chat(port, "raven-test", "Search test")
@@ -248,7 +248,7 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
         with (
             sse_server(serve) as port,
-            patch("run._execute_web_search") as search_mock,
+            patch("raven.chat.turn._execute_web_search") as search_mock,
         ):
             reply = run.stream_chat(port, "raven-test", "Long query")
         search_mock.assert_not_called()

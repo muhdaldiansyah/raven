@@ -4,7 +4,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-import conversation as cv
+from raven.chat import session as cv
 import run
 
 
@@ -145,8 +145,8 @@ class InferenceTests(unittest.TestCase):
         def stream(port, alias, payload, **kwargs):
             seen.append((alias, payload))
             return run._StreamOutcome("Aldi", "stop")
-        with patch("run._count_context_tokens", side_effect=lambda *a, **kw: 200) as count_mock, \
-             patch("run._stream_completion", side_effect=stream):
+        with patch("raven.chat.turn._count_context_tokens", side_effect=lambda *a, **kw: 200) as count_mock, \
+             patch("raven.chat.turn._stream_completion", side_effect=stream):
             for alias in ("qwen", "minicpm"):
                 r = run.stream_chat(1, alias, "My name?", context=s.begin(), tools_enabled=False)
                 self.assertEqual(r.inference_calls, 1)
@@ -169,9 +169,9 @@ class InferenceTests(unittest.TestCase):
                     run.ToolCall("call", "web_search", '{"query":"Python docs"}'),))
             kwargs["on_text"]("Found it [6].")
             return run._StreamOutcome("Found it [6].", "stop")
-        with patch("run._count_context_tokens", return_value=300), \
-             patch("run._stream_completion", side_effect=stream), \
-             patch("run._execute_web_search", return_value=ev) as search:
+        with patch("raven.chat.turn._count_context_tokens", return_value=300), \
+             patch("raven.chat.turn._stream_completion", side_effect=stream), \
+             patch("raven.chat.turn._execute_web_search", return_value=ev) as search:
             r = run.stream_chat(1, "qwen", "Search Python docs", context=s.begin())
         self.assertEqual(r.inference_calls, 2)
         self.assertEqual(r.sources, ((6, "https://example.com/"),))
@@ -192,9 +192,9 @@ class InferenceTests(unittest.TestCase):
                     run.ToolCall("call", "web_search", '{"query":"private-project"}'),))
             kwargs["on_text"]("Please restate public keywords.")
             return run._StreamOutcome("Please restate public keywords.", "stop")
-        with patch("run._count_context_tokens", return_value=250), \
-             patch("run._stream_completion", side_effect=stream), \
-             patch("run._execute_web_search") as search:
+        with patch("raven.chat.turn._count_context_tokens", return_value=250), \
+             patch("raven.chat.turn._stream_completion", side_effect=stream), \
+             patch("raven.chat.turn._execute_web_search") as search:
             r = run.stream_chat(1, "qwen", "Search for it", context=s.begin())
         search.assert_not_called()
         self.assertEqual(r.search_status, "history_query_blocked")
@@ -208,8 +208,8 @@ class InferenceTests(unittest.TestCase):
             for part in ("Array [1, 2]. ", "Known [sou", "rce:1]; unknown [source:99]."):
                 kwargs["on_text"](part)
             return run._StreamOutcome("raw", "stop")
-        with patch("run._count_context_tokens", return_value=200), \
-             patch("run._stream_completion", side_effect=stream):
+        with patch("raven.chat.turn._count_context_tokens", return_value=200), \
+             patch("raven.chat.turn._stream_completion", side_effect=stream):
             r = run.stream_chat(1, "qwen", "Explain earlier result",
                                 context=s.begin(), on_text=pieces.append)
         self.assertEqual(r.text, "Array [1, 2]. Known [1]; unknown .")
@@ -219,12 +219,12 @@ class InferenceTests(unittest.TestCase):
 
     def test_no_generation_on_overflow_or_tokenizer_failure(self):
         s = cv.ConversationSession()
-        with patch("run._count_context_tokens", return_value=9000), \
-             patch("run._stream_completion") as stream, self.assertRaises(run.RavenError):
+        with patch("raven.chat.turn._count_context_tokens", return_value=9000), \
+             patch("raven.chat.turn._stream_completion") as stream, self.assertRaises(run.RavenError):
             run.stream_chat(1, "qwen", "hello", context=s.begin())
         stream.assert_not_called()
-        with patch("run._count_context_tokens", side_effect=run.RavenError("tokenizer unavailable")), \
-             patch("run._stream_completion") as stream, self.assertRaises(run.RavenError):
+        with patch("raven.chat.turn._count_context_tokens", side_effect=run.RavenError("tokenizer unavailable")), \
+             patch("raven.chat.turn._stream_completion") as stream, self.assertRaises(run.RavenError):
             run.stream_chat(1, "qwen", "hello", context=s.begin())
         stream.assert_not_called()
 
@@ -232,13 +232,13 @@ class InferenceTests(unittest.TestCase):
         s = cv.ConversationSession()
         cancel = threading.Event()
         cancel.set()
-        with patch("run._count_context_tokens") as tokenizer, self.assertRaises(KeyboardInterrupt):
+        with patch("raven.chat.turn._count_context_tokens") as tokenizer, self.assertRaises(KeyboardInterrupt):
             run.stream_chat(1, "qwen", "hello", context=s.begin(), cancel_event=cancel)
         tokenizer.assert_not_called()
 
     def test_single_prompt_remains_stateless(self):
-        with patch("run._count_context_tokens") as tokenizer, \
-             patch("run._stream_completion", return_value=run._StreamOutcome("hello", "stop")) as stream:
+        with patch("raven.chat.turn._count_context_tokens") as tokenizer, \
+             patch("raven.chat.turn._stream_completion", return_value=run._StreamOutcome("hello", "stop")) as stream:
             r = run.stream_chat(1, "qwen", "hi")
         tokenizer.assert_not_called()
         self.assertEqual(len(stream.call_args.args[2]["messages"]), 2)
