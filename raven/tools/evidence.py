@@ -18,6 +18,7 @@ class SearchEvidence:
     results: tuple[dict[str, object], ...]
     source_map: dict[int, str]
     message: str | None = None
+    op: str = "search"  # search | fetch | find
 
     def to_tool_json(self) -> str:
         payload: dict[str, object] = {"status": self.status, "results": list(self.results)}
@@ -73,6 +74,33 @@ _SEARCH_USER_STATUS: dict[str, str] = {
     "invalid_query": "Web search skipped (invalid query).",
     "privacy_blocked": "Web search blocked (sensitive query).",
     "history_query_blocked": "Web search not sent: restate the public search keywords.",
+}
+
+
+_READ_USER_STATUS: dict[str, str] = {
+    "authorization_denied": "Not an authorized source.",
+    "unknown_source": "Page not read in this turn.",
+    "unsafe_destination": "Blocked an unsafe address.",
+    "invalid_url": "Blocked an invalid address.",
+    "redirect_denied": "Blocked a redirect to another site.",
+    "redirect_loop": "Redirect loop.",
+    "redirect_limit": "Too many redirects.",
+    "invalid_redirect": "Invalid redirect.",
+    "blocked": "The site refused the request.",
+    "http_error": "The page returned an error.",
+    "timeout": "The page timed out.",
+    "tls_error": "Certificate could not be verified.",
+    "transport_error": "Connection failed.",
+    "unsupported_content": "Unsupported content type.",
+    "unsupported_encoding": "Unsupported content encoding.",
+    "invalid_framing": "Malformed response.",
+    "empty_content": "No readable text.",
+    "parse_error": "The page could not be parsed.",
+    "resource_limit": "The page exceeded size limits.",
+    "missing_dependency": "Page reading needs install.py.",
+    "budget_exhausted": "Page request limit reached.",
+    "repeated_call": "Repeated request skipped.",
+    "worker_error": "Page reader failed.",
 }
 
 
@@ -182,6 +210,10 @@ def _normalize_search_results(raw_rows: object) -> SearchEvidence:
 
 
 def _search_summary_line(evidence: SearchEvidence) -> str:
+    if evidence.op != "search":
+        if evidence.status == "ok":
+            return "Page read." if evidence.op == "fetch" else "Passages found."
+        return _READ_USER_STATUS.get(evidence.status, "Page unavailable.")
     if evidence.status == "ok":
         count = len(evidence.source_map)
         return f"{count} {'source' if count == 1 else 'sources'} retrieved."

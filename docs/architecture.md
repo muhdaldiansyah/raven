@@ -28,10 +28,13 @@ raven/
     performance.py           # local decode observations
   chat/
     session.py, turn.py      # bounded history and chat/tool orchestration
+    reading.py               # turn-scoped readable sources, page budgets
   tools/
     config.py, protocol.py   # pinned dependency, schema and privacy
     evidence.py, citations.py
-    web_search.py            # isolated DDGS worker
+    web_search.py            # isolated DDGS worker, shared worker runner
+    web.py                   # URL policy, pinned transport, isolated fetch worker
+    extract.py               # bounded page extraction and passage selection
   tui/
     app.py, plain.py         # event/session coordination, plain interface
     commands.py, selector.py # slash commands and model selection
@@ -47,7 +50,7 @@ models/, bin/, .raven/       # ignored local assets and generated state
 
 ## Dependency boundaries
 
-Entry points call orchestration. The TUI delegates to chat and model management. Chat uses engine and tools; model management owns the active runtime. The engine uses the model registry, shared workspace contracts, shared terminal glyphs for its startup spinner and the model-independent context-size constant in chat/session.py. Engine modules do not import the interactive TUI. The isolated web search worker imports its own module directly, not the CLI. Setup imports the pinned dependency declarations but does not load prompt_toolkit or DDGS until needed. The core runtime dependencies remain unchanged; the optional WhichLLM environment is installed separately.
+Entry points call orchestration. The TUI delegates to chat and model management. Chat uses engine and tools; model management owns the active runtime. The engine uses the model registry, shared workspace contracts, shared terminal glyphs for its startup spinner and the model-independent context-size constant in chat/session.py. Engine modules do not import the interactive TUI. The isolated web search and fetch workers import their own modules directly, not the CLI; the fetch worker runs with `python -I` and imports only the standard library, extract.py and lxml from the workspace search environment. Setup imports the pinned dependency declarations but does not load prompt_toolkit or DDGS until needed. The core runtime dependencies remain unchanged; the optional WhichLLM environment is installed separately.
 
 Keep imports acyclic. Shared paths, text and glyphs must not depend on higher-level modules. Keep the current single active model; the advisor supplies candidates, not runtime ownership.
 
@@ -66,3 +69,9 @@ Verification: `python3 -B -m unittest discover -s tests -v` after preparing work
 ## Hardware-aware model selection
 
 WhichLLM 0.6.10 has Linux CLI qualification. Discovery runs during installation, with a versioned local recommendation cache and explicit runtime compatibility filtering. Default remains fixed; Fast and Best Quality are candidate lists; Custom remains user controlled. No silent download or switch. Estimated speed, observed decode speed and unknown quality remain distinct. See [Final qualification](final-qualification.md) for the evidence and remaining platform gates.
+
+## Web reading
+
+Ported from the research branch behind PR #16, reduced to what the turn loop needs. The controller, not the model, decides what may be read: search hits shown this turn, URLs in the current user message (at most three, privacy-checked) and sources already in `ConversationSession` snapshots. `ConversationSession` remains the only history; reading state lives for one turn. Tools are offered only while permitted (one search per turn, none after page text is exposed), so an ordinary question still sends one tool schema and costs one inference call. Not ported: hosted search providers, cross-turn page caching, date-window filtering, query rewriting patterns and site-specific parsing.
+
+Qualification: offline regression tests cover URL policy, DNS pinning, redirects, transport limits, parsing bounds, passage selection, authorization, budgets, prompt injection and continuity with a scripted model. One live fetch through the isolated worker succeeded. Live model behavior (whether a 4B model chooses to read, and answer quality) is not yet qualified.
