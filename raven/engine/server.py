@@ -13,7 +13,7 @@ from raven.errors import RavenError
 from raven.paths import _executable_path, _install_hint, local_path, workspace_lock
 from raven.models.registry import ModelSettings, inspect_models, validate_gguf, _load_model_settings
 from raven.text import _sanitize
-from raven.tui.layout import _select_glyphs
+from raven.glyphs import _select_glyphs
 from .control import _HOST, _wait_ready
 from .process import _attach_windows_job, _close_windows_job, _stop
 
