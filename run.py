@@ -2082,7 +2082,8 @@ def _tui_style_dict(no_color: bool) -> dict[str, str]:
 
 _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/help", "Show commands and keyboard shortcuts"),
-    ("/clear", "Clear screen and start a clean view"),
+    ("/clear", "Clear screen (keep conversation)"),
+    ("/reset", "Start a new conversation"),
     ("/copy", "Copy the last response to clipboard"),
     ("/model", "Select local model and reasoning mode"),
     ("/status", "Show active model, limits, and session stats"),
@@ -2811,7 +2812,8 @@ def _copy_to_clipboard(text: str) -> tuple[bool, str]:
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
-              tools_enabled: bool = True) -> int:
+              tools_enabled: bool = True, session: ConversationSession | None = None) -> int:
+    context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
 
@@ -2845,9 +2847,11 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             on_text=show if terminal else None,
             on_search_info=show_search if terminal else None,
             child_poll=child.poll,
-            tools_enabled=tools_enabled,
+            tools_enabled=tools_enabled, context=context,
         )
     except (KeyboardInterrupt, RavenError) as exc:
+        if session is not None and context is not None:
+            session.discard(context)
         if last and last != "\n":
             print(flush=True)
         if streamed:
@@ -2862,6 +2866,9 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             _confirm_idle(port, child)
         return 1
 
+    if session is not None and context is not None:
+        session.commit(context, prompt, reply.text, finish=reply.finish,
+                       evidence=reply.evidence, usage=reply.context_usage)
     elapsed = time.monotonic() - started
     sources_block = _format_sources(reply.sources)
     if terminal:
@@ -2887,6 +2894,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
 
 def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
                  max_tokens: int = _DEFAULT_MAX_TOKENS, manager: ModelManager | None = None) -> int:
+    session = ConversationSession()
     print(
         f"Raven ({_sanitize(label)})\n"
         "Local inference via llama.cpp; web search sends only search queries externally.\n"
@@ -2901,7 +2909,15 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if command in ("/quit", "/exit"):
             return 0
         if command == "/help":
-            print("/model selects a local model and reasoning mode. /quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
+            print("/model selects a local model and reasoning mode. /reset starts a new conversation. "
+                  "/status shows context. /quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
+            continue
+        if command == "/reset":
+            session.reset()
+            print("Conversation reset.")
+            continue
+        if command == "/status":
+            print(session.status())
             continue
         if command in ("/model", "/models") and manager is not None:
             try:
@@ -2918,13 +2934,14 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                 ok, message = manager.switch(ModelSettings(choices[int(choice)-1].name, mode))
                 print(_sanitize(message))
                 port, alias, child, label = manager.runtime
+                session.last_usage = None
             except (EOFError, KeyboardInterrupt):
                 return 0
             continue
         if not command:
             continue
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
-                  tools_enabled=manager is None or manager.capabilities.tools is not False)
+                  tools_enabled=manager is None or manager.capabilities.tools is not False, session=session)
         if child.poll() is not None:
             return 1
 
@@ -2968,6 +2985,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     total_in_tokens = 0
     total_out_tokens = 0
 
+    session = ConversationSession()
     prompt_history: list[str] = []
     hist_index: int | None = None
     hist_draft = ""
@@ -3107,8 +3125,18 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         elapsed: float = 0.0,
         notice_lines: list[list[tuple[str, str]]] | None = None,
         error: str = "",
+        prompt: str = "",
+        context: TurnContext | None = None,
     ) -> None:
         nonlocal status, fatal, active_query, last_reply_text, turns_count, total_in_tokens, total_out_tokens
+        if reply is not None and cancel.is_set():
+            reply = None
+            notice_lines = [[("class:warn", "[Cancelled]")], []]
+        if context is not None and reply is not None:
+            session.commit(context, prompt, reply.text, finish=reply.finish,
+                           evidence=reply.evidence, usage=reply.context_usage)
+        elif session.pending is not None:
+            session.discard(session.pending)
         cols, _ = _term_size()
         out_frags: list[tuple[str, str]] = []
         flushed = committer.flush(cols)
@@ -3138,6 +3166,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     def _run_command(cmd_line: str) -> bool:
         nonlocal notice_text, notice_until, model_choices, model_index, reasoning_choice, choosing_model
+        nonlocal last_reply_text, hist_index, hist_draft, turns_count, total_in_tokens, total_out_tokens
         cmd = cmd_line.strip().casefold()
         if cmd in ("/exit", "/quit"):
             app.exit(result=0)
@@ -3149,6 +3178,14 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         if cmd == "/clear":
             notice_text, notice_until = "", 0.0
             clear_screen()
+            return True
+        if cmd == "/reset":
+            session.reset()
+            prompt_history.clear()
+            hist_index, hist_draft = None, ""
+            last_reply_text = ""
+            turns_count = total_in_tokens = total_out_tokens = 0
+            _set_notice("Conversation reset.", 3.5)
             return True
         if cmd == "/copy":
             ok, msg = _copy_to_clipboard(last_reply_text)
@@ -3171,6 +3208,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         if cmd in ("/model", "/status"):
             notice_text, notice_until = "", 0.0
             emit_above(_format_model_block(clean_label, max_tokens, turns_count, total_in_tokens, total_out_tokens, glyphs))
+            emit_above([("class:muted", "  Context: " + session.status() + "\n\n")])
             if manager is not None:
                 reasoning = manager.settings.reasoning
                 tool_state = "unverified" if manager.capabilities.tools is None else ("reported supported" if manager.capabilities.tools else "unavailable")
@@ -3187,6 +3225,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             app.exit(result=1)
             return
         port, alias, child, label = manager.runtime
+        session.last_usage = None
         clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
         emit_above([("class:muted" if ok else "class:warn", "\n" + _sanitize(message) + "\n\n")])
         app.invalidate()
@@ -3234,6 +3273,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             with suppress(RuntimeError):
                 loop.call_soon_threadsafe(lambda: callback(*args, **kwargs))
 
+        context = session.begin()
+
         def generate() -> None:
             started = time.monotonic()
             try:
@@ -3247,8 +3288,9 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                     child_poll=child.poll,
                     cancel_event=cancel,
                     tools_enabled=manager is None or manager.capabilities.tools is not False,
+                    context=context,
                 )
-                post(finish_turn, reply=reply, elapsed=time.monotonic() - started)
+                post(finish_turn, reply=reply, elapsed=time.monotonic() - started, prompt=prompt, context=context)
             except (KeyboardInterrupt, RavenError) as exc:
                 if isinstance(exc, KeyboardInterrupt):
                     msg_lines: list[list[tuple[str, str]]] = [
@@ -3559,6 +3601,9 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                 ("class:status.ready", f"{glyphs.tool_ok} "),
                 ("class:muted", f"Ready {glyphs.dot} {model_short}"),
             ]
+            if session.last_usage is not None and not choosing_model:
+                tokens = session.last_usage[0]
+                left.append(("class:muted", f" {glyphs.dot} input {100 * tokens // CONTEXT_SIZE}%"))
             if choosing_model:
                 right_txt = "Enter save | Esc cancel"
             elif _active_menu():
