@@ -41,7 +41,13 @@ def _format_bytes(count: float) -> str:
 
 
 def _download(url: str, destination: Path, expected_sha256: str, expected_size: int | None = None,
-              *, label: str = "", force: bool = False) -> Path:
+              *, label: str = "", force: bool = False, cancel_event=None,
+              progress=None, quiet: bool = False) -> Path:
+    def check_cancel():
+        if cancel_event is not None and cancel_event.is_set():
+            raise KeyboardInterrupt
+
+    check_cancel()
     if urllib.parse.urlsplit(url).scheme.lower() != "https":
         raise RuntimeError(f"Refusing non-HTTPS download URL: {url}")
 
@@ -54,6 +60,7 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
     offset = part.stat().st_size if part.is_file() else 0
     if expected_size is not None and offset == expected_size:
         if _sha256_file(part) == expected_sha256:
+            check_cancel()
             os.replace(part, destination)
             return destination
         part.unlink()
@@ -63,6 +70,7 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
         offset = 0
 
     for attempt in range(2):
+        check_cancel()
         headers = {"User-Agent": _USER_AGENT}
         if offset > 0:
             headers["Range"] = f"bytes={offset}-"
@@ -97,13 +105,15 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
 
             length = resp_headers.get("Content-Length") if resp_headers is not None else None
             total = (offset + int(length.strip())) if (length and length.strip().isdigit()) else expected_size
-            written, tty, last_report = offset, sys.stderr.isatty(), 0.0
+            written, tty, last_report = offset, not quiet and sys.stderr.isatty(), 0.0
             note = f"Resuming {name} at {_format_bytes(offset)}..." if resuming else (
                 f"Downloading {name} ({_format_bytes(total)})..." if total else f"Downloading {name}..."
             )
-            print(note, file=sys.stderr, flush=True)
+            if not quiet:
+                print(note, file=sys.stderr, flush=True)
             with part.open("ab" if resuming else "wb") as out:
                 while chunk := response.read(_CHUNK_BYTES):
+                    check_cancel()
                     written += len(chunk)
                     if expected_size is not None and written > expected_size:
                         out.close()
@@ -111,6 +121,9 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
                         raise RuntimeError(f"Download exceeded expected size for {name}")
                     out.write(chunk)
                     now = time.monotonic()
+                    if progress and now - last_report >= 0.25:
+                        progress(f'Downloading model... {_format_bytes(written)} / {_format_bytes(total or expected_size or written)}')
+                        last_report = now
                     if tty and (now - last_report >= 0.25 or (total and written >= total)):
                         pct = f" ({written * 100 / total:5.1f}%)" if total else ""
                         print(f"\r  {_format_bytes(written)}{pct}", end="", file=sys.stderr, flush=True)
@@ -123,10 +136,15 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
                 )
         break
 
-    print(f"Verifying SHA-256 for {name}...", file=sys.stderr, flush=True)
+    check_cancel()
+    if progress:
+        progress("Verifying SHA-256...")
+    if not quiet:
+        print(f"Verifying SHA-256 for {name}...", file=sys.stderr, flush=True)
     actual = _sha256_file(part)
     if actual != expected_sha256:
         part.unlink(missing_ok=True)
         raise RuntimeError(f"SHA-256 mismatch for {name}: expected {expected_sha256}, got {actual}")
+    check_cancel()
     os.replace(part, destination)
     return destination
