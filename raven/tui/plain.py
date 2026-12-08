@@ -35,7 +35,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             print()
         showed_search = True
         print(clean, flush=True)
-        if info != "Searching the web...":
+        if not info.endswith("..."):
             print(flush=True)
 
     def show(fragment: str) -> None:

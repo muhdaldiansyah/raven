@@ -36,6 +36,32 @@ _WEB_SEARCH_TOOL = {
 }
 
 
+def _tool(name: str, description: str, properties: dict, required: list[str]) -> dict:
+    return {"type": "function", "function": {"name": name, "description": description, "parameters": {
+        "type": "object", "properties": properties, "required": required, "additionalProperties": False}}}
+
+
+_FIND_QUERY = {"type": "string", "description": "Words to locate in the page; omit for its beginning."}
+_WEB_FETCH_TOOL = _tool(
+    "web_fetch",
+    "Read a public web page: a search result by its numeric id, or a URL the user wrote. "
+    "Use it when search snippets are insufficient or the user asks about a specific page.",
+    {"target": {"type": "string", "description": 'A result id such as "2", or a URL from the user message.'},
+     "query": _FIND_QUERY},
+    ["target"],
+)
+_WEB_FIND_TOOL = _tool(
+    "web_find",
+    "Find other passages in a page already read with web_fetch in this turn. No network access.",
+    {"source_id": {"type": "string", "description": "The numeric id of a page already read."},
+     "query": {"type": "string", "description": "Words to locate in the page."}},
+    ["source_id", "query"],
+)
+_WEB_ARGUMENTS = {"web_search": ({"query"}, {"query"}),
+                  "web_fetch": ({"target"}, {"target", "query"}),
+                  "web_find": ({"source_id", "query"}, {"source_id", "query"})}
+_WEB_ARGUMENT_CHARS = 2048
+
 _PRIVACY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("private_key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
     ("api_key", re.compile(r"\b(?:sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{20,}|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]{10,}|hf_[A-Za-z0-9]{20,})\b")),
@@ -78,11 +104,13 @@ def _parse_strict_json_object(raw: str) -> dict[str, object]:
     return parsed
 
 
-def _validate_tool_call(tool_calls: tuple[ToolCall, ...]) -> tuple[ToolCall, str | None]:
+def _validate_web_call(tool_calls: tuple[ToolCall, ...],
+                       allowed: frozenset[str]) -> tuple[ToolCall, dict[str, str] | None]:
+    """Strictly validate one native call. None arguments mean empty or oversized values."""
     if len(tool_calls) != 1:
         raise RavenError("Unsupported multiple or empty tool calls from model server")
     tc = tool_calls[0]
-    if tc.name != "web_search":
+    if tc.name not in allowed:
         raise RavenError(f"Unsupported tool call requested: {tc.name or 'unknown'}")
     if (not isinstance(tc.id, str) or not 1 <= len(tc.id) <= 128
             or any(category(ch).startswith("C") or ch.isspace() for ch in tc.id)):
@@ -91,14 +119,22 @@ def _validate_tool_call(tool_calls: tuple[ToolCall, ...]) -> tuple[ToolCall, str
         args = _parse_strict_json_object(tc.arguments)
     except ValueError as error:
         raise RavenError(f"Malformed tool-call arguments: {error}") from error
-    if set(args.keys()) != {"query"}:
-        raise RavenError("Tool-call arguments did not match web_search schema")
-    raw_query = args["query"]
-    if type(raw_query) is not str or "\0" in raw_query:
-        raise RavenError("Tool-call query argument must be a valid string")
-    normalized = " ".join(
-        "".join(" " if category(ch).startswith("C") else ch for ch in raw_query).split()
-    )
-    if not normalized or len(normalized) > _SEARCH_MAX_QUERY_CHARS:
-        return tc, None
-    return tc, normalized
+    required, permitted = _WEB_ARGUMENTS[tc.name]
+    if not required <= set(args) <= permitted:
+        raise RavenError(f"Tool-call arguments did not match {tc.name} schema")
+    clean: dict[str, str] = {}
+    for key, raw in args.items():
+        if type(raw) is not str or "\0" in raw:
+            raise RavenError(f"Tool-call {key} argument must be a valid string")
+        value = " ".join("".join(" " if category(ch).startswith("C") else ch for ch in raw).split())
+        limit = _SEARCH_MAX_QUERY_CHARS if key == "query" else _WEB_ARGUMENT_CHARS
+        if key in required and not value or len(value) > limit:
+            return tc, None
+        if value:
+            clean[key] = value
+    return tc, clean
+
+
+def _validate_tool_call(tool_calls: tuple[ToolCall, ...]) -> tuple[ToolCall, str | None]:
+    tc, args = _validate_web_call(tool_calls, frozenset({"web_search"}))
+    return tc, None if args is None else args["query"]

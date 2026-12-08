@@ -8,7 +8,7 @@ MAX_TURNS = 64
 MAX_BYTES = 256 * 1024
 CONTEXT_SIZE = 8192
 CONTEXT_MARGIN = 256
-SOURCES_PER_TURN = 5
+SOURCES_PER_TURN = 8  # 5 search results + 3 URLs from the user message
 
 
 def neutralize(text: str) -> str:
