@@ -1,0 +1,21 @@
+name: Regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare workspace-local test dependencies
+        run: python -B -c "from raven.setup.dependencies import _install_tui, _install_search; _install_tui(); _install_search()"
+      - name: Run regression suite
+        run: python -B -m unittest discover -s tests -v

@@ -1,5 +1,7 @@
 # Raven
 
+*There is always a better way to understand.*
+
 Raven is a minimal terminal interface for local intelligence with automatic native web search. It runs a local GGUF language model (default `Qwen3.5-4B-Q4_K_M.gguf`) through a managed `llama-server` (`llama.cpp` `b13041`) process using the Python standard library, `prompt_toolkit` for its inline scrollback terminal interface, and `ddgs` for bounded web search.
 
 ## Prerequisites
@@ -78,6 +80,8 @@ Known limits: older context may be unavailable, no semantic retrieval or summari
 
 ## Supported Platforms and Qualification Status
 
+The live macOS results below were obtained before the Phase 00 structural refactor. The refactored code is covered by the Linux regression suite; live inference, native search, and terminal behavior on actual hardware must be rechecked separately.
+
 | Platform | Runtime Asset (`b13041`) | Qualification Status |
 | --- | --- | --- |
 | macOS (`arm64`) | Metal (`bin-macos-arm64.tar.gz`) | Offline tests + live `llama-server` & DDGS web search evaluated (Apple M2, 16 GB RAM) |
@@ -94,6 +98,8 @@ Known limits: older context may be unavailable, no semantic retrieval or summari
 - **Unverified non-macOS hosts:** Windows Job Object orphan cleanup (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), Windows Ctrl-C responsiveness, and Linux `LD_LIBRARY_PATH` runtime startup are implemented and covered by mocked unit tests, but have not yet been executed on live Linux or Windows hosts.
 
 ## Verification
+
+For source boundaries and development guidance, see [Architecture](docs/architecture.md) and [AGENTS.md](AGENTS.md).
 
 Run the installer first so workspace-local dependencies (`prompt_toolkit 3.0.52` and `ddgs 9.16.1`) are present, then run:
 
