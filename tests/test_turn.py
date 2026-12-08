@@ -279,10 +279,12 @@ class TurnTests(unittest.TestCase):
         self.assertEqual([i["snippet"] for i in script.tool_results()[0]["results"]], ["new"])
 
         script = Script(call("web_search", query="berita Malaysia", freshness="week"), say("unverified"))
-        self.turn(script, "berita hari ini", search=lambda query, **_: found(("https://c.example.com/", "x", "")))
-        result = script.tool_results()[0]
-        self.assertEqual(result["results"][0]["date_status"], "undated")
-        self.assertIn("no_result_has_a_verified_date_in_the_requested_window", result["issues"])
+        reply = self.turn(script, "berita hari ini", search=lambda query, **_: found(("https://c.example.com/", "x", "")))
+        self.assertEqual(self.searches.call_args.kwargs["timelimit"], "d")
+        self.assertEqual(reply.search_status, "freshness_unverified")
+        self.assertEqual(reply.sources, ())
+        self.assertEqual(len(script.requests), 1)
+        self.assertEqual(reply.inference_calls, 1)
 
     def test_hacker_news_is_readable_without_search(self):
         script = Script(call("web_fetch", target="1"), say("Posts [1]"))
