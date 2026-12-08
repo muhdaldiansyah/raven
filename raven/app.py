@@ -1,0 +1,56 @@
+"""Raven CLI entry point and managed application lifecycle."""
+import argparse
+import signal
+import sys
+
+from raven.chat.turn import _DEFAULT_MAX_TOKENS, _MAX_TOKENS_LIMIT
+from raven.engine.control import _runtime_capabilities
+from raven.engine.server import managed_server
+from raven.errors import RavenError
+from raven.models.manager import managed_models
+from raven.text import _sanitize
+from raven.tui.dependencies import _interactive_terminal, _load_tui
+from raven.tui.plain import _run_turn, _plain_interactive
+from raven.tui.app import _tui
+
+
+def _terminate(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
+def main(argv: list[str] | None = None) -> int:
+    if sys.version_info < (3, 12):
+        print("Error: Raven requires Python 3.12 or later.", file=sys.stderr)
+        return 1
+    parser = argparse.ArgumentParser(prog="run.py", description="Minimal local terminal AI chat")
+    parser.add_argument("prompt", nargs="?", help="send one prompt or omit it for interactive chat")
+    parser.add_argument(
+        "--max-tokens", type=int, default=_DEFAULT_MAX_TOKENS, metavar="N",
+        help=f"maximum output tokens (1-{_MAX_TOKENS_LIMIT}, default {_DEFAULT_MAX_TOKENS})",
+    )
+    args = parser.parse_args(argv)
+    if not 1 <= args.max_tokens <= _MAX_TOKENS_LIMIT:
+        parser.error(f"--max-tokens must be between 1 and {_MAX_TOKENS_LIMIT}")
+
+    signals = [sig for name in ("SIGTERM", "SIGHUP") if (sig := getattr(signal, name, None)) is not None]
+    handlers = {sig: signal.signal(sig, _terminate) for sig in signals}
+    try:
+        use_tui = args.prompt is None and _interactive_terminal()
+        if use_tui:
+            _load_tui()
+        if args.prompt is None:
+            interface = _tui if use_tui else _plain_interactive
+            with managed_models(spinner=use_tui) as manager:
+                return interface(*manager.runtime, max_tokens=args.max_tokens, manager=manager)
+        with managed_server(spinner=use_tui) as (port, alias, child, label):
+            return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens,
+                             tools_enabled=_runtime_capabilities(port).tools is not False)
+    except (RavenError, OSError) as error:
+        print(_sanitize(f"Error: {error}"), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nCancelled.", file=sys.stderr)
+        return 130
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)

@@ -1,0 +1,56 @@
+"""Slash commands and platform clipboard integration."""
+import os
+import shutil
+import subprocess
+import sys
+
+
+_SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
+    ("/help", "Show commands and keyboard shortcuts"),
+    ("/clear", "Clear screen (keep conversation)"),
+    ("/reset", "Start a new conversation"),
+    ("/copy", "Copy the last response to clipboard"),
+    ("/model", "Select local model and reasoning mode"),
+    ("/status", "Show active model, limits, and session stats"),
+    ("/exit", "Close Raven"),
+)
+
+
+def _matching_slash_commands(text: str) -> list[tuple[str, str]]:
+    if not text.startswith("/") or "\n" in text or " " in text:
+        return []
+    needle = text.casefold()
+    return [(cmd, desc) for cmd, desc in _SLASH_COMMANDS if cmd.startswith(needle)]
+
+
+def _copy_to_clipboard(text: str) -> tuple[bool, str]:
+    if not text:
+        return False, "No response to copy yet."
+    candidates: list[list[str]] = []
+    if sys.platform == "darwin":
+        candidates.append(["pbcopy"])
+    elif os.name == "nt":
+        candidates.append(["clip"])
+    else:
+        candidates.extend([
+            ["wl-copy"],
+            ["xclip", "-selection", "clipboard"],
+            ["xsel", "--clipboard", "--input"],
+        ])
+    for cmd in candidates:
+        exe = shutil.which(cmd[0])
+        if not exe:
+            continue
+        try:
+            subprocess.run(
+                [exe, *cmd[1:]],
+                input=text.encode("utf-8"),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+                timeout=2.0,
+            )
+            return True, f"Copied last response ({len(text)} chars) to clipboard."
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return False, "Clipboard copy unavailable on this system."
