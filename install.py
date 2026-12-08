@@ -22,6 +22,8 @@ import urllib.request
 import zipfile
 
 import run
+from raven.tui.dependencies import _TUI_VERSION, _TUI_DIR
+from raven.tools.config import _SEARCH_VERSION, _SEARCH_DIR
 from raven.models.registry import inspect_models, validate_gguf
 from raven.paths import local_path, workspace_lock
 
@@ -301,10 +303,10 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
             f"Model:        {MODEL_URL}\n"
             f"  sha256:     {MODEL_SHA256} ({_format_bytes(MODEL_SIZE)})\n"
             f"  target:     {model_path}\n"
-            f"Terminal UI:  prompt_toolkit=={run._TUI_VERSION}\n"
-            f"  target:     {local_path(run._TUI_DIR, root)}\n"
-            f"Web search:   ddgs=={run._SEARCH_VERSION}\n"
-            f"  target:     {local_path(run._SEARCH_DIR, root)}"
+            f"Terminal UI:  prompt_toolkit=={_TUI_VERSION}\n"
+            f"  target:     {local_path(_TUI_DIR, root)}\n"
+            f"Web search:   ddgs=={_SEARCH_VERSION}\n"
+            f"  target:     {local_path(_SEARCH_DIR, root)}"
         )
         return exe_path, model_path
 
@@ -366,7 +368,7 @@ def _dist_version(target: Path, package_name: str) -> str | None:
 
 def _search_stamp() -> dict[str, str]:
     return {
-        "ddgs": run._SEARCH_VERSION,
+        "ddgs": _SEARCH_VERSION,
         "python": f"{sys.version_info.major}.{sys.version_info.minor}",
     }
 
@@ -374,7 +376,7 @@ def _search_stamp() -> dict[str, str]:
 def _search_installed(target: Path) -> bool:
     if not all((target / pkg / "__init__.py").is_file() for pkg in ("ddgs", "click", "lxml", "primp")):
         return False
-    if _dist_version(target, "ddgs") != run._SEARCH_VERSION:
+    if _dist_version(target, "ddgs") != _SEARCH_VERSION:
         return False
     stamp_path = target / ".installed.json"
     if not stamp_path.is_file():
@@ -406,7 +408,7 @@ def _replace_directory(source: Path, target: Path) -> None:
 
 def _install_tui(root: Path = _ROOT) -> None:
     with workspace_lock(root):
-        target = local_path(run._TUI_DIR, root)
+        target = local_path(_TUI_DIR, root)
         if all((target / package / "__init__.py").is_file() for package in ("prompt_toolkit", "wcwidth")):
             return
         with tempfile.TemporaryDirectory(dir=target.parent, prefix="tui-") as staging:
@@ -418,7 +420,7 @@ def _install_tui(root: Path = _ROOT) -> None:
                     sys.executable, "-m", "pip", "--isolated", "install", "--no-input",
                     "--disable-pip-version-check", "--only-binary=:all:",
                     "--index-url", "https://pypi.org/simple", "--target", str(stage),
-                    f"prompt_toolkit=={run._TUI_VERSION}",
+                    f"prompt_toolkit=={_TUI_VERSION}",
                 ], check=True, timeout=120)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                 raise RuntimeError("Could not install terminal UI. Ensure Python pip is available and retry install.py.") from error
@@ -429,19 +431,19 @@ def _install_tui(root: Path = _ROOT) -> None:
 
 def _install_search(root: Path = _ROOT, *, force: bool = False) -> None:
     with workspace_lock(root):
-        target = local_path(run._SEARCH_DIR, root)
+        target = local_path(_SEARCH_DIR, root)
         if not force and _search_installed(target):
             return
         with tempfile.TemporaryDirectory(dir=target.parent, prefix="search-") as staging:
             stage = Path(staging) / "pkg"
             stage.mkdir()
-            print(f"Installing Raven web search (ddgs {run._SEARCH_VERSION})...", file=sys.stderr, flush=True)
+            print(f"Installing Raven web search (ddgs {_SEARCH_VERSION})...", file=sys.stderr, flush=True)
             try:
                 subprocess.run([
                     sys.executable, "-m", "pip", "--isolated", "install", "--no-input",
                     "--disable-pip-version-check", "--only-binary=:all:",
                     "--index-url", "https://pypi.org/simple", "--target", str(stage),
-                    f"ddgs=={run._SEARCH_VERSION}",
+                    f"ddgs=={_SEARCH_VERSION}",
                 ], check=True, timeout=180)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                 raise RuntimeError(
@@ -451,9 +453,9 @@ def _install_search(root: Path = _ROOT, *, force: bool = False) -> None:
             if not all((stage / pkg / "__init__.py").is_file() for pkg in ("ddgs", "click", "lxml", "primp")):
                 raise RuntimeError("Web search installation is incomplete")
             installed_ver = _dist_version(stage, "ddgs")
-            if installed_ver != run._SEARCH_VERSION:
+            if installed_ver != _SEARCH_VERSION:
                 raise RuntimeError(
-                    f"Web search version mismatch: expected {run._SEARCH_VERSION}, got {installed_ver or 'unknown'}"
+                    f"Web search version mismatch: expected {_SEARCH_VERSION}, got {installed_ver or 'unknown'}"
                 )
             (stage / ".installed.json").write_text(json.dumps(_search_stamp(), indent=2) + "\n", encoding="utf-8")
             _replace_directory(stage, target)

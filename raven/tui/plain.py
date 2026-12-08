@@ -1,0 +1,151 @@
+"""Plain terminal chat and noninteractive single-prompt output."""
+import re
+import subprocess
+import sys
+import time
+
+from raven.chat.session import ConversationSession
+from raven.chat.turn import stream_chat, _DEFAULT_MAX_TOKENS
+from raven.engine.control import _confirm_idle
+from raven.errors import RavenError
+from raven.models.manager import ModelManager
+from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
+from raven.text import _sanitize
+from raven.tools.evidence import _format_sources
+from .render import _format_footer
+
+
+def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
+              interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
+              tools_enabled: bool = True, session: ConversationSession | None = None) -> int:
+    context = session.begin() if session is not None else None
+    terminal = sys.stdout.isatty()
+    streamed, last, showed_search = False, "", False
+
+    def show_search(info: str) -> None:
+        nonlocal showed_search
+        clean = _sanitize(info)
+        if not clean:
+            return
+        if not showed_search and interactive:
+            print()
+        showed_search = True
+        print(clean, flush=True)
+        if info != "Searching the web...":
+            print(flush=True)
+
+    def show(fragment: str) -> None:
+        nonlocal streamed, last
+        clean = _sanitize(fragment)
+        if not clean:
+            return
+        if not streamed and interactive and not showed_search:
+            print()
+        streamed, last = True, clean[-1]
+        print(clean, end="", flush=True)
+
+    started = time.monotonic()
+    try:
+        reply = stream_chat(
+            port, alias, prompt,
+            max_tokens=max_tokens,
+            on_text=show if terminal else None,
+            on_search_info=show_search if terminal else None,
+            child_poll=child.poll,
+            tools_enabled=tools_enabled, context=context,
+        )
+    except (KeyboardInterrupt, RavenError) as exc:
+        if session is not None and context is not None:
+            session.discard(context)
+        if last and last != "\n":
+            print(flush=True)
+        if streamed:
+            print("[Incomplete response]", file=sys.stderr, flush=True)
+        if isinstance(exc, KeyboardInterrupt):
+            print("Cancelled.", file=sys.stderr, flush=True)
+            if interactive:
+                _confirm_idle(port, child)
+            return 130
+        print(_sanitize(f"Error: {exc}"), file=sys.stderr, flush=True)
+        if interactive and "timed out" in str(exc):
+            _confirm_idle(port, child)
+        return 1
+
+    if session is not None and context is not None:
+        session.commit(context, prompt, reply.text, finish=reply.finish,
+                       evidence=reply.evidence, usage=reply.context_usage)
+    elapsed = time.monotonic() - started
+    sources_block = _format_sources(reply.sources)
+    if terminal:
+        if last and last != "\n":
+            print(flush=True)
+        if sources_block:
+            print(f"\n{_sanitize(sources_block)}", flush=True)
+    else:
+        output = _sanitize(reply.text)
+        if sources_block:
+            output = output.rstrip("\n") + "\n\n" + _sanitize(sources_block)
+        sys.stdout.write(output if output.endswith("\n") else output + "\n")
+        sys.stdout.flush()
+
+    status = 0
+    if reply.finish == "length":
+        print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)
+        status = 1
+    if terminal or interactive:
+        print(f"\n{_format_footer(elapsed, reply)}\n")
+    return status
+
+
+def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
+                 max_tokens: int = _DEFAULT_MAX_TOKENS, manager: ModelManager | None = None) -> int:
+    session = ConversationSession()
+    print(
+        f"Raven ({_sanitize(label)})\n"
+        "Local inference via llama.cpp; web search sends only search queries externally.\n"
+        "Type /help for commands.\n"
+    )
+    while True:
+        try:
+            prompt = input("> ")
+        except EOFError:
+            return 0
+        command = prompt.strip().casefold()
+        if command in ("/quit", "/exit"):
+            return 0
+        if command == "/help":
+            print("/model selects a local model and reasoning mode. /reset starts a new conversation. "
+                  "/status shows context. /quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
+            continue
+        if command == "/reset":
+            session.reset()
+            print("Conversation reset.")
+            continue
+        if command == "/status":
+            print(session.status())
+            continue
+        if command in ("/model", "/models") and manager is not None:
+            try:
+                choices = list_models()
+                for i, model in enumerate(choices, 1):
+                    print(f"{i}. {_sanitize(model.name)}" + (" (current)" if model.name == manager.settings.model else ""))
+                choice = input("Select number (empty cancels): ").strip()
+                if not re.fullmatch(r"[0-9]{1,6}", choice) or not 1 <= int(choice) <= len(choices):
+                    continue
+                mode = input("Reasoning [off/auto/on, empty = current]: ").strip().lower() or manager.settings.reasoning
+                if mode not in _REASONING_MODES:
+                    print("Invalid reasoning mode.")
+                    continue
+                ok, message = manager.switch(ModelSettings(choices[int(choice)-1].name, mode))
+                print(_sanitize(message))
+                port, alias, child, label = manager.runtime
+                session.last_usage = None
+            except (EOFError, KeyboardInterrupt):
+                return 0
+            continue
+        if not command:
+            continue
+        _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
+                  tools_enabled=manager is None or manager.capabilities.tools is not False, session=session)
+        if child.poll() is not None:
+            return 1

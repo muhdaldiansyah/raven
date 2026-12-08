@@ -101,8 +101,8 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(model, root / "models" / install.MODEL_FILE)
         self.assertIn("bin-ubuntu-x64.tar.gz", out.getvalue())
         self.assertIn(install.MODEL_SHA256, out.getvalue())
-        self.assertIn(f"prompt_toolkit=={install.run._TUI_VERSION}", out.getvalue())
-        self.assertIn(f"ddgs=={install.run._SEARCH_VERSION}", out.getvalue())
+        self.assertIn(f"prompt_toolkit=={install._TUI_VERSION}", out.getvalue())
+        self.assertIn(f"ddgs=={install._SEARCH_VERSION}", out.getvalue())
         self.assertFalse((root / "bin").exists())
         self.assertFalse((root / "models").exists())
         self.assertFalse((root / ".raven").exists())
@@ -466,7 +466,7 @@ class InstallTests(unittest.TestCase):
     def test_search_dependency_install_is_local_verified_and_idempotent(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
 
-        def make_fake_pip(version: str = install.run._SEARCH_VERSION, *, omit: str | None = None):
+        def make_fake_pip(version: str = install._SEARCH_VERSION, *, omit: str | None = None):
             def fake_pip(command, **kwargs):
                 target = Path(command[command.index("--target") + 1])
                 for package in ("ddgs", "click", "lxml", "primp"):
@@ -477,7 +477,7 @@ class InstallTests(unittest.TestCase):
                 dist_info = target / f"ddgs-{version}.dist-info"
                 dist_info.mkdir(exist_ok=True)
                 (dist_info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: ddgs\nVersion: {version}\n", encoding="utf-8")
-                self.assertIn(f"ddgs=={install.run._SEARCH_VERSION}", command)
+                self.assertIn(f"ddgs=={install._SEARCH_VERSION}", command)
                 self.assertIn("--only-binary=:all:", command)
                 self.assertIn("https://pypi.org/simple", command)
                 self.assertTrue(kwargs["check"])
@@ -487,7 +487,7 @@ class InstallTests(unittest.TestCase):
             install._install_search(root)
             install._install_search(root)
         pip.assert_called_once()
-        target_dir = root / install.run._SEARCH_DIR
+        target_dir = root / install._SEARCH_DIR
         self.assertTrue((target_dir / "ddgs/__init__.py").is_file())
         self.assertTrue((target_dir / ".installed.json").is_file())
 
