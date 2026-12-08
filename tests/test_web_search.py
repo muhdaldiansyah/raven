@@ -12,6 +12,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 import run
+from raven import paths
+from raven.models import registry
 from tests.test_run import _alive, _sse_event, sse_server
 
 
@@ -445,7 +447,7 @@ class SearchSubprocessIsolationTests(unittest.TestCase):
 
     def test_worker_missing_dependency_reports_unavailable_gracefully(self):
         tmp = Path(self.enterContext(TemporaryDirectory())).resolve()
-        with patch("run._ROOT", tmp):
+        with patch("raven.paths._ROOT", tmp):
             ev = run._execute_web_search("python release", deadline_seconds=5.0)
         self.assertEqual(ev.status, "unavailable")
         self.assertIn("install.py", ev.message or "")

@@ -22,7 +22,8 @@ import urllib.request
 import zipfile
 
 import run
-from run import inspect_models, local_path, validate_gguf, workspace_lock
+from raven.models.registry import inspect_models, validate_gguf
+from raven.paths import local_path, workspace_lock
 
 _ROOT = Path(__file__).resolve().parent
 _CHUNK_BYTES = 1_048_576
