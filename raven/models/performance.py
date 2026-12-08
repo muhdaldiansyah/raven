@@ -20,6 +20,7 @@ STORE = Path(".raven/performance.json")
 MAX_BYTES = 256 * 1024
 MAX_KEYS = 64
 MAX_SAMPLES = 20
+IDENTITY_FIELDS = {"model", "size", "mtime_ns", "reasoning", "runtime", "context", "platform", "machine", "cpu"}
 MIN_OUTPUT_TOKENS = 32
 MIN_SAMPLES = 3
 TTL = 30 * 24 * 3600
@@ -31,6 +32,21 @@ def _identity(settings, root=None):
     return {"model": settings.model, "size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
             "reasoning": settings.reasoning, "runtime": LLAMA_TAG, "context": CONTEXT_SIZE,
             "platform": sys.platform, "machine": platform.machine(), "cpu": platform.processor()}
+
+
+def _valid_identity(identity):
+    if not isinstance(identity, dict) or set(identity) != IDENTITY_FIELDS:
+        return False
+    if any(type(identity[k]) is not int or identity[k] < 0 for k in ("size", "mtime_ns", "context")):
+        return False
+    if any(not isinstance(identity[k], str) or len(identity[k]) > 512
+           for k in IDENTITY_FIELDS - {"size", "mtime_ns", "context"}):
+        return False
+    try:
+        ModelSettings(identity["model"], identity["reasoning"])
+    except RavenError:
+        return False
+    return True
 
 
 def _valid_sample(sample, now):
@@ -57,7 +73,7 @@ def _load(root, now):
             return []
         cleaned = []
         for row in rows:
-            if not isinstance(row, dict) or not isinstance(row.get("identity"), dict):
+            if not isinstance(row, dict) or not _valid_identity(row.get("identity")):
                 continue
             samples = row.get("samples")
             if not isinstance(samples, list) or len(samples) > MAX_SAMPLES:
@@ -76,7 +92,7 @@ def _save(rows, root):
     raw = (json.dumps({"schema": SCHEMA, "rows": rows}, ensure_ascii=True, allow_nan=False,
                       separators=(",", ":")) + "\n").encode()
     if len(raw) > MAX_BYTES:
-        return
+        raise ValueError("Performance store exceeds byte limit")
     temporary = None
     try:
         with NamedTemporaryFile("wb", dir=target.parent, prefix=".performance-", delete=False) as handle:
@@ -108,6 +124,8 @@ def record(settings, reply, root=None, *, now=None):
         return False
     try:
         identity = _identity(settings, root)
+        if not _valid_identity(identity):
+            return False
         rows = _load(root, now)
         matching = [r for r in rows if r["identity"] == identity]
         samples = matching[-1]["samples"] if matching else []

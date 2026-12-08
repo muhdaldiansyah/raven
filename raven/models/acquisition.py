@@ -127,9 +127,14 @@ def acquire_file(artifact, root=None, *, cancel=None, progress=None, before_publ
         _verify(destination, artifact, cancel)
         if before_publish:
             before_publish()
+        _check_cancel(cancel)
         return destination
     staging = _safe_path(Path(".raven/acquisitions") / (artifact.sha256 + ".gguf"), root)
     part = _safe_path(Path(".raven/acquisitions") / (artifact.sha256 + ".gguf.part"), root)
+    if staging.exists() and not staging.is_file():
+        raise RavenError("Invalid staged artifact path")
+    if staging.exists() and staging.stat().st_size != artifact.size:
+        staging.unlink()
     if not staging.exists():
         remaining = artifact.size - min(artifact.size, part.stat().st_size if part.is_file() else 0)
         if shutil.disk_usage(local_path(Path("."), root)).free < remaining + recommendation.DISK_HEADROOM_BYTES:
@@ -139,7 +144,13 @@ def acquire_file(artifact, root=None, *, cancel=None, progress=None, before_publ
                   label=artifact.local_name, cancel_event=cancel, progress=progress, quiet=True)
     if progress:
         progress("Verifying model...")
-    _verify(staging, artifact, cancel)
+    try:
+        _verify(staging, artifact, cancel)
+    except RavenError:
+        # A complete but invalid staged artifact must not poison future retries.
+        # Never remove existing published models.
+        staging.unlink(missing_ok=True)
+        raise
     if before_publish:
         before_publish()
     _check_cancel(cancel)
