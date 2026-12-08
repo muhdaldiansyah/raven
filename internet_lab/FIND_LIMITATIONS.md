@@ -1,0 +1,3 @@
+# Iteration 005 gate: NOT_YET_QUALIFIED
+
+Exact, weighted lexical, and standard BM25 body-term candidates use immutable character offsets, preserve table/code/feed blocks, and accept a caller-provided token counter. Fixture tests use character count as a deterministic stub, not actual Qwen tokens. The complete serialized model template still needs exact accounting in iteration 008. Gold-span corpus, multilingual recall, throughput/RSS and comparator statistics are outstanding. Cache reuse is integrated in iteration 006, not proven here. Oversized structural blocks are skipped when they cannot fit; recall impact must be graded. No promotion of a ranker yet.
