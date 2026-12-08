@@ -20,7 +20,8 @@ from .commands import _matching_slash_commands, _copy_to_clipboard
 from .layout import _select_glyphs, _tui_style_dict, _merge_fragments, _join_visual_lines, _truncate_width, _display_width
 from .stream import _StreamBlockCommitter
 from .chrome import activity_fragments, menu_fragments, status_bar_fragments
-from .selector import model_picker_fragments
+from .selector import model_picker_fragments, category_fragments, recommendation_fragments
+from .catalog import CATEGORIES, Browse, browse, local_choices
 from .view import build_application
 from .render import (_format_welcome_card, _format_user_turn, _format_search_result,
                      _format_search_info_line, _format_sources_block, _format_turn_footer,
@@ -70,6 +71,9 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     model_index = 0
     reasoning_choice = "off"
     choosing_model = False
+    picker_page = 'categories'
+    category_index = 0
+    browser = Browse('Fast')
     switching_model = False
 
     menu_index = 0
@@ -241,7 +245,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             app.exit(result=1)
 
     def _run_command(cmd_line: str) -> bool:
-        nonlocal notice_text, notice_until, model_choices, model_index, reasoning_choice, choosing_model
+        nonlocal notice_text, notice_until, choosing_model, picker_page, category_index
         nonlocal last_reply_text, hist_index, hist_draft, turns_count, total_in_tokens, total_out_tokens
         cmd = cmd_line.strip().casefold()
         if cmd in ("/exit", "/quit"):
@@ -268,16 +272,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             _set_notice(msg, 3.5)
             return True
         if cmd in ("/model", "/models") and manager is not None:
-            try:
-                model_choices = list_models()
-            except (OSError, RavenError) as error:
-                _set_notice(_sanitize(str(error)), 5.0)
-                return True
-            if not model_choices:
-                _set_notice("No GGUF models found in models/.", 4.0)
-                return True
-            model_index = next((i for i, p in enumerate(model_choices) if p.name == manager.settings.model), 0)
-            reasoning_choice = manager.settings.reasoning
+            picker_page = 'categories'
+            category_index = 0
             choosing_model = True
             app.invalidate()
             return True
@@ -304,6 +300,26 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         session.last_usage = None
         clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
         emit_above([("class:muted" if ok else "class:warn", "\n" + _sanitize(message) + "\n\n")])
+        app.invalidate()
+
+    def _open_category() -> None:
+        nonlocal picker_page, model_choices, model_index, reasoning_choice, browser
+        category = CATEGORIES[category_index]
+        if category in ("Fast", "Best Quality"):
+            browser = browse(category)
+            picker_page = "recommendations"
+        else:
+            try:
+                model_choices = local_choices(category)
+            except (OSError, RavenError) as error:
+                _set_notice(_sanitize(str(error)), 5.0)
+                return
+            if not model_choices:
+                _set_notice("No matching local GGUF. Run install.py or add a model.", 4.0)
+                return
+            model_index = next((i for i, p in enumerate(model_choices) if p.name == manager.settings.model), 0)
+            reasoning_choice = manager.settings.reasoning if model_choices[model_index].name == manager.settings.model else "off"
+            picker_page = "local"
         app.invalidate()
 
     def _apply_model_selection() -> None:
@@ -400,7 +416,15 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     def submit(event) -> None:
         nonlocal hist_index, hist_draft, menu_dismissed_text
         if choosing_model:
-            _apply_model_selection()
+            if picker_page == 'categories':
+                _open_category()
+            elif picker_page == 'recommendations':
+                message = browser.enter()
+                if message:
+                    _set_notice(message, 5.0)
+                app.invalidate()
+            else:
+                _apply_model_selection()
             return
         matches = _active_menu()
         if matches:
@@ -458,8 +482,16 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     @keys.add("up")
     def key_up(event) -> None:
-        nonlocal menu_index, hist_index, hist_draft, model_index, reasoning_choice
+        nonlocal menu_index, hist_index, hist_draft, model_index, reasoning_choice, category_index
         if choosing_model:
+            if picker_page == 'categories':
+                category_index = (category_index - 1) % len(CATEGORIES)
+                app.invalidate()
+                return
+            if picker_page == 'recommendations':
+                browser.move(-1)
+                app.invalidate()
+                return
             model_index = (model_index - 1) % len(model_choices)
             reasoning_choice = manager.settings.reasoning if model_choices[model_index].name == manager.settings.model else "off"
             app.invalidate()
@@ -484,8 +516,16 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     @keys.add("down")
     def key_down(event) -> None:
-        nonlocal menu_index, hist_index, model_index, reasoning_choice
+        nonlocal menu_index, hist_index, model_index, reasoning_choice, category_index
         if choosing_model:
+            if picker_page == 'categories':
+                category_index = (category_index + 1) % len(CATEGORIES)
+                app.invalidate()
+                return
+            if picker_page == 'recommendations':
+                browser.move(+1)
+                app.invalidate()
+                return
             model_index = (model_index + 1) % len(model_choices)
             reasoning_choice = manager.settings.reasoning if model_choices[model_index].name == manager.settings.model else "off"
             app.invalidate()
@@ -508,8 +548,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             hist_index = None
             composer_buf.set_document(Document(hist_draft, len(hist_draft)))
 
-    @keys.add("left", filter=Condition(lambda: choosing_model))
-    @keys.add("right", filter=Condition(lambda: choosing_model))
+    @keys.add("left", filter=Condition(lambda: choosing_model and picker_page == "local"))
+    @keys.add("right", filter=Condition(lambda: choosing_model and picker_page == "local"))
     def reasoning_key(event) -> None:
         nonlocal reasoning_choice
         modes = _REASONING_MODES
@@ -522,8 +562,12 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     @keys.add("escape")
     def key_escape(event) -> None:
-        nonlocal status, menu_dismissed_text, choosing_model
+        nonlocal status, menu_dismissed_text, choosing_model, picker_page
         if choosing_model:
+            if picker_page != 'categories':
+                picker_page = 'categories'
+                app.invalidate()
+                return
             choosing_model = False
             composer_buf.reset()
             app.invalidate()
@@ -584,6 +628,10 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     def _model_picker_fragments() -> list[tuple[str, str]]:
         cols, rows = _term_size()
+        if picker_page == 'categories':
+            return category_fragments(cols, glyphs, category_index)
+        if picker_page == 'recommendations':
+            return recommendation_fragments(cols, rows, glyphs, browser)
         return model_picker_fragments(cols, rows, glyphs, model_choices=model_choices,
                                       model_index=model_index, current_model=manager.settings.model,
                                       reasoning_choice=reasoning_choice,

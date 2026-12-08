@@ -30,7 +30,7 @@ python run.py
 
 `install.py` detects your OS and CPU architecture, downloads the pinned `llama.cpp` release (`b13041`) into `bin/llama/` and `Qwen3.5-4B-Q4_K_M.gguf` from [ggml-org/Qwen3.5-4B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF) into `models/` over HTTPS-only connections (including redirects), verifies expected sizes and SHA-256 checksums, safely extracts the runtime archive, and installs the workspace-local TUI and web search packages into `.raven/`.
 
-The installer also attempts to prepare optional hardware-aware recommendations using WhichLLM 0.6.10 in an isolated workspace environment. Discovery runs only during installation, not normal startup. It does not download recommended model weights or switch models. If the optional dependency or discovery fails, Default and Custom continue working. Recommendation cache entries expire after seven days; rerun the installer to refresh expired entries. The advisor's source-only dependency dbgpu is pinned to 2025.12 and built inside the optional environment. Estimates are not measured Raven performance. The recommendation selector is not enabled until its integration is complete.
+The installer also attempts to prepare optional hardware-aware recommendations using WhichLLM 0.6.10 in an isolated workspace environment. Discovery runs only during installation, not normal startup. It does not download recommended model weights or switch models. If the optional dependency or discovery fails, Default and Custom continue working. Recommendation cache entries expire after seven days; rerun the installer to refresh expired entries. The advisor's source-only dependency dbgpu is pinned to 2025.12 and built inside the optional environment. Estimates are not measured Raven performance. The selector browses cached recommendations offline; recommended model acquisition is not yet enabled.
 
 Installer options:
 
@@ -60,9 +60,10 @@ Download GGUF models yourself and place regular, complete model files directly i
 
 Run `python3 run.py`, type `/model`, then:
 
-- Up/Down selects an installed model, with the current model marked and file sizes shown.
+- Up/Down selects Default, Fast, Best Quality or Custom; Enter opens the category. Default selects the pinned local filename, Custom lists installed GGUF files. Fast and Best Quality show up to three cached estimates, with Show more for up to ten. Enter on a recommended model reports that verified acquisition is pending. No network call is made by the selector.
+- For Default or Custom, Up/Down selects an installed model, with the current model marked and file sizes shown.
 - Left/Right selects Off, Auto, or On reasoning. Off is the default for a newly selected model; Auto delegates to llama.cpp's chat template, and On requests thinking. These are runtime modes, not guarantees of intelligence, token budgets, or reasoning support.
-- Enter applies and saves the choice; Esc cancels without changing the active model. `/status` displays session statistics.
+- Enter applies and saves a local choice; Esc returns to categories or cancels without changing the active model. `/status` displays session statistics.
 
 Raven retains the workspace lock, stops the old server before starting the new one, verifies readiness and server identity, then atomically saves `.raven/config.json`. A failed or cancelled switch attempts to restore the prior model; if restoration fails Raven exits rather than using a broken runtime. The welcome banner shows static application information only; the bottom status bar shows the candidate while loading and the active model after success or rollback. Existing visible scrollback and TUI prompt history remain unchanged. Completed conversation turns stay in RAM when changing models or reasoning mode. The new model renders and tokenizes the context independently.
 
