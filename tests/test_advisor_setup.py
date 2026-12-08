@@ -66,7 +66,8 @@ class AdvisorSetupTests(unittest.TestCase):
             self.assertEqual(marker.read_text(), "preserved")
 
     def test_cli_skip_dry_run_and_optional_failure(self):
-        for args, called in ((["--skip-advisor"], False), (["--dry-run"], False), ([], True)):
+        for args, called in ((["--skip-advisor"], False), (["--dry-run"], False), ([], False),
+                             (["--advisor"], True), (["--advisor", "--skip-advisor"], False)):
             with self.subTest(args=args), patch.object(installer, "install"), patch.object(
                     installer, "_install_tui"), patch.object(installer, "_install_search"), patch.object(
                     installer, "prepare_advisor", return_value=False) as prepare, redirect_stdout(StringIO()), redirect_stderr(StringIO()):

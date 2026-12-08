@@ -181,7 +181,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             (root / paths._MODELS_DIR / "b.gguf").write_bytes(_fake_gguf(b"b"))
             self.assertEqual([p.name for p in registry.list_models(root)], ["a.gguf", "b.gguf"])
             self.assertEqual(registry.inspect_models(root).name, "a.gguf")
-            command, _, label = server._server_command(18081, "raven-test",
+            command, _, label, _ = server._server_command(18081, "raven-test",
                 settings=registry.ModelSettings("b.gguf", "auto"))
             self.assertEqual(label, "b")
             self.assertEqual(command[command.index("--reasoning") + 1], "auto")
@@ -218,7 +218,7 @@ class AssetAndLifecycleUnitTests(unittest.TestCase):
             patch.dict(os.environ, {"LLAMA_ARG_HOST": "0.0.0.0", "LLAMA_ARG_CTX_SIZE": "99999", "PATH": "/usr/bin"}, clear=True),
             patch("sys.platform", "linux"),
         ):
-            command, env, label = server._server_command(18081, "raven-abc")
+            command, env, label, _ = server._server_command(18081, "raven-abc")
         self.assertEqual(label, "Qwen3.5-4B-Q4_K_M")
         self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
         self.assertEqual(command[command.index("--port") + 1], "18081")
@@ -1259,7 +1259,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
             # Startup KeyboardInterrupt cleans up spawned child.
             pid_file = self.root / "cancel_start.pid"
 
-            def cancel_after_spawn(child, _port, _alias):
+            def cancel_after_spawn(child, _port, _alias, **_kwargs):
                 end = time.monotonic() + 2.0
                 while not pid_file.exists() and time.monotonic() < end:
                     time.sleep(0.01)

@@ -9,11 +9,11 @@ import sys
 from tempfile import NamedTemporaryFile
 import time
 
-from raven.chat.session import CONTEXT_SIZE
 from raven.errors import RavenError
 from raven.paths import local_path
+from raven.engine.profiles import resolve
 from raven.setup.assets import LLAMA_TAG
-from .registry import ModelSettings, inspect_models
+from .registry import ModelSettings, find_artifact, inspect_models
 
 SCHEMA = 1
 STORE = Path(".raven/performance.json")
@@ -28,9 +28,12 @@ TTL = 30 * 24 * 3600
 
 def _identity(settings, root=None):
     path = inspect_models(root, model_name=settings.model)
+    artifact = find_artifact(path.name, root)
+    profile = resolve(artifact)
     stat = path.stat()
-    return {"model": settings.model, "size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
-            "reasoning": settings.reasoning, "runtime": LLAMA_TAG, "context": CONTEXT_SIZE,
+    return {"model": settings.model, "size": artifact.size, "mtime_ns": stat.st_mtime_ns,
+            "reasoning": settings.reasoning, "runtime": f"{LLAMA_TAG} {profile.name}",
+            "context": profile.context,
             "platform": sys.platform, "machine": platform.machine(), "cpu": platform.processor()}
 
 

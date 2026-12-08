@@ -6,8 +6,10 @@ import threading
 from raven.errors import RavenError
 from raven.paths import workspace_lock
 from raven.engine.control import ModelCapabilities, _runtime_capabilities
+from raven.engine import profiles
 from raven.engine.server import _managed_server_locked
-from .registry import ModelSettings, inspect_models, validate_gguf, _load_model_settings, _save_model_settings
+from .registry import (FAST_MODEL, ModelSettings, inspect_models, list_models, validate_artifact,
+                       find_artifact, _load_model_settings, _save_model_settings)
 
 
 class ModelManager:
@@ -17,6 +19,7 @@ class ModelManager:
         self.settings: ModelSettings | None = None
         self.runtime = None
         self.capabilities = ModelCapabilities()
+        self.profile = profiles.GENERIC
         self._server = None
 
     def start(self, settings: ModelSettings | None, *, spinner: bool = False,
@@ -36,8 +39,9 @@ class ModelManager:
             server.__exit__(*sys.exc_info())
             raise
         self._server, self.runtime = server, runtime
-        self.settings = settings or ModelSettings(runtime[3] + ".gguf")
+        self.settings = settings or ModelSettings(inspect_models().name)
         self.capabilities = caps
+        self.profile = profiles.for_settings(self.settings)
 
     def close(self):
         server = self._server
@@ -63,7 +67,7 @@ class ModelManager:
             candidate = inspect_models(model_name=settings.model)
             if candidate is None:
                 raise RavenError("Selected model is unavailable.")
-            validate_gguf(candidate)
+            validate_artifact(find_artifact(candidate.name))
             if cancel_event is not None and cancel_event.is_set():
                 raise KeyboardInterrupt
         except (RavenError, OSError, KeyboardInterrupt) as error:
@@ -83,12 +87,21 @@ class ModelManager:
 
 
 @contextmanager
-def managed_models(*, spinner: bool = False):
+def managed_models(*, spinner: bool = False, offer_fast=None):
+    """Start the saved model. If it fails and offer_fast(error) explicitly accepts,
+    start the Fast model for this session only; never fall back silently."""
     with workspace_lock() as lock:
         manager = ModelManager(lock)
         settings = _load_model_settings()
         try:
-            manager.start(settings, spinner=spinner)
+            try:
+                manager.start(settings, spinner=spinner)
+            except (RavenError, OSError) as error:
+                fast_ready = any(p.name == FAST_MODEL for p in list_models())
+                if (offer_fast is None or settings is None or settings.model == FAST_MODEL
+                        or not fast_ready or not offer_fast(error)):
+                    raise
+                manager.start(ModelSettings(FAST_MODEL), spinner=spinner)
             yield manager
         finally:
             manager.close()

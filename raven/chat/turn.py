@@ -254,7 +254,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 timeout_seconds: float = _CHAT_SECONDS,
                 cancel_event: threading.Event | None = None,
                 tools_enabled: bool = True,
-                context: TurnContext | None = None) -> Reply:
+                context: TurnContext | None = None,
+                cache_prompt: bool = False) -> Reply:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
     if not isinstance(prompt, str) or not prompt or "\0" in prompt:
@@ -266,6 +267,9 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         raise RavenError("Prompt must be valid UTF-8 text") from error
     if type(max_tokens) is not int or not 1 <= max_tokens <= _MAX_TOKENS_LIMIT:
         raise RavenError(f"max_tokens must be between 1 and {_MAX_TOKENS_LIMIT}")
+    if context is not None:
+        # Reserve at most half of the active window for output.
+        max_tokens = min(max_tokens, context.context_size // 2)
 
     turn = _Turn(prompt, port, max_tokens, time.monotonic() + timeout_seconds, context, cancel_event, child_poll)
     system_prompt = _system_prompt()
@@ -292,7 +296,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         "temperature": 0,
         "seed": 271828,
         "n": 1,
-        "cache_prompt": False,
+        "cache_prompt": cache_prompt,
     }
     turn.messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": prompt}]
 

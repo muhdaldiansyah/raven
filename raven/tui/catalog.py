@@ -1,4 +1,4 @@
-"""Offline browsing of estimated model recommendations."""
+"""Model categories: Default, Fast and Custom; offline recommendation browsing is paused."""
 from dataclasses import dataclass
 import platform
 import shutil
@@ -7,12 +7,15 @@ import sys
 from raven.errors import RavenError
 from raven.paths import local_path
 from raven.models import advisor_cache, advisor_provider, recommendation
-from raven.models.registry import _PREFERRED_MODEL, list_models
+from raven.models.registry import DEFAULT_MODEL, FAST_MODEL, list_artifacts, list_models
 from pathlib import Path
 
-CATEGORIES = ("Default", "Fast", "Best Quality", "Custom")
-DESCRIPTIONS = ("Pinned Qwen3.5-4B Q4_K_M", "Estimated 30+ tok/s",
-                "Quality-ranked, estimated 8+ tok/s", "Installed GGUF files")
+CATEGORIES = ("Default", "Fast", "Custom")
+DESCRIPTIONS = ("Qwen4-35B-A3B IQ2, low memory", "Qwen3.5-4B Q4_K_M, responsive",
+                "Installed GGUF models")
+# Recommendation categories browsed from the WhichLLM cache. Empty while paused;
+# browse() and the confirmation/acquisition flow remain intact.
+RECOMMENDATIONS: tuple[str, ...] = ()
 PENDING = "Estimated candidate; confirmation and verification required."
 EMPTY = "No eligible cached recommendations. Run install.py to refresh."
 
@@ -56,10 +59,30 @@ class Browse:
 def local_choices(category, root=None):
     models = list_models(root)
     if category == "Default":
-        return tuple(p for p in models if p.name == _PREFERRED_MODEL)
+        return tuple(p for p in models if p.name == DEFAULT_MODEL)
+    if category == "Fast":
+        return tuple(p for p in models if p.name == FAST_MODEL)
     if category == "Custom":
         return models
     raise ValueError("Not a local category")
+
+
+def unavailable(category, root=None) -> str:
+    """Why a local category is empty: missing, incomplete or no models."""
+    name = {"Default": DEFAULT_MODEL, "Fast": FAST_MODEL}.get(category)
+    if name is None:
+        return "No complete GGUF models in models/."
+    for artifact in list_artifacts(root):
+        if artifact.name == name and not artifact.complete:
+            return (f"{name} is incomplete: {len(artifact.files)} of {artifact.expected} "
+                    "shards present.")
+    return f"{name} is not installed in models/."
+
+
+def incomplete(root=None) -> tuple[str, ...]:
+    """Split models that cannot be loaded because shards are missing."""
+    return tuple(f"{a.name} ({len(a.files)}/{a.expected} shards)"
+                 for a in list_artifacts(root) if not a.complete)
 
 
 def browse(category, root=None):

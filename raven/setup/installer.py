@@ -98,14 +98,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="show resolved downloads without writing files")
     parser.add_argument("--force", action="store_true", help="re-download and reinstall verified default assets")
     parser.add_argument("--run", action="store_true", help="start Raven immediately after installation")
-    parser.add_argument("--skip-advisor", action="store_true", help="skip optional hardware-aware model discovery")
+    # Recommendation discovery is paused while the selector offers only Default, Fast and Custom.
+    parser.add_argument("--advisor", action="store_true", help="also run optional WhichLLM model discovery")
+    parser.add_argument("--skip-advisor", action="store_true", help=argparse.SUPPRESS)  # now the default
     args = parser.parse_args(argv)
     try:
         install(dry_run=args.dry_run, force=args.force)
         if not args.dry_run:
             _install_tui()
             _install_search(force=args.force)
-            if not args.skip_advisor:
+            if args.advisor and not args.skip_advisor:
                 prepare_advisor(force=args.force)
     except (RuntimeError, OSError) as error:
         print(f"install error: {error}", file=sys.stderr)
@@ -114,7 +116,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\nInstallation cancelled.", file=sys.stderr)
         return 130
     if args.dry_run:
-        print(f"Model advisor: whichllm=={ADVISOR_VERSION} (optional; {'skipped' if args.skip_advisor else 'discovery at installation'})")
+        enabled = args.advisor and not args.skip_advisor
+        print(f"Model advisor: whichllm=={ADVISOR_VERSION} (optional; {'discovery at installation' if enabled else 'skipped'})")
         return 0
     if args.run:
         from raven.app import main as run_main

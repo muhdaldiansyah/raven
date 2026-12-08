@@ -63,6 +63,7 @@ class TurnContext:
     turns: tuple[ConversationTurn, ...]
     attempt: int
     epoch: int
+    context_size: int = CONTEXT_SIZE  # the active server's context window
 
     @property
     def source_offset(self) -> int:
@@ -91,7 +92,7 @@ def fit_context(payload: dict, context: TurnContext, count: Callable[[dict], int
     evidence is lower priority than preserving the dialogue itself.
     """
     turns = context.turns
-    limit = CONTEXT_SIZE - max_tokens - CONTEXT_MARGIN
+    limit = context.context_size - max_tokens - CONTEXT_MARGIN
 
     def candidate(n: int, evidence: bool) -> FittedContext | None:
         selected = turns[len(turns) - n:]
@@ -140,10 +141,11 @@ class ConversationSession:
         self.pending: TurnContext | None = None
         self.evicted = 0
         self.last_usage: tuple[int, int, int] | None = None
+        self.context_size = CONTEXT_SIZE
 
     def begin(self) -> TurnContext:
         self.attempt += 1
-        self.pending = TurnContext(tuple(self.turns), self.attempt, self.epoch)
+        self.pending = TurnContext(tuple(self.turns), self.attempt, self.epoch, self.context_size)
         return self.pending
 
     def commit(self, context: TurnContext, user: str, assistant: str, *,
@@ -177,6 +179,6 @@ class ConversationSession:
         details = f"RAM only; {len(self.turns)} stored turns; {self.evicted} evicted"
         if self.last_usage is not None:
             tokens, retained, omitted = self.last_usage
-            details += (f"; last input {tokens}/{CONTEXT_SIZE} tokens"
+            details += (f"; last input {tokens}/{self.context_size} tokens"
                         f"; {retained} history turns included, {omitted} omitted")
         return details

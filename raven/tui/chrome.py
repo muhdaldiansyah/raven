@@ -67,7 +67,8 @@ def menu_fragments(matches: list[tuple[str, str]], menu_index: int, cols: int,
 def status_bar_fragments(cols: int, glyphs: _Glyphs, *, status: str, clean_label: str,
                          candidate_label: str | None, notice_text: str, notice_active: bool,
                          last_usage: tuple[int, int, int] | None, choosing_model: bool,
-                         has_menu: bool, has_input: bool) -> list[tuple[str, str]]:
+                         has_menu: bool, has_input: bool,
+                         context_size: int | None = None) -> list[tuple[str, str]]:
     if status != "Ready":
         dot_style = "class:warn" if status == "Cancelling..." else "class:status.spinner"
         dot_glyph = glyphs.tool_warn if status == "Cancelling..." else glyphs.tool_ok
@@ -91,7 +92,7 @@ def status_bar_fragments(cols: int, glyphs: _Glyphs, *, status: str, clean_label
         ]
         if last_usage is not None and not choosing_model:
             tokens = last_usage[0]
-            left.append(("class:muted", f" {glyphs.dot} input {100 * tokens // CONTEXT_SIZE}%"))
+            left.append(("class:muted", f" {glyphs.dot} input {100 * tokens // (context_size or CONTEXT_SIZE)}%"))
         if choosing_model:
             right_txt = "See model menu | Esc back"
         elif has_menu:

@@ -173,13 +173,14 @@ def _format_model_block(
     total_in: int,
     total_out: int,
     glyphs: _Glyphs,
+    context_size: int = 8192,
 ) -> list[tuple[str, str]]:
     clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
     lines: list[list[tuple[str, str]]] = [
         [],
         [("class:brand", f"{glyphs.assistant} "), ("class:md.h3", "Session")],
         [("", "  "), ("class:muted", f"{'Model':<11}"), ("", clean_label)],
-        [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", "llama-server (127.0.0.1, ctx 8192)")],
+        [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", f"llama-server (127.0.0.1, ctx {context_size})")],
         [("", "  "), ("class:muted", f"{'Output cap':<11}"), ("", f"{max_tokens} tokens")],
         [("", "  "), ("class:muted", f"{'Tools':<11}"), ("", "web_search (ddgs, max 1/turn)")],
         [("", "  "), ("class:muted", f"{'Usage':<11}"), ("", f"{turns} {'turn' if turns == 1 else 'turns'} {glyphs.dot} {total_in} in {glyphs.dot} {total_out} out")],

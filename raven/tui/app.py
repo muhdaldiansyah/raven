@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 
-from raven.chat.session import ConversationSession, TurnContext
+from raven.chat.session import CONTEXT_SIZE, ConversationSession, TurnContext
 from raven.chat.turn import Reply, stream_chat
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
@@ -23,7 +23,7 @@ from .layout import _select_glyphs, _tui_style_dict, _merge_fragments, _join_vis
 from .stream import _StreamBlockCommitter
 from .chrome import activity_fragments, menu_fragments, status_bar_fragments
 from .selector import model_picker_fragments, category_fragments, recommendation_fragments, confirmation_fragments
-from .catalog import CATEGORIES, Browse, browse, local_choices, PENDING
+from .catalog import CATEGORIES, RECOMMENDATIONS, Browse, browse, local_choices, unavailable, incomplete, PENDING
 from .view import build_application
 from .render import (_format_welcome_card, _format_user_turn, _format_search_result,
                      _format_search_info_line, _format_sources_block, _format_turn_footer,
@@ -65,6 +65,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     total_out_tokens = 0
 
     session = ConversationSession()
+    if manager is not None and manager.capabilities.context:
+        session.context_size = manager.capabilities.context
     prompt_history: list[str] = []
     hist_index: int | None = None
     hist_draft = ""
@@ -284,7 +286,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             return True
         if cmd in ("/model", "/status"):
             notice_text, notice_until = "", 0.0
-            emit_above(_format_model_block(clean_label, max_tokens, turns_count, total_in_tokens, total_out_tokens, glyphs))
+            emit_above(_format_model_block(clean_label, min(max_tokens, session.context_size // 2), turns_count,
+                                           total_in_tokens, total_out_tokens, glyphs, session.context_size))
             emit_above([("class:muted", "  Context: " + session.status() + "\n\n")])
             if manager is not None:
                 reasoning = manager.settings.reasoning
@@ -305,6 +308,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             return
         port, alias, child, label = manager.runtime
         session.last_usage = None
+        session.context_size = manager.capabilities.context or CONTEXT_SIZE
         clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
         emit_above([("class:muted" if ok else "class:warn", "\n" + _sanitize(message) + "\n\n")])
         app.invalidate()
@@ -312,7 +316,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     def _open_category() -> None:
         nonlocal picker_page, model_choices, model_index, reasoning_choice, browser
         category = CATEGORIES[category_index]
-        if category in ("Fast", "Best Quality"):
+        if category in RECOMMENDATIONS:
             browser = browse(category)
             picker_page = "recommendations"
         else:
@@ -322,7 +326,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                 _set_notice(_sanitize(str(error)), 5.0)
                 return
             if not model_choices:
-                _set_notice("No matching local GGUF. Run install.py or add a model.", 4.0)
+                _set_notice(_sanitize(unavailable(category)), 5.0)
                 return
             model_index = next((i for i, p in enumerate(model_choices) if p.name == manager.settings.model), 0)
             reasoning_choice = manager.settings.reasoning if model_choices[model_index].name == manager.settings.model else "off"
@@ -432,6 +436,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                     cancel_event=cancel,
                     tools_enabled=manager is None or manager.capabilities.tools is not False,
                     context=context,
+                    cache_prompt=manager is not None and manager.profile.prompt_reuse,
+                    **({"timeout_seconds": manager.profile.turn_seconds} if manager is not None else {}),
                 )
                 post(finish_turn, reply=reply, elapsed=time.monotonic() - started, prompt=prompt, context=context)
             except (KeyboardInterrupt, RavenError) as exc:
@@ -704,7 +710,9 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         return model_picker_fragments(cols, rows, glyphs, model_choices=model_choices,
                                       model_index=model_index, current_model=manager.settings.model,
                                       reasoning_choice=reasoning_choice,
-                                      reasoning_supported=manager.capabilities.reasoning)
+                                      reasoning_supported=manager.capabilities.reasoning,
+                                      notes=tuple("Not loadable, incomplete: " + item for item in incomplete())
+                                      if CATEGORIES[category_index] == "Custom" else ())
 
     def _menu_fragments() -> list[tuple[str, str]]:
         cols, _ = _term_size()
@@ -718,7 +726,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                                     candidate_label=candidate_label, notice_text=notice_text,
                                     notice_active=time.monotonic() < notice_until,
                                     last_usage=session.last_usage, choosing_model=choosing_model,
-                                    has_menu=bool(_active_menu()), has_input=bool(composer_buf.text))
+                                    has_menu=bool(_active_menu()), has_input=bool(composer_buf.text),
+                                    context_size=session.context_size)
 
     def _composer_prefix(line_number: int, wrap_count: int) -> list[tuple[str, str]]:
         if line_number == 0 and wrap_count == 0:

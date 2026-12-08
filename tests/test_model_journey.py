@@ -123,6 +123,10 @@ class JourneyTests(unittest.TestCase):
             on_text("after acquisition")
             return turn.Reply("after acquisition", "stop", 5, 64, 25.0)
 
+        # Recommendation browsing is paused in the shipped selector; re-enable it here
+        # so the preserved confirm/download/rollback flow stays covered.
+        self.enterContext(patch.object(tui_app, "CATEGORIES", ("Default", "Fast", "Best Quality", "Custom")))
+        self.enterContext(patch.object(tui_app, "RECOMMENDATIONS", ("Fast", "Best Quality")))
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), patch(
                 "raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities()), patch.object(
                 acquisition.advisor_provider, "observe_hardware", side_effect=lambda *a: dict(snap["hardware"])), patch.object(

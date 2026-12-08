@@ -4,7 +4,9 @@ import signal
 import sys
 
 from raven.chat.turn import _DEFAULT_MAX_TOKENS, _MAX_TOKENS_LIMIT
+from raven.engine import profiles
 from raven.engine.control import _runtime_capabilities
+from raven.models.registry import _load_model_settings
 from raven.engine.server import managed_server
 from raven.errors import RavenError
 from raven.models.manager import managed_models
@@ -16,6 +18,16 @@ from raven.tui.app import _tui
 
 def _terminate(signum, _frame):
     raise SystemExit(128 + signum)
+
+
+def _offer_fast(error: BaseException) -> bool:
+    """Ask before starting the Fast model after the selected model failed to start."""
+    print(_sanitize(f"The selected model could not start: {error}"), file=sys.stderr)
+    try:
+        answer = input("Start the Fast model (Qwen3.5-4B) for this session instead? [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,11 +52,16 @@ def main(argv: list[str] | None = None) -> int:
             _load_tui()
         if args.prompt is None:
             interface = _tui if use_tui else _plain_interactive
-            with managed_models(spinner=use_tui) as manager:
+            offer = _offer_fast if sys.stdin.isatty() else None
+            with managed_models(spinner=use_tui, offer_fast=offer) as manager:
                 return interface(*manager.runtime, max_tokens=args.max_tokens, manager=manager)
         with managed_server(spinner=use_tui) as (port, alias, child, label):
-            return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens,
-                             tools_enabled=_runtime_capabilities(port).tools is not False)
+            caps = _runtime_capabilities(port)
+            limit = min(args.max_tokens, (caps.context or args.max_tokens * 2) // 2)
+            profile = profiles.for_settings(_load_model_settings())
+            return _run_turn(port, alias, child, args.prompt, max_tokens=limit,
+                             tools_enabled=caps.tools is not False,
+                             turn_seconds=profile.turn_seconds, cache_prompt=profile.prompt_reuse)
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)
         return 1

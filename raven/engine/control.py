@@ -18,15 +18,21 @@ _REPLY_BYTES = 131_072
 class ModelCapabilities:
     reasoning: bool | None = None
     tools: bool | None = None
+    context: int | None = None  # n_ctx the server actually allocated
 
 
 def _runtime_capabilities(port: int) -> ModelCapabilities:
     """Use explicit runtime metadata only; missing metadata means unknown."""
     try:
         status, doc = _http_get_json(port, "/props", 2.0)
-        caps = doc.get("chat_template_caps", {}) if status == 200 and isinstance(doc, dict) else {}
-        if not isinstance(caps, dict):
+        if status != 200 or not isinstance(doc, dict):
             return ModelCapabilities()
+        settings = doc.get("default_generation_settings")
+        n_ctx = settings.get("n_ctx") if isinstance(settings, dict) else None
+        context = n_ctx if type(n_ctx) is int and n_ctx > 0 else None
+        caps = doc.get("chat_template_caps", {})
+        if not isinstance(caps, dict):
+            return ModelCapabilities(context=context)
         def flag(*keys):
             for key in keys:
                 if type(caps.get(key)) is bool:
@@ -35,6 +41,7 @@ def _runtime_capabilities(port: int) -> ModelCapabilities:
         return ModelCapabilities(
             reasoning=flag("supports_enable_thinking", "supports_thinking", "supports_reasoning"),
             tools=flag("supports_tool_calls"),
+            context=context,
         )
     except (OSError, HTTPException, ValueError, RavenError):
         return ModelCapabilities()
@@ -59,8 +66,10 @@ def _wait_ready(
     alias: str,
     *,
     on_tick: Callable[[int], None] | None = None,
+    timeout: float | None = None,
 ) -> None:
-    deadline = time.monotonic() + _STARTUP_SECONDS
+    limit = _STARTUP_SECONDS if timeout is None else timeout
+    deadline = time.monotonic() + limit
     tick = 0
     while (left := deadline - time.monotonic()) > 0:
         if on_tick is not None:
@@ -85,7 +94,7 @@ def _wait_ready(
         except (OSError, HTTPException, TimeoutError, ValueError):
             pass
         time.sleep(0.1)
-    raise RavenError(f"The model did not become ready within {_STARTUP_SECONDS} seconds")
+    raise RavenError(f"The model did not become ready within {limit:g} seconds")
 
 
 def _confirm_idle(port: int, child: subprocess.Popen, timeout: float | None = None) -> None:

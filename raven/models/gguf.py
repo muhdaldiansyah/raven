@@ -103,3 +103,24 @@ def screen(path):
             raise RavenError("Unsupported lookup-table metadata")
         # Tensor payload structure is validated by llama-server during activation.
         return arch
+
+
+def architecture(path) -> str | None:
+    """Bounded read of general.architecture; None when absent or unreadable."""
+    try:
+        with path.open("rb") as handle:
+            r = Reader(handle, path.stat().st_size)
+            if r.read(4) != b"GGUF" or r.number("I") not in (2, 3):
+                return None
+            r.number("Q")
+            count = r.number("Q")
+            if not 0 < count <= MAX_KEYS:
+                return None
+            for _ in range(count):
+                key, kind = r.string(True), r.number("I")
+                if key == "general.architecture" and kind == 8:
+                    return r.string(True)
+                r.value(kind, False)
+    except (OSError, RavenError, struct.error):
+        return None
+    return None

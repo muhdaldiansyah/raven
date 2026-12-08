@@ -4,7 +4,7 @@ import subprocess
 import sys
 import time
 
-from raven.chat.session import ConversationSession
+from raven.chat.session import CONTEXT_SIZE, ConversationSession
 from raven.chat.turn import stream_chat, _DEFAULT_MAX_TOKENS
 from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
@@ -15,13 +15,15 @@ from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
 from raven.tools.evidence import _format_sources
 from .render import _format_footer
-from .catalog import CATEGORIES, browse, local_choices, candidate_label, EMPTY
+from .catalog import (CATEGORIES, RECOMMENDATIONS, browse, local_choices, candidate_label, unavailable,
+                      incomplete, EMPTY)
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
               tools_enabled: bool = True, session: ConversationSession | None = None,
-              settings: ModelSettings | None = None) -> int:
+              settings: ModelSettings | None = None, turn_seconds: float | None = None,
+              cache_prompt: bool = False) -> int:
     context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
@@ -56,7 +58,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             on_text=show if terminal else None,
             on_search_info=show_search if terminal else None,
             child_poll=child.poll,
-            tools_enabled=tools_enabled, context=context,
+            tools_enabled=tools_enabled, context=context, cache_prompt=cache_prompt,
+            **({"timeout_seconds": turn_seconds} if turn_seconds else {}),
         )
     except (KeyboardInterrupt, RavenError) as exc:
         if session is not None and context is not None:
@@ -108,6 +111,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
 def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
                  max_tokens: int = _DEFAULT_MAX_TOKENS, manager: ModelManager | None = None) -> int:
     session = ConversationSession()
+    if manager is not None and manager.capabilities.context:
+        session.context_size = manager.capabilities.context
     print(
         f"Raven ({_sanitize(label)})\n"
         "Local inference via llama.cpp; web search sends only search queries externally.\n"
@@ -139,10 +144,10 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                 for i, category in enumerate(CATEGORIES, 1):
                     print(f'{i}. {category}')
                 category = input('Select category (empty cancels): ').strip()
-                if category not in ('1', '2', '3', '4'):
+                if category not in tuple(str(i) for i in range(1, len(CATEGORIES) + 1)):
                     continue
                 category = CATEGORIES[int(category)-1]
-                if category in ('Fast', 'Best Quality'):
+                if category in RECOMMENDATIONS:
                     browser = browse(category)
                     if not browser.rows:
                         print(EMPTY)
@@ -176,8 +181,15 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                         return 1
                     port, alias, child, label = manager.runtime
                     session.last_usage = None
+                    session.context_size = manager.capabilities.context or CONTEXT_SIZE
                     continue
                 choices = local_choices(category)
+                if not choices:
+                    print(_sanitize(unavailable(category)))
+                    continue
+                if category == "Custom":
+                    for item in incomplete():
+                        print(_sanitize(f"Not loadable, incomplete: {item}"))
                 for i, model in enumerate(choices, 1):
                     print(f"{i}. {_sanitize(model.name)}" + (" (current)" if model.name == manager.settings.model else ""))
                 choice = input("Select number (empty cancels): ").strip()
@@ -191,6 +203,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                 print(_sanitize(message))
                 port, alias, child, label = manager.runtime
                 session.last_usage = None
+                session.context_size = manager.capabilities.context or CONTEXT_SIZE
             except (EOFError, KeyboardInterrupt):
                 return 0
             continue
@@ -198,6 +211,8 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
             continue
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
                   tools_enabled=manager is None or manager.capabilities.tools is not False, session=session,
-                  settings=manager.settings if manager is not None else None)
+                  settings=manager.settings if manager is not None else None,
+                  turn_seconds=manager.profile.turn_seconds if manager is not None else None,
+                  cache_prompt=manager is not None and manager.profile.prompt_reuse)
         if child.poll() is not None:
             return 1
