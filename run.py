@@ -2202,6 +2202,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     outcomes: list[_StreamOutcome] = []
     dispatches, final_only, status = 0, False, None
     explicit_retrieval = _project_current_search(prompt) is not None
+    search_requested = False
 
     def retrieval_failure(reason: str) -> Reply:
         if cancel_event is not None and cancel_event.is_set():
@@ -2267,7 +2268,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         grounded = bool(turn.results) or bool(turn.store.protected) or bool(turn.history_sources)
         guard = hold = None
         sink = on_text
-        awaiting_required_evidence = explicit_retrieval and not turn.current_source_map()
+        awaiting_required_evidence = (explicit_retrieval or search_requested) and not turn.current_source_map()
         if awaiting_required_evidence:
             # Do not stream an unsupported direct answer before retrieval is available.
             sink = None
@@ -2291,7 +2292,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                       "input_tokens": outcome.input_tokens, "output_tokens": outcome.output_tokens})
         if outcome.finish != "tool_calls":
             if awaiting_required_evidence:
-                return retrieval_failure(status or "retrieval_required")
+                return retrieval_failure(status if status and status != "ok" else "retrieval_required")
             break
         if hold is not None and hold.released:
             # A late tool call must not turn already displayed prose into a
@@ -2321,14 +2322,18 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 on_search_info({"search": "Searching the web...", "fetch": "Reading page...",
                                 "find": "Searching the page..."}[op])
 
+        search_requested = search_requested or tool_call.name == "web_search"
         echoed = tool_call.arguments
         if args is None:
             turn.invalid_calls += 1
             echoed = "{}"
             final_only = turn.invalid_calls > 1
-            on_start("search" if tool_call.name == "web_search" else "fetch", "")
+            # An invalid call performs no network activity. Permit one bounded
+            # correction, but do not permit an unsupported final answer.
             evidence = _error_evidence("invalid_query")
-            result = {"status": "invalid_query", "message": evidence.message, "results": []}
+            message = ("Correct the tool arguments once using the schema; do not guess the answer."
+                       if not final_only and dispatches < limit else evidence.message)
+            result = {"status": "invalid_query", "message": message, "results": []}
             status = "invalid_query"
         else:
             key = (tool_call.name, json.dumps(args, sort_keys=True))
@@ -2364,7 +2369,10 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         if tool_call.name == "web_search" and status != "ok":
             # A denied additional search may still be answered from evidence already retrieved.
             # All other terminal search failures stop before another model generation.
-            if not (status == "authorization_denied" and turn.current_source_map()):
+            correcting = (status == "invalid_query" and turn.invalid_calls == 1
+                          and args is None and dispatches < limit)
+            using_existing = status in ("authorization_denied", "repeated_call") and bool(turn.current_source_map())
+            if not (correcting or using_existing):
                 return retrieval_failure(status)
         messages.append({"role": "assistant", "content": None, "tool_calls": [{
             "id": tool_call.id, "type": "function",
