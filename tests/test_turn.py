@@ -209,9 +209,19 @@ class TurnTests(unittest.TestCase):
         script = Script(call("web_search", query="a"), call("web_search", query="b"), call("web_search", query="c"),
                         say("No results, so I cannot verify this."))
         reply = self.turn(script, search=lambda query, **_: found(status="no_results"))
-        self.assertEqual(self.searches.call_count, run._MAX_SEARCH_INVOCATIONS)
+        self.assertEqual(self.searches.call_count, 2)
+        self.assertLessEqual(self.searches.call_count, run._MAX_SEARCH_INVOCATIONS)
         self.assertEqual(reply.sources, ())
-        self.assertEqual(script.tool_results()[0]["status"], "no_results")
+        self.assertEqual(reply.search_status, "no_results")
+        self.assertEqual(reply.inference_calls, 1)
+        self.assertEqual(len(script.requests), 1)
+        self.assertEqual(self.statuses(), ["no_results"])
+        # A tighter provider budget still holds independently of model dispatch.
+        with patch("run._MAX_SEARCH_INVOCATIONS", 1):
+            reply = self.turn(Script(call("web_search", query="a")),
+                              search=lambda query, **_: found(status="no_results"))
+        self.assertEqual(self.searches.call_count, 1)
+        self.assertEqual(reply.search_status, "no_results")
 
     def test_fallback_never_narrows_the_search(self):
         self.turn(Script(call("web_search", query="a", freshness="week"), say("none")),
@@ -229,7 +239,8 @@ class TurnTests(unittest.TestCase):
                         call("web_search", query="other"), say("[1]"))
         self.turn(script, on_search_event=lambda phase, label, evidence, seconds:
                   events.append((label, evidence.status)) if phase == "done" else None)
-        self.assertEqual(events, [("guide", "ok"), ("docs.example.com: port", "ok"), ("other", "authorization_denied")])
+        # Denied queries are not echoed as executed search activity.
+        self.assertEqual(events, [("guide", "ok"), ("docs.example.com: port", "ok"), ("", "authorization_denied")])
 
     def test_first_search_attempt_leaves_time_for_the_fallback(self):
         self.turn(Script(call("web_search", query="a"), say("none")),
