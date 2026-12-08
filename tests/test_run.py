@@ -17,6 +17,8 @@ from unittest.mock import Mock, call, patch
 
 import install
 import run
+from raven.text import _sanitize
+from raven.tui import layout, markdown, stream
 
 
 def _fake_gguf(payload: bytes = b"weights") -> bytes:
@@ -702,10 +704,10 @@ class TerminalInterfaceTests(unittest.TestCase):
             "```\n"
             "Escape: \x1b[31mred\x1b[0m"
         )
-        lines, in_code, lang = run._render_md_blocks(md, 80, run._UNICODE_GLYPHS, first_marker=True)
+        lines, in_code, lang = markdown._render_md_blocks(md, 80, layout._UNICODE_GLYPHS, first_marker=True)
         self.assertFalse(in_code)
         self.assertEqual(lang, "")
-        flat = run._join_visual_lines(lines)
+        flat = layout._join_visual_lines(lines)
         styles_by_text = [(s, t) for s, t in flat]
         plain = "".join(t for _, t in flat)
 
@@ -729,14 +731,14 @@ class TerminalInterfaceTests(unittest.TestCase):
         self.assertNotIn("\x1b", plain)
 
         # Unclosed code fence closes cleanly when requested.
-        open_lines, still_open, open_lang = run._render_md_blocks("```js\nconst a = 1;", 80, run._UNICODE_GLYPHS)
+        open_lines, still_open, open_lang = markdown._render_md_blocks("```js\nconst a = 1;", 80, layout._UNICODE_GLYPHS)
         self.assertTrue(still_open)
         self.assertEqual(open_lang, "js")
-        closed_lines, still_open2, _ = run._render_md_blocks(
-            "```js\nconst a = 1;", 80, run._UNICODE_GLYPHS, close_unclosed_code=True,
+        closed_lines, still_open2, _ = markdown._render_md_blocks(
+            "```js\nconst a = 1;", 80, layout._UNICODE_GLYPHS, close_unclosed_code=True,
         )
         self.assertFalse(still_open2)
-        self.assertIn("╰─", "".join(t for _, t in run._join_visual_lines(closed_lines)))
+        self.assertIn("╰─", "".join(t for _, t in layout._join_visual_lines(closed_lines)))
 
     def test_stream_block_committer_incremental_flush_and_overflow_safety(self):
         try:
@@ -744,7 +746,7 @@ class TerminalInterfaceTests(unittest.TestCase):
         except run.RavenError as error:
             self.skipTest(str(error))
 
-        committer = run._StreamBlockCommitter(run._UNICODE_GLYPHS)
+        committer = stream._StreamBlockCommitter(layout._UNICODE_GLYPHS)
         # Paragraph not finished yet stays in live preview.
         self.assertEqual(committer.feed("First para", 80, 10), [])
         live = "".join(t for _, t in committer.render_live(80, 10))
@@ -927,14 +929,14 @@ class TerminalInterfaceTests(unittest.TestCase):
         self.assertEqual(output.cleared, 1)
         confirm.assert_called_once_with(12345, child)
         # Verify ASCII fallback glyphs and welcome card alignment.
-        self.assertEqual(run._select_glyphs("ascii"), run._ASCII_GLYPHS)
-        ascii_card = "".join(t for _, t in run._format_welcome_card(80, run._ASCII_GLYPHS))
+        self.assertEqual(layout._select_glyphs("ascii"), layout._ASCII_GLYPHS)
+        ascii_card = "".join(t for _, t in run._format_welcome_card(80, layout._ASCII_GLYPHS))
         self.assertIn("+--", ascii_card)
         self.assertIn("Local inference", ascii_card)
         self.assertNotIn("Model-X", ascii_card)
 
     def test_welcome_card_is_model_independent_at_wide_and_narrow_widths(self):
-        for glyphs in (run._ASCII_GLYPHS, run._select_glyphs("utf-8")):
+        for glyphs in (layout._ASCII_GLYPHS, layout._select_glyphs("utf-8")):
             for width in (20, 40, 59, 60, 80, 100):
                 with self.subTest(width=width, glyphs=glyphs):
                     card = "".join(t for _, t in run._format_welcome_card(width, glyphs))
@@ -947,7 +949,7 @@ class TerminalInterfaceTests(unittest.TestCase):
 
     def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):
         raw = "line1\n\tindented\x1b[2J\x9b31m\x00end"
-        self.assertEqual(run._sanitize(raw), "line1\n\tindented\\u{1b}[2J\\u{9b}31m\\u{0}end")
+        self.assertEqual(_sanitize(raw), "line1\n\tindented\\u{1b}[2J\\u{9b}31m\\u{0}end")
 
     def test_single_prompt_plain_tty_pipe_truncation_and_cancellation(self):
         child = Mock()
