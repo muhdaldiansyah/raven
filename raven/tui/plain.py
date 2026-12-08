@@ -13,6 +13,7 @@ from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
 from raven.tools.evidence import _format_sources
 from .render import _format_footer
+from .catalog import CATEGORIES, browse, local_choices, candidate_label, EMPTY, PENDING
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
@@ -126,7 +127,26 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
             continue
         if command in ("/model", "/models") and manager is not None:
             try:
-                choices = list_models()
+                for i, category in enumerate(CATEGORIES, 1):
+                    print(f'{i}. {category}')
+                category = input('Select category (empty cancels): ').strip()
+                if category not in ('1', '2', '3', '4'):
+                    continue
+                category = CATEGORIES[int(category)-1]
+                if category in ('Fast', 'Best Quality'):
+                    browser = browse(category)
+                    if not browser.rows:
+                        print(EMPTY)
+                        continue
+                    print('Cached estimates; runtime verification required.')
+                    for rec in browser.visible:
+                        print(_sanitize(candidate_label(rec)))
+                    if browser.has_more and input('Show more? [y/N]: ').strip().lower() == 'y':
+                        for rec in browser.rows[3:]:
+                            print(_sanitize(candidate_label(rec)))
+                    print(PENDING)
+                    continue
+                choices = local_choices(category)
                 for i, model in enumerate(choices, 1):
                     print(f"{i}. {_sanitize(model.name)}" + (" (current)" if model.name == manager.settings.model else ""))
                 choice = input("Select number (empty cancels): ").strip()
