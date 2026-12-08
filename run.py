@@ -24,7 +24,7 @@ import signal
 import socket
 import subprocess
 import sys
-from tempfile import TemporaryFile
+from tempfile import TemporaryFile, NamedTemporaryFile
 import threading
 import time
 from unicodedata import category
@@ -200,23 +200,124 @@ def validate_gguf(path: Path) -> None:
         raise RavenError(f"Invalid or corrupted GGUF model ({path})")
 
 
-def inspect_models(root: Path | None = None) -> Path | None:
-    models_dir = local_path(_MODELS_DIR, root)
-    if not models_dir.is_dir():
-        return None
-    candidates = sorted(p for p in models_dir.iterdir() if p.suffix.lower() == ".gguf")
+_PREFERRED_MODEL = "Qwen3.5-4B-Q4_K_M.gguf"
+_REASONING_MODES = ("off", "auto", "on")
+_MODEL_CONFIG = Path(".raven/config.json")
+
+
+@dataclass(frozen=True)
+class ModelSettings:
+    model: str
+    reasoning: str = "off"
+
+    def __post_init__(self):
+        if (not isinstance(self.model, str) or not self.model
+                or Path(self.model).name != self.model or self.model in (".", "..")
+                or "/" in self.model or "\\" in self.model
+                or not self.model.lower().endswith(".gguf")):
+            raise RavenError("Invalid GGUF model filename.")
+        if self.reasoning not in _REASONING_MODES:
+            raise RavenError("Invalid reasoning mode; use off, auto or on.")
+
+
+@dataclass(frozen=True)
+class ModelCapabilities:
+    reasoning: bool | None = None
+    tools: bool | None = None
+
+
+def list_models(root: Path | None = None) -> tuple[Path, ...]:
+    directory = local_path(_MODELS_DIR, root)
+    if not directory.is_dir():
+        return ()
+    candidates = sorted(
+        (p for p in directory.iterdir() if p.suffix.lower() == ".gguf"),
+        key=lambda p: (p.name != _PREFERRED_MODEL, p.name.casefold(), p.name),
+    )
+    for path in candidates:
+        local_path(path, root)
+        if path.is_symlink():
+            raise RavenError("GGUF symlinks are not supported; use a regular model file.")
+    return tuple(path for path in candidates if path.is_file())
+
+
+def inspect_models(root: Path | None = None, *, model_name: str | None = None) -> Path | None:
+    candidates = list_models(root)
+    if model_name is None:
+        return candidates[0] if candidates else None
+    for path in candidates:
+        if path.name == model_name:
+            return path
+    raise RavenError("Selected GGUF model is not available in models/.")
+
+
+def _load_model_settings(root: Path | None = None) -> ModelSettings | None:
+    candidates = list_models(root)
     if not candidates:
         return None
-    if len(candidates) > 1:
-        raise RavenError("Multiple GGUF files found in models/; keep only one.")
-    return local_path(candidates[0], root)
+    path = local_path(_MODEL_CONFIG, root)
+    try:
+        with path.open("rb") as handle:
+            raw = handle.read(4097)
+        if len(raw) > 4096:
+            raise ValueError("configuration exceeds size limit")
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("invalid configuration")
+        settings = ModelSettings(data.get("model"), data.get("reasoning", "off"))
+        if any(p.name == settings.model for p in candidates):
+            return settings
+        raise ValueError("saved model is missing")
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, RavenError, TypeError):
+        print("Model configuration unavailable; using the default local model.", file=sys.stderr)
+    return ModelSettings(candidates[0].name)
 
 
-def _server_command(port: int, alias: str) -> tuple[list[str], dict[str, str], str]:
+def _save_model_settings(settings: ModelSettings, root: Path | None = None) -> None:
+    destination = local_path(_MODEL_CONFIG, root)
+    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent,
+                                prefix=".model-config-", delete=False) as handle:
+            temporary = Path(handle.name)
+            json.dump({"model": settings.model, "reasoning": settings.reasoning}, handle, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def _runtime_capabilities(port: int) -> ModelCapabilities:
+    """Use explicit runtime metadata only; missing metadata means unknown."""
+    try:
+        status, doc = _http_get_json(port, "/props", 2.0)
+        caps = doc.get("chat_template_caps", {}) if status == 200 and isinstance(doc, dict) else {}
+        if not isinstance(caps, dict):
+            return ModelCapabilities()
+        def flag(*keys):
+            for key in keys:
+                if type(caps.get(key)) is bool:
+                    return caps[key]
+            return None
+        return ModelCapabilities(
+            reasoning=flag("supports_enable_thinking", "supports_thinking", "supports_reasoning"),
+            tools=flag("supports_tool_calls"),
+        )
+    except (OSError, HTTPException, ValueError, RavenError):
+        return ModelCapabilities()
+
+
+def _server_command(port: int, alias: str, *, settings: ModelSettings | None = None) -> tuple[list[str], dict[str, str], str]:
     executable = local_path(_executable_path())
     if not executable.is_file() or not os.access(executable, os.X_OK):
         raise RavenError(f"The llama-server executable is unavailable ({executable}). Run `{_install_hint()}` first.")
-    weights = inspect_models()
+    weights = inspect_models(model_name=settings.model if settings is not None else None)
     if weights is None:
         raise RavenError(f"Missing GGUF model in models/. Run `{_install_hint()}` first.")
     validate_gguf(weights)
@@ -225,7 +326,7 @@ def _server_command(port: int, alias: str) -> tuple[list[str], dict[str, str], s
         "--host", _HOST, "--port", str(port), "--alias", alias,
         "--parallel", "1", "--ctx-size", "8192",
         "--jinja", "--offline", "--no-context-shift",
-        "--reasoning", "off", "--cache-ram", "0", "--no-cache-prompt", "--no-webui",
+        "--reasoning", settings.reasoning if settings else "off", "--cache-ram", "0", "--no-cache-prompt", "--no-webui",
     ]
     env = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_")}
     if sys.platform.startswith("linux"):
@@ -418,73 +519,167 @@ def _stop(child: subprocess.Popen) -> None:
 
 
 @contextmanager
-def managed_server(*, spinner: bool = False):
-    with workspace_lock() as lock:
-        with socket.socket() as probe:
-            probe.bind((_HOST, 0))
-            port = probe.getsockname()[1]
-        alias = "raven-" + secrets.token_hex(12)
-        command, env, label = _server_command(port, alias)
-        job: int | None = None
-        child: subprocess.Popen | None = None
-        with TemporaryFile() as log:
-            use_spinner = spinner and sys.stderr.isatty() and os.getenv("TERM") != "dumb"
-            clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
-            last_spinner_len = 0
-            if not use_spinner:
-                print("Loading llama-server...", file=sys.stderr, flush=True)
-            else:
-                glyphs = _select_glyphs(getattr(sys.stderr, "encoding", None))
-                use_ansi = "NO_COLOR" not in os.environ and os.name != "nt"
+def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettings | None = None,
+                           quiet: bool = False, cancel_event: threading.Event | None = None):
+    with socket.socket() as probe:
+        probe.bind((_HOST, 0))
+        port = probe.getsockname()[1]
+    alias = "raven-" + secrets.token_hex(12)
+    command, env, label = _server_command(port, alias, settings=settings)
+    job: int | None = None
+    child: subprocess.Popen | None = None
+    with TemporaryFile() as log:
+        use_spinner = spinner and sys.stderr.isatty() and os.getenv("TERM") != "dumb"
+        clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+        last_spinner_len = 0
+        if not use_spinner and not quiet:
+            print("Loading llama-server...", file=sys.stderr, flush=True)
+        elif use_spinner:
+            glyphs = _select_glyphs(getattr(sys.stderr, "encoding", None))
+            use_ansi = "NO_COLOR" not in os.environ and os.name != "nt"
 
-                def _draw_spinner(tick: int) -> None:
-                    nonlocal last_spinner_len
-                    frame = glyphs.spinner[tick % len(glyphs.spinner)]
-                    msg = f"{frame} Starting Raven {glyphs.dot} {clean_label}{glyphs.ellipsis}"
-                    pad = max(0, last_spinner_len - len(msg))
-                    last_spinner_len = max(last_spinner_len, len(msg))
+            def _draw_spinner(tick: int) -> None:
+                nonlocal last_spinner_len
+                frame = glyphs.spinner[tick % len(glyphs.spinner)]
+                msg = f"{frame} Starting Raven {glyphs.dot} {clean_label}{glyphs.ellipsis}"
+                pad = max(0, last_spinner_len - len(msg))
+                last_spinner_len = max(last_spinner_len, len(msg))
+                if use_ansi:
+                    sys.stderr.write(f"\r\x1b[36m{frame}\x1b[0m Starting Raven \x1b[90m{glyphs.dot} {clean_label}{glyphs.ellipsis}\x1b[0m{' ' * pad}")
+                else:
+                    sys.stderr.write(f"\r{msg}{' ' * pad}")
+                sys.stderr.flush()
+
+            def _clear_spinner() -> None:
+                if last_spinner_len:
                     if use_ansi:
-                        sys.stderr.write(f"\r\x1b[36m{frame}\x1b[0m Starting Raven \x1b[90m{glyphs.dot} {clean_label}{glyphs.ellipsis}\x1b[0m{' ' * pad}")
+                        sys.stderr.write("\r\x1b[2K")
                     else:
-                        sys.stderr.write(f"\r{msg}{' ' * pad}")
+                        sys.stderr.write("\r" + (" " * last_spinner_len) + "\r")
                     sys.stderr.flush()
 
-                def _clear_spinner() -> None:
-                    if last_spinner_len:
-                        if use_ansi:
-                            sys.stderr.write("\r\x1b[2K")
-                        else:
-                            sys.stderr.write("\r" + (" " * last_spinner_len) + "\r")
-                        sys.stderr.flush()
-
-            popen_kwargs = (
-                {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-                if os.name == "nt"
-                else {"start_new_session": True, "pass_fds": (lock.fileno(),)}
-            )
-            child = subprocess.Popen(
-                command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                env=env, **popen_kwargs,
-            )
+        popen_kwargs = (
+            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+            if os.name == "nt"
+            else {"start_new_session": True, "pass_fds": (lock.fileno(),)}
+        )
+        child = subprocess.Popen(
+            command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+            env=env, **popen_kwargs,
+        )
+        try:
+            job = _attach_windows_job(child)
             try:
-                job = _attach_windows_job(child)
-                try:
-                    if use_spinner:
-                        _wait_ready(child, port, alias, on_tick=_draw_spinner)
-                    else:
+                if use_spinner:
+                    _wait_ready(child, port, alias, on_tick=_draw_spinner)
+                else:
+                    def check_cancel(_tick):
+                        if cancel_event is not None and cancel_event.is_set():
+                            raise KeyboardInterrupt
+                    if cancel_event is None:
                         _wait_ready(child, port, alias)
-                except RavenError as error:
-                    detail = _read_tail(log)
-                    raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
-                finally:
-                    if use_spinner:
-                        _clear_spinner()
-                yield port, alias, child, label
+                    else:
+                        _wait_ready(child, port, alias, on_tick=check_cancel)
+            except RavenError as error:
+                detail = _read_tail(log)
+                raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
             finally:
-                try:
-                    _stop(child)
-                finally:
-                    _close_windows_job(job)
+                if use_spinner:
+                    _clear_spinner()
+            yield port, alias, child, label
+        finally:
+            try:
+                _stop(child)
+            finally:
+                _close_windows_job(job)
+
+
+@contextmanager
+def managed_server(*, spinner: bool = False):
+    with workspace_lock() as lock:
+        settings = _load_model_settings()
+        with _managed_server_locked(lock, spinner=spinner, settings=settings) as runtime:
+            yield runtime
+
+
+class ModelManager:
+    """Own exactly one managed child while retaining the workspace lock."""
+    def __init__(self, lock):
+        self.lock = lock
+        self.settings: ModelSettings | None = None
+        self.runtime = None
+        self.capabilities = ModelCapabilities()
+        self._server = None
+
+    def start(self, settings: ModelSettings | None, *, spinner: bool = False,
+              quiet: bool = False, cancel_event: threading.Event | None = None):
+        if self._server is not None:
+            raise RavenError("A model is already running.")
+        server = _managed_server_locked(self.lock, spinner=spinner, settings=settings,
+                                        quiet=quiet, cancel_event=cancel_event)
+        runtime = server.__enter__()
+        try:
+            caps = _runtime_capabilities(runtime[0])
+            if settings is not None and settings.reasoning == "on" and caps.reasoning is False:
+                raise RavenError("The loaded chat template reports no thinking support.")
+            if cancel_event is not None and cancel_event.is_set():
+                raise KeyboardInterrupt
+        except BaseException:
+            server.__exit__(*sys.exc_info())
+            raise
+        self._server, self.runtime = server, runtime
+        self.settings = settings or ModelSettings(runtime[3] + ".gguf")
+        self.capabilities = caps
+
+    def close(self):
+        server = self._server
+        self.runtime = None
+        if server is not None:
+            try:
+                server.__exit__(None, None, None)
+            finally:
+                self._server = None
+
+    def switch(self, settings: ModelSettings, *, cancel_event: threading.Event | None = None) -> tuple[bool, str]:
+        if settings == self.settings:
+            return True, "Model already active."
+        previous = self.settings
+        if previous is None or self.runtime is None:
+            raise RavenError("No active model to switch from.")
+        # Validate before stopping the known-good server.
+        try:
+            candidate = inspect_models(model_name=settings.model)
+            if candidate is None:
+                raise RavenError("Selected model is unavailable.")
+            validate_gguf(candidate)
+            if cancel_event is not None and cancel_event.is_set():
+                raise KeyboardInterrupt
+        except (RavenError, OSError, KeyboardInterrupt) as error:
+            return False, str(error) or "Model change cancelled."
+        self.close()
+        try:
+            self.start(settings, quiet=True, cancel_event=cancel_event)
+            _save_model_settings(settings)
+        except (RavenError, OSError, KeyboardInterrupt) as error:
+            self.close()
+            try:
+                self.start(previous, quiet=True)
+            except (RavenError, OSError) as rollback:
+                raise RavenError(f"Model change failed and rollback failed: {rollback}") from error
+            return False, f"Model change failed; previous model restored. {str(error) or 'Cancelled.'}"
+        return True, f"Model changed to {self.runtime[3]} (reasoning: {settings.reasoning})."
+
+
+@contextmanager
+def managed_models(*, spinner: bool = False):
+    with workspace_lock() as lock:
+        manager = ModelManager(lock)
+        settings = _load_model_settings()
+        try:
+            manager.start(settings, spinner=spinner)
+            yield manager
+        finally:
+            manager.close()
 
 
 # ---------------------------------------------------------------------------
@@ -1446,7 +1641,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 on_search_event: Callable[[str, str | None, SearchEvidence | None, float], None] | None = None,
                 child_poll: Callable[[], int | None] | None = None,
                 timeout_seconds: float = _CHAT_SECONDS,
-                cancel_event: threading.Event | None = None) -> Reply:
+                cancel_event: threading.Event | None = None,
+                tools_enabled: bool = True) -> Reply:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
     if not isinstance(prompt, str) or not prompt or "\0" in prompt:
@@ -1461,6 +1657,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
 
     turn_deadline = time.monotonic() + timeout_seconds
     system_prompt = _system_prompt()
+    if not tools_enabled:
+        system_prompt += "\nWeb tools are unavailable for this model. Do not guess current facts."
     base_params: dict[str, object] = {
         "model": alias,
         "max_tokens": max_tokens,
@@ -1470,7 +1668,6 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         "seed": 271828,
         "n": 1,
         "cache_prompt": False,
-        "chat_template_kwargs": {"enable_thinking": False},
     }
 
     if on_status is not None:
@@ -1485,9 +1682,13 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         "tool_choice": "auto",
         "parallel_tool_calls": False,
     }
+    if not tools_enabled:
+        call1_payload.pop("tools", None)
+        call1_payload.pop("parallel_tool_calls", None)
+        call1_payload["tool_choice"] = "none"
     outcome1 = _stream_completion(
         port, alias, call1_payload,
-        allow_tool_calls=True,
+        allow_tool_calls=tools_enabled,
         on_text=on_text,
         child_poll=child_poll,
         timeout_seconds=max(0.1, turn_deadline - time.monotonic()),
@@ -1744,7 +1945,8 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/help", "Show commands and keyboard shortcuts"),
     ("/clear", "Clear screen and start a clean view"),
     ("/copy", "Copy the last response to clipboard"),
-    ("/model", "Show active model, limits, and session stats"),
+    ("/model", "Select local model and reasoning mode"),
+    ("/status", "Show active model, limits, and session stats"),
     ("/exit", "Close Raven"),
 )
 
@@ -2470,7 +2672,8 @@ def _copy_to_clipboard(text: str) -> tuple[bool, str]:
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
-              interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
+              interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
+              tools_enabled: bool = True) -> int:
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
 
@@ -2504,6 +2707,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             on_text=show if terminal else None,
             on_search_info=show_search if terminal else None,
             child_poll=child.poll,
+            tools_enabled=tools_enabled,
         )
     except (KeyboardInterrupt, RavenError) as exc:
         if last and last != "\n":
@@ -2544,7 +2748,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
 
 
 def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
-                 max_tokens: int = _DEFAULT_MAX_TOKENS) -> int:
+                 max_tokens: int = _DEFAULT_MAX_TOKENS, manager: ModelManager | None = None) -> int:
     print(
         f"Raven ({_sanitize(label)})\n"
         "Local inference via llama.cpp; web search sends only search queries externally.\n"
@@ -2561,14 +2765,33 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if command == "/help":
             print("/quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
             continue
+        if command in ("/model", "/models") and manager is not None:
+            try:
+                choices = list_models()
+                for i, model in enumerate(choices, 1):
+                    print(f"{i}. {_sanitize(model.name)}" + (" (current)" if model.name == manager.settings.model else ""))
+                choice = input("Select number (empty cancels): ").strip()
+                if not re.fullmatch(r"[0-9]{1,6}", choice) or not 1 <= int(choice) <= len(choices):
+                    continue
+                mode = input("Reasoning [off/auto/on, empty = current]: ").strip().lower() or manager.settings.reasoning
+                if mode not in _REASONING_MODES:
+                    print("Invalid reasoning mode.")
+                    continue
+                ok, message = manager.switch(ModelSettings(choices[int(choice)-1].name, mode))
+                print(_sanitize(message))
+                port, alias, child, label = manager.runtime
+            except (EOFError, KeyboardInterrupt):
+                return 0
+            continue
         if not command:
             continue
-        _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens)
+        _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
+                  tools_enabled=manager is None or manager.capabilities.tools is not False)
         if child.poll() is not None:
             return 1
 
 
-def _tui(port, alias, child, label, *, max_tokens):
+def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None = None):
     _load_tui()
     from prompt_toolkit.application import Application, get_app_session
     from prompt_toolkit.buffer import Buffer
@@ -2611,6 +2834,12 @@ def _tui(port, alias, child, label, *, max_tokens):
     hist_index: int | None = None
     hist_draft = ""
 
+    model_choices: tuple[Path, ...] = ()
+    model_index = 0
+    reasoning_choice = "off"
+    choosing_model = False
+    switching_model = False
+
     menu_index = 0
     menu_dismissed_text: str | None = None
     ticker_task: asyncio.Task[None] | None = None
@@ -2634,7 +2863,7 @@ def _tui(port, alias, child, label, *, max_tokens):
         return max(4, rows - 9)
 
     def _active_menu() -> list[tuple[str, str]]:
-        if status != "Ready":
+        if status != "Ready" or choosing_model:
             return []
         text = composer_buf.text
         if menu_dismissed_text is not None and text == menu_dismissed_text:
@@ -2770,7 +2999,7 @@ def _tui(port, alias, child, label, *, max_tokens):
             app.exit(result=1)
 
     def _run_command(cmd_line: str) -> bool:
-        nonlocal notice_text, notice_until
+        nonlocal notice_text, notice_until, model_choices, model_index, reasoning_choice, choosing_model
         cmd = cmd_line.strip().casefold()
         if cmd in ("/exit", "/quit"):
             app.exit(result=0)
@@ -2787,11 +3016,64 @@ def _tui(port, alias, child, label, *, max_tokens):
             ok, msg = _copy_to_clipboard(last_reply_text)
             _set_notice(msg, 3.5)
             return True
-        if cmd == "/model":
+        if cmd in ("/model", "/models") and manager is not None:
+            try:
+                model_choices = list_models()
+            except (OSError, RavenError) as error:
+                _set_notice(_sanitize(str(error)), 5.0)
+                return True
+            if not model_choices:
+                _set_notice("No GGUF models found in models/.", 4.0)
+                return True
+            model_index = next((i for i, p in enumerate(model_choices) if p.name == manager.settings.model), 0)
+            reasoning_choice = manager.settings.reasoning
+            choosing_model = True
+            app.invalidate()
+            return True
+        if cmd in ("/model", "/status"):
             notice_text, notice_until = "", 0.0
             emit_above(_format_model_block(clean_label, max_tokens, turns_count, total_in_tokens, total_out_tokens, glyphs))
             return True
         return False
+
+    def _finish_model_switch(ok: bool, message: str) -> None:
+        nonlocal port, alias, child, label, clean_label, status, switching_model, fatal
+        switching_model = False
+        status = "Ready"
+        if manager.runtime is None:
+            fatal = message
+            app.exit(result=1)
+            return
+        port, alias, child, label = manager.runtime
+        clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+        emit_above([("class:muted" if ok else "class:warn", "\n" + _sanitize(message) + "\n\n")])
+        app.invalidate()
+
+    def _apply_model_selection() -> None:
+        nonlocal choosing_model, switching_model, worker, status, turn_started
+        settings = ModelSettings(model_choices[model_index].name, reasoning_choice)
+        choosing_model = False
+        if settings == manager.settings:
+            app.invalidate()
+            return
+        if worker is not None:
+            worker.join()
+        status = "Loading model..."
+        switching_model = True
+        turn_started = time.monotonic()
+        cancel.clear()
+        _ensure_ticker()
+        loop = app.loop
+        def change():
+            try:
+                ok, message = manager.switch(settings, cancel_event=cancel)
+            except Exception as error:
+                ok, message = False, str(error)
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(_finish_model_switch, ok, message)
+        worker = threading.Thread(target=change, daemon=True)
+        worker.start()
+        app.invalidate()
 
     def _start_turn(prompt: str) -> None:
         nonlocal worker, status, turn_started, active_query, search_event_seen, notice_text, notice_until
@@ -2824,6 +3106,7 @@ def _tui(port, alias, child, label, *, max_tokens):
                     on_search_event=lambda p, q, e, s: post(on_search_evt, p, q, e, s),
                     child_poll=child.poll,
                     cancel_event=cancel,
+                    tools_enabled=manager is None or manager.capabilities.tools is not False,
                 )
                 post(finish_turn, reply=reply, elapsed=time.monotonic() - started)
             except (KeyboardInterrupt, RavenError) as exc:
@@ -2858,6 +3141,9 @@ def _tui(port, alias, child, label, *, max_tokens):
     @keys.add("enter")
     def submit(event) -> None:
         nonlocal hist_index, hist_draft, menu_dismissed_text
+        if choosing_model:
+            _apply_model_selection()
+            return
         matches = _active_menu()
         if matches:
             selected_cmd = matches[menu_index % len(matches)][0]
@@ -2914,7 +3200,12 @@ def _tui(port, alias, child, label, *, max_tokens):
 
     @keys.add("up")
     def key_up(event) -> None:
-        nonlocal menu_index, hist_index, hist_draft
+        nonlocal menu_index, hist_index, hist_draft, model_index, reasoning_choice
+        if choosing_model:
+            model_index = (model_index - 1) % len(model_choices)
+            reasoning_choice = manager.settings.reasoning if model_choices[model_index].name == manager.settings.model else "off"
+            app.invalidate()
+            return
         matches = _active_menu()
         if matches:
             menu_index = (menu_index - 1) % len(matches)
@@ -2935,7 +3226,12 @@ def _tui(port, alias, child, label, *, max_tokens):
 
     @keys.add("down")
     def key_down(event) -> None:
-        nonlocal menu_index, hist_index
+        nonlocal menu_index, hist_index, model_index, reasoning_choice
+        if choosing_model:
+            model_index = (model_index + 1) % len(model_choices)
+            reasoning_choice = manager.settings.reasoning if model_choices[model_index].name == manager.settings.model else "off"
+            app.invalidate()
+            return
         matches = _active_menu()
         if matches:
             menu_index = (menu_index + 1) % len(matches)
@@ -2954,9 +3250,26 @@ def _tui(port, alias, child, label, *, max_tokens):
             hist_index = None
             composer_buf.set_document(Document(hist_draft, len(hist_draft)))
 
+    @keys.add("left", filter=Condition(lambda: choosing_model))
+    @keys.add("right", filter=Condition(lambda: choosing_model))
+    def reasoning_key(event) -> None:
+        nonlocal reasoning_choice
+        modes = _REASONING_MODES
+        if model_choices[model_index].name == manager.settings.model and manager.capabilities.reasoning is False:
+            modes = ("off", "auto")
+        direction = -1 if event.key_sequence[-1].key == "left" else 1
+        index = modes.index(reasoning_choice) if reasoning_choice in modes else 0
+        reasoning_choice = modes[(index + direction) % len(modes)]
+        app.invalidate()
+
     @keys.add("escape")
     def key_escape(event) -> None:
-        nonlocal status, menu_dismissed_text
+        nonlocal status, menu_dismissed_text, choosing_model
+        if choosing_model:
+            choosing_model = False
+            composer_buf.reset()
+            app.invalidate()
+            return
         if status != "Ready":
             status = "Cancelling..."
             cancel.set()
@@ -2968,7 +3281,12 @@ def _tui(port, alias, child, label, *, max_tokens):
 
     @keys.add("c-c", eager=True)
     def interrupt(event) -> None:
-        nonlocal status, hist_index, hist_draft
+        nonlocal status, hist_index, hist_draft, choosing_model
+        if choosing_model:
+            choosing_model = False
+            composer_buf.reset()
+            app.invalidate()
+            return
         if status != "Ready":
             status = "Cancelling..."
             cancel.set()
@@ -3016,7 +3334,7 @@ def _tui(port, alias, child, label, *, max_tokens):
             ]
             right_txt = "Esc cancel"
         else:
-            phase = "Generating..." if committer.full_raw else "Thinking..."
+            phase = "Loading model..." if switching_model else ("Generating..." if committer.full_raw else "Thinking...")
             left = [
                 ("class:status.spinner", f"{frame} "),
                 ("class:status.text", f"{phase} {elapsed:.1f}s"),
@@ -3027,6 +3345,29 @@ def _tui(port, alias, child, label, *, max_tokens):
             pad = cols - left_w - len(right_txt) - 1
             return _merge_fragments([*left, ("", " " * pad), ("class:muted", right_txt)])
         return _merge_fragments(left)
+
+    def _model_picker_fragments() -> list[tuple[str, str]]:
+        cols, rows = _term_size()
+        lines = [[("class:md.h3", "Select model")]]
+        visible = max(1, rows - 10)
+        first = min(max(0, model_index - visible + 1), max(0, len(model_choices) - visible))
+        for i in range(first, min(len(model_choices), first + visible)):
+            path = model_choices[i]
+            active = " (current)" if path.name == manager.settings.model else ""
+            try:
+                size = f"  {path.stat().st_size / 1e9:.2f} GB"
+            except OSError:
+                size = "  unavailable"
+            name = _truncate_width(_sanitize(path.name) + active, max(8, cols - len(size) - 5), glyphs.ellipsis)
+            style = "class:menu.selected.cmd" if i == model_index else "class:menu.cmd"
+            lines.append([(style, ("  > " if i == model_index else "    ") + name + size)])
+        cap = manager.capabilities.reasoning if model_choices[model_index].name == manager.settings.model else None
+        support = "reported supported" if cap is True else ("reported unsupported" if cap is False else "unverified")
+        lines.extend([
+            [("class:muted", f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
+            [("class:muted", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
+        ])
+        return _join_visual_lines(lines, trailing_newline=False)
 
     def _menu_fragments() -> list[tuple[str, str]]:
         matches = _active_menu()
@@ -3074,7 +3415,9 @@ def _tui(port, alias, child, label, *, max_tokens):
                 ("class:status.ready", f"{glyphs.tool_ok} "),
                 ("class:muted", f"Ready {glyphs.dot} {model_short}"),
             ]
-            if _active_menu():
+            if choosing_model:
+                right_txt = "Enter save | Esc cancel"
+            elif _active_menu():
                 right_txt = f"Up/Down select {glyphs.dot} Tab complete {glyphs.dot} Enter run"
             elif composer_buf.text:
                 right_txt = f"Enter send {glyphs.dot} ^J newline {glyphs.dot} ^C clear"
@@ -3131,6 +3474,8 @@ def _tui(port, alias, child, label, *, max_tokens):
             composer_window,
             Window(height=1, char=glyphs.h_rule, style="class:border"),
             slash_menu,
+            ConditionalContainer(Window(content=FormattedTextControl(_model_picker_fragments), dont_extend_height=True),
+                                 filter=Condition(lambda: choosing_model)),
             Window(content=FormattedTextControl(_status_bar_fragments), height=1, dont_extend_height=True),
         ]),
         focused_element=composer_window,
@@ -3189,11 +3534,13 @@ def main(argv: list[str] | None = None) -> int:
         use_tui = args.prompt is None and _interactive_terminal()
         if use_tui:
             _load_tui()
+        if args.prompt is None:
+            interface = _tui if use_tui else _plain_interactive
+            with managed_models(spinner=use_tui) as manager:
+                return interface(*manager.runtime, max_tokens=args.max_tokens, manager=manager)
         with managed_server(spinner=use_tui) as (port, alias, child, label):
-            if args.prompt is None:
-                interface = _tui if use_tui else _plain_interactive
-                return interface(port, alias, child, label, max_tokens=args.max_tokens)
-            return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens)
+            return _run_turn(port, alias, child, args.prompt, max_tokens=args.max_tokens,
+                             tools_enabled=_runtime_capabilities(port).tools is not False)
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)
         return 1
