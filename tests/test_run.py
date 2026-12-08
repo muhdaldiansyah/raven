@@ -465,7 +465,7 @@ class InferenceTests(unittest.TestCase):
             with self.assertRaisesRegex(run.RavenError, "byte limit"):
                 run.stream_chat(port, "raven-test", "Huge")
 
-        with patch("run._STREAM_BYTES", 256):
+        with patch("raven.engine.sse._STREAM_BYTES", 256):
             pad = b": " + b"x" * 150 + b"\r\n\r\n"
             with sse_server(lambda *_: (200, (pad, pad))) as port:
                 with self.assertRaisesRegex(run.RavenError, "stream exceeded the byte limit"):
@@ -476,7 +476,7 @@ class InferenceTests(unittest.TestCase):
         with sse_server(lambda *_: (200, (ok_chunk,))) as port:
             t0 = time.monotonic()
             with (
-                patch("run._parse_sse_chunk", side_effect=RuntimeError("boom")),
+                patch("raven.engine.stream._parse_sse_chunk", side_effect=RuntimeError("boom")),
                 self.assertRaisesRegex(run.RavenError, "Unexpected stream error: boom"),
             ):
                 run.stream_chat(port, "raven-test", "Hi", timeout_seconds=5.0)
