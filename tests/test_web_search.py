@@ -232,7 +232,9 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
 
                 with (
                     sse_server(serve) as port,
-                    patch("raven.chat.turn._execute_web_search", return_value=evidence._error_evidence("no_results")) as search_mock,
+                    patch("raven.chat.turn._execute_web_search", return_value=evidence.SearchEvidence(
+                        "ok", ({"id": 1, "title": "T", "domain": "example.com", "snippet": "S"},),
+                        {1: "https://example.com/"})) as search_mock,
                     self.assertRaises(errors.RavenError),
                 ):
                     chat_turn.stream_chat(port, "raven-test", "Search test")
@@ -264,9 +266,11 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         ):
             reply = chat_turn.stream_chat(port, "raven-test", "Long query")
         search_mock.assert_not_called()
-        self.assertEqual(seen_tool_payloads[0]["status"], "invalid_query")
-        # Nonexistent [1] on empty source map is stripped.
-        self.assertEqual(reply.text, "Query too long .")
+        # No evidence and no tools left: a fixed reply, without a second model call.
+        self.assertEqual((call_count[0], seen_tool_payloads), (1, []))
+        self.assertEqual(reply.search_status, "invalid_query")
+        self.assertIn("cannot verify", reply.text)
+        self.assertFalse(reply.cited)
         self.assertEqual(reply.sources, ())
 
 
