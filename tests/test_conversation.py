@@ -85,14 +85,27 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(searches, 1)
         self.assertTrue(reply.cited)
 
-    def test_uncited_web_answer_is_withheld_not_relabelled(self):
+    def test_uncited_web_answer_is_preserved_but_marked_unverified(self):
         session = run.Session()
         reply, _, _, _ = self.ask(session, "Read https://docs.example.com/guide",
             call("web_fetch", target="1"), say("The port is invented 9999."))
-        self.assertNotIn("9999", reply.text)
+        self.assertIn("9999", reply.text)
         self.assertFalse(reply.cited)
-        self.assertIn("could not produce", reply.text)
+        self.assertTrue(reply.text.startswith("**Unverified web answer (missing citations)**"))
+        self.assertNotIn("[1]", reply.text)
+        self.assertIn("not been verified", " ".join(reply.notes))
         self.assertEqual(reply.sources, ((1, "https://docs.example.com/guide"),))
+        self.assertIn("Unverified web answer", session.records[-1].assistant)
+
+    def test_invalid_citation_does_not_turn_uncited_answer_into_verified_answer(self):
+        session = run.Session()
+        reply, _, _, _ = self.ask(session, "Read https://docs.example.com/guide",
+            call("web_fetch", target="1"), say("The port is 7431 [99]."))
+        self.assertIn("7431", reply.text)
+        self.assertNotIn("[99]", reply.text)
+        self.assertNotIn("[1]", reply.text)
+        self.assertFalse(reply.cited)
+        self.assertTrue(reply.text.startswith("**Unverified web answer (missing citations)**"))
 
     def test_completed_turns_bounded(self):
         session = run.Session()
