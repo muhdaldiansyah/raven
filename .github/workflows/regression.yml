@@ -19,9 +19,3 @@ jobs:
         run: python -B -c "from raven.setup.dependencies import _install_tui, _install_search; _install_tui(); _install_search()"
       - name: Run regression suite
         run: python -B -m unittest discover -s tests -v
-      - name: Install pinned WhichLLM for qualification only
-        if: github.head_ref == 'phase-01-whichllm-qualification'
-        run: python -m pip --isolated install --disable-pip-version-check --only-binary=:all: --index-url https://pypi.org/simple whichllm==0.6.10
-      - name: Probe WhichLLM CLI contract
-        if: github.head_ref == 'phase-01-whichllm-qualification'
-        run: python -B qualification/whichllm_probe.py
