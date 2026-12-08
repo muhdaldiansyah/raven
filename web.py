@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import codecs
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time as day_time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import hashlib
@@ -824,6 +824,8 @@ class Source:
     text: str = ""
     passages: tuple[Passage, ...] = ()
     failed: str = ""
+    cached_at: float | None = None
+    retrieved_at: str | None = None
 
 
 @dataclass
@@ -832,6 +834,38 @@ class Store:
 
     sources: dict[int, Source] = field(default_factory=dict)
     keys: dict[str, int] = field(default_factory=dict)
+    next_id: int = 1
+    rolling: bool = False
+    protected: set[int] = field(default_factory=set)
+
+    def fork(self, *, ttl_seconds: float = 300.0, refresh: bool = False) -> Store:
+        """Isolated turn state; immutable document bodies are shared, never mutated."""
+        now = time.monotonic()
+        result = Store(next_id=self.next_id, rolling=True)
+        for sid, source in self.sources.items():
+            copy = replace(source, failed="")
+            if copy.document is not None and (
+                refresh or copy.cached_at is None or now - copy.cached_at >= ttl_seconds
+            ):
+                result.clear_document(copy)
+            result.sources[sid] = copy
+            result.keys[copy.url] = sid
+        return result
+
+    @staticmethod
+    def clear_document(source: Source) -> None:
+        source.document = None
+        source.text = ""
+        source.passages = ()
+        source.cached_at = None
+        source.retrieved_at = None
+        source.published = ()
+
+    def retain(self, ids: set[int]) -> None:
+        for sid in tuple(self.sources):
+            if sid not in ids:
+                del self.keys[self.sources.pop(sid).url]
+                self.protected.discard(sid)
 
     def register(self, raw: str, title: str, origin: str, published=()) -> Source | None:
         try:
@@ -839,12 +873,27 @@ class Store:
         except Denied:
             return None
         if url in self.keys:
-            return self.sources[self.keys[url]]
+            source = self.sources[self.keys[url]]
+            if self.rolling and origin == "search_hit" and source.id not in self.protected:
+                source.title = title or source.title
+                source.published = tuple(published) + tuple(
+                    raw for kind, raw, _ in (source.document or {}).get("dates", ())
+                    if kind == "published"
+                )
+            self.protected.add(source.id)
+            return source
         if len(self.sources) >= MAX_SOURCES:
+            victim = next((sid for sid in self.sources if sid not in self.protected), None)
+            if not self.rolling or victim is None:
+                return None
+            self.retain(set(self.sources) - {victim})
+        if self.next_id > 999999:
             return None
-        source = Source(len(self.sources) + 1, url, title, origin, tuple(published))
+        source = Source(self.next_id, url, title, origin, tuple(published))
+        self.next_id += 1
         self.sources[source.id] = source
         self.keys[url] = source.id
+        self.protected.add(source.id)
         return source
 
     def resolve(self, target: str) -> Source:
@@ -863,9 +912,15 @@ class Store:
         if source.document is not None:
             raise Denied("immutable_document")
         if sum(s.document is not None for s in self.sources.values()) >= MAX_DOCUMENTS:
-            raise Denied("resource_limit")
+            victim = next((s for s in self.sources.values()
+                           if s.id not in self.protected and s.document is not None), None)
+            if not self.rolling or victim is None:
+                raise Denied("resource_limit")
+            self.clear_document(victim)
         source.text, source.passages = passages(document["blocks"])
         source.document = document
+        source.cached_at = time.monotonic()
+        source.retrieved_at = datetime.now(timezone.utc).isoformat()
         source.title = source.title or document["title"]
         source.published += tuple(raw for kind, raw, _ in document["dates"] if kind == "published")
 
