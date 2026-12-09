@@ -43,14 +43,16 @@ GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE, ("--ctx-checkpoints", "4"), 
 # routed experts on Metal wire their pages (+10 GiB, unsafe). The 10.7 GiB
 # per-layer embedding table is read row by row on demand. Repacking would copy
 # weights into anonymous memory, so it stays off. MTP drafting measured slower.
-# Polling workers at high priority measured +4-5 % decode (12.1-12.5 -> 12.9-13.1 t/s) and
-# faster short prefill, with an idle CPU of 0.3 % (research/qwen4-runtime/findings.md section 9).
+# High worker-thread priority measured +4-5 % decode on macOS (findings.md section 9); polling
+# alone gave nothing. Elsewhere it is unmeasured and riskier (real-time threads on Linux as root,
+# high priority class on Windows), so only macOS uses it.
+_THREAD_TUNING = ("--poll", "100", "--prio", "2") if sys.platform == "darwin" else ()
 QWEN4_SSD = RuntimeProfile(
     "llama.cpp qwen4 mmap-cpu",
     CONTEXT_SIZE,
     ("--load-mode", "mmap", "--lazy-mode", "on", "--cpu-moe", "--no-repack",
      "--n-gpu-layers", "0", "--fit", "off", "--flash-attn", "on", "--threads", "4",
-     "--poll", "100", "--prio", "2", "--ctx-checkpoints", "4"),
+     *_THREAD_TUNING, "--ctx-checkpoints", "4"),
     startup_seconds=300,
     env=(("GGML_OP_OFFLOAD_MIN_BATCH", "256"),),
     needs_normal_pressure=True,
