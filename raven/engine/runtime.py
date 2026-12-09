@@ -42,6 +42,7 @@ class Runtime:
     name = ""                    # display name
     version = ""                 # pinned release
     process_name = ""            # what the startup message says is loading
+    server_timings = True        # streams report decode timings; else Raven measures client-side
     reasoning_modes: tuple[str, ...] = ()
 
     def launch(self, port: int, alias: str, settings) -> Launch:

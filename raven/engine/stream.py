@@ -83,6 +83,22 @@ class _Call1TextGuard:
         self._held = ""
 
 
+def _has_reasoning(chunk: dict) -> bool:
+    choices = chunk.get("choices")
+    delta = choices[0].get("delta") if isinstance(choices, list) and choices and isinstance(choices[0], dict) else None
+    return isinstance(delta, dict) and bool(delta.get("reasoning_content"))
+
+
+def _client_decode_rate(metrics, first_at: float | None, end: float):
+    """Fill decode rate from the client clock when the server reported no timings:
+    tokens after the first one over the time since the first one arrived."""
+    in_tok, out_tok, tps, pred_ms = metrics
+    if tps is None and first_at is not None and out_tok is not None and out_tok > 1 and end > first_at:
+        seconds = end - first_at
+        tps, pred_ms = (out_tok - 1) / seconds, seconds * 1000.0
+    return in_tok, out_tok, tps, pred_ms
+
+
 def _stream_completion(
     port: int,
     alias: str,
@@ -93,6 +109,7 @@ def _stream_completion(
     child_poll: Callable[[], int | None] | None = None,
     timeout_seconds: float = _CHAT_SECONDS,
     cancel_event: threading.Event | None = None,
+    client_timing: bool = False,
 ) -> _StreamOutcome:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
@@ -150,6 +167,7 @@ def _stream_completion(
                 tool_args_bytes = 0
                 finish: str | None = None
                 metrics: tuple[int | None, int | None, float | None, float | None] = (None, None, None, None)
+                first_at: float | None = None  # first generated delta, for runtimes without timings
 
                 for raw_event in _iter_sse_events(response):
                     if cancelled.is_set():
@@ -157,6 +175,8 @@ def _stream_completion(
                     if raw_event == b"[DONE]":
                         if finish is None:
                             break
+                        if client_timing:
+                            metrics = _client_decode_rate(metrics, first_at, time.monotonic())
                         if tool_slots:
                             if finish != "tool_calls":
                                 raise RavenError("Unsupported tool-call output from model server")
@@ -176,6 +196,8 @@ def _stream_completion(
                     content, tc_deltas, finish, chunk = _parse_sse_chunk(
                         raw_event, alias, finish, allow_tool_calls=allow_tool_calls
                     )
+                    if first_at is None and (content or tc_deltas or _has_reasoning(chunk)):
+                        first_at = time.monotonic()
                     if tc_deltas:
                         tool_args_bytes = _accumulate_tool_deltas(tool_slots, tc_deltas, tool_args_bytes)
                         _put(("tool_seen", None))

@@ -370,6 +370,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         allow_tool_calls=tools_enabled,
         on_text=history_filter.feed if history_filter is not None else on_text,
         child_poll=child_poll, timeout_seconds=turn.left(), cancel_event=cancel_event,
+        client_timing=not turn.runtime.server_timings,
     )
     outcomes = [outcome]
     if outcome.finish != "tool_calls":
@@ -450,6 +451,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         outcome = _stream_completion(
             port, alias, payload, allow_tool_calls=bool(names), on_text=citation_filter.feed,
             child_poll=child_poll, timeout_seconds=turn.left(), cancel_event=cancel_event,
+            client_timing=not turn.runtime.server_timings,
         )
         outcomes.append(outcome)
         if outcome.finish != "tool_calls":
