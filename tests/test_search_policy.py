@@ -90,7 +90,7 @@ class FallbackTests(unittest.TestCase):
         for primary in ([], Exception("No results found."), Exception("boom"), RateLimit()):
             c = FakeClient(text=primary, news=NEWS_ROWS)
             doc = run(c, "harga emas antam hari ini")
-            self.assertEqual([k for k, *_ in c.calls], ["text"])
+            self.assertNotIn("news", [k for k, *_ in c.calls])
             self.assertEqual(doc["results"], [])
 
     def test_failures_are_distinguished(self):
@@ -154,3 +154,39 @@ class DeadlineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RetryTests(unittest.TestCase):
+    class Flaky(FakeClient):
+        """Text endpoint is empty on the first call and answers on the second."""
+        def text(self, query, **kwargs):
+            self.calls.append(("text", query, kwargs))
+            return [] if len([k for k, *_ in self.calls if k == "text"]) == 1 else list(TEXT_ROWS)
+
+    def test_empty_first_attempt_is_retried_once(self):
+        c = self.Flaky()
+        doc = run(c, "harga emas antam hari ini")
+        self.assertEqual(doc["status"], "ok")
+        self.assertTrue(doc["retried"])
+        self.assertEqual([k for k, *_ in c.calls], ["text", "text"])
+
+    def test_persistent_emptiness_stops_after_one_retry(self):
+        c = FakeClient(text=[], news=[])
+        self.assertEqual(run(c, "harga emas antam hari ini")["status"], "no_results")
+        self.assertEqual([k for k, *_ in c.calls], ["text", "text"])
+
+    def test_rate_limit_and_timeout_are_not_retried(self):
+        for error in (RateLimit(), Timeout()):
+            c = FakeClient(text=error)
+            self.assertNotEqual(run(c, "harga emas antam hari ini")["status"], "ok")
+            self.assertEqual(len(c.calls), 1)
+
+    def test_no_retry_without_time_for_another_request(self):
+        c = FakeClient(text=[])
+        run(c, "harga emas antam hari ini", time_left=lambda: 1.0, http_timeout=5)
+        self.assertEqual(len(c.calls), 1)
+
+    def test_news_request_retries_the_whole_sequence(self):
+        c = FakeClient(text=[], news=[])
+        run(c, "financial news today 2026-12-09")
+        self.assertEqual([k for k, *_ in c.calls], ["text", "news", "text", "news"])
