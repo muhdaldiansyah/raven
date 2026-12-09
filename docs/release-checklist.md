@@ -11,7 +11,7 @@ This is a preparation checklist, not a claim that v0.1.0 is ready.
 - [ ] Measure cold startup, TTFT, decode throughput and memory for starter and optional models; record hardware, model, runtime, context and methodology.
 - [ ] Qualify web search on a fixed query panel; record timeouts, citations, irrelevant sources and unsupported answers.
 - [ ] Capture an actual terminal screenshot without personal data, and review README claims against results.
-- [ ] Review dormant advisor/acquisition paths before removing or re-enabling them.
+- [ ] Confirm model recommendation and automatic acquisition are excluded from the release; local manual GGUF selection remains available.
 - [ ] Confirm Linux/Windows wording matches observed evidence; run live smoke tests where possible.
 - [ ] Confirm release scope and approve merge/tag separately.
 

@@ -27,4 +27,4 @@ AtomicChat's public model card lists the two AD-IQ2-PLE4-Mixed-v1 shards (23,390
 
 [Apache License 2.0 text](https://www.apache.org/licenses/LICENSE-2.0).
 
-Python packages install additional dependencies (including wcwidth, click, lxml and primp); their licenses and versions are supplied by their distributions. The optional, disabled-by-default WhichLLM advisor has a separate dependency tree. This list is not a complete dependency SBOM or redistribution clearance. Review the actual installed distributions before bundling or redistributing them.
+Python packages install additional dependencies (including wcwidth, click, lxml and primp); their licenses and versions are supplied by their distributions. This list is not a complete dependency SBOM or redistribution clearance. Review the actual installed distributions before bundling or redistributing them.

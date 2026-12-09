@@ -568,7 +568,6 @@ class InstallTests(unittest.TestCase):
             patch.object(installer, "install", return_value=(root / "bin/llama/llama-server", root / "models/m.gguf")),
             patch("raven.setup.installer._install_tui") as install_tui,
             patch("raven.setup.installer._install_search") as install_search,
-            patch("raven.setup.installer.prepare_advisor") as install_advisor,
             patch("raven.app.main", return_value=0) as run_main,
         ):
             self.assertEqual(install.main(["--run"]), 0)

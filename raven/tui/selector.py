@@ -56,39 +56,3 @@ def category_fragments(cols, glyphs, index):
         lines.append([(style, _pad_selected(text, cols) if selected else text)])
     lines.append([("class:menu.desc", "Up/Down category | Enter open | Esc cancel")])
     return _join_visual_lines(lines)
-
-
-def recommendation_fragments(cols, rows, glyphs, browser):
-    from .catalog import EMPTY, candidate_label
-    lines = [[("class:md.h3", browser.category + " (cached estimates)")]]
-    options = [candidate_label(rec) for rec in browser.visible]
-    if browser.has_more:
-        options.append("Show more")
-    if not options:
-        lines.append([("class:menu.desc", _truncate_width(EMPTY, cols - 1, glyphs.ellipsis))])
-    visible = max(1, rows - 10)
-    first = min(max(0, browser.index - visible + 1), max(0, len(options) - visible))
-    for i in range(first, min(len(options), first + visible)):
-        selected = i == browser.index
-        style = "class:menu.selected.cmd" if selected else "class:menu.cmd"
-        text = ("> " if selected else "  ") + _sanitize(options[i])
-        text = _truncate_width(text, cols, glyphs.ellipsis)
-        lines.append([(style, _pad_selected(text, cols) if selected else text)])
-    lines.append([("class:menu.desc", "Estimated only | Enter details | Esc back")])
-    return _join_visual_lines(lines)
-
-
-def confirmation_fragments(cols, glyphs, rec):
-    import textwrap
-    from .catalog import candidate_label
-    row = rec.candidate
-    lines = [[("class:md.h3", "Confirm download and activation")]]
-    for text in (candidate_label(rec), "Source: huggingface.co/" + row["artifact_repo_id"],
-                 "File: " + row["artifact_filename"],
-                 f'Expected size: {row["file_size_bytes"]:,} bytes',
-                 "Raven will verify revision, SHA-256, GGUF and current hardware.",
-                 "The current model stays active until verification succeeds.",
-                 "Press Y to download and activate | Esc back"):
-        for segment in textwrap.wrap(_sanitize(text), width=max(12, cols-2)):
-            lines.append([("class:menu.desc", segment)])
-    return _join_visual_lines(lines)

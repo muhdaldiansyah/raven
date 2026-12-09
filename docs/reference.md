@@ -1,6 +1,6 @@
 # Raven reference
 
-This reference describes implementation details. For the public product overview, see the [README](../README.md). Optional advisor discovery remains experimental and its recommendation UI is disabled. Historical measurements are not current cross-platform qualification.
+This reference describes implementation details. For the public product overview, see the [README](../README.md). Historical measurements are not current cross-platform qualification.
 
 ## Prerequisites
 
@@ -28,13 +28,12 @@ python run.py
 
 `install.py` detects your OS and CPU architecture, downloads the pinned `llama.cpp` release (`b13041`) into `bin/llama/` and `Qwen3.5-4B-Q4_K_M.gguf` from [ggml-org/Qwen3.5-4B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF) into `models/` over HTTPS-only connections (including redirects), verifies expected sizes and SHA-256 checksums, safely extracts the runtime archive, and installs the workspace-local TUI and web search packages into `.raven/`.
 
-Hardware-aware recommendations (WhichLLM 0.6.10, isolated workspace environment) are paused while the selector offers only Fast, Qwen4 and Custom; `python3 install.py --advisor` still prepares them. Discovery runs only during installation, not normal startup. It does not download recommended model weights or switch models. If the optional dependency or discovery fails, Fast and Custom continue working. Recommendation cache entries expire after seven days; rerun the installer to refresh expired entries. The advisor's source-only dependency dbgpu is pinned to 2025.12 and built inside the optional environment. Estimates are not measured Raven performance. Raven records bounded local decode observations from successful non-search interactive turns, without storing prompts or replies. After at least three qualifying observations, /status and the local selector show median observed tok/s separately; ranking remains estimate-based. The selector browses cached recommendations offline. A separate explicit confirmation is required for network access and model acquisition.
+Raven records bounded local decode observations from successful non-search interactive turns without storing prompts or replies. After at least three qualifying observations, `/status` and the local selector show median observed tok/s. Model recommendation and automatic acquisition are outside the release scope.
 
 Installer options:
 
 - `python3 install.py --dry-run` — print resolved downloads, checksums, and local package targets without writing files.
 - `python3 install.py --force` — re-download and reinstall the pinned runtime, default model (preserves any custom GGUF file), and pinned search dependency.
-- `python3 install.py --advisor` — also run optional WhichLLM setup and discovery (off by default; `--skip-advisor` is accepted and has no effect).
 - `python3 install.py --run` — install and launch Raven immediately.
 
 ## Usage
@@ -69,7 +68,7 @@ Raven retains the workspace lock, stops the old server before starting the new o
 
 Raven checks explicit `chat_template_caps` metadata from the active local server's `/props` endpoint. If the runtime explicitly reports no thinking support, On is unavailable for the active model and a requested On switch to such a model is rejected. Missing metadata is labeled unverified, not inferred from a filename. Native web tools are withheld when the active template explicitly reports no tool-call support. Unknown capability and successful loading do not establish reliable tool calling or thinking. Custom models must be compatible with the installed llama.cpp build and its templates.
 
-> **Custom GGUF trust boundary:** For the pinned default model, `install.py` verifies both expected byte size and SHA-256. Other local GGUFs receive basic header, readability and workspace containment checks; this does not establish provenance, full integrity, or native tool-calling compatibility. Recommended downloads are restricted to public ungated single-file GGUF artifacts, resolved to a commit SHA with exact size and LFS SHA-256 metadata. The file is staged privately, checked for integrity, known architecture and context, and published without overwriting existing files. Current hardware is rechecked before activation; failed activation uses existing rollback. This is not a guarantee of model quality or safety. Split GGUF sets are used in place; they are never merged or rewritten.
+> **Custom GGUF trust boundary:** For the pinned default model, `install.py` verifies both expected byte size and SHA-256. Other local GGUFs receive basic header, readability and workspace containment checks; this does not establish provenance, full integrity, or native tool-calling compatibility. This is not a guarantee of model quality or safety. Split GGUF sets are used in place; they are never merged or rewritten.
 
 
 ## Conversation Context V1
