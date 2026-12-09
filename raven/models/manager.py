@@ -5,9 +5,11 @@ import threading
 
 from raven.errors import RavenError
 from raven.paths import workspace_lock
-from raven.engine.control import ModelCapabilities, _runtime_capabilities
+from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capabilities
 from raven.engine import profiles
 from raven.engine.server import _managed_server_locked
+from raven.engine.warmup import Warmup
+from raven.chat.turn import warmup_payload
 from .registry import (FAST_MODEL, ModelSettings, inspect_models, list_models, validate_artifact,
                        find_artifact, _load_model_settings, _save_model_settings)
 
@@ -21,6 +23,7 @@ class ModelManager:
         self.capabilities = ModelCapabilities()
         self.profile = profiles.GENERIC
         self._server = None
+        self._warmup: Warmup | None = None
 
     def start(self, settings: ModelSettings | None, *, spinner: bool = False,
               quiet: bool = False, cancel_event: threading.Event | None = None):
@@ -42,8 +45,34 @@ class ModelManager:
         self.settings = settings or ModelSettings(inspect_models().name)
         self.capabilities = caps
         self.profile = profiles.for_settings(self.settings)
+        self.warm()
+
+    def warm(self) -> None:
+        """Prefill the next first turn in the background (interactive sessions only:
+        one-shot runs never create a ModelManager). Safe to call again after /reset."""
+        self.stop_warmup()
+        if self.runtime is None or not self.profile.prompt_reuse:
+            return
+        port, alias = self.runtime[0], self.runtime[1]
+        payload = warmup_payload(alias, tools_enabled=self.capabilities.tools is not False,
+                                 tool_guidance=self.profile.tool_guidance)
+        self._warmup = Warmup(port, payload, self.profile.turn_seconds)
+
+    def stop_warmup(self) -> None:
+        """Disconnect an unfinished warm-up so the slot is free (cancel, switch, exit)."""
+        warmup, self._warmup = self._warmup, None
+        if warmup is not None:
+            warmup.cancel()
+
+    def confirm_idle(self) -> None:
+        """After a cancelled or timed-out turn: free the slot of any warm-up a queued
+        turn waited behind, then wait for the server to release it."""
+        self.stop_warmup()
+        if self.runtime is not None:
+            _confirm_idle(self.runtime[0], self.runtime[2], self.profile.cancel_seconds)
 
     def close(self):
+        self.stop_warmup()
         server = self._server
         self.runtime = None
         if server is not None:

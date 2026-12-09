@@ -1,4 +1,5 @@
 """Plain terminal chat and noninteractive single-prompt output."""
+from collections.abc import Callable
 import re
 import subprocess
 import sys
@@ -23,7 +24,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
               tools_enabled: bool = True, session: ConversationSession | None = None,
               settings: ModelSettings | None = None, turn_seconds: float | None = None,
-              cache_prompt: bool = False, tool_guidance: str = "") -> int:
+              cache_prompt: bool = False, tool_guidance: str = "",
+              confirm_idle: Callable[[], None] | None = None) -> int:
     context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
@@ -71,11 +73,11 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         if isinstance(exc, KeyboardInterrupt):
             print("Cancelled.", file=sys.stderr, flush=True)
             if interactive:
-                _confirm_idle(port, child)
+                (confirm_idle or (lambda: _confirm_idle(port, child)))()
             return 130
         print(_sanitize(f"Error: {exc}"), file=sys.stderr, flush=True)
         if interactive and "timed out" in str(exc):
-            _confirm_idle(port, child)
+            (confirm_idle or (lambda: _confirm_idle(port, child)))()
         return 1
 
     if session is not None and context is not None:
@@ -132,6 +134,8 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
             continue
         if command == "/reset":
             session.reset()
+            if manager is not None:
+                manager.warm()
             print("Conversation reset.")
             continue
         if command == "/status":
@@ -214,6 +218,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                   settings=manager.settings if manager is not None else None,
                   turn_seconds=manager.profile.turn_seconds if manager is not None else None,
                   cache_prompt=manager is not None and manager.profile.prompt_reuse,
-                  tool_guidance=manager.profile.tool_guidance if manager is not None else "")
+                  tool_guidance=manager.profile.tool_guidance if manager is not None else "",
+                  confirm_idle=manager.confirm_idle if manager is not None else None)
         if child.poll() is not None:
             return 1

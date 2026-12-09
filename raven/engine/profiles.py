@@ -26,6 +26,9 @@ class RuntimeProfile:
     turn_seconds: float = _CHAT_SECONDS    # bound on one whole chat turn, tools included
     prompt_reuse: bool = False             # reuse the slot's in-RAM prefix between requests
     tool_guidance: str = ""                # extra system-prompt line, sent only while web tools are offered
+    # llama-server checks cancellation only between logical batches (2048 tokens), so a
+    # cancelled prefill can hold the slot for one whole batch.
+    cancel_seconds: float | None = None    # None: the default cancel-confirmation limit
 
 
 # Prompt reuse keeps the slot's prefix in RAM between requests (--cache-ram stays 0).
@@ -55,6 +58,8 @@ QWEN4_SSD = RuntimeProfile(
     # stays 0) cut follow-up TTFT to ~2-3 s. The hybrid recurrent layers can only resume
     # from a context checkpoint, so a few are kept.
     prompt_reuse=True,
+    # A 700-token prompt is one uncancellable batch of ~22 s at ~30 tok/s (measured).
+    cancel_seconds=60,
     # Measured, wording-sensitive (research/qwen4-runtime/findings.md section 8): without this, Qwen4 refuses general news requests ("ada berita apa hari ini?")
     # as if it had no internet access, while still searching for specific facts.
     tool_guidance=("Use web_search for current officeholders, such as who the president is now, even if you "

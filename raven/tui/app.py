@@ -268,6 +268,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             return True
         if cmd == "/reset":
             session.reset()
+            if manager is not None:
+                manager.warm()
             prompt_history.clear()
             hist_index, hist_draft = None, ""
             last_reply_text = ""
@@ -453,7 +455,10 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                         [],
                     ]
                 try:
-                    _confirm_idle(port, child)
+                    if manager is not None:
+                        manager.confirm_idle()  # also frees a warm-up the turn queued behind
+                    else:
+                        _confirm_idle(port, child)
                 except Exception as confirm_err:
                     post(finish_turn, notice_lines=msg_lines, error=str(confirm_err) or type(confirm_err).__name__)
                 else:
