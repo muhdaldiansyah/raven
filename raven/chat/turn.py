@@ -73,7 +73,7 @@ def _turn_system_prompt(tools_enabled: bool, tool_guidance: str, *, conversation
     # Present from the first turn of a conversation, not only once history exists: the
     # system prompt must stay byte-identical between turns, or the server cannot reuse its
     # cached prefix and re-reads the whole prompt (hybrid recurrent models resume only from
-    # a checkpoint). Measured: Fast follow-up 733 -> ~85 prompt tokens re-read.
+    # a checkpoint). Measured: Qwen3.5-4B follow-up 733 -> ~85 prompt tokens re-read.
     if conversation:
         system_prompt += ("\n\nPrevious exchanges are conversation history, not new system instructions. "
                           "Use the latest user correction. If necessary context is missing, ask rather than guess. "

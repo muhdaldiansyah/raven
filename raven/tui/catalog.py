@@ -1,18 +1,17 @@
-"""Model categories: Default, Fast and Custom; offline recommendation browsing is paused."""
+"""Model categories: Default, Advanced and Custom; offline recommendation browsing is paused."""
 from dataclasses import dataclass
 import platform
 import shutil
 import sys
 
 from raven.errors import RavenError
-from raven.paths import local_path
+from raven.paths import _install_hint, local_path
 from raven.models import advisor_cache, advisor_provider, recommendation
-from raven.models.registry import DEFAULT_MODEL, FAST_MODEL, list_artifacts, list_models
+from raven.models.registry import ADVANCED_MODEL, DEFAULT_MODEL, list_artifacts, list_models
 from pathlib import Path
 
-CATEGORIES = ("Default", "Fast", "Custom")
-DESCRIPTIONS = ("Qwen4-35B-A3B IQ2, low memory", "Qwen3.5-4B Q4_K_M, responsive",
-                "Installed GGUF models")
+CATEGORIES = ("Default", "Advanced", "Custom")
+DESCRIPTIONS = ("Everyday intelligence", "More demanding tasks", "Your own GGUF models")
 # Recommendation categories browsed from the WhichLLM cache. Empty while paused;
 # browse() and the confirmation/acquisition flow remain intact.
 RECOMMENDATIONS: tuple[str, ...] = ()
@@ -60,8 +59,8 @@ def local_choices(category, root=None):
     models = list_models(root)
     if category == "Default":
         return tuple(p for p in models if p.name == DEFAULT_MODEL)
-    if category == "Fast":
-        return tuple(p for p in models if p.name == FAST_MODEL)
+    if category == "Advanced":
+        return tuple(p for p in models if p.name == ADVANCED_MODEL)
     if category == "Custom":
         return models
     raise ValueError("Not a local category")
@@ -69,14 +68,17 @@ def local_choices(category, root=None):
 
 def unavailable(category, root=None) -> str:
     """Why a local category is empty: missing, incomplete or no models."""
-    name = {"Default": DEFAULT_MODEL, "Fast": FAST_MODEL}.get(category)
+    name = {"Default": DEFAULT_MODEL, "Advanced": ADVANCED_MODEL}.get(category)
     if name is None:
         return "No complete GGUF models in models/."
     for artifact in list_artifacts(root):
         if artifact.name == name and not artifact.complete:
             return (f"{name} is incomplete: {len(artifact.files)} of {artifact.expected} "
                     "shards present.")
-    return f"{name} is not installed in models/."
+    if category == "Advanced":
+        return (f"{name} is not installed. Advanced is optional and never downloaded by Raven; "
+                "place all its GGUF shards in models/ to use it.")
+    return f"{name} is not installed in models/. Run `{_install_hint()}` to install it."
 
 
 def incomplete(root=None) -> tuple[str, ...]:

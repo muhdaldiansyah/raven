@@ -26,7 +26,7 @@ def _server_command(port: int, alias: str, *, settings: ModelSettings | None = N
         raise RavenError(f"The llama-server executable is unavailable ({executable}). Run `{_install_hint()}` first.")
     weights = inspect_models(model_name=settings.model if settings is not None else None)
     if weights is None:
-        raise RavenError(f"Missing GGUF model in models/. Run `{_install_hint()}` first.")
+        raise RavenError(f"Missing GGUF model in models/ (the Default model is Qwen3.5-4B). Run `{_install_hint()}` first.")
     artifact = find_artifact(weights.name)
     validate_artifact(artifact)
     profile = resolve(artifact)

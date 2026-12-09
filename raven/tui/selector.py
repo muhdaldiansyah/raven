@@ -47,7 +47,7 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
 
 def category_fragments(cols, glyphs, index):
     from .catalog import CATEGORIES, DESCRIPTIONS
-    lines = [[("class:md.h3", "Select model category")]]
+    lines = [[("class:md.h3", "Select model")]]
     for i, (name, description) in enumerate(zip(CATEGORIES, DESCRIPTIONS)):
         selected = i == index
         style = "class:menu.selected.cmd" if selected else "class:menu.cmd"

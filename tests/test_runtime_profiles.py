@@ -53,15 +53,15 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(errors.RavenError, "secondary shard"):
             registry.inspect_models(self.root, model_name=SHARD2)
 
-    def test_default_then_fast_preference_without_saved_selection(self):
+    def test_default_is_chosen_without_saved_selection_even_with_advanced_installed(self):
         gguf_with_arch(self.models / "Alpha.gguf", "llama")
-        gguf_with_arch(self.models / registry.FAST_MODEL, "qwen35")
-        self.assertEqual(registry.inspect_models(self.root).name, registry.FAST_MODEL)
-        gguf_with_arch(self.models / registry.DEFAULT_MODEL, "qwen4exp")
-        # A lone first shard is incomplete: Fast stays first.
-        self.assertEqual(registry.inspect_models(self.root).name, registry.FAST_MODEL)
-        gguf_with_arch(self.models / registry.DEFAULT_MODEL.replace("00001-of", "00002-of"), None)
+        self.assertEqual(registry.inspect_models(self.root).name, "Alpha.gguf")
+        gguf_with_arch(self.models / registry.DEFAULT_MODEL, "qwen35")
         self.assertEqual(registry.inspect_models(self.root).name, registry.DEFAULT_MODEL)
+        gguf_with_arch(self.models / registry.ADVANCED_MODEL, "qwen4exp")
+        gguf_with_arch(self.models / registry.ADVANCED_MODEL.replace("00001-of", "00002-of"), None)
+        self.assertEqual(registry.inspect_models(self.root).name, registry.DEFAULT_MODEL)
+        self.assertEqual(registry._load_model_settings(self.root), registry.ModelSettings(registry.DEFAULT_MODEL))
 
     def test_validate_artifact_checks_every_shard(self):
         gguf_with_arch(self.models / SHARD1, "qwen4exp")
@@ -231,15 +231,16 @@ class ContextSizeTests(unittest.TestCase):
         self.assertEqual(profiles.GENERIC.tool_guidance, "")
 
 
-class FastOfferTests(unittest.TestCase):
+class DefaultOfferTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
         self.enterContext(patch("raven.paths._ROOT", self.root))
         models = self.root / "models"
         models.mkdir()
-        for name in (registry.DEFAULT_MODEL, registry.DEFAULT_MODEL.replace("00001-of", "00002-of"),
-                     registry.FAST_MODEL):
+        for name in (registry.ADVANCED_MODEL, registry.ADVANCED_MODEL.replace("00001-of", "00002-of"),
+                     registry.DEFAULT_MODEL):
             gguf_with_arch(models / name, None)
+        registry._save_model_settings(registry.ModelSettings(registry.ADVANCED_MODEL))
 
     def run_with(self, offer):
         started = []
@@ -247,27 +248,27 @@ class FastOfferTests(unittest.TestCase):
         @contextmanager
         def launch(lock, *, settings, **kwargs):
             started.append(settings.model)
-            if settings.model == registry.DEFAULT_MODEL:
-                raise errors.RavenError("default failed")
-            yield 1, "alias", Mock(), "Fast"
+            if settings.model == registry.ADVANCED_MODEL:
+                raise errors.RavenError("advanced failed")
+            yield 1, "alias", Mock(), "Default"
         with patch.object(model_manager, "_managed_server_locked", side_effect=launch), \
                 patch.object(model_manager, "_runtime_capabilities", return_value=control.ModelCapabilities()):
             try:
-                with model_manager.managed_models(offer_fast=offer) as manager:
+                with model_manager.managed_models(offer_default=offer) as manager:
                     return started, manager.settings.model
             except errors.RavenError as error:
                 return started, str(error)
 
-    def test_default_failure_offers_fast_and_never_falls_back_silently(self):
-        self.assertEqual(self.run_with(None), ([registry.DEFAULT_MODEL], "default failed"))
-        self.assertEqual(self.run_with(lambda e: False), ([registry.DEFAULT_MODEL], "default failed"))
+    def test_advanced_failure_offers_default_and_never_falls_back_silently(self):
+        self.assertEqual(self.run_with(None), ([registry.ADVANCED_MODEL], "advanced failed"))
+        self.assertEqual(self.run_with(lambda e: False), ([registry.ADVANCED_MODEL], "advanced failed"))
         asked = []
         started, active = self.run_with(lambda e: asked.append(str(e)) or True)
-        self.assertEqual(asked, ["default failed"])
-        self.assertEqual(started, [registry.DEFAULT_MODEL, registry.FAST_MODEL])
-        self.assertEqual(active, registry.FAST_MODEL)
-        # The saved selection is unchanged: Fast was for this session only.
-        self.assertFalse((self.root / registry._MODEL_CONFIG).exists())
+        self.assertEqual(asked, ["advanced failed"])
+        self.assertEqual(started, [registry.ADVANCED_MODEL, registry.DEFAULT_MODEL])
+        self.assertEqual(active, registry.DEFAULT_MODEL)
+        # The saved selection is unchanged: Default was for this session only.
+        self.assertEqual(registry._load_model_settings(self.root).model, registry.ADVANCED_MODEL)
 
 
 if __name__ == "__main__":

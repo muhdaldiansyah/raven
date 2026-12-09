@@ -98,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="show resolved downloads without writing files")
     parser.add_argument("--force", action="store_true", help="re-download and reinstall verified default assets")
     parser.add_argument("--run", action="store_true", help="start Raven immediately after installation")
-    # Recommendation discovery is paused while the selector offers only Default, Fast and Custom.
+    # Recommendation discovery is paused while the selector offers only Default, Advanced and Custom.
     parser.add_argument("--advisor", action="store_true", help="also run optional WhichLLM model discovery")
     parser.add_argument("--skip-advisor", action="store_true", help=argparse.SUPPRESS)  # now the default
     args = parser.parse_args(argv)

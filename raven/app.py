@@ -20,11 +20,11 @@ def _terminate(signum, _frame):
     raise SystemExit(128 + signum)
 
 
-def _offer_fast(error: BaseException) -> bool:
-    """Ask before starting the Fast model after the selected model failed to start."""
+def _offer_default(error: BaseException) -> bool:
+    """Ask before starting the Default model after the selected model failed to start."""
     print(_sanitize(f"The selected model could not start: {error}"), file=sys.stderr)
     try:
-        answer = input("Start the Fast model (Qwen3.5-4B) for this session instead? [y/N] ")
+        answer = input("Start the Default model (Qwen3.5-4B) for this session instead? [y/N] ")
     except EOFError:
         return False
     return answer.strip().lower() in ("y", "yes")
@@ -52,8 +52,8 @@ def main(argv: list[str] | None = None) -> int:
             _load_tui()
         if args.prompt is None:
             interface = _tui if use_tui else _plain_interactive
-            offer = _offer_fast if sys.stdin.isatty() else None
-            with managed_models(spinner=use_tui, offer_fast=offer) as manager:
+            offer = _offer_default if sys.stdin.isatty() else None
+            with managed_models(spinner=use_tui, offer_default=offer) as manager:
                 return interface(*manager.runtime, max_tokens=args.max_tokens, manager=manager)
         with managed_server(spinner=use_tui) as (port, alias, child, label):
             caps = _runtime_capabilities(port)
