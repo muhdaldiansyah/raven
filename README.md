@@ -65,7 +65,7 @@ Run `python3 run.py`, type `/model`, then:
 - Left/Right selects Off, Auto, or On reasoning. Off is the default for a newly selected model; Auto delegates to llama.cpp's chat template, and On requests thinking. These are runtime modes, not guarantees of intelligence, token budgets, or reasoning support.
 - Enter applies and saves a local choice; Esc returns to categories or cancels without changing the active model. `/status` displays session statistics.
 
-Each model starts with a deterministic runtime profile chosen from its GGUF architecture (no probing). Qwen4 (`qwen4exp`) uses the measured low-memory profile in [research/qwen4-runtime](research/qwen4-runtime/final-qualification.md): weights stay memory-mapped in the reclaimable file cache and decode on the CPU, Metal is used only for prefill batches of 256 tokens or more, the 10.7 GiB per-layer embedding table is read row by row, and the in-RAM prompt prefix is reused between requests. It refuses to start while macOS reports elevated memory pressure. Other models use the previous llama.cpp settings. If the selected model cannot start, interactive Raven explains why and asks before starting Fast for that session; it never falls back silently and does not change the saved selection.
+Each model starts with a deterministic runtime profile chosen from its GGUF architecture (no probing). Qwen4 (`qwen4exp`) uses the measured low-memory profile, measured on an Apple M2 with 16 GB RAM: weights stay memory-mapped in the reclaimable file cache and decode on the CPU, Metal is used only for prefill batches of 256 tokens or more, the 10.7 GiB per-layer embedding table is read row by row, and the in-RAM prompt prefix is reused between requests. It refuses to start while macOS reports elevated memory pressure. Other models use the previous llama.cpp settings. If the selected model cannot start, interactive Raven explains why and asks before starting Fast for that session; it never falls back silently and does not change the saved selection.
 
 Raven retains the workspace lock, stops the old server before starting the new one, verifies readiness and server identity, then atomically saves `.raven/config.json`. A failed or cancelled switch attempts to restore the prior model; if restoration fails Raven exits rather than using a broken runtime. The welcome banner shows static application information only; the bottom status bar shows the candidate while loading and the active model after success or rollback. Existing visible scrollback and TUI prompt history remain unchanged. Completed conversation turns stay in RAM when changing models or reasoning mode. The new model renders and tokenizes the context independently.
 
@@ -90,7 +90,7 @@ The live macOS results below were obtained before the Phase 00 structural refact
 
 | Platform | Runtime Asset (`b13041`) | Qualification Status |
 | --- | --- | --- |
-| macOS (`arm64`) | Metal (`bin-macos-arm64.tar.gz`) | Offline tests + live `llama-server` & DDGS web search evaluated (Apple M2, 16 GB RAM); Qwen4 Default runtime qualified on the same machine ([evidence](research/qwen4-runtime/final-qualification.md)) |
+| macOS (`arm64`) | Metal (`bin-macos-arm64.tar.gz`) | Offline tests + live `llama-server` & DDGS web search evaluated (Apple M2, 16 GB RAM); Qwen4 Default runtime qualified on the same machine |
 | macOS (`x86_64`) | `bin-macos-x64.tar.gz` | Offline/mocked tests only (not live-verified on Intel macOS) |
 | Linux (`x86_64`, `arm64`) | `bin-ubuntu-x64.tar.gz` / `bin-ubuntu-arm64.tar.gz` | Offline/mocked tests only (live Linux execution pending) |
 | Windows (`x86_64`, `arm64`) | CPU-only (`bin-win-cpu-x64.zip` / `bin-win-cpu-arm64.zip`) | Offline/mocked tests only (live Windows execution pending) |
@@ -105,7 +105,7 @@ The live macOS results below were obtained before the Phase 00 structural refact
 
 ## Verification
 
-For source boundaries and development guidance, see [Architecture](docs/architecture.md) and [AGENTS.md](AGENTS.md).
+For development guidance, see [AGENTS.md](AGENTS.md).
 
 Run the installer first so workspace-local dependencies (`prompt_toolkit 3.0.52` and `ddgs 9.16.1`) are present, then run:
 

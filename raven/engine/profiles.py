@@ -2,7 +2,7 @@
 
 A profile is chosen from GGUF metadata alone, never from runtime probing, so the
 same files always start the same way. Only measured, qualified settings belong
-here; see research/qwen4-runtime/final-qualification.md for the evidence.
+here; they were measured on an Apple M2 with 16 GB RAM.
 """
 from dataclasses import dataclass
 import subprocess
@@ -64,7 +64,7 @@ QWEN4_SSD = RuntimeProfile(
     prompt_reuse=True,
     # A 700-token prompt is one uncancellable batch of ~22 s at ~30 tok/s (measured).
     cancel_seconds=60,
-    # Measured, wording-sensitive (research/qwen4-runtime/findings.md section 8): without this, Qwen4 refuses general news requests ("ada berita apa hari ini?")
+    # Measured, wording-sensitive: without this, Qwen4 refuses general news requests ("ada berita apa hari ini?")
     # as if it had no internet access, while still searching for specific facts.
     tool_guidance=("Use web_search for current officeholders, such as who the president is now, even if you "
                    "think you know. You have live web access through web_search. Requests in any language for "

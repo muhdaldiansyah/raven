@@ -19,4 +19,3 @@ There is always a better way to understand.
 - Run the existing regression suite before and after extraction. Report real results and blockers. Mocked tests do not establish live inference or cross-platform qualification.
 - Do not execute third-party model recipes or silently download/switch models. Do not treat hardware estimates as guarantees.
 
-See [architecture](docs/architecture.md) for the current boundaries and qualification status.

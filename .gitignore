@@ -10,13 +10,9 @@ dist/
 /llamacpp/
 .DS_Store
 CLAUDE.md
-iterations/*
-!iterations/010-qualification/
-!iterations/011-failure-attribution/
-iterations/**/*.log
-iterations/010-qualification/runs/*-dry/
-/docs/REVIEW-RAVEN.md
-/docs/github-guard-eval/
-/docs/raven-baseline/
-/research/qwen4-runtime/results/
-/research/apple-silicon/results/
+
+# Local engineering notes, research and evaluation runs (not published)
+/docs/
+/research/
+/iterations/
+/qualification/
