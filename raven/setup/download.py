@@ -52,7 +52,8 @@ def _format_bytes(count: float) -> str:
 
 def _download(url: str, destination: Path, expected_sha256: str, expected_size: int | None = None,
               *, label: str = "", force: bool = False, cancel_event=None,
-              progress=None, quiet: bool = False) -> Path:
+              progress=None, quiet: bool = False, on_bytes=None) -> Path:
+    """on_bytes(written) reports this file's downloaded bytes, resumed bytes included."""
     def check_cancel():
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
@@ -139,6 +140,8 @@ def _download(url: str, destination: Path, expected_sha256: str, expected_size: 
                         part.unlink(missing_ok=True)
                         raise RuntimeError(f"Download exceeded expected size for {name}")
                     out.write(chunk)
+                    if on_bytes is not None:
+                        on_bytes(written)
                     now = time.monotonic()
                     if progress and now - last_report >= 0.25:
                         progress(f'Downloading model... {_format_bytes(written)} / {_format_bytes(total or expected_size or written)}')
