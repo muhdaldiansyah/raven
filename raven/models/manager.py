@@ -1,4 +1,4 @@
-"""Own the active model and restore the previous model on failed switches."""
+"""Own the active model and runtime; restore the previous pair on failed switches."""
 from contextlib import contextmanager
 import sys
 import threading
@@ -14,6 +14,7 @@ from raven.engine.warmup import Warmup
 from raven.chat.turn import warmup_payload
 from .registry import (FAST_MODEL, ModelSettings, inspect_models, list_models, validate_artifact,
                        find_artifact, _load_model_settings, _save_model_settings)
+from . import runtime_policy
 
 
 class ModelManager:
@@ -25,6 +26,7 @@ class ModelManager:
         self.capabilities = ModelCapabilities()
         self.profile = profiles.GENERIC
         self.adapter: Runtime = LLAMA
+        self.notice = ""  # why the active runtime is not the chosen or recommended one
         self._server = None
         self._warmup: Warmup | None = None
 
@@ -34,10 +36,15 @@ class ModelManager:
         return self.adapter.request_fields(self.settings.reasoning if self.settings else "off")
 
     def start(self, settings: ModelSettings | None, *, spinner: bool = False,
-              quiet: bool = False, cancel_event: threading.Event | None = None):
+              quiet: bool = False, cancel_event: threading.Event | None = None,
+              runtime: Runtime | None = None):
+        """Start settings on runtime, or on the runtime the policy selects for them."""
         if self._server is not None:
             raise RavenError("A model is already running.")
-        adapter = LLAMA
+        note = ""
+        if runtime is None and settings is not None:
+            runtime, note = runtime_policy.select(settings.model, settings.reasoning)
+        adapter = runtime or LLAMA
         server = _managed_server_locked(self.lock, spinner=spinner, settings=settings,
                                         quiet=quiet, cancel_event=cancel_event, runtime=adapter)
         runtime = server.__enter__()
@@ -50,7 +57,7 @@ class ModelManager:
         except BaseException:
             server.__exit__(*sys.exc_info())
             raise
-        self._server, self.runtime, self.adapter = server, runtime, adapter
+        self._server, self.runtime, self.adapter, self.notice = server, runtime, adapter, note
         self.settings = settings or ModelSettings(inspect_models().name)
         self.capabilities = caps
         self.profile = adapter.profile(self.settings)
@@ -92,38 +99,109 @@ class ModelManager:
             finally:
                 self._server = None
 
-    def switch(self, settings: ModelSettings, *, cancel_event: threading.Event | None = None) -> tuple[bool, str]:
-        if settings == self.settings:
+    def switch(self, settings: ModelSettings, *, runtime: str | None = None,
+               cancel_event: threading.Event | None = None) -> tuple[bool, str]:
+        """Change model and/or runtime transactionally. runtime is an explicit choice from
+        /runtime, saved for this model only after the new pair is running; without it the
+        model's saved choice or the policy decides. Artifacts must already be in place."""
+        if runtime is not None:
+            target, note = runtime_policy.RUNTIMES.get(runtime), ""
+            if target is None:
+                return False, f"Unknown inference runtime: {runtime}"
+        else:
+            target, note = runtime_policy.select(settings.model, settings.reasoning)
+        if settings == self.settings and target is self.adapter:
             try:
-                _save_model_settings(settings)
+                _save_model_settings(settings, runtime=runtime)
             except (RavenError, OSError) as error:
                 return False, f"Model is active but selection could not be saved: {error}"
-            return True, "Model already active; selection saved."
-        previous = self.settings
+            return True, ("Runtime already active; selection saved." if runtime else
+                          "Model already active; selection saved.")
+        previous, previous_adapter = self.settings, self.adapter
         if previous is None or self.runtime is None:
             raise RavenError("No active model to switch from.")
         # Validate before stopping the known-good server.
         try:
-            candidate = inspect_models(model_name=settings.model)
-            if candidate is None:
-                raise RavenError("Selected model is unavailable.")
-            validate_artifact(find_artifact(candidate.name))
+            if target is LLAMA:
+                candidate = inspect_models(model_name=settings.model)
+                if candidate is None:
+                    raise RavenError("Selected model is unavailable.")
+                validate_artifact(find_artifact(candidate.name))
+            else:
+                option = next(o for o in runtime_policy.options(settings.model, settings.reasoning)
+                              if o.runtime is target)
+                if not option.selectable:
+                    raise RavenError(f"{target.name} is not compatible: {option.reason}")
+                if not option.need.ready:
+                    raise RavenError(f"{target.name} is not ready ({option.state.lower()}).")
             if cancel_event is not None and cancel_event.is_set():
                 raise KeyboardInterrupt
         except (RavenError, OSError, KeyboardInterrupt) as error:
             return False, str(error) or "Model change cancelled."
         self.close()
         try:
-            self.start(settings, quiet=True, cancel_event=cancel_event)
-            _save_model_settings(settings)
+            self.start(settings, quiet=True, cancel_event=cancel_event, runtime=target)
+            _save_model_settings(settings, runtime=runtime)
         except (RavenError, OSError, KeyboardInterrupt) as error:
             self.close()
             try:
-                self.start(previous, quiet=True)
+                self.start(previous, quiet=True, runtime=previous_adapter)
             except (RavenError, OSError) as rollback:
                 raise RavenError(f"Model change failed and rollback failed: {rollback}") from error
-            return False, f"Model change failed; previous model restored. {str(error) or 'Cancelled.'}"
-        return True, f"Model changed to {self.runtime[3]} (reasoning: {settings.reasoning})."
+            what = "Runtime" if settings == previous else "Model"
+            return False, f"{what} change failed; previous {what.lower()} restored. {str(error) or 'Cancelled.'}"
+        self.notice = note
+        if settings == previous:
+            return True, f"Runtime changed to {target.name} {target.version} ({self.runtime[3]})."
+        suffix = f" {note}" if note else ""
+        return True, f"Model changed to {self.runtime[3]} on {target.name} (reasoning: {settings.reasoning}).{suffix}"
+
+
+    def activate_runtime(self, runtime: str, *, cancel_event: threading.Event | None = None,
+                         progress=None) -> tuple[bool, str]:
+        """/runtime: acquire what the runtime needs for the active model (selecting it is
+        the user's authorization), then switch transactionally. The current runtime keeps
+        serving until the new one is verified and running."""
+        from raven.setup import runtimes as install
+        settings = self.settings
+        if settings is None or self.runtime is None:
+            return False, "No active model."
+        option = next((o for o in runtime_policy.options(settings.model, settings.reasoning)
+                       if o.runtime.id == runtime), None)
+        if option is None:
+            return False, f"Unknown inference runtime: {runtime}"
+        if not option.selectable:
+            return False, f"{option.runtime.name} is not available: {option.reason or option.need.unavailable}"
+        if not option.need.ready:
+            try:
+                if option.runtime.id == "kapitsa":
+                    install.install_kapitsa(cancel_event=cancel_event, progress=progress)
+                else:
+                    install.install_llama(settings.model, cancel_event=cancel_event, progress=progress)
+            except KeyboardInterrupt:
+                return False, "Runtime installation cancelled; partial downloads resume next time."
+            except (RuntimeError, OSError) as error:
+                return False, f"{option.runtime.name} installation failed: {error}"
+        if progress is not None:
+            progress("Loading model...")
+        return self.switch(settings, runtime=runtime, cancel_event=cancel_event)
+
+
+def _start_selected(manager: ModelManager, settings: ModelSettings | None, *, spinner: bool) -> None:
+    """Start on the policy's runtime; if a runtime other than llama.cpp fails to start,
+    keep the working llama.cpp path for this session and say why."""
+    if settings is None:
+        manager.start(None, spinner=spinner)
+        return
+    runtime, note = runtime_policy.select(settings.model, settings.reasoning)
+    try:
+        manager.start(settings, spinner=spinner, runtime=runtime)
+        manager.notice = note
+    except (RavenError, OSError) as error:
+        if runtime is LLAMA:
+            raise
+        manager.start(settings, spinner=spinner, runtime=LLAMA)
+        manager.notice = f"{runtime.name} could not start ({error}); using llama.cpp for this session."
 
 
 @contextmanager
@@ -135,13 +213,13 @@ def managed_models(*, spinner: bool = False, offer_fast=None):
         settings = _load_model_settings()
         try:
             try:
-                manager.start(settings, spinner=spinner)
+                _start_selected(manager, settings, spinner=spinner)
             except (RavenError, OSError) as error:
                 fast_ready = any(p.name == FAST_MODEL for p in list_models())
                 if (offer_fast is None or settings is None or settings.model == FAST_MODEL
                         or not fast_ready or not offer_fast(error)):
                     raise
-                manager.start(ModelSettings(FAST_MODEL), spinner=spinner)
+                _start_selected(manager, ModelSettings(FAST_MODEL), spinner=spinner)
             yield manager
         finally:
             manager.close()

@@ -4,9 +4,9 @@ import signal
 import sys
 
 from raven.chat.turn import _DEFAULT_MAX_TOKENS, _MAX_TOKENS_LIMIT
-from raven.engine import profiles
-from raven.engine.control import _runtime_capabilities
+from raven.engine.llama import LLAMA
 from raven.models.registry import _load_model_settings
+from raven.models import runtime_policy
 from raven.engine.server import managed_server
 from raven.errors import RavenError
 from raven.models.manager import managed_models
@@ -54,15 +54,23 @@ def main(argv: list[str] | None = None) -> int:
             interface = _tui if use_tui else _plain_interactive
             offer = _offer_fast if sys.stdin.isatty() else None
             with managed_models(spinner=use_tui, offer_fast=offer) as manager:
+                if manager.notice:
+                    print(_sanitize(manager.notice), file=sys.stderr)
                 return interface(*manager.runtime, max_tokens=args.max_tokens, manager=manager)
-        with managed_server(spinner=use_tui) as (port, alias, child, label):
-            caps = _runtime_capabilities(port)
+        settings = _load_model_settings()
+        runtime, note = (runtime_policy.select(settings.model, settings.reasoning)
+                         if settings is not None else (LLAMA, ""))
+        if note:
+            print(_sanitize(note), file=sys.stderr)
+        with managed_server(spinner=use_tui, runtime=runtime) as (port, alias, child, label):
+            caps = runtime.capabilities(port)
             limit = min(args.max_tokens, (caps.context or args.max_tokens * 2) // 2)
-            profile = profiles.for_settings(_load_model_settings())
+            profile = runtime.profile(settings)
             return _run_turn(port, alias, child, args.prompt, max_tokens=limit,
                              tools_enabled=caps.tools is not False,
                              turn_seconds=profile.turn_seconds, cache_prompt=profile.prompt_reuse,
-                             tool_guidance=profile.tool_guidance)
+                             tool_guidance=profile.tool_guidance, runtime=runtime,
+                             request_fields=runtime.request_fields(settings.reasoning if settings else "off"))
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)
         return 1
