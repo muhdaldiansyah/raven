@@ -4,13 +4,13 @@ import sys
 import threading
 
 from raven.errors import RavenError
-from raven.paths import workspace_lock
+from raven.paths import _install_hint, workspace_lock
 from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capabilities
 from raven.engine import profiles
 from raven.engine.server import _managed_server_locked
 from raven.engine.warmup import Warmup
 from raven.chat.turn import warmup_payload
-from .registry import (FAST_MODEL, ModelSettings, inspect_models, list_models, validate_artifact,
+from .registry import (DEFAULT_MODEL, ModelSettings, inspect_models, list_models, validate_artifact,
                        find_artifact, _load_model_settings, _save_model_settings)
 
 
@@ -116,9 +116,10 @@ class ModelManager:
 
 
 @contextmanager
-def managed_models(*, spinner: bool = False, offer_fast=None):
-    """Start the saved model. If it fails and offer_fast(error) explicitly accepts,
-    start the Fast model for this session only; never fall back silently."""
+def managed_models(*, spinner: bool = False, offer_default=None):
+    """Start the saved model. If it fails and offer_default(error) explicitly accepts,
+    start the Default model for this session only; never fall back silently, never
+    fall back from Default itself, and never change the saved selection."""
     with workspace_lock() as lock:
         manager = ModelManager(lock)
         settings = _load_model_settings()
@@ -126,11 +127,18 @@ def managed_models(*, spinner: bool = False, offer_fast=None):
             try:
                 manager.start(settings, spinner=spinner)
             except (RavenError, OSError) as error:
-                fast_ready = any(p.name == FAST_MODEL for p in list_models())
-                if (offer_fast is None or settings is None or settings.model == FAST_MODEL
-                        or not fast_ready or not offer_fast(error)):
+                default_ready = any(p.name == DEFAULT_MODEL for p in list_models())
+                if settings is None or settings.model == DEFAULT_MODEL:
+                    if settings is not None and isinstance(error, RavenError):
+                        raise RavenError(f"{error} If the Default model is damaged, run "
+                                         f"`{_install_hint()} --force` to reinstall it.") from error
                     raise
-                manager.start(ModelSettings(FAST_MODEL), spinner=spinner)
+                if not default_ready:
+                    raise RavenError(f"{error} The Default model is not installed; run "
+                                     f"`{_install_hint()}` to install it.") from error
+                if offer_default is None or not offer_default(error):
+                    raise
+                manager.start(ModelSettings(DEFAULT_MODEL), spinner=spinner)
             yield manager
         finally:
             manager.close()

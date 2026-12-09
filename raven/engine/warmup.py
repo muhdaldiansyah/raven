@@ -2,7 +2,7 @@
 
 The server keeps the processed prefix (system prompt and tool schema) in its slot, so the
 first real turn re-reads only the user's message. Measured on an M2: Qwen4 first-turn TTFT
-24.7 s -> 1.6 s, Fast 3.1 s -> 0.2 s.
+24.7 s -> 1.6 s, Qwen3.5-4B 3.1 s -> 0.2 s.
 
 The request streams because llama-server stops a streamed request within ~0.1 s of the
 client disconnecting, while a non-streamed one runs its prefill to the end (measured).

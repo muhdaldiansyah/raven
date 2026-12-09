@@ -33,7 +33,7 @@ class RuntimeProfile:
 
 # Prompt reuse keeps the slot's prefix in RAM between requests (--cache-ram stays 0).
 # Hybrid recurrent models (qwen35) resume only from a context checkpoint; four are enough
-# for chat turns. Measured on Fast: follow-up TTFT 2.9-3.6 s -> ~0.5 s, footprint 0.62 GiB.
+# for chat turns. Measured on Qwen3.5-4B: follow-up TTFT 2.9-3.6 s -> ~0.5 s, footprint 0.62 GiB.
 GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE, ("--ctx-checkpoints", "4"), prompt_reuse=True)
 
 # Qwen4-35B-A3B (qwen4exp) on unified memory. Every weight stays in the clean,
@@ -105,4 +105,4 @@ def preflight(profile: RuntimeProfile) -> None:
         level = _pressure_level()
         if level is not None and level > 1:
             raise RavenError("System memory pressure is elevated; this model streams its weights from "
-                             "the SSD and would make the Mac unresponsive. Close other apps, or select Fast.")
+                             "the SSD and would make the Mac unresponsive. Close other apps, or select the Default model.")

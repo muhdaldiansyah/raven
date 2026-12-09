@@ -11,31 +11,33 @@ from test_advisor import payload, encode
 
 
 class CatalogTests(unittest.TestCase):
-    def test_default_fast_and_custom_categories(self):
+    def test_default_advanced_and_custom_categories(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             models = root / "models"
             models.mkdir()
             other = models / "other.gguf"
             other.touch()
-            self.assertEqual(catalog.CATEGORIES, ("Default", "Fast", "Custom"))
+            self.assertEqual(catalog.CATEGORIES, ("Default", "Advanced", "Custom"))
             self.assertEqual(catalog.RECOMMENDATIONS, ())
             self.assertEqual(catalog.local_choices("Default", root), ())
-            self.assertIn("not installed", catalog.unavailable("Default", root))
-            fast = models / registry.FAST_MODEL
-            fast.touch()
-            self.assertEqual(catalog.local_choices("Fast", root), (fast,))
-            first = models / registry.DEFAULT_MODEL
+            self.assertIn("install.py", catalog.unavailable("Default", root))
+            self.assertEqual(catalog.local_choices("Advanced", root), ())
+            self.assertIn("never downloaded", catalog.unavailable("Advanced", root))
+            default = models / registry.DEFAULT_MODEL
+            default.touch()
+            self.assertEqual(catalog.local_choices("Default", root), (default,))
+            first = models / registry.ADVANCED_MODEL
             first.touch()
-            # One shard of two: Default is incomplete and never selectable.
-            self.assertEqual(catalog.local_choices("Default", root), ())
-            self.assertIn("1 of 2 shards", catalog.unavailable("Default", root))
+            # One shard of two: Advanced is incomplete and never selectable.
+            self.assertEqual(catalog.local_choices("Advanced", root), ())
+            self.assertIn("1 of 2 shards", catalog.unavailable("Advanced", root))
             self.assertEqual(len(catalog.incomplete(root)), 1)
-            self.assertEqual(catalog.local_choices("Custom", root), (fast, other))
-            second = models / registry.DEFAULT_MODEL.replace("00001-of", "00002-of")
+            self.assertEqual(catalog.local_choices("Custom", root), (default, other))
+            second = models / registry.ADVANCED_MODEL.replace("00001-of", "00002-of")
             second.touch()
-            self.assertEqual(catalog.local_choices("Default", root), (first,))
-            self.assertEqual(catalog.local_choices("Custom", root), (first, fast, other))
+            self.assertEqual(catalog.local_choices("Advanced", root), (first,))
+            self.assertEqual(catalog.local_choices("Custom", root), (default, first, other))
             self.assertEqual(catalog.incomplete(root), ())
 
     def test_offline_cache_and_show_more(self):

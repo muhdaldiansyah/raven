@@ -41,7 +41,7 @@ class JourneyTests(unittest.TestCase):
         self.enterContext(patch("raven.paths._ROOT", root))
         (root / "models").mkdir()
         raw = model_bytes()
-        old_path = root / "models" / registry._PREFERRED_MODEL
+        old_path = root / "models" / registry.DEFAULT_MODEL
         old_path.write_bytes(raw)
         old = registry.ModelSettings(old_path.name)
         registry._save_model_settings(old)
@@ -106,7 +106,7 @@ class JourneyTests(unittest.TestCase):
                                     for y in range(screen.height))
                 if "Ready" in visible and old_path.stem in visible:
                     ready.set()
-                if "Select model category" in visible:
+                if "Select model" in visible:
                     category.set()
                 if "Fast (cached estimates)" in visible:
                     listing.set()

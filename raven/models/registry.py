@@ -23,10 +23,9 @@ def validate_gguf(path: Path) -> None:
         raise RavenError(f"Invalid or corrupted GGUF model ({path})")
 
 
-DEFAULT_MODEL = "Qwen4-35B-A3B-AD-IQ2-PLE4-Mixed-v1-00001-of-00002.gguf"
-FAST_MODEL = "Qwen3.5-4B-Q4_K_M.gguf"
-_PREFERRED_MODEL = FAST_MODEL  # pinned installer model
-_PREFERENCE = (DEFAULT_MODEL, FAST_MODEL)
+DEFAULT_MODEL = "Qwen3.5-4B-Q4_K_M.gguf"  # pinned installer model
+ADVANCED_MODEL = "Qwen4-35B-A3B-AD-IQ2-PLE4-Mixed-v1-00001-of-00002.gguf"  # optional, never automatic
+_PREFERENCE = (DEFAULT_MODEL, ADVANCED_MODEL)  # listing order
 _SPLIT = re.compile(r"^(?P<stem>.+)-(?P<index>\d{5})-of-(?P<count>\d{5})\.gguf$", re.IGNORECASE)
 _REASONING_MODES = ("off", "auto", "on")
 _MODEL_CONFIG = Path(".raven/config.json")
@@ -115,10 +114,18 @@ def find_artifact(model_name: str, root: Path | None = None) -> ModelArtifact:
     raise RavenError("Selected GGUF model is not available in models/.")
 
 
+def automatic_choice(candidates: tuple[Path, ...]) -> Path | None:
+    """The model used when there is no valid saved selection: Default when it is complete,
+    else the first other model. Advanced is only ever selected explicitly."""
+    for path in candidates:
+        if path.name == DEFAULT_MODEL:
+            return path
+    return next((p for p in candidates if p.name != ADVANCED_MODEL), None)
+
+
 def inspect_models(root: Path | None = None, *, model_name: str | None = None) -> Path | None:
     if model_name is None:
-        candidates = list_models(root)
-        return candidates[0] if candidates else None
+        return automatic_choice(list_models(root))
     return find_artifact(model_name, root).files[0]
 
 
@@ -129,8 +136,7 @@ def validate_artifact(artifact: ModelArtifact) -> None:
 
 def _load_model_settings(root: Path | None = None) -> ModelSettings | None:
     candidates = list_models(root)
-    if not candidates:
-        return None
+    fallback = automatic_choice(candidates)
     path = local_path(_MODEL_CONFIG, root)
     try:
         with path.open("rb") as handle:
@@ -147,8 +153,9 @@ def _load_model_settings(root: Path | None = None) -> ModelSettings | None:
     except FileNotFoundError:
         pass
     except (OSError, ValueError, RavenError, TypeError):
-        print("Model configuration unavailable; using the default local model.", file=sys.stderr)
-    return ModelSettings(candidates[0].name)
+        if fallback is not None:
+            print("Model configuration unavailable; using the Default model.", file=sys.stderr)
+    return ModelSettings(fallback.name) if fallback is not None else None
 
 
 def _save_model_settings(settings: ModelSettings, root: Path | None = None) -> None:

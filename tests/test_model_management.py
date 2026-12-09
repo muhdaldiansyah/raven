@@ -31,7 +31,7 @@ class ModelManagementTests(unittest.TestCase):
         self.enterContext(patch("raven.paths._ROOT", self.root))
         models = self.root / "models"
         models.mkdir()
-        self.qwen = models / registry._PREFERRED_MODEL
+        self.qwen = models / registry.DEFAULT_MODEL
         self.other = models / "MiniCPM5-2B-Q4_K_M.gguf"
         gguf(self.qwen)
         gguf(self.other)
@@ -264,7 +264,7 @@ class ModelManagementTests(unittest.TestCase):
                     for y in range(screen.height))
                 if any("Ready" in line and self.qwen.stem in line for line in visible.splitlines()):
                     initial.set()
-                if "Select model category" in visible and "Custom" in visible:
+                if "Select model" in visible and "Custom" in visible:
                     categories.set()
                 if "Select model" in visible and self.other.name in visible:
                     picker.set()
