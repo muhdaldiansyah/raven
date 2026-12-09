@@ -1,4 +1,4 @@
-"""Model categories: Default, Fast and Custom; offline recommendation browsing is paused."""
+"""Installed model categories; offline recommendation browsing is paused."""
 from dataclasses import dataclass
 import platform
 import shutil
@@ -10,8 +10,8 @@ from raven.models import advisor_cache, advisor_provider, recommendation
 from raven.models.registry import DEFAULT_MODEL, FAST_MODEL, list_artifacts, list_models
 from pathlib import Path
 
-CATEGORIES = ("Default", "Fast", "Custom")
-DESCRIPTIONS = ("Qwen4-35B-A3B IQ2, low memory", "Qwen3.5-4B Q4_K_M, responsive",
+CATEGORIES = ("Fast", "Qwen4", "Custom")
+DESCRIPTIONS = ("Qwen3.5-4B Q4_K_M, starter model", "Qwen4-35B-A3B IQ2, manual installation",
                 "Installed GGUF models")
 # Recommendation categories browsed from the WhichLLM cache. Empty while paused;
 # browse() and the confirmation/acquisition flow remain intact.
@@ -58,7 +58,7 @@ class Browse:
 
 def local_choices(category, root=None):
     models = list_models(root)
-    if category == "Default":
+    if category == "Qwen4":
         return tuple(p for p in models if p.name == DEFAULT_MODEL)
     if category == "Fast":
         return tuple(p for p in models if p.name == FAST_MODEL)
@@ -69,7 +69,7 @@ def local_choices(category, root=None):
 
 def unavailable(category, root=None) -> str:
     """Why a local category is empty: missing, incomplete or no models."""
-    name = {"Default": DEFAULT_MODEL, "Fast": FAST_MODEL}.get(category)
+    name = {"Qwen4": DEFAULT_MODEL, "Fast": FAST_MODEL}.get(category)
     if name is None:
         return "No complete GGUF models in models/."
     for artifact in list_artifacts(root):

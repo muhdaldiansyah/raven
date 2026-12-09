@@ -53,7 +53,7 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(errors.RavenError, "secondary shard"):
             registry.inspect_models(self.root, model_name=SHARD2)
 
-    def test_default_then_fast_preference_without_saved_selection(self):
+    def test_fast_then_qwen4_preference_without_saved_selection(self):
         gguf_with_arch(self.models / "Alpha.gguf", "llama")
         gguf_with_arch(self.models / registry.FAST_MODEL, "qwen35")
         self.assertEqual(registry.inspect_models(self.root).name, registry.FAST_MODEL)
@@ -61,6 +61,11 @@ class ArtifactTests(unittest.TestCase):
         # A lone first shard is incomplete: Fast stays first.
         self.assertEqual(registry.inspect_models(self.root).name, registry.FAST_MODEL)
         gguf_with_arch(self.models / registry.DEFAULT_MODEL.replace("00001-of", "00002-of"), None)
+        self.assertEqual(registry.inspect_models(self.root).name, registry.FAST_MODEL)
+        saved = registry.ModelSettings(registry.DEFAULT_MODEL, "off")
+        registry._save_model_settings(saved, self.root)
+        self.assertEqual(registry._load_model_settings(self.root), saved)
+        (self.models / registry.FAST_MODEL).unlink()
         self.assertEqual(registry.inspect_models(self.root).name, registry.DEFAULT_MODEL)
 
     def test_validate_artifact_checks_every_shard(self):

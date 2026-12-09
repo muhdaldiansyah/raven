@@ -12,7 +12,15 @@ dist/
 CLAUDE.md
 
 # Local engineering notes, research and evaluation runs (not published)
-/docs/
+/docs/*
+!/docs/reference.md
+!/docs/design.md
+!/docs/release-checklist.md
 /research/
 /iterations/
 /qualification/
+
+# Local secrets
+.env
+.env.*
+!.env.example
