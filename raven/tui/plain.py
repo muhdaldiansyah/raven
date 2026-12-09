@@ -11,13 +11,11 @@ from raven.engine.control import _confirm_idle
 from raven.errors import RavenError
 from raven.models.manager import ModelManager
 from raven.models import performance
-from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
 from raven.tools.evidence import _format_sources
 from .render import _format_footer
-from .catalog import (CATEGORIES, RECOMMENDATIONS, browse, local_choices, candidate_label, unavailable,
-                      incomplete, EMPTY)
+from .catalog import CATEGORIES, local_choices, unavailable, incomplete
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
@@ -117,7 +115,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         session.context_size = manager.capabilities.context
     print(
         f"Raven ({_sanitize(label)})\n"
-        "Local inference via llama.cpp; web search sends only search queries externally.\n"
+        "Local inference via llama.cpp; web searches and page requests go to external services.\n"
         "Type /help for commands.\n"
     )
     while True:
@@ -151,42 +149,6 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                 if category not in tuple(str(i) for i in range(1, len(CATEGORIES) + 1)):
                     continue
                 category = CATEGORIES[int(category)-1]
-                if category in RECOMMENDATIONS:
-                    browser = browse(category)
-                    if not browser.rows:
-                        print(EMPTY)
-                        continue
-                    print('Cached estimates; runtime verification required.')
-                    shown = browser.visible
-                    for i, rec in enumerate(shown, 1):
-                        print(f"{i}. {_sanitize(candidate_label(rec))}")
-                    if browser.has_more and input('Show more? [y/N]: ').strip().lower() == 'y':
-                        shown = browser.rows
-                        for i, rec in enumerate(shown[3:], 4):
-                            print(f"{i}. {_sanitize(candidate_label(rec))}")
-                    choice = input("Select number (empty cancels): ").strip()
-                    if not re.fullmatch(r"[0-9]{1,2}", choice) or not 1 <= int(choice) <= len(shown):
-                        continue
-                    rec = shown[int(choice)-1]
-                    row = rec.candidate
-                    print(_sanitize(f'Source: huggingface.co/{row["artifact_repo_id"]}/{row["artifact_filename"]}'))
-                    print(f'Expected size: {row["file_size_bytes"]:,} bytes')
-                    if input("Download, verify and activate? Type yes: ").strip().lower() != "yes":
-                        continue
-                    try:
-                        path = acquire_recommendation(rec, confirmed=True, progress=print)
-                        ok, message = manager.switch(ModelSettings(path.name, "off"))
-                        print(_sanitize(message))
-                    except KeyboardInterrupt:
-                        print("Model acquisition cancelled.")
-                    except (OSError, ValueError, RuntimeError) as error:
-                        print(_sanitize(str(error)))
-                    if manager.runtime is None:
-                        return 1
-                    port, alias, child, label = manager.runtime
-                    session.last_usage = None
-                    session.context_size = manager.capabilities.context or CONTEXT_SIZE
-                    continue
                 choices = local_choices(category)
                 if not choices:
                     print(_sanitize(unavailable(category)))
@@ -205,6 +167,8 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                     continue
                 ok, message = manager.switch(ModelSettings(choices[int(choice)-1].name, mode))
                 print(_sanitize(message))
+                if manager.runtime is None:
+                    return 1
                 port, alias, child, label = manager.runtime
                 session.last_usage = None
                 session.context_size = manager.capabilities.context or CONTEXT_SIZE
