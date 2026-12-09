@@ -18,6 +18,7 @@ from .config import (
     _SEARCH_BACKEND, _SEARCH_REGION, _SEARCH_SAFESEARCH, _SEARCH_DEADLINE_SECONDS,
     _SEARCH_OUTPUT_BYTES,
 )
+from . import search_policy
 from .protocol import _privacy_block_reason
 from .evidence import SearchEvidence, _error_evidence, _normalize_search_results, _SEARCH_STATUS_MESSAGES
 
@@ -53,49 +54,18 @@ def _search_worker_main() -> int:
         try:
             import ddgs
             from ddgs import DDGS
-            from ddgs.exceptions import DDGSException, RatelimitException, TimeoutException
+            from ddgs.exceptions import RatelimitException, TimeoutException
             if getattr(ddgs, "__version__", None) != _SEARCH_VERSION:
                 return _emit({"status": "unavailable", "results": [], "reason": "version_mismatch"})
         except ImportError:
             return _emit({"status": "unavailable", "results": [], "reason": "missing_dependency"})
 
-        try:
-            with DDGS(timeout=timeout, verify=True) as client:
-                rows = client.text(
-                    query,
-                    region=region,
-                    safesearch=safesearch,
-                    max_results=max_results,
-                    backend=backend,
-                )
-        except RatelimitException:
-            return _emit({"status": "rate_limited", "results": []})
-        except TimeoutException:
-            return _emit({"status": "timeout", "results": []})
-        except DDGSException as error:
-            msg = str(error).lower()
-            if "no results found" in msg:
-                return _emit({"status": "no_results", "results": []})
-            if "timed out" in msg or "timeout" in msg:
-                return _emit({"status": "timeout", "results": []})
-            if "ratelimit" in msg or "429" in msg:
-                return _emit({"status": "rate_limited", "results": []})
-            return _emit({"status": "unavailable", "results": []})
-        except Exception:
-            return _emit({"status": "unavailable", "results": []})
-
-        if not rows:
-            return _emit({"status": "no_results", "results": []})
-        slim = [
-            {
-                "title": r.get("title", ""),
-                "href": r.get("href") or r.get("url") or "",
-                "body": r.get("body") or r.get("snippet") or "",
-            }
-            for r in list(rows)[: max_results * 2]
-            if isinstance(r, dict)
-        ]
-        return _emit({"status": "ok", "results": slim})
+        ends = time.monotonic() + float(req.get("budget", _SEARCH_DEADLINE_SECONDS))
+        with DDGS(timeout=timeout, verify=True) as client:
+            return _emit(search_policy.search(
+                client, query, region=region, safesearch=safesearch, max_results=max_results, backend=backend,
+                ratelimit=RatelimitException, timeout=TimeoutException,
+                time_left=lambda: ends - time.monotonic(), http_timeout=timeout))
     except Exception:
         return _emit({"status": "unavailable", "results": []})
 
@@ -247,6 +217,7 @@ def _execute_web_search(
         "backend": _SEARCH_BACKEND,
         "region": _SEARCH_REGION,
         "safesearch": _SEARCH_SAFESEARCH,
+        "budget": max(0.0, deadline_seconds - 1.0),  # the worker's own share, after process start-up
     }, ensure_ascii=False, allow_nan=False).encode("utf-8")
 
     outcome, raw_out = _run_worker(_search_worker_command(), payload, deadline_seconds=deadline_seconds,

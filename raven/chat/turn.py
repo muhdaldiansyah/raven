@@ -15,7 +15,8 @@ import urllib.parse
 from raven.errors import RavenError
 from raven.engine.context import _count_context_tokens
 from raven.engine.stream import _CHAT_SECONDS, _REQUEST_BYTES, _StreamOutcome, _stream_completion
-from raven.tools.config import _SEARCH_DEADLINE_SECONDS
+from raven.tools.config import _SEARCH_DEADLINE_SECONDS, _SEARCH_NEWS_DEADLINE_SECONDS
+from raven.tools.search_policy import is_news_query
 from raven.tools.protocol import _WEB_FETCH_TOOL, _WEB_FIND_TOOL, _WEB_SEARCH_TOOL, _validate_web_call
 from raven.tools.evidence import SearchEvidence, _error_evidence, _search_summary_line, _select_sources
 from raven.tools.web_search import _execute_web_search
@@ -214,7 +215,8 @@ class _Turn:
             evidence = _error_evidence("history_query_blocked")
         else:
             evidence = _execute_web_search(
-                query, deadline_seconds=min(_SEARCH_DEADLINE_SECONDS, self.left()),
+                query, deadline_seconds=min(_SEARCH_NEWS_DEADLINE_SECONDS if is_news_query(query)
+                                            else _SEARCH_DEADLINE_SECONDS, self.left()),
                 cancel_event=self.cancel_event, child_poll=self.child_poll)
         if self.context is not None:
             evidence = _offset_evidence(evidence, self.context.source_offset)

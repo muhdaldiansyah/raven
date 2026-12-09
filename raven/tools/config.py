@@ -17,4 +17,5 @@ _SEARCH_MAX_URL_CHARS = 2048
 _SEARCH_MAX_EVIDENCE_BYTES = 6_144  # Conservative <= 2,048 tokens budget
 _SEARCH_HTTP_TIMEOUT = 5
 _SEARCH_DEADLINE_SECONDS = 10.0
+_SEARCH_NEWS_DEADLINE_SECONDS = 16.0  # room for the news fallback after an empty web search
 _SEARCH_OUTPUT_BYTES = 131_072

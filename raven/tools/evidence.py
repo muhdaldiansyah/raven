@@ -47,6 +47,11 @@ _SEARCH_STATUS_MESSAGES: dict[str, str] = {
         "Do not call tools again, do not guess, do not answer from memory, and do not invent references; "
         "state clearly that web search was rate limited."
     ),
+    "provider_error": (
+        "The web search providers returned an error. "
+        "Do not call tools again, do not guess, do not answer from memory, and do not invent references; "
+        "state clearly that web search failed."
+    ),
     "unavailable": (
         "Web search is currently unavailable. "
         "Do not call tools again, do not guess, do not answer from memory, and do not invent references; "
@@ -70,6 +75,7 @@ _SEARCH_USER_STATUS: dict[str, str] = {
     "no_results": "No web search results found.",
     "timeout": "Web search timed out.",
     "rate_limited": "Web search rate limited.",
+    "provider_error": "Web search providers returned an error.",
     "unavailable": "Web search unavailable.",
     "invalid_query": "Web search skipped (invalid query).",
     "privacy_blocked": "Web search blocked (sensitive query).",
@@ -181,10 +187,14 @@ def _normalize_search_results(raw_rows: object) -> SearchEvidence:
             continue
         seen_urls.add(canon)
         seen_content.add(dedup_key)
-        entries.append((
-            {"id": len(entries) + 1, "title": title, "domain": domain, "snippet": snippet},
-            url,
-        ))
+        item: dict[str, object] = {"id": len(entries) + 1, "title": title, "domain": domain, "snippet": snippet}
+        date = row.get("date")
+        if isinstance(date, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            item["date"] = date  # publication day from the news endpoint
+        publisher = _neutralize_untrusted_text(row.get("publisher") or "", _SEARCH_MAX_DOMAIN_CHARS)
+        if publisher:
+            item["publisher"] = publisher
+        entries.append((item, url))
         if len(entries) >= _SEARCH_MAX_RESULTS:
             break
 
