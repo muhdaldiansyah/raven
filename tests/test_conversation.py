@@ -155,6 +155,54 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(seen[0][1]["messages"], seen[1][1]["messages"])
         self.assertEqual(seen[1][1]["messages"][1]["content"], "My name is Aldi")
 
+    def _search_then_final(self, finals, seen):
+        """Call 1 requests a search; each later call runs the next callable in `finals`."""
+        ev = evidence.SearchEvidence("ok", ({"id": 1, "title": "Docs", "domain": "example.com",
+                                        "snippet": "Evidence"},), {1: "https://example.com/"})
+        def stream(port, alias, payload, **kwargs):
+            seen.append(payload)
+            if len(seen) == 1:
+                return engine_stream._StreamOutcome("", "tool_calls", tool_calls=(
+                    engine_stream.ToolCall("call", "web_search", '{"query":"Python docs"}'),))
+            return finals[len(seen) - 2](kwargs)
+        with patch("raven.chat.turn._count_context_tokens", return_value=300), \
+             patch("raven.chat.turn._stream_completion", side_effect=stream), \
+             patch("raven.chat.turn._MAX_TOOL_STEPS", 1), \
+             patch("raven.chat.turn._execute_web_search", return_value=ev):
+            return turn.stream_chat(1, "qwen", "Search Python docs", context=cv.ConversationSession().begin())
+
+    def test_final_call_that_imitates_a_tool_call_is_retried_once_in_plain_text(self):
+        def imitates(kwargs):
+            raise errors.RavenError("The model server attempted a prohibited second tool call")
+        def answers(kwargs):
+            kwargs["on_text"]("Found it [1].")
+            return engine_stream._StreamOutcome("Found it [1].", "stop")
+        seen = []
+        reply = self._search_then_final([imitates, answers], seen)
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(seen[2]["tool_choice"], "none")
+        self.assertEqual(seen[2]["messages"][-1]["role"], "user")
+        self.assertIn("Tool use has ended", seen[2]["messages"][-1]["content"])
+        self.assertEqual(sum("Tool use has ended" in str(m["content"]) for m in seen[2]["messages"]), 1)
+        self.assertIn("Found it", reply.text)
+
+    def test_persistent_tool_call_imitation_still_fails(self):
+        def imitates(kwargs):
+            raise errors.RavenError("The model server attempted a prohibited second tool call")
+        seen = []
+        with self.assertRaises(errors.RavenError):
+            self._search_then_final([imitates, imitates], seen)
+        self.assertEqual(len(seen), 3)
+
+    def test_no_retry_once_answer_text_was_shown(self):
+        def late(kwargs):
+            kwargs["on_text"]("Partial answer ")
+            raise errors.RavenError("The model server attempted a prohibited second tool call")
+        seen = []
+        with self.assertRaises(errors.RavenError):
+            self._search_then_final([late], seen)
+        self.assertEqual(len(seen), 2)
+
     def test_search_keeps_context_in_both_calls_and_offsets_ids(self):
         s = cv.ConversationSession()
         add(s, "Earlier question", "Earlier reply")
