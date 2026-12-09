@@ -175,7 +175,7 @@ class ContextSizeTests(unittest.TestCase):
         s = cv.ConversationSession()
         s.context_size = 2048
         with patch.object(turn, "_stream_completion", side_effect=fake_stream), \
-                patch.object(turn, "_count_context_tokens", return_value=10):
+                patch("raven.engine.llama._count_context_tokens", return_value=10):
             turn.stream_chat(1, "a", "hi", max_tokens=4096, tools_enabled=False, context=s.begin())
         self.assertEqual(seen["max_tokens"], 1024)
 
@@ -203,7 +203,7 @@ class ContextSizeTests(unittest.TestCase):
                         decode_tps=None, predicted_ms=None)
         s = cv.ConversationSession()
         with patch.object(turn, "_stream_completion", side_effect=fake_stream), \
-                patch.object(turn, "_count_context_tokens", return_value=10):
+                patch("raven.engine.llama._count_context_tokens", return_value=10):
             for prompt in ("hi", "and then?"):
                 context = s.begin()
                 reply = turn.stream_chat(1, "a", prompt, context=context)
@@ -251,7 +251,7 @@ class FastOfferTests(unittest.TestCase):
                 raise errors.RavenError("default failed")
             yield 1, "alias", Mock(), "Fast"
         with patch.object(model_manager, "_managed_server_locked", side_effect=launch), \
-                patch.object(model_manager, "_runtime_capabilities", return_value=control.ModelCapabilities()):
+                patch("raven.engine.llama._runtime_capabilities", return_value=control.ModelCapabilities()):
             try:
                 with model_manager.managed_models(offer_fast=offer) as manager:
                     return started, manager.settings.model

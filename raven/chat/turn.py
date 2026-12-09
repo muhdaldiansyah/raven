@@ -13,7 +13,8 @@ import time
 import urllib.parse
 
 from raven.errors import RavenError
-from raven.engine.context import _count_context_tokens
+from raven.engine.llama import LLAMA
+from raven.engine.runtime import Runtime
 from raven.engine.stream import _CHAT_SECONDS, _REQUEST_BYTES, _StreamOutcome, _stream_completion
 from raven.tools.config import _SEARCH_DEADLINE_SECONDS, _SEARCH_NEWS_DEADLINE_SECONDS
 from raven.tools.search_policy import is_news_query
@@ -86,7 +87,8 @@ def _turn_system_prompt(tools_enabled: bool, tool_guidance: str, *, conversation
     return system_prompt
 
 
-def warmup_payload(alias: str, *, tools_enabled: bool, tool_guidance: str = "") -> dict:
+def warmup_payload(alias: str, *, tools_enabled: bool, tool_guidance: str = "",
+                   fields: dict | None = None) -> dict:
     """A conversation's first call up to the user's text, for engine.warmup.
 
     It renders the same system prompt and tool schema as the first turn of a conversation
@@ -94,6 +96,7 @@ def warmup_payload(alias: str, *, tools_enabled: bool, tool_guidance: str = "") 
     and the one-token output are thrown away.
     """
     payload: dict[str, object] = {
+        **(fields or {}),
         "model": alias, "max_tokens": 1, "temperature": 0, "n": 1, "cache_prompt": True,
         "messages": [{"role": "system", "content": _turn_system_prompt(tools_enabled, tool_guidance,
                                                                        conversation=True)},
@@ -168,8 +171,9 @@ class _Turn:
 
     def __init__(self, prompt: str, port: int, max_tokens: int, deadline: float,
                  context: TurnContext | None, cancel_event: threading.Event | None,
-                 child_poll: Callable[[], int | None] | None) -> None:
+                 child_poll: Callable[[], int | None] | None, runtime: Runtime = LLAMA) -> None:
         self.prompt, self.port, self.max_tokens, self.deadline = prompt, port, max_tokens, deadline
+        self.runtime = runtime
         self.context, self.cancel_event, self.child_poll = context, cancel_event, child_poll
         self.messages: list[dict] = []
         self.results: list[tuple[int, dict]] = []  # (message index, tool result)
@@ -211,8 +215,8 @@ class _Turn:
             try:
                 fitted = fit_context(
                     payload, self.context,
-                    lambda p: _count_context_tokens(self.port, p, deadline=self.deadline,
-                                                    cancel_event=self.cancel_event),
+                    lambda p: self.runtime.count_tokens(self.port, p, deadline=self.deadline,
+                                                        cancel_event=self.cancel_event),
                     self.max_tokens, _REQUEST_BYTES)
                 return fitted.payload, fitted
             except ContextOverflow as exc:
@@ -307,7 +311,9 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 tools_enabled: bool = True,
                 context: TurnContext | None = None,
                 cache_prompt: bool = False,
-                tool_guidance: str = "") -> Reply:
+                tool_guidance: str = "",
+                runtime: Runtime | None = None,
+                request_fields: dict | None = None) -> Reply:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
     if not isinstance(prompt, str) or not prompt or "\0" in prompt:
@@ -323,9 +329,11 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         # Reserve at most half of the active window for output.
         max_tokens = min(max_tokens, context.context_size // 2)
 
-    turn = _Turn(prompt, port, max_tokens, time.monotonic() + timeout_seconds, context, cancel_event, child_poll)
+    turn = _Turn(prompt, port, max_tokens, time.monotonic() + timeout_seconds, context, cancel_event, child_poll,
+                 runtime or LLAMA)
     system_prompt = _turn_system_prompt(tools_enabled, tool_guidance, conversation=context is not None)
     base_params: dict[str, object] = {
+        **(request_fields or {}),
         "model": alias,
         "max_tokens": max_tokens,
         "stream": True,

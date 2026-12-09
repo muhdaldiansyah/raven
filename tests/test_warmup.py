@@ -20,7 +20,7 @@ def first_call(tools_enabled: bool, tool_guidance: str = "") -> dict:
         return Mock(finish="stop", text="ok", tool_calls=(), input_tokens=1, output_tokens=1,
                     decode_tps=None, predicted_ms=None)
     with patch.object(turn, "_stream_completion", side_effect=fake_stream), \
-            patch.object(turn, "_count_context_tokens", return_value=10):
+            patch("raven.engine.llama._count_context_tokens", return_value=10):
         turn.stream_chat(1, "a", "hi", context=ConversationSession().begin(),
                          tools_enabled=tools_enabled, tool_guidance=tool_guidance)
     return sent[0]
@@ -109,7 +109,7 @@ class ManagerTests(unittest.TestCase):
     def test_confirm_idle_stops_warmup_and_uses_profile_bound(self):
         w = Mock()
         with patch.object(model_manager, "Warmup", return_value=w), \
-                patch.object(model_manager, "_confirm_idle") as confirm:
+                patch("raven.engine.llama._confirm_idle") as confirm:
             m = self._manager(profiles.QWEN4_SSD)
             m.warm()
             m.confirm_idle()

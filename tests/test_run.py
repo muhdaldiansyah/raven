@@ -1266,7 +1266,7 @@ class SubprocessLifecycleTests(unittest.TestCase):
                 raise KeyboardInterrupt
 
             self._control(pid_file=str(pid_file))
-            with patch.object(server, "_wait_ready", side_effect=cancel_after_spawn):
+            with patch("raven.engine.llama._wait_ready", side_effect=cancel_after_spawn):
                 with self.assertRaises(KeyboardInterrupt):
                     with server.managed_server():
                         pass

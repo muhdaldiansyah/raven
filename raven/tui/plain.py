@@ -25,7 +25,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               tools_enabled: bool = True, session: ConversationSession | None = None,
               settings: ModelSettings | None = None, turn_seconds: float | None = None,
               cache_prompt: bool = False, tool_guidance: str = "",
-              confirm_idle: Callable[[], None] | None = None) -> int:
+              confirm_idle: Callable[[], None] | None = None,
+              runtime=None, request_fields: dict | None = None) -> int:
     context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
@@ -61,6 +62,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             on_search_info=show_search if terminal else None,
             child_poll=child.poll,
             tools_enabled=tools_enabled, context=context, cache_prompt=cache_prompt, tool_guidance=tool_guidance,
+            runtime=runtime, request_fields=request_fields,
             **({"timeout_seconds": turn_seconds} if turn_seconds else {}),
         )
     except (KeyboardInterrupt, RavenError) as exc:
@@ -219,6 +221,8 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                   turn_seconds=manager.profile.turn_seconds if manager is not None else None,
                   cache_prompt=manager is not None and manager.profile.prompt_reuse,
                   tool_guidance=manager.profile.tool_guidance if manager is not None else "",
-                  confirm_idle=manager.confirm_idle if manager is not None else None)
+                  confirm_idle=manager.confirm_idle if manager is not None else None,
+                  runtime=manager.adapter if manager is not None else None,
+                  request_fields=manager.request_fields if manager is not None else None)
         if child.poll() is not None:
             return 1

@@ -5,8 +5,10 @@ import threading
 
 from raven.errors import RavenError
 from raven.paths import workspace_lock
-from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capabilities
+from raven.engine.control import ModelCapabilities
 from raven.engine import profiles
+from raven.engine.llama import LLAMA
+from raven.engine.runtime import Runtime
 from raven.engine.server import _managed_server_locked
 from raven.engine.warmup import Warmup
 from raven.chat.turn import warmup_payload
@@ -22,18 +24,25 @@ class ModelManager:
         self.runtime = None
         self.capabilities = ModelCapabilities()
         self.profile = profiles.GENERIC
+        self.adapter: Runtime = LLAMA
         self._server = None
         self._warmup: Warmup | None = None
+
+    @property
+    def request_fields(self) -> dict:
+        """Fields every chat request to the active runtime carries (thinking control)."""
+        return self.adapter.request_fields(self.settings.reasoning if self.settings else "off")
 
     def start(self, settings: ModelSettings | None, *, spinner: bool = False,
               quiet: bool = False, cancel_event: threading.Event | None = None):
         if self._server is not None:
             raise RavenError("A model is already running.")
+        adapter = LLAMA
         server = _managed_server_locked(self.lock, spinner=spinner, settings=settings,
-                                        quiet=quiet, cancel_event=cancel_event)
+                                        quiet=quiet, cancel_event=cancel_event, runtime=adapter)
         runtime = server.__enter__()
         try:
-            caps = _runtime_capabilities(runtime[0])
+            caps = adapter.capabilities(runtime[0])
             if settings is not None and settings.reasoning == "on" and caps.reasoning is False:
                 raise RavenError("The loaded chat template reports no thinking support.")
             if cancel_event is not None and cancel_event.is_set():
@@ -41,10 +50,10 @@ class ModelManager:
         except BaseException:
             server.__exit__(*sys.exc_info())
             raise
-        self._server, self.runtime = server, runtime
+        self._server, self.runtime, self.adapter = server, runtime, adapter
         self.settings = settings or ModelSettings(inspect_models().name)
         self.capabilities = caps
-        self.profile = profiles.for_settings(self.settings)
+        self.profile = adapter.profile(self.settings)
         self.warm()
 
     def warm(self) -> None:
@@ -53,10 +62,11 @@ class ModelManager:
         self.stop_warmup()
         if self.runtime is None or not self.profile.prompt_reuse:
             return
-        port, alias = self.runtime[0], self.runtime[1]
-        payload = warmup_payload(alias, tools_enabled=self.capabilities.tools is not False,
-                                 tool_guidance=self.profile.tool_guidance)
-        self._warmup = Warmup(port, payload, self.profile.turn_seconds)
+        self._warmup = Warmup(self.runtime[0], self._warmup_payload(), self.profile.turn_seconds)
+
+    def _warmup_payload(self) -> dict:
+        return warmup_payload(self.runtime[1], tools_enabled=self.capabilities.tools is not False,
+                              tool_guidance=self.profile.tool_guidance, fields=self.request_fields)
 
     def stop_warmup(self) -> None:
         """Disconnect an unfinished warm-up so the slot is free (cancel, switch, exit)."""
@@ -69,7 +79,8 @@ class ModelManager:
         turn waited behind, then wait for the server to release it."""
         self.stop_warmup()
         if self.runtime is not None:
-            _confirm_idle(self.runtime[0], self.runtime[2], self.profile.cancel_seconds)
+            self.adapter.confirm_idle(self.runtime[0], self.runtime[2], self.profile.cancel_seconds,
+                                      self._warmup_payload())
 
     def close(self):
         self.stop_warmup()
