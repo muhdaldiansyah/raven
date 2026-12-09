@@ -26,17 +26,7 @@ MIN_SAMPLES = 3
 TTL = 30 * 24 * 3600
 
 
-def _identity(settings, root=None, runtime=None):
-    """Observations belong to one model artifact on one runtime build; switching either
-    starts a separate series (a different runtime measures different weights)."""
-    if runtime == "kapitsa":
-        from raven.engine.kapitsa import PROFILE
-        from raven.setup import assets, runtimes
-        weights = runtimes.kapitsa_model_dir(root) / "model.safetensors"
-        return {"model": settings.model, "size": sum(size for _, size, _ in assets.KAPITSA_MODEL_FILES),
-                "mtime_ns": weights.stat().st_mtime_ns, "reasoning": settings.reasoning,
-                "runtime": PROFILE.name, "context": PROFILE.context,
-                "platform": sys.platform, "machine": platform.machine(), "cpu": platform.processor()}
+def _identity(settings, root=None):
     path = inspect_models(root, model_name=settings.model)
     artifact = find_artifact(path.name, root)
     profile = resolve(artifact)
@@ -127,7 +117,7 @@ class Observed:
     max_tps: float
 
 
-def record(settings, reply, root=None, *, now=None, runtime=None):
+def record(settings, reply, root=None, *, now=None):
     """Best effort, caller holds Raven workspace lock; never changes chat outcome."""
     if settings is None or reply.finish != "stop" or reply.searched or reply.inference_calls != 1:
         return False
@@ -136,7 +126,7 @@ def record(settings, reply, root=None, *, now=None, runtime=None):
     if not _valid_sample(sample, now):
         return False
     try:
-        identity = _identity(settings, root, runtime)
+        identity = _identity(settings, root)
         if not _valid_identity(identity):
             return False
         rows = _load(root, now)
@@ -150,9 +140,9 @@ def record(settings, reply, root=None, *, now=None, runtime=None):
         return False
 
 
-def observed(settings, root=None, *, now=None, runtime=None):
+def observed(settings, root=None, *, now=None):
     try:
-        identity = _identity(settings, root, runtime)
+        identity = _identity(settings, root)
         rows = _load(root, time.time() if now is None else now)
         matching = [r for r in rows if r["identity"] == identity]
         if not matching or len(matching[-1]["samples"]) < MIN_SAMPLES:
@@ -163,8 +153,8 @@ def observed(settings, root=None, *, now=None, runtime=None):
         return None
 
 
-def summary(settings, root=None, *, runtime=None):
-    stats = observed(settings, root, runtime=runtime) if settings is not None else None
+def summary(settings, root=None):
+    stats = observed(settings, root) if settings is not None else None
     if stats is None:
         return "Observed decode: insufficient samples"
     return f"Observed decode: {stats.median_tps:.1f} tok/s median (n={stats.samples})"

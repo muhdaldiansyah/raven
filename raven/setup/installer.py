@@ -8,7 +8,7 @@ from raven.paths import _ROOT, local_path, workspace_lock
 from raven.models.registry import inspect_models, validate_gguf
 from raven.tui.dependencies import _TUI_VERSION, _TUI_DIR
 from raven.tools.config import _SEARCH_VERSION, _SEARCH_DIR
-from .assets import KAPITSA_MIN_MACOS, KAPITSA_VERSION, LLAMA_TAG, LLAMA_BASE_URL, MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE, platform_asset, _normalize_platform
+from .assets import LLAMA_TAG, LLAMA_BASE_URL, MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE, platform_asset, _normalize_platform
 from .download import _download, _sha256_file, _format_bytes
 from .archive import _extract_llama, _llama_installed
 from .dependencies import _install_tui, _install_search
@@ -87,20 +87,6 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
     return exe_path, model_path
 
 
-def _install_kapitsa() -> None:
-    """Same pinned, verified acquisition as /runtime; it does not change the saved runtime."""
-    from raven.engine.host import detect
-    from raven.setup import runtimes
-    host = detect()
-    if host.os != "macos" or not host.apple_silicon or (host.os_version and host.os_version < KAPITSA_MIN_MACOS):
-        raise RuntimeError("Kapitsa is released for Apple Silicon macOS 14 or later only.")
-    busy = "Raven is currently running or installing in this workspace. Stop it before running install.py."
-    with workspace_lock(busy_message=busy):
-        runtimes.install_kapitsa(progress=lambda message: print(message, file=sys.stderr, flush=True))
-    print(f"Kapitsa {KAPITSA_VERSION} and its Qwen3.5-4B MLX model are installed and verified. "
-          "Select it with /runtime.", file=sys.stderr, flush=True)
-
-
 def main(argv: list[str] | None = None) -> int:
     if sys.version_info < (3, 12):
         print("install error: Raven requires Python 3.12 or later.", file=sys.stderr)
@@ -115,8 +101,6 @@ def main(argv: list[str] | None = None) -> int:
     # Recommendation discovery is paused while the selector offers only Default, Fast and Custom.
     parser.add_argument("--advisor", action="store_true", help="also run optional WhichLLM model discovery")
     parser.add_argument("--skip-advisor", action="store_true", help=argparse.SUPPRESS)  # now the default
-    parser.add_argument("--kapitsa", action="store_true",
-                        help="also install the pinned Kapitsa runtime and its Qwen3.5-4B MLX model (Apple Silicon)")
     args = parser.parse_args(argv)
     try:
         install(dry_run=args.dry_run, force=args.force)
@@ -125,8 +109,6 @@ def main(argv: list[str] | None = None) -> int:
             _install_search(force=args.force)
             if args.advisor and not args.skip_advisor:
                 prepare_advisor(force=args.force)
-            if args.kapitsa:
-                _install_kapitsa()
     except (RuntimeError, OSError) as error:
         print(f"install error: {error}", file=sys.stderr)
         return 1

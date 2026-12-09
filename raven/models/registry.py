@@ -29,8 +29,6 @@ _PREFERRED_MODEL = FAST_MODEL  # pinned installer model
 _PREFERENCE = (DEFAULT_MODEL, FAST_MODEL)
 _SPLIT = re.compile(r"^(?P<stem>.+)-(?P<index>\d{5})-of-(?P<count>\d{5})\.gguf$", re.IGNORECASE)
 _REASONING_MODES = ("off", "auto", "on")
-RUNTIME_IDS = ("llama.cpp", "kapitsa")
-_MAX_RUNTIME_PREFERENCES = 16  # keeps config.json well under its 4 KiB read limit
 _MODEL_CONFIG = Path(".raven/config.json")
 
 
@@ -100,13 +98,6 @@ def list_artifacts(root: Path | None = None) -> tuple[ModelArtifact, ...]:
         a.name.casefold(), a.name)))
 
 
-def display_name(model: str) -> str:
-    """The logical model's name, independent of any runtime artifact or quantization."""
-    names = {DEFAULT_MODEL: "Qwen4-35B-A3B (Default)", FAST_MODEL: "Qwen3.5-4B (Fast)"}
-    split = _SPLIT.match(model)
-    return names.get(model, split["stem"] if split else Path(model).stem)
-
-
 def list_models(root: Path | None = None) -> tuple[Path, ...]:
     """Selectable models: the primary file of every complete artifact."""
     return tuple(a.files[0] for a in list_artifacts(root) if a.complete)
@@ -160,46 +151,7 @@ def _load_model_settings(root: Path | None = None) -> ModelSettings | None:
     return ModelSettings(candidates[0].name)
 
 
-def _load_runtime_preferences(root: Path | None = None) -> dict[str, str]:
-    """Explicit per-model runtime choices; invalid entries are ignored, not fatal.
-
-    Configurations written before runtimes existed have none, so every model follows the
-    runtime policy until the user picks a runtime in /runtime.
-    """
-    try:
-        with local_path(_MODEL_CONFIG, root).open("rb") as handle:
-            raw = handle.read(4097)
-        data = json.loads(raw) if len(raw) <= 4096 else None
-    except (OSError, ValueError, RavenError):
-        return {}
-    prefs = data.get("runtimes") if isinstance(data, dict) else None
-    if not isinstance(prefs, dict):
-        return {}
-    valid = {}
-    for model, runtime in list(prefs.items())[:_MAX_RUNTIME_PREFERENCES]:
-        try:
-            ModelSettings(model)
-        except (RavenError, TypeError):
-            continue
-        if runtime in RUNTIME_IDS:
-            valid[model] = runtime
-    return valid
-
-
-def _save_model_settings(settings: ModelSettings, root: Path | None = None, *,
-                         runtime: str | None = None) -> None:
-    """Atomically save the selection; runtime records an explicit choice for this model.
-    Other models' runtime choices are kept."""
-    if runtime is not None and runtime not in RUNTIME_IDS:
-        raise RavenError("Unknown inference runtime.")
-    prefs = _load_runtime_preferences(root)
-    if runtime is not None:
-        prefs.pop(settings.model, None)
-        prefs[settings.model] = runtime
-        prefs = dict(list(prefs.items())[-_MAX_RUNTIME_PREFERENCES:])
-    document = {"model": settings.model, "reasoning": settings.reasoning}
-    if prefs:
-        document["runtimes"] = prefs
+def _save_model_settings(settings: ModelSettings, root: Path | None = None) -> None:
     destination = local_path(_MODEL_CONFIG, root)
     destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     temporary = None
@@ -207,7 +159,7 @@ def _save_model_settings(settings: ModelSettings, root: Path | None = None, *,
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent,
                                 prefix=".model-config-", delete=False) as handle:
             temporary = Path(handle.name)
-            json.dump(document, handle, indent=2)
+            json.dump({"model": settings.model, "reasoning": settings.reasoning}, handle, indent=2)
             handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())

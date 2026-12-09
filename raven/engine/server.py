@@ -1,4 +1,4 @@
-"""Managed local inference server lifecycle, independent of the runtime adapter."""
+"""Managed local llama-server lifecycle."""
 from contextlib import contextmanager
 import os
 import secrets
@@ -9,14 +9,44 @@ from tempfile import TemporaryFile
 import threading
 
 from raven.errors import RavenError
-from raven.paths import workspace_lock
-from raven.models.registry import ModelSettings, _load_model_settings
+from raven.paths import _executable_path, _install_hint, local_path, workspace_lock
+from raven.models.registry import (ModelSettings, find_artifact, inspect_models, validate_artifact,
+                                   _load_model_settings, _SPLIT)
 from raven.text import _sanitize
 from raven.glyphs import _select_glyphs
-from .control import _HOST
-from .llama import LLAMA, _server_command  # noqa: F401  (_server_command: llama.cpp command, tests)
+from .control import _HOST, _wait_ready
 from .process import _attach_windows_job, _close_windows_job, _stop
-from .runtime import Runtime
+from .profiles import RuntimeProfile, preflight, resolve
+
+
+def _server_command(port: int, alias: str, *, settings: ModelSettings | None = None
+                    ) -> tuple[list[str], dict[str, str], str, RuntimeProfile]:
+    executable = local_path(_executable_path())
+    if not executable.is_file() or not os.access(executable, os.X_OK):
+        raise RavenError(f"The llama-server executable is unavailable ({executable}). Run `{_install_hint()}` first.")
+    weights = inspect_models(model_name=settings.model if settings is not None else None)
+    if weights is None:
+        raise RavenError(f"Missing GGUF model in models/. Run `{_install_hint()}` first.")
+    artifact = find_artifact(weights.name)
+    validate_artifact(artifact)
+    profile = resolve(artifact)
+    preflight(profile)
+    command = [
+        str(executable), "-m", str(weights),
+        "--host", _HOST, "--port", str(port), "--alias", alias,
+        "--parallel", "1", "--ctx-size", str(profile.context),
+        "--jinja", "--offline", "--no-context-shift",
+        "--reasoning", settings.reasoning if settings else "off", "--cache-ram", "0", "--no-cache-prompt", "--no-webui",
+        *profile.args,
+    ]
+    env = {key: value for key, value in os.environ.items() if not key.startswith(("LLAMA_", "GGML_"))}
+    env.update(profile.env)
+    if sys.platform.startswith("linux"):
+        lib_dir = str(executable.parent)
+        existing = env.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = f"{lib_dir}:{existing}" if existing else lib_dir
+    split = _SPLIT.match(weights.name)
+    return command, env, split["stem"] if split else weights.stem, profile
 
 
 def _read_tail(log, limit: int = 4096) -> str:
@@ -27,15 +57,12 @@ def _read_tail(log, limit: int = 4096) -> str:
 
 @contextmanager
 def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettings | None = None,
-                           quiet: bool = False, cancel_event: threading.Event | None = None,
-                           runtime: Runtime | None = None):
-    runtime = runtime or LLAMA
+                           quiet: bool = False, cancel_event: threading.Event | None = None):
     with socket.socket() as probe:
         probe.bind((_HOST, 0))
         port = probe.getsockname()[1]
     alias = "raven-" + secrets.token_hex(12)
-    launch = runtime.launch(port, alias, settings)
-    command, env, label, profile = launch.argv, launch.env, launch.label, launch.profile
+    command, env, label, profile = _server_command(port, alias, settings=settings)
     job: int | None = None
     child: subprocess.Popen | None = None
     with TemporaryFile() as log:
@@ -43,7 +70,7 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
         clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
         last_spinner_len = 0
         if not use_spinner and not quiet:
-            print(f"Loading {runtime.process_name}...", file=sys.stderr, flush=True)
+            print("Loading llama-server...", file=sys.stderr, flush=True)
         elif use_spinner:
             glyphs = _select_glyphs(getattr(sys.stderr, "encoding", None))
             use_ansi = "NO_COLOR" not in os.environ and os.name != "nt"
@@ -82,15 +109,15 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
             try:
                 limit = profile.startup_seconds
                 if use_spinner:
-                    runtime.wait_ready(child, port, alias, on_tick=_draw_spinner, timeout=limit)
+                    _wait_ready(child, port, alias, on_tick=_draw_spinner, timeout=limit)
                 else:
                     def check_cancel(_tick):
                         if cancel_event is not None and cancel_event.is_set():
                             raise KeyboardInterrupt
                     if cancel_event is None:
-                        runtime.wait_ready(child, port, alias, timeout=limit)
+                        _wait_ready(child, port, alias, timeout=limit)
                     else:
-                        runtime.wait_ready(child, port, alias, on_tick=check_cancel, timeout=limit)
+                        _wait_ready(child, port, alias, on_tick=check_cancel, timeout=limit)
             except RavenError as error:
                 detail = _read_tail(log)
                 raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
@@ -106,8 +133,8 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
 
 
 @contextmanager
-def managed_server(*, spinner: bool = False, runtime: Runtime | None = None):
+def managed_server(*, spinner: bool = False):
     with workspace_lock() as lock:
         settings = _load_model_settings()
-        with _managed_server_locked(lock, spinner=spinner, settings=settings, runtime=runtime) as server:
-            yield server
+        with _managed_server_locked(lock, spinner=spinner, settings=settings) as runtime:
+            yield runtime

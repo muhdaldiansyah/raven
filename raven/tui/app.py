@@ -14,10 +14,7 @@ from raven.errors import RavenError
 from raven.models.manager import ModelManager
 from raven.models import performance
 from raven.models.acquisition import acquire_recommendation
-from raven.models.registry import ModelSettings, _REASONING_MODES, list_models, display_name
-from raven.models import runtime_policy
-from raven.engine.host import detect as detect_host, free_disk_bytes
-from raven.paths import local_path
+from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
 from raven.tools.evidence import SearchEvidence
 from .dependencies import _load_tui
@@ -25,8 +22,7 @@ from .commands import _matching_slash_commands, _copy_to_clipboard
 from .layout import _select_glyphs, _tui_style_dict, _merge_fragments, _join_visual_lines, _truncate_width, _display_width
 from .stream import _StreamBlockCommitter
 from .chrome import activity_fragments, menu_fragments, status_bar_fragments
-from .selector import (model_picker_fragments, category_fragments, recommendation_fragments, confirmation_fragments,
-                       runtime_picker_fragments, runtime_confirm_fragments)
+from .selector import model_picker_fragments, category_fragments, recommendation_fragments, confirmation_fragments
 from .catalog import CATEGORIES, RECOMMENDATIONS, Browse, browse, local_choices, unavailable, incomplete, PENDING
 from .view import build_application
 from .render import (_format_welcome_card, _format_user_turn, _format_search_result,
@@ -84,8 +80,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     browser = Browse('Fast')
     switching_model = False
     acquiring_label = None
-    runtime_options: tuple = ()
-    runtime_index = 0
 
     menu_index = 0
     menu_dismissed_text: str | None = None
@@ -234,7 +228,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         out_frags.extend(flushed)
         if reply is not None:
             if manager is not None:
-                performance.record(manager.settings, reply, runtime=manager.adapter.id)
+                performance.record(manager.settings, reply)
             last_reply_text = reply.text
             turns_count += 1
             total_in_tokens += reply.input_tokens or 0
@@ -292,28 +286,16 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             choosing_model = True
             app.invalidate()
             return True
-        if cmd == "/runtime" and manager is not None:
-            _open_runtime_picker()
-            return True
         if cmd in ("/model", "/status"):
             notice_text, notice_until = "", 0.0
-            artifact = manager.adapter.artifact(manager.settings) if manager is not None else None
             emit_above(_format_model_block(clean_label, min(max_tokens, session.context_size // 2), turns_count,
-                                           total_in_tokens, total_out_tokens, glyphs, session.context_size,
-                                           runtime=(f"{manager.adapter.name} {manager.adapter.version}"
-                                                    if manager is not None else None),
-                                           artifact=(f"{artifact.label} · {artifact.format} · {artifact.quantization}"
-                                                     if artifact is not None else None)))
+                                           total_in_tokens, total_out_tokens, glyphs, session.context_size))
             emit_above([("class:muted", "  Context: " + session.status() + "\n\n")])
             if manager is not None:
                 reasoning = manager.settings.reasoning
                 tool_state = "unverified" if manager.capabilities.tools is None else ("reported supported" if manager.capabilities.tools else "unavailable")
                 emit_above([("class:muted", f"  Reasoning: {reasoning} | Native web tools: {tool_state}\n")])
-                emit_above([("class:muted", "  " + performance.summary(manager.settings, runtime=manager.adapter.id)
-                             + "\n")])
-                if manager.notice:
-                    emit_above([("class:warn", "  " + _sanitize(manager.notice) + "\n")])
-                emit_above([("", "\n")])
+                emit_above([("class:muted", "  " + performance.summary(manager.settings) + "\n\n")])
             return True
         return False
 
@@ -331,65 +313,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         session.context_size = manager.capabilities.context or CONTEXT_SIZE
         clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
         emit_above([("class:muted" if ok else "class:warn", "\n" + _sanitize(message) + "\n\n")])
-        app.invalidate()
-
-    def _open_runtime_picker() -> None:
-        nonlocal choosing_model, picker_page, runtime_options, runtime_index
-        try:
-            runtime_options = runtime_policy.options(manager.settings.model, manager.settings.reasoning)
-        except (OSError, RavenError) as error:
-            _set_notice(_sanitize(str(error)), 5.0)
-            return
-        runtime_index = next((i for i, o in enumerate(runtime_options) if o.runtime is manager.adapter), 0)
-        picker_page = "runtime"
-        choosing_model = True
-        app.invalidate()
-
-    def _choose_runtime() -> None:
-        nonlocal picker_page
-        option = runtime_options[runtime_index]
-        if not option.selectable:
-            _set_notice(_sanitize(f"{option.runtime.name}: {option.reason or option.need.unavailable}"), 5.0)
-            return
-        if option.need.download_bytes and picker_page == "runtime":
-            picker_page = "runtime-confirm"
-            app.invalidate()
-            return
-        _activate_runtime(option)
-
-    def _activate_runtime(option) -> None:
-        nonlocal choosing_model, worker, status, turn_started, acquiring_label
-        choosing_model = False
-        composer_buf.reset()
-        if worker is not None:
-            worker.join()
-        acquiring_label = f"{clean_label} {glyphs.dot} {option.runtime.name}"
-        status = "Checking runtime..."
-        turn_started = time.monotonic()
-        cancel.clear()
-        _ensure_ticker()
-        loop = app.loop
-
-        def set_progress(message):
-            nonlocal status
-            if not cancel.is_set():
-                status = message
-                app.invalidate()
-
-        def progress(message):
-            with suppress(RuntimeError):
-                loop.call_soon_threadsafe(set_progress, message)
-
-        def change():
-            try:
-                ok, message = manager.activate_runtime(option.runtime.id, cancel_event=cancel, progress=progress)
-            except Exception as error:
-                ok, message = False, str(error)
-            with suppress(RuntimeError):
-                loop.call_soon_threadsafe(_finish_model_switch, ok, message)
-
-        worker = threading.Thread(target=change, daemon=True)
-        worker.start()
         app.invalidate()
 
     def _open_category() -> None:
@@ -517,8 +440,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                     context=context,
                     cache_prompt=manager is not None and manager.profile.prompt_reuse,
                     tool_guidance=manager.profile.tool_guidance if manager is not None else "",
-                    runtime=manager.adapter if manager is not None else None,
-                    request_fields=manager.request_fields if manager is not None else None,
                     **({"timeout_seconds": manager.profile.turn_seconds} if manager is not None else {}),
                 )
                 post(finish_turn, reply=reply, elapsed=time.monotonic() - started, prompt=prompt, context=context)
@@ -558,9 +479,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     def submit(event) -> None:
         nonlocal hist_index, hist_draft, menu_dismissed_text, picker_page
         if choosing_model:
-            if picker_page in ('runtime', 'runtime-confirm'):
-                _choose_runtime()
-            elif picker_page == 'categories':
+            if picker_page == 'categories':
                 _open_category()
             elif picker_page == 'recommendations':
                 message = browser.enter()
@@ -633,14 +552,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     @keys.add("up")
     def key_up(event) -> None:
-        nonlocal menu_index, hist_index, hist_draft, model_index, reasoning_choice, category_index, runtime_index
+        nonlocal menu_index, hist_index, hist_draft, model_index, reasoning_choice, category_index
         if choosing_model:
-            if picker_page == 'runtime':
-                runtime_index = (runtime_index - 1) % len(runtime_options)
-                app.invalidate()
-                return
-            if picker_page == 'runtime-confirm':
-                return
             if picker_page == 'categories':
                 category_index = (category_index - 1) % len(CATEGORIES)
                 app.invalidate()
@@ -675,14 +588,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     @keys.add("down")
     def key_down(event) -> None:
-        nonlocal menu_index, hist_index, model_index, reasoning_choice, category_index, runtime_index
+        nonlocal menu_index, hist_index, model_index, reasoning_choice, category_index
         if choosing_model:
-            if picker_page == 'runtime':
-                runtime_index = (runtime_index + 1) % len(runtime_options)
-                app.invalidate()
-                return
-            if picker_page == 'runtime-confirm':
-                return
             if picker_page == 'categories':
                 category_index = (category_index + 1) % len(CATEGORIES)
                 app.invalidate()
@@ -736,11 +643,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                 composer_buf.reset()
                 app.invalidate()
                 return
-            if picker_page == 'runtime-confirm':
-                picker_page = 'runtime'
-                app.invalidate()
-                return
-            if picker_page not in ('categories', 'runtime'):
+            if picker_page != 'categories':
                 picker_page = 'categories'
                 app.invalidate()
                 return
@@ -804,14 +707,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
 
     def _model_picker_fragments() -> list[tuple[str, str]]:
         cols, rows = _term_size()
-        if picker_page == 'runtime':
-            return runtime_picker_fragments(cols, rows, glyphs, host_line=detect_host().summary(),
-                                            model_line=display_name(manager.settings.model),
-                                            options=runtime_options, index=runtime_index,
-                                            active_id=manager.adapter.id)
-        if picker_page == 'runtime-confirm':
-            return runtime_confirm_fragments(cols, glyphs, runtime_options[runtime_index],
-                                             free_disk_bytes(local_path(Path("."))))
         if picker_page == 'categories':
             return category_fragments(cols, glyphs, category_index)
         if picker_page == 'confirm':
@@ -838,10 +733,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                                     notice_active=time.monotonic() < notice_until,
                                     last_usage=session.last_usage, choosing_model=choosing_model,
                                     has_menu=bool(_active_menu()), has_input=bool(composer_buf.text),
-                                    context_size=session.context_size,
-                                    detail=(f"{manager.adapter.name} {glyphs.dot} Thinking "
-                                            f"{manager.settings.reasoning.title()}"
-                                            if manager is not None and manager.settings is not None else ""))
+                                    context_size=session.context_size)
 
     def _composer_prefix(line_number: int, wrap_count: int) -> list[tuple[str, str]]:
         if line_number == 0 and wrap_count == 0:

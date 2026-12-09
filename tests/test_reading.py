@@ -59,7 +59,7 @@ def run(script, prompt, *, fetch=None, search=SEARCH, context=None, events=None)
     with patch("raven.chat.turn._stream_completion", side_effect=script), \
          patch("raven.chat.turn._execute_web_search", return_value=search) as search_mock, \
          patch("raven.chat.reading._execute_web_fetch", side_effect=fetch or (lambda *a, **k: page("x"))) as fetch_mock, \
-         patch("raven.engine.llama._count_context_tokens", return_value=500):
+         patch("raven.chat.turn._count_context_tokens", return_value=500):
         reply = turn.stream_chat(1, "qwen", prompt, context=context,
                                  on_search_event=(lambda *e: events.append(e)) if events is not None else None)
     return reply, search_mock, fetch_mock

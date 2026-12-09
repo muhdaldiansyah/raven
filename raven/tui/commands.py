@@ -11,7 +11,6 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/reset", "Start a new conversation"),
     ("/copy", "Copy the last response to clipboard"),
     ("/model", "Select local model and reasoning mode"),
-    ("/runtime", "Select inference runtime for the model"),
     ("/status", "Show active model, limits, and session stats"),
     ("/exit", "Close Raven"),
 )

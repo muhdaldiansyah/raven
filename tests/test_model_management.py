@@ -114,7 +114,7 @@ class ModelManagementTests(unittest.TestCase):
         events, live, launch = self.fake_servers()
         manager = model_manager.ModelManager(Mock())
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
-                patch("raven.engine.llama._runtime_capabilities", return_value=control.ModelCapabilities(True, True)):
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(True, True)):
             manager.start(old)
             try:
                 ok, _ = manager.switch(new)
@@ -140,7 +140,7 @@ class ModelManagementTests(unittest.TestCase):
         events, live, launch = self.fake_servers(failing_model=self.other.name)
         manager = model_manager.ModelManager(Mock())
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
-                patch("raven.engine.llama._runtime_capabilities", return_value=control.ModelCapabilities(True, True)):
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(True, True)):
             manager.start(old)
             try:
                 ok, message = manager.switch(new)
@@ -159,7 +159,7 @@ class ModelManagementTests(unittest.TestCase):
         events, live, launch = self.fake_servers()
         manager = model_manager.ModelManager(Mock())
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
-                patch("raven.engine.llama._runtime_capabilities", return_value=control.ModelCapabilities()):
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities()):
             manager.start(old)
             try:
                 self.other.write_bytes(b"not a gguf")
@@ -179,7 +179,7 @@ class ModelManagementTests(unittest.TestCase):
         events, live, launch = self.fake_servers()
         manager = model_manager.ModelManager(Mock())
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
-                patch("raven.engine.llama._runtime_capabilities", side_effect=[
+                patch("raven.models.manager._runtime_capabilities", side_effect=[
                     control.ModelCapabilities(True, True), control.ModelCapabilities(False, False),
                     control.ModelCapabilities(True, True)]):
             manager.start(old)
@@ -296,7 +296,7 @@ class ModelManagementTests(unittest.TestCase):
             return turn.Reply(text, "stop", 5, 1)
 
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), \
-                patch("raven.engine.llama._runtime_capabilities", return_value=control.ModelCapabilities(True, True)), \
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(True, True)), \
                 create_pipe_input() as pipe:
             manager.start(old)
             def send():

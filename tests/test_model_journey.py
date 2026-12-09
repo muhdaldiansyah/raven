@@ -128,7 +128,7 @@ class JourneyTests(unittest.TestCase):
         self.enterContext(patch.object(tui_app, "CATEGORIES", ("Default", "Fast", "Best Quality", "Custom")))
         self.enterContext(patch.object(tui_app, "RECOMMENDATIONS", ("Fast", "Best Quality")))
         with patch("raven.models.manager._managed_server_locked", side_effect=launch), patch(
-                "raven.engine.llama._runtime_capabilities", return_value=control.ModelCapabilities()), patch.object(
+                "raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities()), patch.object(
                 acquisition.advisor_provider, "observe_hardware", side_effect=lambda *a: dict(snap["hardware"])), patch.object(
                 acquisition, "resolve_artifact", return_value=artifact) as resolve, patch.object(
                 download._OPENER, "open", side_effect=lambda *a, **kw: Response(raw)) as network, patch(
