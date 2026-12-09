@@ -63,8 +63,26 @@ def _news_rows(rows: list) -> list[dict]:
              "publisher": r.get("source") or ""} for r in rows]
 
 
+_RETRYABLE = ("no_results", "provider_error")  # DDGS's auto backend often answers an identical query differently
+
+
 def search(client, query: str, *, region: str, safesearch: str, max_results: int, backend: str,
            ratelimit: type, timeout: type, time_left=lambda: float("inf"), http_timeout: float = 0.0) -> dict[str, object]:
+    """One attempt, repeated once while time remains when the provider returned nothing usable."""
+    doc = _search_once(client, query, region=region, safesearch=safesearch, max_results=max_results,
+                       backend=backend, ratelimit=ratelimit, timeout=timeout, time_left=time_left,
+                       http_timeout=http_timeout)
+    if doc["status"] in _RETRYABLE and time_left() >= http_timeout + 0.5:
+        again = _search_once(client, query, region=region, safesearch=safesearch, max_results=max_results,
+                             backend=backend, ratelimit=ratelimit, timeout=timeout, time_left=time_left,
+                             http_timeout=http_timeout)
+        if again["status"] == "ok":
+            return {**again, "retried": True}
+    return doc
+
+
+def _search_once(client, query: str, *, region: str, safesearch: str, max_results: int, backend: str,
+                 ratelimit: type, timeout: type, time_left, http_timeout: float) -> dict[str, object]:
     """Web search first; for a news request whose web search found nothing usable, the news endpoint."""
     status, rows = _attempt(lambda: client.text(query, region=region, safesearch=safesearch,
                                                 max_results=max_results, backend=backend), ratelimit, timeout)
