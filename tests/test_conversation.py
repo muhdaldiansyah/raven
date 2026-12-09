@@ -129,11 +129,6 @@ class CoreTests(unittest.TestCase):
         self.assertNotIn("<tool_call>", messages[1]["content"])
         self.assertIn("\n", messages[0]["content"])
 
-    def test_query_gate_uses_current_text_only(self):
-        self.assertTrue(cv.literal_query("Python  DOCS", "Search Python docs today"))
-        self.assertFalse(cv.literal_query("private-project", "Search for it"))
-        self.assertFalse(cv.literal_query("Python docs 2026", "Search Python docs"))
-
     def test_tokenizer_invalid_count(self):
         s = cv.ConversationSession()
         for invalid in (None, -1, True, 2.5):
@@ -185,26 +180,48 @@ class InferenceTests(unittest.TestCase):
             self.assertEqual(payload["messages"][1]["content"], "Earlier question")
         self.assertEqual(json.loads(seen[1]["messages"][-1]["content"])["results"][0]["id"], 9)
 
-    def test_history_only_query_never_dispatched(self):
-        s = cv.ConversationSession()
-        add(s, "My internal name is private-project", "Noted")
-        seen = []
-        def stream(port, alias, payload, **kwargs):
-            seen.append(payload)
-            if len(seen) == 1:
-                return engine_stream._StreamOutcome("", "tool_calls", tool_calls=(
-                    engine_stream.ToolCall("call", "web_search", '{"query":"private-project"}'),))
-            kwargs["on_text"]("Please restate public keywords.")
-            return engine_stream._StreamOutcome("Please restate public keywords.", "stop")
-        with patch("raven.chat.turn._count_context_tokens", return_value=250), \
-             patch("raven.chat.turn._stream_completion", side_effect=stream), \
-             patch("raven.chat.turn._execute_web_search") as search:
-            r = turn.stream_chat(1, "qwen", "Search for it", context=s.begin())
-        search.assert_not_called()
-        self.assertEqual(r.search_status, "history_query_blocked")
-        self.assertEqual(r.evidence, ())
-        self.assertEqual(len(seen), 1)
-        self.assertIn("restate the public search keywords", r.text)
+    def test_contextual_and_reformulated_queries_are_dispatched(self):
+        cases = (
+            (None, "financial news today", "financial news today December 9 2026"),
+            ("hello", "financial news today", "financial news today December 9 2026"),
+            ("hello", "berita hari ini", "latest news today"),
+            ("Latest financial news in Indonesia", "What about Malaysia?", "Malaysia financial news today"),
+            ("apa khabar?", "berita terkini di Malaysia?", "Malaysia latest news"),
+        )
+        for earlier, prompt, query in cases:
+            with self.subTest(earlier=earlier, prompt=prompt):
+                s = cv.ConversationSession()
+                if earlier is not None:
+                    add(s, earlier, "Noted")
+                context = s.begin()
+                sid = context.source_offset + 1
+                ev = evidence.SearchEvidence("ok", (
+                    {"id": 1, "title": "News", "domain": "example.com", "snippet": "Evidence"},
+                ), {1: "https://example.com/"})
+                answer = f"Found it [{sid}]."
+                outcomes = (
+                    engine_stream._StreamOutcome("", "tool_calls", tool_calls=(
+                        engine_stream.ToolCall("call", "web_search", json.dumps({"query": query})),)),
+                    engine_stream._StreamOutcome(answer, "stop"),
+                )
+                pending = iter(outcomes)
+
+                def emit(port, alias, payload, **kwargs):
+                    outcome = next(pending)
+                    if outcome.finish != "tool_calls":
+                        kwargs["on_text"](outcome.text)
+                    return outcome
+
+                with patch("raven.chat.turn._count_context_tokens", return_value=250), \
+                     patch("raven.chat.turn._stream_completion", side_effect=emit) as stream, \
+                     patch("raven.chat.turn._execute_web_search", return_value=ev) as search:
+                    reply = turn.stream_chat(1, "qwen", prompt, context=context)
+                search.assert_called_once()
+                self.assertEqual(search.call_args.args[0], query)
+                self.assertEqual(reply.search_status, "ok")
+                self.assertEqual(reply.sources, ((sid, "https://example.com/"),))
+                self.assertEqual(reply.inference_calls, 2)
+                self.assertEqual(stream.call_count, 2)
 
     def test_historical_citation_stream_preserves_numeric_arrays(self):
         s = cv.ConversationSession()

@@ -18,12 +18,6 @@ def neutralize(text: str) -> str:
                   lambda m: "< " + m[1] if m[1] is not None else "[ " + m[2], text)
 
 
-def literal_query(query: str, prompt: str) -> bool:
-    def norm(value: str) -> str:
-        return " ".join(value.casefold().split())
-    return bool(norm(query)) and norm(query) in norm(prompt)
-
-
 @dataclass(frozen=True)
 class SourceSnapshot:
     id: int

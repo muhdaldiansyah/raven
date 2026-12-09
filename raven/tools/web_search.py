@@ -19,7 +19,6 @@ from .config import (
     _SEARCH_OUTPUT_BYTES,
 )
 from . import search_policy
-from .protocol import _privacy_block_reason
 from .evidence import SearchEvidence, _error_evidence, _normalize_search_results, _SEARCH_STATUS_MESSAGES
 
 
@@ -205,8 +204,6 @@ def _execute_web_search(
 ) -> SearchEvidence:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
-    if _privacy_block_reason(query) is not None:
-        return _error_evidence("privacy_blocked")
 
     search_dir = local_path(_SEARCH_DIR)
     payload = json.dumps({

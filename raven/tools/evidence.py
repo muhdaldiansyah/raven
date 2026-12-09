@@ -61,14 +61,6 @@ _SEARCH_STATUS_MESSAGES: dict[str, str] = {
         "Web search was skipped because the search query was empty or exceeded the 300-character limit. "
         "Do not call tools again and do not guess; state the limitation clearly."
     ),
-    "history_query_blocked": (
-        "Search was not sent: its keywords are not a contiguous part of the current user message. "
-        "Ask the user to restate the explicit public search keywords in their next message. Do not guess or search again."
-    ),
-    "privacy_blocked": (
-        "Web search was blocked because the query appeared to contain private or sensitive information. "
-        "Do not call tools again; explain clearly that sensitive information cannot be sent to web search."
-    ),
 }
 
 _SEARCH_USER_STATUS: dict[str, str] = {
@@ -78,8 +70,6 @@ _SEARCH_USER_STATUS: dict[str, str] = {
     "provider_error": "Web search providers returned an error.",
     "unavailable": "Web search unavailable.",
     "invalid_query": "Web search skipped (invalid query).",
-    "privacy_blocked": "Web search blocked (sensitive query).",
-    "history_query_blocked": "Web search not sent: restate the public search keywords.",
 }
 
 

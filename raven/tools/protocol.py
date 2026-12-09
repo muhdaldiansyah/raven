@@ -1,6 +1,5 @@
-"""Native web tool schema, privacy checks and strict call validation."""
+"""Native web tool schema and strict call validation."""
 import json
-import re
 from unicodedata import category
 
 from raven.errors import RavenError
@@ -15,8 +14,7 @@ _WEB_SEARCH_TOOL = {
         "description": (
             "Search the public web for current information, recent events, software documentation, "
             "external references, or facts that cannot be answered reliably without external evidence. "
-            "Do not use for tasks that require no external information. "
-            "Never include private or sensitive information in the query."
+            "Do not use for tasks that require no external information."
         ),
         "parameters": {
             "type": "object",
@@ -61,26 +59,6 @@ _WEB_ARGUMENTS = {"web_search": ({"query"}, {"query"}),
                   "web_fetch": ({"target"}, {"target", "query"}),
                   "web_find": ({"source_id", "query"}, {"source_id", "query"})}
 _WEB_ARGUMENT_CHARS = 2048
-
-_PRIVACY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("private_key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
-    ("api_key", re.compile(r"\b(?:sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{20,}|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]{10,}|hf_[A-Za-z0-9]{20,})\b")),
-    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")),
-    ("bearer_token", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}=*")),
-    ("connection_string", re.compile(r"(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|amqps|mssql|sqlserver|sftp|ftp|https?)://[^/\s:@]+:[^/\s@]+@[^\s]+")),
-    ("kv_connection_string", re.compile(r"(?i)(?:password|pwd)\s*=\s*[^;\s]{4,}[^\n]*(?:server|host|data\s+source|uid|user\s+id)\s*=|(?:server|host|data\s+source|uid|user\s+id)\s*=[^\n]*(?:password|pwd)\s*=\s*[^;\s]{4,}")),
-    ("inline_credential", re.compile(r"(?i)\b(?:password|passwd|pwd|passphrase|api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key)\s*(?:=|:|\bis\b)\s*['\"]?[^\s'\"]{6,}['\"]?")),
-    ("sensitive_path", re.compile(r"(?i)(?:^|\s)(?:~|/Users/|/home/|C:\\Users\\|/etc/)[^\s]*(?:\.ssh|id_rsa|id_ed25519|\.env\b|\.aws/credentials|shadow\b|passwd\b)")),
-    ("confidential", re.compile(r"(?i)\b(?:confidential|top\s+secret|strictly\s+private|internal\s+only|do\s+not\s+share)\b|\b\d{3}-\d{2}-\d{4}\b")),
-)
-
-
-def _privacy_block_reason(query: str) -> str | None:
-    for label, pattern in _PRIVACY_PATTERNS:
-        if pattern.search(query):
-            return label
-    return None
-
 
 def _strict_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     obj: dict[str, object] = {}

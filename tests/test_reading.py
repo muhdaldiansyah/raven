@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from raven.chat import session as cv
 from raven.chat import turn
+from raven.chat.reading import ReadingState
 from raven.engine import stream as engine_stream
 from raven.errors import RavenError
 from raven.tools import evidence, protocol
@@ -81,6 +82,11 @@ class ToolOfferingTests(unittest.TestCase):
         self.assertEqual(reply.sources, ((1, "https://www.python.org/downloads/"),))
         self.assertEqual(reply.inference_calls, 2)
         fetch.assert_not_called()
+
+    def test_direct_url_privacy_check_is_preserved(self):
+        state = ReadingState("Read https://example.com/?api_key=synthetic-example-only", 0)
+        self.assertFalse(state.can_fetch)
+        self.assertTrue(ReadingState("Read https://example.com/notes", 0).can_fetch)
 
     def test_direct_url_reading(self):
         script = Script(call("web_fetch", target="https://example.com/notes"), "The notes say hello [6].")
