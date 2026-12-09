@@ -28,6 +28,7 @@ _DEFAULT_MAX_TOKENS = 2048
 _MAX_TOKENS_LIMIT = 4096
 _PROMPT_BYTES = 16_384
 _MAX_TOOL_STEPS = 3
+_FINISH_NOTICE = "Tool use has ended. Answer now in plain text from the evidence above, without calling any tool."
 _TOOLS = {"web_search": _WEB_SEARCH_TOOL, "web_fetch": _WEB_FETCH_TOOL, "web_find": _WEB_FIND_TOOL}
 _UNCITED_NOTE = "Unverified web answer: the retrieved evidence was not cited."
 _NO_EVIDENCE_NOTE = "Unverified answer: web retrieval did not succeed."
@@ -434,10 +435,24 @@ def stream_chat(port: int, alias: str, prompt: str, *,
             on_status("Generating...")
         # Only sources shown in this turn can support the newly grounded answer.
         citation_filter = _CitationStreamFilter(dict(turn.current), on_text)
-        outcome = _stream_completion(
-            port, alias, payload, allow_tool_calls=bool(names), on_text=citation_filter.feed,
-            child_poll=child_poll, timeout_seconds=turn.left(), cancel_event=cancel_event,
-        )
+        try:
+            outcome = _stream_completion(
+                port, alias, payload, allow_tool_calls=bool(names), on_text=citation_filter.feed,
+                child_poll=child_poll, timeout_seconds=turn.left(), cancel_event=cancel_event,
+            )
+        except RavenError as error:
+            # With no tools left, some models still imitate the earlier tool-call format. If nothing
+            # was shown yet, ask once more for a plain answer; the prohibition itself is unchanged.
+            if names or citation_filter.text.strip() or "second tool call" not in str(error):
+                raise
+            payload = {**base_params, "messages": [*turn.messages, {"role": "user", "content": _FINISH_NOTICE}],
+                       "tool_choice": "none"}
+            payload, fitted = turn.fit(payload)
+            citation_filter = _CitationStreamFilter(dict(turn.current), on_text)
+            outcome = _stream_completion(
+                port, alias, payload, allow_tool_calls=False, on_text=citation_filter.feed,
+                child_poll=child_poll, timeout_seconds=turn.left(), cancel_event=cancel_event,
+            )
         outcomes.append(outcome)
         if outcome.finish != "tool_calls":
             break
