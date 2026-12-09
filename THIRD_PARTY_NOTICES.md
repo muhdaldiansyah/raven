@@ -25,6 +25,6 @@ These are the installer pins in [assets.py](raven/setup/assets.py); no local art
 
 AtomicChat's public model card lists the two AD-IQ2-PLE4-Mixed-v1 shards (23,390,925,088 bytes combined), derived from an Unsloth quantization of Qwen4. Both shards are required. Raven does not ship or automatically download them. The local files have not been matched to an immutable upstream revision and SHA-256 in this review. Users should verify origin, license and file integrity before use; a matching filename alone is not proof.
 
-[Apache License 2.0 text](https://www.apache.org/licenses/LICENSE-2.0).
+[Apache License 2.0 text](licenses/Apache-2.0.txt) (standard text from the [SPDX license list](https://github.com/spdx/license-list-data/blob/main/text/Apache-2.0.txt)).
 
 Python packages install additional dependencies (including wcwidth, click, lxml and primp); their licenses and versions are supplied by their distributions. This list is not a complete dependency SBOM or redistribution clearance. Review the actual installed distributions before bundling or redistributing them.

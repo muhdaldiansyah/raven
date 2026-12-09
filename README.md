@@ -85,7 +85,7 @@ Inference runs locally on loopback. Conversation context stays in memory and is 
 
 Web search sends search queries to external providers; page reading makes requests to external websites. Raven does not deliberately upload the full conversation or local files. Its query guard cannot detect every sensitive phrase. Avoid entering confidential information in requests that may trigger search.
 
-Once installed, local inference does not require internet access. Web retrieval does. Search providers can time out or return no results, and local models can misinterpret evidence or generate incorrect answers. A valid source link does not prove the answer is supported by that source.
+Once installed, local inference does not require internet access. Web retrieval does. Use `/quit` or a normal interrupt to shut down; a force-killed parent can leave its inference process running on POSIX systems. Search providers can time out or return no results, and local models can misinterpret evidence or generate incorrect answers. A valid source link does not prove the answer is supported by that source.
 
 ## Documentation
 
