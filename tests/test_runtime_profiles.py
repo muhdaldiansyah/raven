@@ -245,6 +245,9 @@ class FastOfferTests(unittest.TestCase):
         for name in (registry.DEFAULT_MODEL, registry.DEFAULT_MODEL.replace("00001-of", "00002-of"),
                      registry.FAST_MODEL):
             gguf_with_arch(models / name, None)
+        # Explicitly select optional Qwen4; the starter wins without a saved selection.
+        self.saved = registry.ModelSettings(registry.DEFAULT_MODEL, "off")
+        registry._save_model_settings(self.saved, self.root)
 
     def run_with(self, offer):
         started = []
@@ -263,7 +266,7 @@ class FastOfferTests(unittest.TestCase):
             except errors.RavenError as error:
                 return started, str(error)
 
-    def test_default_failure_offers_fast_and_never_falls_back_silently(self):
+    def test_selected_qwen4_failure_offers_fast_and_never_falls_back_silently(self):
         self.assertEqual(self.run_with(None), ([registry.DEFAULT_MODEL], "default failed"))
         self.assertEqual(self.run_with(lambda e: False), ([registry.DEFAULT_MODEL], "default failed"))
         asked = []
@@ -272,7 +275,7 @@ class FastOfferTests(unittest.TestCase):
         self.assertEqual(started, [registry.DEFAULT_MODEL, registry.FAST_MODEL])
         self.assertEqual(active, registry.FAST_MODEL)
         # The saved selection is unchanged: Fast was for this session only.
-        self.assertFalse((self.root / registry._MODEL_CONFIG).exists())
+        self.assertEqual(registry._load_model_settings(self.root), self.saved)
 
 
 if __name__ == "__main__":
