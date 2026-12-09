@@ -86,7 +86,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         session.commit(context, prompt, reply.history_text, finish=reply.finish,
                        evidence=reply.evidence, usage=reply.context_usage)
     if interactive and settings is not None:
-        performance.record(settings, reply)
+        performance.record(settings, reply, runtime=runtime.id if runtime is not None else None)
     elapsed = time.monotonic() - started
     sources_block = _format_sources(reply.sources)
     if terminal:
@@ -119,7 +119,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         session.context_size = manager.capabilities.context
     print(
         f"Raven ({_sanitize(label)})\n"
-        "Local inference via llama.cpp; web search sends only search queries externally.\n"
+        f"Local inference via {manager.adapter.name if manager is not None else 'llama.cpp'}; web search sends only search queries externally.\n"
         "Type /help for commands.\n"
     )
     while True:
@@ -131,7 +131,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if command in ("/quit", "/exit"):
             return 0
         if command == "/help":
-            print("/model selects a local model and reasoning mode. /reset starts a new conversation. "
+            print("/model selects a local model and reasoning mode. /runtime selects its inference runtime. /reset starts a new conversation. "
                   "/status shows context. /quit or /exit closes Raven.\nCtrl-C cancels a response or exits at the prompt.\n")
             continue
         if command == "/reset":
@@ -143,7 +143,37 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if command == "/status":
             print(session.status())
             if manager is not None:
-                print(performance.summary(manager.settings))
+                print(performance.summary(manager.settings, runtime=manager.adapter.id))
+            continue
+        if command == "/runtime" and manager is not None:
+            try:
+                from raven.engine.host import detect
+                from raven.models import runtime_policy
+                from raven.models.registry import display_name
+                options = runtime_policy.options(manager.settings.model, manager.settings.reasoning)
+                print(_sanitize(f"{detect().summary()}\nModel: {display_name(manager.settings.model)}"))
+                for i, o in enumerate(options, 1):
+                    tags = (["Recommended"] if o.recommended else []) + \
+                        (["Active"] if o.runtime is manager.adapter else [o.state])
+                    note = f" ({o.reason})" if o.reason else ""
+                    print(_sanitize(f"{i}. {o.runtime.name} {o.runtime.version}  {' · '.join(tags)}{note}"))
+                choice = input("Select number (empty cancels): ").strip()
+                if not re.fullmatch(r"[0-9]", choice) or not 1 <= int(choice) <= len(options):
+                    continue
+                option = options[int(choice) - 1]
+                if option.selectable and option.need.download_bytes:
+                    print(f"Download {option.need.download_bytes / 1e9:.2f} GB (pinned, SHA-256 verified).")
+                    if input("Download and activate? Type yes: ").strip().lower() != "yes":
+                        continue
+                ok, message = manager.activate_runtime(option.runtime.id, progress=print)
+                print(_sanitize(message))
+                if manager.runtime is None:
+                    return 1
+                port, alias, child, label = manager.runtime
+                session.last_usage = None
+                session.context_size = manager.capabilities.context or CONTEXT_SIZE
+            except (EOFError, KeyboardInterrupt):
+                return 0
             continue
         if command in ("/model", "/models") and manager is not None:
             try:

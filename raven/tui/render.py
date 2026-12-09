@@ -174,13 +174,19 @@ def _format_model_block(
     total_out: int,
     glyphs: _Glyphs,
     context_size: int = 8192,
+    *,
+    runtime: str | None = None,
+    artifact: str | None = None,
 ) -> list[tuple[str, str]]:
     clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    runtime_text = f"{_sanitize(runtime)} (127.0.0.1, ctx {context_size})" if runtime else \
+        f"llama-server (127.0.0.1, ctx {context_size})"
     lines: list[list[tuple[str, str]]] = [
         [],
         [("class:brand", f"{glyphs.assistant} "), ("class:md.h3", "Session")],
         [("", "  "), ("class:muted", f"{'Model':<11}"), ("", clean_label)],
-        [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", f"llama-server (127.0.0.1, ctx {context_size})")],
+        [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", runtime_text)],
+        *([[("", "  "), ("class:muted", f"{'Artifact':<11}"), ("", _sanitize(artifact))]] if artifact else []),
         [("", "  "), ("class:muted", f"{'Output cap':<11}"), ("", f"{max_tokens} tokens")],
         [("", "  "), ("class:muted", f"{'Tools':<11}"), ("", "web_search (ddgs, max 1/turn)")],
         [("", "  "), ("class:muted", f"{'Usage':<11}"), ("", f"{turns} {'turn' if turns == 1 else 'turns'} {glyphs.dot} {total_in} in {glyphs.dot} {total_out} out")],
