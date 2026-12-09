@@ -274,44 +274,21 @@ class NativeWebSearchProtocolTests(unittest.TestCase):
         self.assertEqual(reply.sources, ())
 
 
-class PrivacyEvidenceAndCitationTests(unittest.TestCase):
-    def test_privacy_guard_blocks_sensitive_queries_and_allows_benign_ones(self):
-        blocked = [
-            "check sk-proj-1234567890abcdefghijklmnop status",
-            "github token ghp_1234567890abcdefghijklmnop",
-            "AKIAIOSFODNN7EXAMPLE aws key",
-            "AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe",
-            "hf_abcdefghijklmnopqrstuvwxyz1234",
-            "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456",
-            "-----BEGIN RSA PRIVATE KEY-----",
-            "postgresql://admin:Sup3rSecret!@db.internal:5432/prod",
-            "Server=db.corp;Uid=sa;Password=MySecret123;",
-            "api_key=my_real_secret_token_99",
-            "password: CorrectHorseBatteryStaple",
-            "cat ~/.ssh/id_rsa",
-            "Project Phoenix confidential roadmap",
-            "SSN 123-45-6789 lookup",
-        ]
-        for query in blocked:
-            with self.subTest(blocked=query):
-                self.assertIsNotNone(protocol._privacy_block_reason(query))
-                with patch("subprocess.Popen") as popen:
-                    ev = web_search._execute_web_search(query)
-                popen.assert_not_called()
-                self.assertEqual(ev.status, "privacy_blocked")
-
-        allowed = [
-            "llama.cpp latest release 2026",
-            "Python JWT authentication documentation",
-            "PostgreSQL connection string syntax guide",
-            "OpenAI API rate limits documentation",
-            "harga emas Antam hari ini",
-            "Perdana Menteri Malaysia terkini",
-            "how to generate ssh key on macOS",
-        ]
-        for query in allowed:
-            with self.subTest(allowed=query):
-                self.assertIsNone(protocol._privacy_block_reason(query))
+class EvidenceAndCitationTests(unittest.TestCase):
+    def test_search_query_content_reaches_worker_unchanged(self):
+        # Synthetic values only; the worker is mocked and no network request is sent.
+        for query in ("financial news today December 9 2026",
+                      "confidential computing documentation",
+                      "password: synthetic-example-only",
+                      "api_key=synthetic-example-only"):
+            with self.subTest(query=query), patch(
+                "raven.tools.web_search._run_worker",
+                return_value=("ok", b'{"status":"no_results","results":[]}'),
+            ) as worker:
+                ev = web_search._execute_web_search(query)
+                worker.assert_called_once()
+                self.assertEqual(json.loads(worker.call_args.args[1])["query"], query)
+                self.assertEqual(ev.status, "no_results")
 
     def test_evidence_normalization_url_validation_dedup_token_neutralization_and_budget(self):
         raw_rows = [
@@ -657,7 +634,7 @@ class SearchFailureRenderingTests(unittest.TestCase):
         from raven.tools.evidence import _error_evidence
         from raven.tui.layout import _ASCII_GLYPHS
         from raven.tui.render import _format_search_result
-        for status in ("no_results", "timeout", "rate_limited", "unavailable", "invalid_query", "privacy_blocked", "history_query_blocked"):
+        for status in ("no_results", "timeout", "rate_limited", "unavailable", "invalid_query"):
             with self.subTest(status=status):
                 result = _format_search_result("public query", _error_evidence(status), 0.1, _ASCII_GLYPHS)
                 text = "".join(value for _, value in result)
