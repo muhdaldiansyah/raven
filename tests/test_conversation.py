@@ -204,8 +204,16 @@ class InferenceTests(unittest.TestCase):
                         engine_stream.ToolCall("call", "web_search", json.dumps({"query": query})),)),
                     engine_stream._StreamOutcome(answer, "stop"),
                 )
+                pending = iter(outcomes)
+
+                def emit(port, alias, payload, **kwargs):
+                    outcome = next(pending)
+                    if outcome.finish != "tool_calls":
+                        kwargs["on_text"](outcome.text)
+                    return outcome
+
                 with patch("raven.chat.turn._count_context_tokens", return_value=250), \
-                     patch("raven.chat.turn._stream_completion", side_effect=outcomes) as stream, \
+                     patch("raven.chat.turn._stream_completion", side_effect=emit) as stream, \
                      patch("raven.chat.turn._execute_web_search", return_value=ev) as search:
                     reply = turn.stream_chat(1, "qwen", prompt, context=context)
                 search.assert_called_once()
