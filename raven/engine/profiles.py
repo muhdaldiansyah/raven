@@ -25,6 +25,7 @@ class RuntimeProfile:
     needs_normal_pressure: bool = False  # streams weights through the file cache
     turn_seconds: float = _CHAT_SECONDS    # bound on one whole chat turn, tools included
     prompt_reuse: bool = False             # reuse the slot's in-RAM prefix between requests
+    tool_guidance: str = ""                # extra system-prompt line, sent only while web tools are offered
 
 
 GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE)
@@ -51,6 +52,13 @@ QWEN4_SSD = RuntimeProfile(
     # stays 0) cut follow-up TTFT to ~2-3 s. The hybrid recurrent layers can only resume
     # from a context checkpoint, so a few are kept.
     prompt_reuse=True,
+    # Measured: without this, Qwen4 refuses general news requests ("ada berita apa hari ini?")
+    # as if it had no internet access, while still searching for specific facts.
+    tool_guidance=("You have live web access through web_search. Requests in any language for news "
+                   "(berita, kabar, info terbaru), headlines, weather, prices, scores or anything about today "
+                   "or the latest events require web_search; never claim you lack internet or news access "
+                   "when web_search is offered. Example: \"ada berita apa hari ini?\" -> "
+                   "web_search(\"berita hari ini Indonesia\")."),
 )
 
 _BY_ARCHITECTURE = {"qwen4exp": QWEN4_SSD}

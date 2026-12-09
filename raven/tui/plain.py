@@ -23,7 +23,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
               tools_enabled: bool = True, session: ConversationSession | None = None,
               settings: ModelSettings | None = None, turn_seconds: float | None = None,
-              cache_prompt: bool = False) -> int:
+              cache_prompt: bool = False, tool_guidance: str = "") -> int:
     context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
     streamed, last, showed_search = False, "", False
@@ -58,7 +58,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             on_text=show if terminal else None,
             on_search_info=show_search if terminal else None,
             child_poll=child.poll,
-            tools_enabled=tools_enabled, context=context, cache_prompt=cache_prompt,
+            tools_enabled=tools_enabled, context=context, cache_prompt=cache_prompt, tool_guidance=tool_guidance,
             **({"timeout_seconds": turn_seconds} if turn_seconds else {}),
         )
     except (KeyboardInterrupt, RavenError) as exc:
@@ -213,6 +213,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                   tools_enabled=manager is None or manager.capabilities.tools is not False, session=session,
                   settings=manager.settings if manager is not None else None,
                   turn_seconds=manager.profile.turn_seconds if manager is not None else None,
-                  cache_prompt=manager is not None and manager.profile.prompt_reuse)
+                  cache_prompt=manager is not None and manager.profile.prompt_reuse,
+                  tool_guidance=manager.profile.tool_guidance if manager is not None else "")
         if child.poll() is not None:
             return 1

@@ -193,6 +193,24 @@ class ContextSizeTests(unittest.TestCase):
         self.assertTrue(profiles.QWEN4_SSD.prompt_reuse)
         self.assertFalse(profiles.GENERIC.prompt_reuse)
 
+    def test_tool_guidance_only_when_tools_are_offered(self):
+        systems = []
+
+        def fake_stream(port, alias, payload, **kwargs):
+            systems.append(payload["messages"][0]["content"])
+            return Mock(finish="stop", text="ok", tool_calls=(), input_tokens=1, output_tokens=1,
+                        decode_tps=None, predicted_ms=None)
+        note = profiles.QWEN4_SSD.tool_guidance
+        with patch.object(turn, "_stream_completion", side_effect=fake_stream):
+            turn.stream_chat(1, "a", "hi")
+            turn.stream_chat(1, "a", "hi", tool_guidance=note)
+            turn.stream_chat(1, "a", "hi", tools_enabled=False, tool_guidance=note)
+        self.assertNotIn(note, systems[0])
+        self.assertIn("not needed.\n" + note + "\n", systems[1])
+        self.assertNotIn(note, systems[2])
+        self.assertIn("web_search", note)
+        self.assertEqual(profiles.GENERIC.tool_guidance, "")
+
 
 class FastOfferTests(unittest.TestCase):
     def setUp(self):

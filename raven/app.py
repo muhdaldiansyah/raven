@@ -61,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
             profile = profiles.for_settings(_load_model_settings())
             return _run_turn(port, alias, child, args.prompt, max_tokens=limit,
                              tools_enabled=caps.tools is not False,
-                             turn_seconds=profile.turn_seconds, cache_prompt=profile.prompt_reuse)
+                             turn_seconds=profile.turn_seconds, cache_prompt=profile.prompt_reuse,
+                             tool_guidance=profile.tool_guidance)
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)
         return 1

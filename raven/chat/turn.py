@@ -255,7 +255,8 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 cancel_event: threading.Event | None = None,
                 tools_enabled: bool = True,
                 context: TurnContext | None = None,
-                cache_prompt: bool = False) -> Reply:
+                cache_prompt: bool = False,
+                tool_guidance: str = "") -> Reply:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
     if not isinstance(prompt, str) or not prompt or "\0" in prompt:
@@ -273,6 +274,10 @@ def stream_chat(port: int, alias: str, prompt: str, *,
 
     turn = _Turn(prompt, port, max_tokens, time.monotonic() + timeout_seconds, context, cancel_event, child_poll)
     system_prompt = _system_prompt()
+    if tools_enabled and tool_guidance:
+        system_prompt = system_prompt.replace("Answer directly when external information is not needed.\n",
+                                              "Answer directly when external information is not needed.\n"
+                                              + tool_guidance + "\n", 1)
     if not tools_enabled:
         system_prompt = ("You are Raven, a helpful local AI assistant.\n"
                          f"Current date: {datetime.now().date().isoformat()}.\n"
