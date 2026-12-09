@@ -191,7 +191,26 @@ class ContextSizeTests(unittest.TestCase):
             turn.stream_chat(1, "a", "hi", tools_enabled=False, cache_prompt=True)
         self.assertEqual(sent, [False, True])
         self.assertTrue(profiles.QWEN4_SSD.prompt_reuse)
-        self.assertFalse(profiles.GENERIC.prompt_reuse)
+        self.assertTrue(profiles.GENERIC.prompt_reuse)
+
+    def test_system_prompt_is_stable_across_turns(self):
+        # A changing system prompt defeats server-side prefix reuse on every follow-up.
+        systems = []
+
+        def fake_stream(port, alias, payload, **kwargs):
+            systems.append(payload["messages"][0]["content"])
+            return Mock(finish="stop", text="ok", tool_calls=(), input_tokens=1, output_tokens=1,
+                        decode_tps=None, predicted_ms=None)
+        s = cv.ConversationSession()
+        with patch.object(turn, "_stream_completion", side_effect=fake_stream), \
+                patch.object(turn, "_count_context_tokens", return_value=10):
+            for prompt in ("hi", "and then?"):
+                context = s.begin()
+                reply = turn.stream_chat(1, "a", prompt, context=context)
+                s.commit(context, prompt, reply.text, finish=reply.finish)
+        self.assertEqual(len(s.turns), 2)
+        self.assertEqual(systems[0], systems[1])
+        self.assertIn("Previous exchanges are conversation history", systems[0])
 
     def test_tool_guidance_only_when_tools_are_offered(self):
         systems = []

@@ -28,7 +28,10 @@ class RuntimeProfile:
     tool_guidance: str = ""                # extra system-prompt line, sent only while web tools are offered
 
 
-GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE)
+# Prompt reuse keeps the slot's prefix in RAM between requests (--cache-ram stays 0).
+# Hybrid recurrent models (qwen35) resume only from a context checkpoint; four are enough
+# for chat turns. Measured on Fast: follow-up TTFT 2.9-3.6 s -> ~0.5 s, footprint 0.62 GiB.
+GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE, ("--ctx-checkpoints", "4"), prompt_reuse=True)
 
 # Qwen4-35B-A3B (qwen4exp) on unified memory. Every weight stays in the clean,
 # reclaimable file cache (mmap) and decodes on the CPU; Metal is used only to
