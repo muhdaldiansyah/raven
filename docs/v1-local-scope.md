@@ -23,3 +23,5 @@ Decision: defer all web retrieval and model tool execution. Preserve the previou
 - Current-date questions receive a candid offline limitation rather than invented live evidence.
 - Single-prompt and interactive paths preserve streaming, cancellation, reasoning mode, model selection, rollback, bounded RAM context and telemetry.
 - No web-search claims in active UI or release documentation. Web retrieval is a separate future research project, not a hidden V1 feature.
+
+The original search tests and modules are preserved in the archive branch. Retired tests cover capabilities intentionally absent in V1; offline regression tests retain streaming, context, cancellation, model management, installation, and rejection of unexpected structured tool calls.
