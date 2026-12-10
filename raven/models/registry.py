@@ -24,7 +24,7 @@ def validate_gguf(path: Path) -> None:
 
 
 DEFAULT_MODEL = "Qwen3.5-4B-Q4_K_M.gguf"  # pinned installer model
-ADVANCED_MODEL = "Qwen4-35B-A3B-AD-IQ2-PLE4-Mixed-v1-00001-of-00002.gguf"  # optional, never automatic
+ADVANCED_MODEL = "Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf"  # optional, never automatic
 _PREFERENCE = (DEFAULT_MODEL, ADVANCED_MODEL)  # listing order
 _SPLIT = re.compile(r"^(?P<stem>.+)-(?P<index>\d{5})-of-(?P<count>\d{5})\.gguf$", re.IGNORECASE)
 _REASONING_MODES = ("off", "auto", "on")
