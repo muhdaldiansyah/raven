@@ -4,7 +4,7 @@ A profile is chosen from GGUF metadata alone, never from runtime probing, so the
 same files always start the same way. Only measured, qualified settings belong
 here; they were measured on an Apple M2 with 16 GB RAM.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import subprocess
 import sys
 
@@ -66,29 +66,11 @@ QWEN4_SSD = RuntimeProfile(
 
 )
 
-# Qwen4-35B-A3B Ora 2.6bpw: its 11.9 GB backbone fits Metal's working set, so every layer runs
-# on the GPU and only the per-layer embedding table stays on the CPU (read on demand).
-# Measured on an M2 16 GiB, reasoning off, same workload as QWEN4_SSD (research/apple-silicon,
-# 2026-12-10): decode 21.4 vs 13.4-13.9 t/s, 1.46k-token prefill 193 vs 68 t/s, follow-up TTFT
-# ~0.5 vs 1.3-1.7 s. Cost: ~11 GiB wired for as long as the server runs, idle included (QWEN4_SSD:
-# ~0.2 GiB); pressure stayed normal with no swap on a host without heavy apps. Not measured: answer
-# quality against QWEN4_SSD and use alongside heavy desktop apps. Other qwen4exp files keep QWEN4_SSD.
-QWEN4_METAL = replace(
-    QWEN4_SSD,
-    name="llama.cpp qwen4 metal",
-    args=("--load-mode", "mmap", "--lazy-mode", "on", "--no-repack",
-          "--n-gpu-layers", "999", "--override-tensor", "per_layer_token_embd=CPU", "--fit", "off",
-          "--flash-attn", "on", "--threads", "4", *_THREAD_TUNING, "--ctx-checkpoints", "4"),
-    env=(),
-)
-
 _BY_ARCHITECTURE = {"qwen4exp": QWEN4_SSD}
-_BY_FILE = {("qwen4exp", "Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf"): QWEN4_METAL}
 
 
 def resolve(artifact: ModelArtifact) -> RuntimeProfile:
-    arch = architecture(artifact.files[0]) or ""
-    return _BY_FILE.get((arch, artifact.name)) or _BY_ARCHITECTURE.get(arch, GENERIC)
+    return _BY_ARCHITECTURE.get(architecture(artifact.files[0]) or "", GENERIC)
 
 
 def for_settings(settings: ModelSettings | None) -> RuntimeProfile:

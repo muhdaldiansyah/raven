@@ -62,7 +62,7 @@ Download GGUF models yourself and place regular, complete model files directly i
 
 Run `python3 run.py`, type `/model`, then:
 
-- Up/Down selects **Default** (Qwen3.5-4B Q4_K_M, everyday intelligence), **Advanced** (Qwen4-35B-A3B Ora 2.6bpw, more demanding tasks; runs on the GPU and keeps about 11 GB of memory reserved while loaded, so close heavy apps first) or **Custom** (your own GGUF models: every complete installed model; incomplete split models are listed as not loadable). Enter opens the category. An empty category explains whether the model is missing or incomplete. Advanced is larger but not claimed to be more accurate than Default; it is subject to model capability and available memory.
+- Up/Down selects **Default** (Qwen3.5-4B Q4_K_M, everyday intelligence), **Advanced** (Qwen4-35B-A3B Ora 2.6bpw, more demanding tasks, low-memory runtime) or **Custom** (your own GGUF models: every complete installed model; incomplete split models are listed as not loadable). Enter opens the category. An empty category explains whether the model is missing or incomplete. Advanced is larger but not claimed to be more accurate than Default; it is subject to model capability and available memory.
 - Up/Down selects an installed model, with the current model marked and the total size of all its shards shown.
 - Left/Right selects Off, Auto, or On reasoning. Off is the default for a newly selected model; Auto delegates to llama.cpp's chat template, and On requests thinking. These are runtime modes, not guarantees of intelligence, token budgets, or reasoning support.
 - Enter applies and saves a local choice; Esc returns to categories or cancels without changing the active model. `/status` displays session statistics.

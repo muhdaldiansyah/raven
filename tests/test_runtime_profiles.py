@@ -94,21 +94,6 @@ class ProfileTests(unittest.TestCase):
         self.assertIs(profiles.resolve(artifacts["small.gguf"]), profiles.GENERIC)
         self.assertIs(profiles.resolve(artifacts["bare.gguf"]), profiles.GENERIC)
 
-    def test_ora_runs_on_metal_and_other_qwen4_files_stay_on_cpu(self):
-        ora = "Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf"
-        gguf_with_arch(self.models / ora, "qwen4exp")
-        gguf_with_arch(self.models / ora.replace("00001-of", "00002-of"), None)
-        gguf_with_arch(self.models / SHARD1, "qwen4exp")
-        gguf_with_arch(self.models / SHARD2, None)
-        artifacts = {a.name: a for a in registry.list_artifacts(self.root)}
-        self.assertIs(profiles.resolve(artifacts[ora]), profiles.QWEN4_METAL)
-        self.assertIs(profiles.resolve(artifacts[SHARD1]), profiles.QWEN4_SSD)
-        args = profiles.QWEN4_METAL.args
-        self.assertEqual(args[args.index("--n-gpu-layers") + 1], "999")
-        self.assertEqual(args[args.index("--override-tensor") + 1], "per_layer_token_embd=CPU")
-        self.assertNotIn("--cpu-moe", args)
-        self.assertTrue(profiles.QWEN4_METAL.needs_normal_pressure)
-
     def test_server_command_applies_profile_args_context_env_and_label(self):
         gguf_with_arch(self.models / SHARD1, "qwen4exp")
         gguf_with_arch(self.models / SHARD2, None)
