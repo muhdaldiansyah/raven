@@ -54,7 +54,7 @@ class ModelManager:
         if self.runtime is None or not self.profile.prompt_reuse:
             return
         port, alias = self.runtime[0], self.runtime[1]
-        payload = warmup_payload(alias, tools_enabled=False)
+        payload = warmup_payload(alias)
         self._warmup = Warmup(port, payload, self.profile.turn_seconds)
 
     def stop_warmup(self) -> None:

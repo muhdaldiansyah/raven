@@ -119,7 +119,7 @@ class Observed:
 
 def record(settings, reply, root=None, *, now=None):
     """Best effort, caller holds Raven workspace lock; never changes chat outcome."""
-    if settings is None or reply.finish != "stop" or reply.searched or reply.inference_calls != 1:
+    if settings is None or reply.finish != "stop":
         return False
     now = time.time() if now is None else now
     sample = {"at": now, "tps": reply.decode_tps, "tokens": reply.output_tokens}

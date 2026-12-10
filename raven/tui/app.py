@@ -16,7 +16,6 @@ from raven.models import performance
 from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
-from raven.tools.evidence import SearchEvidence
 from .dependencies import _load_tui
 from .commands import _matching_slash_commands, _copy_to_clipboard
 from .layout import _select_glyphs, _tui_style_dict, _merge_fragments, _join_visual_lines, _truncate_width, _display_width
@@ -25,8 +24,7 @@ from .chrome import activity_fragments, menu_fragments, status_bar_fragments
 from .selector import model_picker_fragments, category_fragments, recommendation_fragments, confirmation_fragments
 from .catalog import CATEGORIES, RECOMMENDATIONS, Browse, browse, local_choices, unavailable, incomplete, PENDING
 from .view import build_application
-from .render import (_format_welcome_card, _format_user_turn, _format_search_result,
-                     _format_search_info_line, _format_sources_block, _format_turn_footer,
+from .render import (_format_welcome_card, _format_user_turn, _format_turn_footer,
                      _format_help_block, _format_model_block)
 
 
@@ -54,8 +52,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
     cancel = threading.Event()
     committer = _StreamBlockCommitter(glyphs)
     turn_started = 0.0
-    active_query: str | None = None
-    search_event_seen = False
     spinner_tick = 0
     notice_text = ""
     notice_until = 0.0
@@ -185,25 +181,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             _ensure_ticker()
             app.invalidate()
 
-    def on_search_evt(phase: str, query: str | None, evidence: SearchEvidence | None, seconds: float) -> None:
-        nonlocal active_query, search_event_seen, status
-        search_event_seen = True
-        if phase == "start":
-            active_query = query
-            app.invalidate()
-        elif phase == "done" and evidence is not None:
-            active_query = None
-            if status != "Cancelling...":
-                status = "Generating..."
-            emit_above(_format_search_result(query, evidence, seconds, glyphs))
-
-    def on_search_fallback(info: str) -> None:
-        if search_event_seen:
-            return
-        frags = _format_search_info_line(info, glyphs)
-        if frags:
-            emit_above(frags)
-
     def finish_turn(
         *,
         reply: Reply | None = None,
@@ -213,13 +190,13 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         prompt: str = "",
         context: TurnContext | None = None,
     ) -> None:
-        nonlocal status, fatal, active_query, last_reply_text, turns_count, total_in_tokens, total_out_tokens
+        nonlocal status, fatal, last_reply_text, turns_count, total_in_tokens, total_out_tokens
         if reply is not None and cancel.is_set():
             reply = None
             notice_lines = [[("class:warn", "[Cancelled]")], []]
         if context is not None and reply is not None:
-            session.commit(context, prompt, reply.history_text, finish=reply.finish,
-                           evidence=reply.evidence, usage=reply.context_usage)
+            session.commit(context, prompt, reply.text, finish=reply.finish,
+                           usage=reply.context_usage)
         elif session.pending is not None:
             session.discard(session.pending)
         cols, _ = _term_size()
@@ -233,7 +210,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             turns_count += 1
             total_in_tokens += reply.input_tokens or 0
             total_out_tokens += reply.output_tokens or 0
-            out_frags.extend(_format_sources_block(reply.sources, cols, glyphs))
             out_frags.extend(_format_turn_footer(elapsed, reply, glyphs))
         elif notice_lines:
             if flushed or committer.started_emitted:
@@ -241,7 +217,6 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             out_frags.extend(_join_visual_lines(notice_lines, trailing_newline=True))
 
         committer.reset()
-        active_query = None
         status = "Ready"
         if out_frags:
             emit_above(out_frags)
@@ -293,8 +268,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
             emit_above([("class:muted", "  Context: " + session.status() + "\n\n")])
             if manager is not None:
                 reasoning = manager.settings.reasoning
-                tool_state = "unverified" if manager.capabilities.tools is None else ("reported supported" if manager.capabilities.tools else "unavailable")
-                emit_above([("class:muted", f"  Reasoning: {reasoning} | Native web tools: {tool_state}\n")])
+                emit_above([("class:muted", f"  Reasoning: {reasoning}\n")])
                 emit_above([("class:muted", "  " + performance.summary(manager.settings) + "\n\n")])
             return True
         return False
@@ -404,13 +378,11 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         app.invalidate()
 
     def _start_turn(prompt: str) -> None:
-        nonlocal worker, status, turn_started, active_query, search_event_seen, notice_text, notice_until
+        nonlocal worker, status, turn_started, notice_text, notice_until
         cols, _ = _term_size()
         notice_text = ""
         notice_until = 0.0
         committer.reset()
-        active_query = None
-        search_event_seen = False
         turn_started = time.monotonic()
         status = "Generating..."
         cancel.clear()
@@ -432,11 +404,8 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                     max_tokens=max_tokens,
                     on_text=lambda text: post(on_stream_text, text),
                     on_status=lambda value: post(on_status_update, value),
-                    on_search_info=lambda info: post(on_search_fallback, info),
-                    on_search_event=lambda p, q, e, s: post(on_search_evt, p, q, e, s),
                     child_poll=child.poll,
                     cancel_event=cancel,
-                    tools_enabled=False,
                     context=context,
                     cache_prompt=manager is not None and manager.profile.prompt_reuse,
                     **({"timeout_seconds": manager.profile.turn_seconds} if manager is not None else {}),
@@ -701,7 +670,7 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
         cols, _ = _term_size()
         return activity_fragments(cols, glyphs, status=status,
                                   elapsed=max(0.0, time.monotonic() - turn_started),
-                                  spinner_tick=spinner_tick, active_query=active_query,
+                                  spinner_tick=spinner_tick,
                                   switching_model=switching_model, has_text=bool(committer.full_raw))
 
     def _model_picker_fragments() -> list[tuple[str, str]]:

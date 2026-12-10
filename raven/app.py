@@ -60,7 +60,6 @@ def main(argv: list[str] | None = None) -> int:
             limit = min(args.max_tokens, (caps.context or args.max_tokens * 2) // 2)
             profile = profiles.for_settings(_load_model_settings())
             return _run_turn(port, alias, child, args.prompt, max_tokens=limit,
-                             tools_enabled=False,
                              turn_seconds=profile.turn_seconds, cache_prompt=profile.prompt_reuse)
     except (RavenError, OSError) as error:
         print(_sanitize(f"Error: {error}"), file=sys.stderr)
