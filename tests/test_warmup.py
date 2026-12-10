@@ -12,7 +12,7 @@ from raven.engine import profiles, warmup
 from raven.models import manager as model_manager
 
 
-def first_call(tools_enabled: bool, tool_guidance: str = "") -> dict:
+def first_call() -> dict:
     sent = []
 
     def fake_stream(port, alias, payload, **kwargs):
@@ -21,21 +21,21 @@ def first_call(tools_enabled: bool, tool_guidance: str = "") -> dict:
                     decode_tps=None, predicted_ms=None)
     with patch.object(turn, "_stream_completion", side_effect=fake_stream), \
             patch.object(turn, "_count_context_tokens", return_value=10):
-        turn.stream_chat(1, "a", "hi", context=ConversationSession().begin(),
-                         tools_enabled=tools_enabled, tool_guidance=tool_guidance)
+        turn.stream_chat(1, "a", "hi", context=ConversationSession().begin())
     return sent[0]
 
 
 class PayloadTests(unittest.TestCase):
     def test_warmup_renders_the_first_call_prefix(self):
-        for tools_enabled, guidance in ((True, ""), (True, profiles.QWEN4_SSD.tool_guidance), (False, "")):
-            real = first_call(tools_enabled, guidance)
-            warm = turn.warmup_payload("a", tools_enabled=tools_enabled, tool_guidance=guidance)
-            self.assertEqual(warm["messages"][0], real["messages"][0])
-            self.assertEqual(warm["messages"][1], {"role": "user", "content": ""})
-            for key in ("tools", "tool_choice", "parallel_tool_calls"):
-                self.assertEqual(warm.get(key), real.get(key), key)
-            self.assertEqual((warm["max_tokens"], warm["cache_prompt"]), (1, True))
+        real = first_call()
+        warm = turn.warmup_payload("a")
+        self.assertEqual(warm["messages"][0], real["messages"][0])
+        self.assertEqual(warm["messages"][1], {"role": "user", "content": ""})
+        for payload in (warm, real):
+            self.assertNotIn("tools", payload)
+            self.assertNotIn("parallel_tool_calls", payload)
+            self.assertEqual(payload["tool_choice"], "none")
+        self.assertEqual((warm["max_tokens"], warm["cache_prompt"]), (1, True))
 
 
 class _SlowHandler(BaseHTTPRequestHandler):
