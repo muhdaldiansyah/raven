@@ -14,7 +14,6 @@ from raven.models import performance
 from raven.models.acquisition import acquire_recommendation
 from raven.models.registry import ModelSettings, _REASONING_MODES, list_models
 from raven.text import _sanitize
-from raven.tools.evidence import _format_sources
 from .render import _format_footer
 from .catalog import (CATEGORIES, RECOMMENDATIONS, browse, local_choices, candidate_label, unavailable,
                       incomplete, EMPTY)
@@ -22,32 +21,20 @@ from .catalog import (CATEGORIES, RECOMMENDATIONS, browse, local_choices, candid
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
-              tools_enabled: bool = True, session: ConversationSession | None = None,
+              session: ConversationSession | None = None,
               settings: ModelSettings | None = None, turn_seconds: float | None = None,
-              cache_prompt: bool = False, tool_guidance: str = "",
+              cache_prompt: bool = False,
               confirm_idle: Callable[[], None] | None = None) -> int:
     context = session.begin() if session is not None else None
     terminal = sys.stdout.isatty()
-    streamed, last, showed_search = False, "", False
-
-    def show_search(info: str) -> None:
-        nonlocal showed_search
-        clean = _sanitize(info)
-        if not clean:
-            return
-        if not showed_search and interactive:
-            print()
-        showed_search = True
-        print(clean, flush=True)
-        if not info.endswith("..."):
-            print(flush=True)
+    streamed, last = False, ""
 
     def show(fragment: str) -> None:
         nonlocal streamed, last
         clean = _sanitize(fragment)
         if not clean:
             return
-        if not streamed and interactive and not showed_search:
+        if not streamed and interactive:
             print()
         streamed, last = True, clean[-1]
         print(clean, end="", flush=True)
@@ -58,9 +45,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
             port, alias, prompt,
             max_tokens=max_tokens,
             on_text=show if terminal else None,
-            on_search_info=show_search if terminal else None,
             child_poll=child.poll,
-            tools_enabled=tools_enabled, context=context, cache_prompt=cache_prompt, tool_guidance=tool_guidance,
+            context=context, cache_prompt=cache_prompt,
             **({"timeout_seconds": turn_seconds} if turn_seconds else {}),
         )
     except (KeyboardInterrupt, RavenError) as exc:
@@ -81,26 +67,19 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         return 1
 
     if session is not None and context is not None:
-        session.commit(context, prompt, reply.history_text, finish=reply.finish,
-                       evidence=reply.evidence, usage=reply.context_usage)
+        session.commit(context, prompt, reply.text, finish=reply.finish,
+                       usage=reply.context_usage)
     if interactive and settings is not None:
         performance.record(settings, reply)
     elapsed = time.monotonic() - started
-    sources_block = _format_sources(reply.sources)
     if terminal:
         if last and last != "\n":
             print(flush=True)
-        if sources_block:
-            print(f"\n{_sanitize(sources_block)}", flush=True)
     else:
         output = _sanitize(reply.text)
-        if sources_block:
-            output = output.rstrip("\n") + "\n\n" + _sanitize(sources_block)
         sys.stdout.write(output if output.endswith("\n") else output + "\n")
         sys.stdout.flush()
 
-    for note in reply.notes:
-        print(note, file=sys.stderr, flush=True)
     status = 0
     if reply.finish == "length":
         print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)
@@ -117,7 +96,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         session.context_size = manager.capabilities.context
     print(
         f"Raven ({_sanitize(label)})\n"
-        "Local inference via llama.cpp; web search sends only search queries externally.\n"
+        "Local inference via llama.cpp; conversation context stays in RAM.\n"
         "Type /help for commands.\n"
     )
     while True:
@@ -214,11 +193,10 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if not command:
             continue
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
-                  tools_enabled=manager is None or manager.capabilities.tools is not False, session=session,
+                  session=session,
                   settings=manager.settings if manager is not None else None,
                   turn_seconds=manager.profile.turn_seconds if manager is not None else None,
                   cache_prompt=manager is not None and manager.profile.prompt_reuse,
-                  tool_guidance=manager.profile.tool_guidance if manager is not None else "",
                   confirm_idle=manager.confirm_idle if manager is not None else None)
         if child.poll() is not None:
             return 1

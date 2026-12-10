@@ -4,25 +4,13 @@ from raven.text import _sanitize
 from .layout import _Glyphs, _truncate_width, _display_width, _merge_fragments, _join_visual_lines
 
 
-_TOOL_STATUSES = ("Searching the web...", "Reading page...", "Searching the page...")
-
-
 def activity_fragments(cols: int, glyphs: _Glyphs, *, status: str, elapsed: float,
-                       spinner_tick: int, active_query: str | None, switching_model: bool,
+                       spinner_tick: int, switching_model: bool,
                        has_text: bool) -> list[tuple[str, str]]:
     frame = glyphs.spinner[spinner_tick % len(glyphs.spinner)]
     if status == "Cancelling...":
         left: list[tuple[str, str]] = [("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "Cancelling...")]
         right_txt = ""
-    elif status in _TOOL_STATUSES:
-        q_part = f' "{_truncate_width(_sanitize(active_query), max(12, cols - 44), glyphs.ellipsis)}"' if active_query else ""
-        left = [
-            ("class:status.spinner", f"{frame} "),
-            ("class:tool.label", status),
-            ("class:tool.query", q_part),
-            ("class:status.text", f"  {elapsed:.1f}s"),
-        ]
-        right_txt = "Esc cancel"
     else:
         phase = ("Loading model..." if switching_model else status
                  if status.startswith(("Checking model", "Downloading model", "Verifying", "Loading model"))

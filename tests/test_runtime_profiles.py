@@ -176,7 +176,7 @@ class ContextSizeTests(unittest.TestCase):
         s.context_size = 2048
         with patch.object(turn, "_stream_completion", side_effect=fake_stream), \
                 patch.object(turn, "_count_context_tokens", return_value=10):
-            turn.stream_chat(1, "a", "hi", max_tokens=4096, tools_enabled=False, context=s.begin())
+            turn.stream_chat(1, "a", "hi", max_tokens=4096, context=s.begin())
         self.assertEqual(seen["max_tokens"], 1024)
 
     def test_prompt_reuse_is_opt_in_per_request(self):
@@ -187,8 +187,8 @@ class ContextSizeTests(unittest.TestCase):
             return Mock(finish="stop", text="ok", tool_calls=(), input_tokens=1, output_tokens=1,
                         decode_tps=None, predicted_ms=None)
         with patch.object(turn, "_stream_completion", side_effect=fake_stream):
-            turn.stream_chat(1, "a", "hi", tools_enabled=False)
-            turn.stream_chat(1, "a", "hi", tools_enabled=False, cache_prompt=True)
+            turn.stream_chat(1, "a", "hi")
+            turn.stream_chat(1, "a", "hi", cache_prompt=True)
         self.assertEqual(sent, [False, True])
         self.assertTrue(profiles.QWEN4_SSD.prompt_reuse)
         self.assertTrue(profiles.GENERIC.prompt_reuse)
@@ -212,23 +212,18 @@ class ContextSizeTests(unittest.TestCase):
         self.assertEqual(systems[0], systems[1])
         self.assertIn("Previous exchanges are conversation history", systems[0])
 
-    def test_tool_guidance_only_when_tools_are_offered(self):
-        systems = []
-
+    def test_current_information_requests_use_one_offline_completion(self):
         def fake_stream(port, alias, payload, **kwargs):
-            systems.append(payload["messages"][0]["content"])
-            return Mock(finish="stop", text="ok", tool_calls=(), input_tokens=1, output_tokens=1,
-                        decode_tps=None, predicted_ms=None)
-        note = profiles.QWEN4_SSD.tool_guidance
-        with patch.object(turn, "_stream_completion", side_effect=fake_stream):
-            turn.stream_chat(1, "a", "hi")
-            turn.stream_chat(1, "a", "hi", tool_guidance=note)
-            turn.stream_chat(1, "a", "hi", tools_enabled=False, tool_guidance=note)
-        self.assertNotIn(note, systems[0])
-        self.assertIn("not needed.\n" + note + "\n", systems[1])
-        self.assertNotIn(note, systems[2])
-        self.assertIn("web_search", note)
-        self.assertEqual(profiles.GENERIC.tool_guidance, "")
+            self.assertNotIn("tools", payload)
+            self.assertNotIn("parallel_tool_calls", payload)
+            self.assertEqual(payload["tool_choice"], "none")
+            self.assertFalse(kwargs["allow_tool_calls"])
+            self.assertIn("cannot access or verify live external information", payload["messages"][0]["content"])
+            return Mock(finish="stop", text="I cannot verify today's news.", input_tokens=1,
+                        output_tokens=1, decode_tps=None)
+        with patch.object(turn, "_stream_completion", side_effect=fake_stream) as completion:
+            turn.stream_chat(1, "a", "What is today's news?")
+        completion.assert_called_once()
 
 
 class DefaultOfferTests(unittest.TestCase):

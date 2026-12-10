@@ -69,7 +69,7 @@ class AdvisorSetupTests(unittest.TestCase):
         for args, called in ((["--skip-advisor"], False), (["--dry-run"], False), ([], False),
                              (["--advisor"], True), (["--advisor", "--skip-advisor"], False)):
             with self.subTest(args=args), patch.object(installer, "install"), patch.object(
-                    installer, "_install_tui"), patch.object(installer, "_install_search"), patch.object(
+                    installer, "_install_tui"), patch.object(
                     installer, "prepare_advisor", return_value=False) as prepare, redirect_stdout(StringIO()), redirect_stderr(StringIO()):
                 self.assertEqual(installer.main(args), 0)
                 self.assertEqual(prepare.called, called)

@@ -1,16 +1,14 @@
-"""Presentation of terminal turns, sources and session information."""
-import urllib.parse
+"""Presentation of terminal turns and session information."""
 
 from raven.chat.turn import Reply
 from raven.text import _sanitize
-from raven.tools.evidence import SearchEvidence, _search_summary_line
 from .commands import _SLASH_COMMANDS
 from .layout import (_Glyphs, _truncate_width, _join_visual_lines, _display_width,
                      _merge_fragments, _wrap_styled_line)
 
 
 def _format_footer(elapsed: float, reply: Reply) -> str:
-    timing = f"{elapsed:.2f}s (search {reply.search_seconds:.2f}s)" if (reply.searched and reply.search_seconds > 0) else f"{elapsed:.2f}s"
+    timing = f"{elapsed:.2f}s"
     parts = [timing]
     if reply.decode_tps is not None:
         parts.append(f"{reply.decode_tps:.1f} tok/s")
@@ -26,7 +24,7 @@ def _format_welcome_card(width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
     if width < 60:
         lines: list[list[tuple[str, str]]] = [
             [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} " + _truncate_width("local intelligence", max(1, width - 8), glyphs.ellipsis))],
-            [("class:muted", _truncate_width(f"local llama.cpp {glyphs.dot} web search {glyphs.dot} /help", max(12, width - 2), glyphs.ellipsis))],
+            [("class:muted", _truncate_width(f"local llama.cpp {glyphs.dot} /help", max(12, width - 2), glyphs.ellipsis))],
             [],
         ]
         return _join_visual_lines(lines, trailing_newline=True)
@@ -35,7 +33,7 @@ def _format_welcome_card(width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
     info_rows: list[list[tuple[str, str]]] = [
         [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} local intelligence")],
         [("", "Local inference"), ("class:muted", f" {glyphs.dot} llama.cpp")],
-        [("class:muted", f"Web search {glyphs.dot} RAM-only context")],
+        [("class:muted", f"Offline chat {glyphs.dot} RAM-only context")],
         [("class:muted", f"/help {glyphs.dot} ^J newline {glyphs.dot} Esc cancel")],
     ]
     info_widths = [sum(_display_width(t) for _, t in row) for row in info_rows]
@@ -74,58 +72,8 @@ def _format_user_turn(prompt: str, width: int, glyphs: _Glyphs) -> list[tuple[st
     return _join_visual_lines(out, trailing_newline=True)
 
 
-def _format_search_result(
-    query: str | None,
-    evidence: SearchEvidence,
-    seconds: float,
-    glyphs: _Glyphs,
-) -> list[tuple[str, str]]:
-    q_text = _truncate_width(_sanitize(query or "").replace("\n", " "), 64, glyphs.ellipsis)
-    if evidence.status == "ok" and evidence.op == "search":
-        count = len(evidence.source_map)
-        summary = f"{count} {'source' if count == 1 else 'sources'}"
-    else:
-        summary = _search_summary_line(evidence).rstrip(".")
-    marker = (("class:tool.ok", f"{glyphs.tool_ok} ") if evidence.status == "ok"
-              else ("class:tool.warn", f"{glyphs.tool_warn} "))
-    label = {"fetch": "Read page", "find": "Find in page"}.get(evidence.op, "Web search")
-    frags: list[tuple[str, str]] = [marker, ("class:tool.label", label)]
-    if q_text:
-        frags.extend([("", "  "), ("class:tool.query", f'"{q_text}"')])
-    frags.append(("class:muted", f"  {glyphs.dot} {summary} {glyphs.dot} {seconds:.2f}s"))
-    return _join_visual_lines([_merge_fragments(frags), []], trailing_newline=True)
-
-
-def _format_search_info_line(info: str, glyphs: _Glyphs) -> list[tuple[str, str]]:
-    clean = _sanitize(info).strip()
-    if not clean or clean.endswith("..."):
-        return []
-    ok = clean.endswith(("retrieved.", "Page read.", "Passages found."))
-    marker = ("class:tool.ok", f"{glyphs.tool_ok} ") if ok else ("class:tool.warn", f"{glyphs.tool_warn} ")
-    return _join_visual_lines([[marker, ("class:tool.label", "Web search"), ("class:muted", f"  {glyphs.dot} {clean}")], []], trailing_newline=True)
-
-
-def _format_sources_block(sources: tuple[tuple[int, str], ...], width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
-    if not sources:
-        return []
-    lines: list[list[tuple[str, str]]] = [[], [("", "  "), ("class:muted.bold", "Sources:")]]
-    for sid, url in sources:
-        clean_url = _sanitize(url)
-        host = (urllib.parse.urlsplit(clean_url).hostname or "").removeprefix("www.")
-        row: list[tuple[str, str]] = [("", "  "), ("class:source.id", f"[{sid}]"), ("", " ")]
-        if host:
-            row.extend([("class:source.domain", host), ("class:muted", f" {glyphs.dot} ")])
-        row.append(("class:source.url", clean_url))
-        lines.append(_merge_fragments(row))
-    return _join_visual_lines(lines, trailing_newline=True)
-
-
 def _format_turn_footer(elapsed: float, reply: Reply, glyphs: _Glyphs) -> list[tuple[str, str]]:
-    timing = (
-        f"{elapsed:.2f}s (search {reply.search_seconds:.2f}s)"
-        if (reply.searched and reply.search_seconds > 0)
-        else f"{elapsed:.2f}s"
-    )
+    timing = f"{elapsed:.2f}s"
     parts = [timing]
     if reply.decode_tps is not None:
         parts.append(f"{reply.decode_tps:.1f} tok/s")
@@ -138,8 +86,6 @@ def _format_turn_footer(elapsed: float, reply: Reply, glyphs: _Glyphs) -> list[t
     lines: list[list[tuple[str, str]]] = [[]]
     if reply.finish == "length":
         lines.append([("class:warn", f"{glyphs.tool_warn} "), ("class:warn", "[Truncated response] Output token limit reached.")])
-    for note in reply.notes:
-        lines.append([("class:warn", f"{glyphs.tool_warn} "), ("class:warn", note)])
     lines.append([("", "  "), ("class:muted", f" {glyphs.dot} ".join(parts))])
     lines.append([])
     return _join_visual_lines(lines, trailing_newline=True)
@@ -182,7 +128,6 @@ def _format_model_block(
         [("", "  "), ("class:muted", f"{'Model':<11}"), ("", clean_label)],
         [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", f"llama-server (127.0.0.1, ctx {context_size})")],
         [("", "  "), ("class:muted", f"{'Output cap':<11}"), ("", f"{max_tokens} tokens")],
-        [("", "  "), ("class:muted", f"{'Tools':<11}"), ("", "web_search (ddgs, max 1/turn)")],
         [("", "  "), ("class:muted", f"{'Usage':<11}"), ("", f"{turns} {'turn' if turns == 1 else 'turns'} {glyphs.dot} {total_in} in {glyphs.dot} {total_out} out")],
         [],
     ]

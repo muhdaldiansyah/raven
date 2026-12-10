@@ -19,7 +19,6 @@ from raven.setup import installer, assets, download
 import run
 from raven.chat import turn
 from raven import errors
-from raven.tools import protocol
 from raven.tui import dependencies
 from raven.tui import app as tui_app
 from raven.tui import render
@@ -392,9 +391,9 @@ class InferenceTests(unittest.TestCase):
                 self.assertEqual(payload["max_tokens"], 2048)
                 self.assertEqual([m["role"] for m in payload["messages"]], ["system", "user"])
                 self.assertEqual(payload["messages"][1]["content"], "Say hello")
-                self.assertEqual(payload["tools"], [protocol._WEB_SEARCH_TOOL])
-                self.assertEqual(payload["tool_choice"], "auto")
-                self.assertIs(payload["parallel_tool_calls"], False)
+                self.assertNotIn("tools", payload)
+                self.assertEqual(payload["tool_choice"], "none")
+                self.assertNotIn("parallel_tool_calls", payload)
                 self.assertEqual(received, ["Hé", "llo"])
                 self.assertEqual((reply.text, reply.finish), ("Héllo", "stop"))
                 self.assertEqual((reply.input_tokens, reply.output_tokens), (42, 4))
@@ -978,7 +977,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                     self.assertIn("llama.cpp", card)
                     self.assertNotIn("Qwen", card)
                     self.assertNotIn("MiniCPM", card)
-                    self.assertNotIn("Web search ready", card)
+                    self.assertNotIn("Web search", card)
 
 
     def test_sanitization_preserves_tab_and_newline_and_escapes_control_chars(self):

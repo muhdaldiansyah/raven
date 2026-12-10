@@ -32,7 +32,7 @@ class PerformanceTests(unittest.TestCase):
         self.assertNotIn("private answer", (self.root / perf.STORE).read_text())
 
     def test_excluded_samples(self):
-        for change in ({"finish": "length"}, {"searched": True}, {"inference_calls": 2},
+        for change in ({"finish": "length"},
                        {"output_tokens": 31}, {"output_tokens": None}, {"decode_tps": None},
                        {"decode_tps": float("nan")}, {"decode_tps": -1}, {"decode_tps": True}):
             self.assertFalse(perf.record(self.settings, replace(self.reply, **change), self.root, now=self.now))
