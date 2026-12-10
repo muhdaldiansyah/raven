@@ -436,10 +436,9 @@ def _tui(port, alias, child, label, *, max_tokens, manager: ModelManager | None 
                     on_search_event=lambda p, q, e, s: post(on_search_evt, p, q, e, s),
                     child_poll=child.poll,
                     cancel_event=cancel,
-                    tools_enabled=manager is None or manager.capabilities.tools is not False,
+                    tools_enabled=False,
                     context=context,
                     cache_prompt=manager is not None and manager.profile.prompt_reuse,
-                    tool_guidance=manager.profile.tool_guidance if manager is not None else "",
                     **({"timeout_seconds": manager.profile.turn_seconds} if manager is not None else {}),
                 )
                 post(finish_turn, reply=reply, elapsed=time.monotonic() - started, prompt=prompt, context=context)

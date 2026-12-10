@@ -22,7 +22,7 @@ from .catalog import (CATEGORIES, RECOMMENDATIONS, browse, local_choices, candid
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               interactive: bool = False, max_tokens: int = _DEFAULT_MAX_TOKENS,
-              tools_enabled: bool = True, session: ConversationSession | None = None,
+              tools_enabled: bool = False, session: ConversationSession | None = None,
               settings: ModelSettings | None = None, turn_seconds: float | None = None,
               cache_prompt: bool = False, tool_guidance: str = "",
               confirm_idle: Callable[[], None] | None = None) -> int:
@@ -117,7 +117,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         session.context_size = manager.capabilities.context
     print(
         f"Raven ({_sanitize(label)})\n"
-        "Local inference via llama.cpp; web search sends only search queries externally.\n"
+        "Local inference via llama.cpp; conversation context stays in RAM.\n"
         "Type /help for commands.\n"
     )
     while True:
@@ -214,11 +214,10 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         if not command:
             continue
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
-                  tools_enabled=manager is None or manager.capabilities.tools is not False, session=session,
+                  tools_enabled=False, session=session,
                   settings=manager.settings if manager is not None else None,
                   turn_seconds=manager.profile.turn_seconds if manager is not None else None,
                   cache_prompt=manager is not None and manager.profile.prompt_reuse,
-                  tool_guidance=manager.profile.tool_guidance if manager is not None else "",
                   confirm_idle=manager.confirm_idle if manager is not None else None)
         if child.poll() is not None:
             return 1

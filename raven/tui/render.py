@@ -26,7 +26,7 @@ def _format_welcome_card(width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
     if width < 60:
         lines: list[list[tuple[str, str]]] = [
             [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} " + _truncate_width("local intelligence", max(1, width - 8), glyphs.ellipsis))],
-            [("class:muted", _truncate_width(f"local llama.cpp {glyphs.dot} web search {glyphs.dot} /help", max(12, width - 2), glyphs.ellipsis))],
+            [("class:muted", _truncate_width(f"local llama.cpp {glyphs.dot} /help", max(12, width - 2), glyphs.ellipsis))],
             [],
         ]
         return _join_visual_lines(lines, trailing_newline=True)
@@ -35,7 +35,7 @@ def _format_welcome_card(width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
     info_rows: list[list[tuple[str, str]]] = [
         [("class:brand", "Raven"), ("class:muted", f" {glyphs.dot} local intelligence")],
         [("", "Local inference"), ("class:muted", f" {glyphs.dot} llama.cpp")],
-        [("class:muted", f"Web search {glyphs.dot} RAM-only context")],
+        [("class:muted", f"Offline chat {glyphs.dot} RAM-only context")],
         [("class:muted", f"/help {glyphs.dot} ^J newline {glyphs.dot} Esc cancel")],
     ]
     info_widths = [sum(_display_width(t) for _, t in row) for row in info_rows]
@@ -182,7 +182,6 @@ def _format_model_block(
         [("", "  "), ("class:muted", f"{'Model':<11}"), ("", clean_label)],
         [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", f"llama-server (127.0.0.1, ctx {context_size})")],
         [("", "  "), ("class:muted", f"{'Output cap':<11}"), ("", f"{max_tokens} tokens")],
-        [("", "  "), ("class:muted", f"{'Tools':<11}"), ("", "web_search (ddgs, max 1/turn)")],
         [("", "  "), ("class:muted", f"{'Usage':<11}"), ("", f"{turns} {'turn' if turns == 1 else 'turns'} {glyphs.dot} {total_in} in {glyphs.dot} {total_out} out")],
         [],
     ]
