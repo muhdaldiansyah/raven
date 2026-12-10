@@ -7,11 +7,10 @@ import sys
 from raven.paths import _ROOT, local_path, workspace_lock
 from raven.models.registry import inspect_models, validate_gguf
 from raven.tui.dependencies import _TUI_VERSION, _TUI_DIR
-from raven.tools.config import _SEARCH_VERSION, _SEARCH_DIR
 from .assets import LLAMA_TAG, LLAMA_BASE_URL, MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE, platform_asset, _normalize_platform
 from .download import _download, _sha256_file, _format_bytes
 from .archive import _extract_llama, _llama_installed
-from .dependencies import _install_tui, _install_search
+from .dependencies import _install_tui
 from .advisor_setup import prepare_advisor
 from raven.models.advisor import VERSION as ADVISOR_VERSION
 
@@ -36,9 +35,7 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
             f"  sha256:     {MODEL_SHA256} ({_format_bytes(MODEL_SIZE)})\n"
             f"  target:     {model_path}\n"
             f"Terminal UI:  prompt_toolkit=={_TUI_VERSION}\n"
-            f"  target:     {local_path(_TUI_DIR, root)}\n"
-            f"Web search:   ddgs=={_SEARCH_VERSION}\n"
-            f"  target:     {local_path(_SEARCH_DIR, root)}"
+            f"  target:     {local_path(_TUI_DIR, root)}"
         )
         return exe_path, model_path
 
@@ -106,7 +103,6 @@ def main(argv: list[str] | None = None) -> int:
         install(dry_run=args.dry_run, force=args.force)
         if not args.dry_run:
             _install_tui()
-            _install_search(force=args.force)
             if args.advisor and not args.skip_advisor:
                 prepare_advisor(force=args.force)
     except (RuntimeError, OSError) as error:

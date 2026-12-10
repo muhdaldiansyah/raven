@@ -23,9 +23,8 @@ class RuntimeProfile:
     startup_seconds: int | None = None  # None: the default readiness limit
     env: tuple[tuple[str, str], ...] = ()
     needs_normal_pressure: bool = False  # streams weights through the file cache
-    turn_seconds: float = _CHAT_SECONDS    # bound on one whole chat turn, tools included
+    turn_seconds: float = _CHAT_SECONDS    # bound on one whole chat turn
     prompt_reuse: bool = False             # reuse the slot's in-RAM prefix between requests
-    tool_guidance: str = ""                # extra system-prompt line, sent only while web tools are offered
     # llama-server checks cancellation only between logical batches (2048 tokens), so a
     # cancelled prefill can hold the slot for one whole batch.
     cancel_seconds: float | None = None    # None: the default cancel-confirmation limit
@@ -57,21 +56,14 @@ QWEN4_SSD = RuntimeProfile(
     env=(("GGML_OP_OFFLOAD_MIN_BATCH", "256"),),
     needs_normal_pressure=True,
     turn_seconds=600,  # ~10 tok/s decode, ~50 tok/s prefill: a 2048-token answer alone is ~200 s
-    # Prefill runs at ~40-50 tok/s, so re-reading the system prompt, tools and history
+    # Prefill runs at ~40-50 tok/s, so re-reading the system prompt and history
     # every request costs 12-22 s. Reusing the slot's own prefix (RAM only; --cache-ram
     # stays 0) cut follow-up TTFT to ~2-3 s. The hybrid recurrent layers can only resume
     # from a context checkpoint, so a few are kept.
     prompt_reuse=True,
     # A 700-token prompt is one uncancellable batch of ~22 s at ~30 tok/s (measured).
     cancel_seconds=60,
-    # Measured, wording-sensitive: without this, Qwen4 refuses general news requests ("ada berita apa hari ini?")
-    # as if it had no internet access, while still searching for specific facts.
-    tool_guidance=("Use web_search for current officeholders, such as who the president is now, even if you "
-                   "think you know. You have live web access through web_search. Requests in any language for "
-                   "news (berita, kabar, info terbaru), headlines, weather, prices, scores or anything about "
-                   "today or the latest events require web_search; never claim you lack internet or news access "
-                   "when web_search is offered. Example: \"ada berita apa hari ini?\" -> "
-                   "web_search(\"berita hari ini Indonesia\")."),
+
 )
 
 # Qwen4-35B-A3B Ora 2.6bpw: its 11.9 GB backbone fits Metal's working set, so every layer runs

@@ -27,7 +27,7 @@ class EntryPointTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Qwen3.5-4B-Q4_K_M.gguf", result.stdout)
         self.assertIn(str(ROOT / "models"), result.stdout)
-        self.assertIn("ddgs==9.16.1", result.stdout)
+        self.assertNotIn("ddgs", result.stdout)
 
     def test_engine_import_does_not_load_tui_or_optional_dependencies(self):
         result = self.invoke(
