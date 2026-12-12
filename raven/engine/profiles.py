@@ -33,7 +33,13 @@ class RuntimeProfile:
 # Prompt reuse keeps the slot's prefix in RAM between requests (--cache-ram stays 0).
 # Hybrid recurrent models (qwen35) resume only from a context checkpoint; four are enough
 # for chat turns. Measured on Qwen3.5-4B: follow-up TTFT 2.9-3.6 s -> ~0.5 s, footprint 0.62 GiB.
-GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE, ("--ctx-checkpoints", "4"), prompt_reuse=True)
+# N-gram speculation drafts from the prompt and answer so far (no draft model, no extra weights),
+# and the model verifies every draft. Measured on Qwen3.5-4B, M2 Metal, fresh server per request:
+# editing pasted code 31.0 s -> 12.2 s, rewriting pasted text 3.8 s -> 2.2 s; prose, chat and
+# summaries draft nothing and stay ~24 tok/s; prompt reuse intact; greedy output matched the
+# non-speculative output in every measured case. Other models and CPU-only hosts are unmeasured.
+GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE,
+                         ("--ctx-checkpoints", "4", "--spec-type", "ngram-simple"), prompt_reuse=True)
 
 # Qwen4-35B-A3B (qwen4exp) on unified memory. Every weight stays in the clean,
 # reclaimable file cache (mmap) and decodes on the CPU; Metal is used only to
