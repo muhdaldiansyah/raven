@@ -78,7 +78,15 @@ Raven checks explicit `chat_template_caps` metadata from the active local server
 
 ## Conversation Context V1
 
-Interactive Raven retains up to 64 complete user/assistant exchanges and 256 KiB of serialized dialogue in RAM. Before each generation, it uses the active local server's `/apply-template` and `/tokenize` endpoints to fit a chronological suffix of whole exchanges into the context window the server reports in `/props` (8,192 tokens for the current profiles), reserving the requested output cap plus a 256-token margin. It also enforces the existing request byte cap. No extra model generation, database, summarization model, embeddings, or new dependencies are used. The newest user message is not clipped to fit; if it cannot fit or the tokenizer endpoints fail, interactive generation fails explicitly rather than silently guessing the token budget.
+Interactive Raven retains up to 64 complete user/assistant exchanges and 256 KiB of serialized dialogue in RAM. Before each generation, it uses the active local server's `/apply-template` and `/tokenize` endpoints to fit whole exchanges into the context window the server reports in `/props` (8,192 tokens for the current profiles), reserving the requested output cap plus a 256-token margin.
+
+The history sent to the model starts at a fixed exchange, so the server can reuse its cached prompt prefix. When the history no longer fits, or the store drops an exchange that is still being sent, the start moves forward once, in a single jump. The new start is the most recent block of exchanges that fits in 512 history tokens and 16 exchanges, and the block is never larger than half of the store or the context. Exchanges left out this way are never sent again.
+
+Measured on an Apple M2 with Qwen3.5-4B-Q4_K_M over 170 turns:
+- **Before** (`c9e19b0`): once the store filled, every request re-processed the retained history. That meant 103 near-full re-prefills and a time to first token of 7.8 to 17.4 s on every turn.
+- **After** (`cec2b53`): zero near-full re-prefills and 96.6 % prompt-cache reuse. Three isolated rollover turns re-process about 500 tokens each, taking 1.8 to 1.9 s on a cool machine and 3.3 to 5.0 s when throttled. Replies were identical to the old code until the first rollover.
+
+Methodology, gates and raw-data notes are in the VoiceLab README (`eval.py raven`). It also enforces the existing request byte cap. No extra model generation, database, summarization model, embeddings, or new dependencies are used. The newest user message is not clipped to fit; if it cannot fit or the tokenizer endpoints fail, interactive generation fails explicitly rather than silently guessing the token budget.
 
 Only successful, non-truncated final responses commit an exchange. Failed, cancelled, or partial responses can remain visible in terminal scrollback but do not enter the next model context. Older turns can be omitted from the active payload and retained in the bounded session store until eviction.
 
@@ -100,6 +108,7 @@ The live macOS results below were obtained before the Phase 00 structural refact
 ## Limitations
 
 - **Offline knowledge limits:** Model answers may be incomplete, outdated or incorrect. The interface does not verify claims against live sources.
+- **Cancelling a long prompt:** llama-server processes a prompt in blocks of up to 2,048 tokens and only notices a cancel between blocks. Raven returns control within about 0.2 s, but the server stays busy until the current block finishes: up to about 9 to 12 s for a 2,048-token block on an M2. Cancelling while the reply is being generated frees the server in about 0.2 s.
 - **Ordinary chat TTFT overhead:** Conversation fitting adds local template/tokenizer requests and retained dialogue adds prefill work. The local-only path sends no tool schemas; actual latency and model quality must be measured on the target hardware.
 - **Windows CPU-only build:** Windows downloads the pinned CPU-only `llama.cpp` archive to avoid GPU driver detection complexity; inference is slower than GPU-accelerated builds.
 - **Unverified non-macOS hosts:** Windows Job Object orphan cleanup (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), Windows Ctrl-C responsiveness, and Linux `LD_LIBRARY_PATH` runtime startup are implemented and covered by mocked unit tests, but have not yet been executed on live Linux or Windows hosts.
