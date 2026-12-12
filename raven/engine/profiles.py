@@ -33,7 +33,13 @@ class RuntimeProfile:
 # Prompt reuse keeps the slot's prefix in RAM between requests (--cache-ram stays 0).
 # Hybrid recurrent models (qwen35) resume only from a context checkpoint; four are enough
 # for chat turns. Measured on Qwen3.5-4B: follow-up TTFT 2.9-3.6 s -> ~0.5 s, footprint 0.62 GiB.
-GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE, ("--ctx-checkpoints", "4"), prompt_reuse=True)
+# llama-server acts on a cancelled request only between logical batches (default 2,048 tokens),
+# so a cancelled long prompt kept the slot busy until its batch finished. Measured on M2 Metal,
+# Qwen3.5-4B, 1,884 uncached tokens cancelled at 0.5 s: cancel-to-idle 5.3 s (2048:512) ->
+# 1.85 s (256:256) -> 1.37 s (128:128), cold prefill 253 -> 250 -> 248 tok/s (interleaved runs),
+# decode and replies unchanged. Other hosts are unmeasured, so they keep llama.cpp's defaults.
+_PREFILL_BATCH = ("--batch-size", "128", "--ubatch-size", "128") if sys.platform == "darwin" else ()
+GENERIC = RuntimeProfile("llama.cpp", CONTEXT_SIZE, ("--ctx-checkpoints", "4", *_PREFILL_BATCH), prompt_reuse=True)
 
 # Qwen4-35B-A3B (qwen4exp) on unified memory. Every weight stays in the clean,
 # reclaimable file cache (mmap) and decodes on the CPU; Metal is used only to
