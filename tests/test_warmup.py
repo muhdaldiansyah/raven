@@ -106,6 +106,27 @@ class ManagerTests(unittest.TestCase):
             m.warm()
             self.assertEqual(len(created), 2)
 
+    def test_prepare_prefills_the_next_prefix_and_is_best_effort(self):
+        from raven.errors import RavenError
+        created = []
+        session = ConversationSession()
+        context = session.begin()
+        session.commit(context, "hello", "hi", finish="stop")
+        with patch.object(model_manager, "Warmup", side_effect=lambda *a: created.append(a) or Mock()), \
+                patch("raven.chat.turn._count_context_tokens", return_value=50):
+            m = self._manager(profiles.GENERIC)
+            m.prepare(session, 512)
+            port, payload, _ = created[-1]
+            self.assertEqual(port, 1234)
+            self.assertEqual(payload["max_tokens"], 1)
+            self.assertEqual([x["content"] for x in payload["messages"][1:]], ["hello", "hi", ""])
+            with patch("raven.chat.turn._count_context_tokens", side_effect=RavenError("down")):
+                m.prepare(session, 512)  # no exception, no new warm-up
+            self.assertEqual(len(created), 1)
+            m = self._manager(profiles.RuntimeProfile("no-reuse", 8192))
+            m.prepare(session, 512)
+            self.assertEqual(len(created), 1)
+
     def test_confirm_idle_stops_warmup_and_uses_profile_bound(self):
         w = Mock()
         with patch.object(model_manager, "Warmup", return_value=w), \

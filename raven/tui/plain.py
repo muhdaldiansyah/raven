@@ -192,6 +192,7 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
             continue
         if not command:
             continue
+        exchanges = len(session.turns) + session.evicted
         _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
                   session=session,
                   settings=manager.settings if manager is not None else None,
@@ -200,3 +201,5 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
                   confirm_idle=manager.confirm_idle if manager is not None else None)
         if child.poll() is not None:
             return 1
+        if manager is not None and len(session.turns) + session.evicted > exchanges:
+            manager.prepare(session, max_tokens)  # a turn was committed

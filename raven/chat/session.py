@@ -13,6 +13,10 @@ CONTEXT_MARGIN = 256
 # until the next rollover the prompt keeps the same start, so the server reuses its prefix.
 ROLLOVER_TOKENS = 512
 ROLLOVER_TURNS = 16
+# After a committed turn the next prompt prefix is prefilled in the background (plan_next). The
+# window it prepares leaves room for a next message of this many tokens; a longer message that
+# no longer fits rolls the window over on demand, as before.
+PREPARE_RESERVE = 256
 
 
 def neutralize(text: str) -> str:
@@ -123,6 +127,19 @@ class ConversationSession:
         self.pending = TurnContext(tuple(self.turns), self.attempt, self.epoch, self.context_size,
                                    first=self.evicted, start=self.start)
         return self.pending
+
+    def plan_next(self, payload: dict, count: Callable[[dict], int], max_tokens: int,
+                  request_bytes: int) -> FittedContext:
+        """Fit the window the next request will send, given `payload` with an empty user message.
+        If the next request would have to roll over (the store evicted part of the active window,
+        or fewer than PREPARE_RESERVE tokens would remain for its message), the rollover is
+        published now, so its prefill can run before the user's next request instead of during it.
+        Nothing is published if fitting fails."""
+        context = TurnContext(tuple(self.turns), self.attempt, self.epoch, self.context_size,
+                              first=self.evicted, start=self.start)
+        fitted = fit_context(payload, context, count, max_tokens + PREPARE_RESERVE, request_bytes)
+        self.start = max(self.start, context.first + fitted.omitted)
+        return fitted
 
     def commit(self, context: TurnContext, user: str, assistant: str, *,
                finish: str, usage: tuple[int, int, int] | None = None) -> bool:

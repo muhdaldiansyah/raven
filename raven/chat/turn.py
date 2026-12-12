@@ -50,6 +50,18 @@ class Reply:
     context_usage: tuple[int, int, int] | None = None
 
 
+def next_prefix_payload(port: int, alias: str, session, max_tokens: int, *, timeout: float = 10.0) -> dict:
+    """The prompt prefix the next interactive turn will reuse: system prompt, the history window
+    it will send (rolled over now if it would have to be) and an empty user message."""
+    if not session.turns:
+        return warmup_payload(alias)
+    payload = warmup_payload(alias)
+    deadline = time.monotonic() + timeout
+    fitted = session.plan_next(payload, lambda p: _count_context_tokens(port, p, deadline=deadline, cancel_event=None),
+                               min(max_tokens, session.context_size // 2), _REQUEST_BYTES)
+    return fitted.payload
+
+
 def stream_chat(port: int, alias: str, prompt: str, *,
                 max_tokens: int = _DEFAULT_MAX_TOKENS,
                 on_text: Callable[[str], None] | None = None,

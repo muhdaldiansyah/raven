@@ -115,6 +115,56 @@ class CoreTests(unittest.TestCase):
         s.reset()
         self.assertEqual(s.start, 0)
 
+    def test_prepared_prefix_is_the_next_request_prefix(self):
+        # Whatever plan_next prepares, a next message within PREPARE_RESERVE must be sent with
+        # exactly the prepared history, so the server can reuse the prefilled prefix.
+        for size in (200, 900, 3000):  # no rollover, token-limit rollovers, many rollovers
+            s = cv.ConversationSession()
+            mismatches = 0
+            for i in range(cv.MAX_TURNS + 40):
+                prepared = s.plan_next(base(""), count, 256, 65536)
+                prompt = f"{i:03d}" + "u" * min(size, cv.PREPARE_RESERVE - 10)
+                fitted = self.fit_and_commit(s, prompt, "a" * size)
+                mismatches += fitted.payload["messages"][:-1] != prepared.payload["messages"][:-1]
+            self.assertEqual(mismatches, 0, size)
+
+    def test_plan_next_rolls_over_once_when_the_store_evicts_the_window(self):
+        s = cv.ConversationSession()
+        moves = []
+        for i in range(cv.MAX_TURNS + 30):
+            self.fit_and_commit(s, f"{i:03d}")
+            before = s.start
+            s.plan_next(base(""), count, 256, 65536)
+            moves.append(s.start != before)
+        self.assertEqual(moves.index(True), cv.MAX_TURNS)  # right after the commit that evicted
+        self.assertEqual(sum(moves), 1)
+
+    def test_plan_next_keeps_history_while_the_reserve_fits(self):
+        s = cv.ConversationSession()
+        for i in range(10):
+            self.fit_and_commit(s, f"{i:03d}", "a" * 300)
+            prepared = s.plan_next(base(""), count, 256, 65536)
+            self.assertEqual(prepared.omitted, 0)
+        self.assertEqual(s.start, 0)
+
+    def test_long_message_after_preparation_still_fits_on_demand(self):
+        s = cv.ConversationSession()
+        for i in range(17):  # ~7,000 history chars: fits, but not with a 2,000-char message
+            self.fit_and_commit(s, f"{i:03d}" + "u" * 200, "a" * 200)
+        s.plan_next(base(""), count, 256, 65536)
+        fitted = self.fit_and_commit(s, "x" * 2000)
+        self.assertLessEqual(fitted.tokens, s.context_size - 256 - cv.CONTEXT_MARGIN)
+        self.assertGreater(fitted.omitted, 0)
+
+    def test_reset_clears_a_prepared_rollover(self):
+        s = cv.ConversationSession()
+        for i in range(cv.MAX_TURNS + 1):
+            self.fit_and_commit(s, f"{i:03d}")
+        s.plan_next(base(""), count, 256, 65536)
+        self.assertGreater(s.start, 0)
+        s.reset()
+        self.assertEqual((s.start, s.evicted, len(s.turns)), (0, 0, 0))
+
     def test_current_input_overflow_is_not_clipped(self):
         s = cv.ConversationSession()
         add(s, "previous", "reply")

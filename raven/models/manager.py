@@ -9,7 +9,7 @@ from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capa
 from raven.engine import profiles
 from raven.engine.server import _managed_server_locked
 from raven.engine.warmup import Warmup
-from raven.chat.turn import warmup_payload
+from raven.chat.turn import next_prefix_payload, warmup_payload
 from .registry import (DEFAULT_MODEL, ModelSettings, inspect_models, list_models, validate_artifact,
                        find_artifact, _load_model_settings, _save_model_settings)
 
@@ -55,6 +55,21 @@ class ModelManager:
             return
         port, alias = self.runtime[0], self.runtime[1]
         payload = warmup_payload(alias)
+        self._warmup = Warmup(port, payload, self.profile.turn_seconds)
+
+    def prepare(self, session, max_tokens: int) -> None:
+        """After a committed turn: prefill the next turn's prompt prefix in the background, so the
+        next request re-reads only its own message (the previous reply and any history rollover
+        are processed while the user reads or types). A request sent meanwhile waits for the
+        single slot and reuses whatever was already processed. Best effort."""
+        self.stop_warmup()
+        if self.runtime is None or not self.profile.prompt_reuse:
+            return
+        port, alias = self.runtime[0], self.runtime[1]
+        try:
+            payload = next_prefix_payload(port, alias, session, max_tokens)
+        except (RavenError, OSError, ValueError):
+            return  # the next turn then fits and prefills its own window, as before
         self._warmup = Warmup(port, payload, self.profile.turn_seconds)
 
     def stop_warmup(self) -> None:
