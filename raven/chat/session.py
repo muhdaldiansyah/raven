@@ -8,6 +8,11 @@ MAX_TURNS = 64
 MAX_BYTES = 256 * 1024
 CONTEXT_SIZE = 8192
 CONTEXT_MARGIN = 256
+# When the active window must move, restart it from a recent block of whole exchanges no larger
+# than this many history tokens (and pairs). Rebuilding the block is the one-off rollover cost;
+# until the next rollover the prompt keeps the same start, so the server reuses its prefix.
+ROLLOVER_TOKENS = 512
+ROLLOVER_TURNS = 16
 
 
 def neutralize(text: str) -> str:
@@ -36,6 +41,8 @@ class TurnContext:
     attempt: int
     epoch: int
     context_size: int = CONTEXT_SIZE
+    first: int = 0   # absolute index of turns[0] (exchanges evicted from the store before it)
+    start: int = 0   # absolute index of the first exchange in the active window
 
 
 @dataclass(frozen=True)
@@ -52,11 +59,15 @@ class ContextOverflow(ValueError):
 
 def fit_context(payload: dict, context: TurnContext, count: Callable[[dict], int],
                 max_tokens: int, request_bytes: int) -> FittedContext:
-    """Choose a chronological suffix of complete turns; never truncate user text."""
+    """Send the active window (stored exchanges from context.start) whole while it fits, so
+    the prompt start stays fixed and the server can reuse its prefix. When it no longer fits,
+    or the store evicted part of it, roll over once to the longest recent suffix within the
+    rollover budget. Never re-include omitted exchanges; never truncate user text.
+    FittedContext.omitted counts every stored exchange before the selected start."""
     turns = context.turns
     limit = context.context_size - max_tokens - CONTEXT_MARGIN
 
-    def candidate(n: int) -> FittedContext | None:
+    def candidate(n: int, ceiling: int) -> FittedContext | None:
         selected = turns[len(turns) - n:]
         original = payload["messages"]
         messages = [original[0]]
@@ -69,23 +80,29 @@ def fit_context(payload: dict, context: TurnContext, count: Callable[[dict], int
         tokens = count(result)
         if type(tokens) is not int or tokens < 0:
             raise ContextOverflow("Invalid model token count")
-        if tokens > limit:
+        if tokens > ceiling:
             return None
         return FittedContext(result, tokens, n, len(turns) - n)
 
-    best = candidate(len(turns))
-    if best is None:
-        best = candidate(0)
-        if best is None:
-            raise ContextOverflow("Current request and reserved output exceed the model context size")
-        lo, hi = 1, len(turns) - 1
-        while lo <= hi:
-            mid = (lo + hi) // 2
-            item = candidate(mid)
-            if item is None:
-                hi = mid - 1
-            else:
-                best, lo = item, mid + 1
+    active = len(turns) - max(0, context.start - context.first)
+    if context.start >= context.first:
+        best = candidate(active, limit)
+        if best is not None:
+            return best
+    bare = candidate(0, limit)
+    if bare is None:
+        raise ContextOverflow("Current request and reserved output exceed the model context size")
+    # A block that refills the store or the context would roll over again at once (measured:
+    # a 64-pair block churned every turn at ~8 s), so it never exceeds half of either.
+    ceiling = min(bare.tokens + ROLLOVER_TOKENS, (bare.tokens + limit) // 2)
+    best, lo, hi = bare, 1, min(active, ROLLOVER_TURNS, MAX_TURNS // 2)
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        item = candidate(mid, ceiling)
+        if item is None:
+            hi = mid - 1
+        else:
+            best, lo = item, mid + 1
     return best
 
 
@@ -97,12 +114,14 @@ class ConversationSession:
         self.attempt = 0
         self.pending: TurnContext | None = None
         self.evicted = 0
+        self.start = 0  # absolute index of the first exchange in the active window
         self.last_usage: tuple[int, int, int] | None = None
         self.context_size = CONTEXT_SIZE
 
     def begin(self) -> TurnContext:
         self.attempt += 1
-        self.pending = TurnContext(tuple(self.turns), self.attempt, self.epoch, self.context_size)
+        self.pending = TurnContext(tuple(self.turns), self.attempt, self.epoch, self.context_size,
+                                   first=self.evicted, start=self.start)
         return self.pending
 
     def commit(self, context: TurnContext, user: str, assistant: str, *,
@@ -112,6 +131,9 @@ class ConversationSession:
         self.pending = None
         if finish != "stop" or not assistant.strip():
             return False
+        if usage is not None:
+            # Publish the window start chosen for this request only with a valid commit.
+            self.start = max(self.start, context.first + usage[2])
         turn = ConversationTurn(user, assistant)
         self.turns.append(turn)
         while len(self.turns) > MAX_TURNS or sum(t.byte_size() for t in self.turns) > MAX_BYTES:
@@ -128,7 +150,7 @@ class ConversationSession:
         self.turns.clear()
         self.pending = None
         self.epoch += 1
-        self.attempt = self.evicted = 0
+        self.attempt = self.evicted = self.start = 0
         self.last_usage = None
 
     def status(self) -> str:

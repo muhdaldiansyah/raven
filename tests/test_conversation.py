@@ -41,12 +41,79 @@ class CoreTests(unittest.TestCase):
         s = cv.ConversationSession()
         for i in range(8):
             add(s, str(i) * 700, "a" * 700)
-        result = cv.fit_context(base(), s.begin(), count, 2048, 65536)
-        self.assertEqual(result.retained, 4)
-        self.assertEqual(result.omitted, 4)
-        self.assertEqual(result.payload["messages"][1]["content"], "4" * 700)
+        with patch.object(cv, "ROLLOVER_TOKENS", 10**6):  # block still capped at half the context
+            result = cv.fit_context(base(), s.begin(), count, 2048, 65536)
+        self.assertEqual(result.retained, 2)
+        self.assertEqual(result.omitted, 6)
+        self.assertEqual(result.payload["messages"][1]["content"], "6" * 700)
         self.assertEqual(len(s.turns), 8)
         self.assertLessEqual(result.tokens + 2048 + cv.CONTEXT_MARGIN, cv.CONTEXT_SIZE)
+
+    def fit_and_commit(self, s, prompt, reply="ok", finish="stop"):
+        context = s.begin()
+        fitted = cv.fit_context(base(prompt), context, count, 256, 65536)
+        s.commit(context, prompt, reply, finish=finish,
+                 usage=(fitted.tokens, fitted.retained, fitted.omitted))
+        return fitted
+
+    def test_window_start_stays_fixed_until_one_block_rollover(self):
+        s = cv.ConversationSession()
+        firsts = []
+        for i in range(40):  # ~400 chars per exchange; limit is 8192-256-256 = 7680
+            fitted = self.fit_and_commit(s, f"{i:03d}" + "u" * 200, "a" * 200)
+            history = fitted.payload["messages"][1:-1]
+            firsts.append(history[0]["content"][:3] if history else None)
+        changes = [i for i in range(1, 40) if firsts[i] != firsts[i - 1]]
+        self.assertEqual(changes[0], 1)        # history appears
+        rollovers = changes[1:]
+        self.assertGreaterEqual(len(rollovers), 2)
+        # Each rollover is followed by many requests with an unchanged start (no per-turn churn).
+        for a, b in zip(rollovers, rollovers[1:]):
+            self.assertGreaterEqual(b - a, 10)
+        for r in rollovers:
+            self.assertGreaterEqual(int(firsts[r]), r - cv.ROLLOVER_TURNS)
+        self.assertEqual(len(s.turns), 40)     # stored history is independent of the window
+
+    def test_store_eviction_of_active_exchange_rolls_over_once(self):
+        s = cv.ConversationSession()
+        firsts = []
+        for i in range(cv.MAX_TURNS + 40):
+            fitted = self.fit_and_commit(s, f"{i:03d}")
+            firsts.append(fitted.payload["messages"][1]["content"] if fitted.retained else None)
+        changes = [i for i in range(2, len(firsts)) if firsts[i] != firsts[i - 1]]
+        self.assertEqual(len(changes), 1)
+        self.assertEqual(changes[0], cv.MAX_TURNS + 1)  # first request after the store dropped exchange 0
+        self.assertGreater(s.start, s.evicted)  # absolute start lies inside the store
+
+    def test_oversized_rollover_settings_cannot_churn(self):
+        s = cv.ConversationSession()
+        with patch.object(cv, "ROLLOVER_TURNS", cv.MAX_TURNS), patch.object(cv, "ROLLOVER_TOKENS", 10**6):
+            firsts = []
+            for i in range(cv.MAX_TURNS + 30):
+                fitted = self.fit_and_commit(s, f"{i:03d}")
+                firsts.append(fitted.payload["messages"][1]["content"] if fitted.retained else None)
+        changes = [i for i in range(2, len(firsts)) if firsts[i] != firsts[i - 1]]
+        self.assertEqual(len(changes), 1)
+
+    def test_omitted_exchanges_do_not_return_for_shorter_prompts(self):
+        s = cv.ConversationSession()
+        for i in range(40):
+            self.fit_and_commit(s, f"{i:03d}" + "u" * 200, "a" * 200)
+        start = s.start
+        self.assertGreater(start, 0)
+        fitted = self.fit_and_commit(s, "x")
+        self.assertEqual(fitted.payload["messages"][1]["content"][:3], f"{start:03d}")
+
+    def test_rollover_is_published_only_by_a_valid_commit(self):
+        s = cv.ConversationSession()
+        for i in range(40):
+            self.fit_and_commit(s, f"{i:03d}" + "u" * 200, "a" * 200)
+        start = s.start
+        for i in range(40, 80):
+            self.fit_and_commit(s, f"{i:03d}" + "u" * 200, "a" * 200, finish="length")
+        self.assertEqual(s.start, start)
+        s.reset()
+        self.assertEqual(s.start, 0)
 
     def test_current_input_overflow_is_not_clipped(self):
         s = cv.ConversationSession()
