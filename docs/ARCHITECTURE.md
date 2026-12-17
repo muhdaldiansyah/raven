@@ -1,0 +1,135 @@
+# Architecture
+
+How Raven is put together, and the contracts that hold it together.
+
+- [Overview](#overview)
+- [Module map](#module-map)
+- [A turn, step by step](#a-turn-step-by-step)
+- [Conversation context](#conversation-context)
+- [Inference runtime](#inference-runtime)
+- [Verification](#verification)
+- [Owner data format](#owner-data-format)
+- [Development and testing](#development-and-testing)
+
+## Overview
+
+Raven is a Python application with no required third-party Python packages. One process owns the terminal, the conversation and at most one local inference server: a llama.cpp `llama-server` bound to `127.0.0.1` with its web UI disabled. Everything Raven can do beyond generating text runs as ordinary Python code that the model can only *propose*; Raven validates, authorizes, executes and verifies each proposal itself.
+
+```mermaid
+flowchart LR
+    U([You]) --> T[Terminal<br/>full UI or Plain]
+    T --> C[Conversation context<br/>fit · compact · recover]
+    M[(Opt-in memory<br/>local SQLite)] -. records .-> C
+    C --> L[Local model<br/>one llama-server on 127.0.0.1]
+    L -- reply --> T
+    L -- tool proposal --> V[Validate<br/>arguments · target · workspace]
+    V --> A{Authorize<br/>grant or y/n}
+    A -- approved --> X[Execute<br/>deterministic handler]
+    X --> K[Verify<br/>freshness · reopen · checks]
+    K -- observation --> L
+    K -- operation report --> T
+    P[Paired Ravens<br/>Iroh, encrypted] <--> T
+    P -. stateless request · no tools .-> L
+```
+
+## Module map
+
+The entry point is `run.py`. The parser in `raven/cli.py` handles help and argument errors before loading the application. For a valid request, `raven/app.py` checks setup, chooses an interface and opens a managed session or a single request.
+
+| Responsibility | Where to start |
+| --- | --- |
+| Setup | `setup/readiness.py` checks what is missing. On-demand setup and the manual installer share the verified downloads and installation steps in `setup/provision.py`. Pinned assets are listed in `setup/assets.py`. |
+| Model selection and startup | `models/registry.py` discovers complete models. `engine/server.py` launches one local server and returns the profile used to start it. `engine/profiles.py` holds the runtime profiles. `models/manager.py` coordinates interactive requests, background preparation, switches and rollback. |
+| Conversation | `chat/history.py` defines immutable records. `chat/session.py` owns the archive. `chat/turn.py` fits the next request, including any active tool schemas. `chat/compaction.py` and `chat/recovery.py` summarize and recover older exchanges. |
+| Owner state | `owner/store.py` keeps the private SQLite profile. `owner/console.py` handles owner commands, retrieval and session preferences. `owner/goals.py` runs bounded checks. `owner/drafts.py` turns `Raven, …` requests into reviewable drafts. |
+| Peers | `peers/console.py` routes `/online`, `/friends`, `/offline`, compatibility aliases (`/talk`, `/leave`, `/invite`, `/add`), recipient lists, and isolated AI replies. `peers/discovery.py` runs signed stdlib UDP LAN discovery. `peers/pairing.py` implements commit-then-reveal SAS pairing. `peers/node.py` owns the Iroh endpoint, identity reconnection, contacts, consent, rate limits, and loop-bounded AI requests. `peers/network.py` runs the asyncio loop and `peers/store.py` stores local identity, optional LAN hints, and human chat history. |
+| Terminal | Both interfaces use `InteractiveSession` and `Foreground` in `tui/foreground.py`. The full terminal sends generation to a worker. The owner handles approvals and commits a reply after the worker finishes and the server is idle. `tui/plain.py` is the dependency-free fallback. |
+| Local tools | `agent/tools.py` defines the available tools and their arguments. `agent/registry.py` validates proposals, checks authorization and records effects. `agent/read_validation.py` checks reads against the request. `agent/loop.py` manages continuations and verification within one turn. `agent/workspace.py` bounds file access to the workspace. |
+| Web | `chat/web.py` and `chat/web_sources.py` run the approved `/web` lookups. |
+
+Keep new tool implementations separate from their schemas. Handlers receive validated arguments and a `ToolContext` supplied by Raven. Use `Workspace` for file access. Test denials and cancellation as well as successful execution.
+
+## A turn, step by step
+
+1. **Fit.** `chat/turn.py` builds the request from the session instructions, any memory records you opened, recent exchanges, a summary when needed, and the exact current prompt, counted with the active model's tokenizer.
+2. **Generate.** One foreground generation streams to the terminal. If workspace tools are active, the model may propose a tool call instead of, or before, answering.
+3. **Validate.** The registry checks the proposal's arguments and the workspace boundary. Reads are also checked against the request: explicit prohibitions, clear target mismatches, and instructions that came from untrusted data are rejected, and the model may revise a rejected read up to twice per turn.
+4. **Authorize.** Reads inside an activated workspace use the standing grant. Writes, deletes, shell commands and project checks wait for your `y` or `n`. Declining ends tool use for the turn.
+5. **Execute.** Deterministic handlers do the work: file operations through `Workspace`, CSV queries and arithmetic with decimal evaluation in Python.
+6. **Verify.** Changes are checked for freshness and exact matches before they are published, documents are reopened and compared, and Python checks and declared project checks run (see [Verification](#verification)).
+7. **Report.** The bounded observation returns to the model for a continuation, and Raven reports observed edits, check results and anything unverified separately from the model's explanation.
+
+Memory records, web results and peer messages enter the model only as data. They cannot authorize an action, and generated text is never dispatched as a command.
+
+## Conversation context
+
+Raven keeps an in-RAM archive of up to 4,096 completed exchanges and 8 MiB of original UTF-8 dialogue. The verified Default has a 32,768-token context; Advanced and custom models use 8,192 tokens. Raven fits each request with the active model's template and tokenizer, budgeting for the reply and a 256-token margin. The request includes recent originals, a summary when available, and the exact current prompt. Each turn can attempt one compaction when needed. Compaction preserves the originals, and lexical recovery can temporarily bring back relevant archived text. When context cannot fit or the archive is full, Raven reports the limit.
+
+When older exchanges share a long identical prefix or suffix, the summarizer can receive that text once with each distinct part in order. Raven counts the alternative with the active tokenizer and uses it only if smaller. Generated summaries can omit details or miscount repetitions. Keep important facts in reviewed records.
+
+An ordinary chat turn uses one foreground generation. Tool proposals can occur during that generation and may need a continuation after execution. Active tool schemas consume context. The default conversation can keep up to three observations per turn from authorized file reads, CSV results, or arithmetic. It keeps complete results up to 512 UTF-8 bytes and summaries for larger results. Treat these as historical snapshots and request a fresh check for current values. Where the runtime supports reuse, Raven prepares the next prefix in the background and waits for the server slot to become idle before dispatching the next turn.
+
+Completed turns stay in memory across a model switch and are revalidated with the new tokenizer.
+
+## Inference runtime
+
+| Model and host | Runtime | DFlash |
+| --- | --- | --- |
+| Verified Default on Apple Silicon with the verified optimized runtime | `b13368` (llama.cpp v1.2.0) with Metal Flash Attention | Optional with reasoning Off and a verified draft |
+| Verified Default when the optimized runtime is unavailable or on other hosts | `b13041` | Unavailable |
+| Advanced and custom models | `b13041` | Unavailable |
+
+Every other platform, including Windows, stays on `b13041`: llama.cpp v1.2.0 publishes no macOS x86_64 build, and Ora's replies changed under a newer runtime. Friends messaging between a Mac and a Windows PC does not depend on matching llama.cpp builds. Distributed RPC inference is retired; if it is ever restored from history, both ends must run the same build, which is `b13041` on Windows.
+
+Raven manages one loopback server per installation and cleans it up on exit. It stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. The `qwen4exp` profile, used by the Advanced model, uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure.
+
+**DFlash known limitation.** With `b13368`, llama-server warns at DFlash startup that the draft has no RoPE sections while the target uses M-RoPE, and falls back to `[64, 0, 0, 0]`. A smoke check on the M2 produced byte-identical replies and unchanged decode speed versus `b13171`; broader DFlash output equivalence under `b13368` is not qualified.
+
+## Verification
+
+Raven checks exact matches and file freshness before publishing a change. If a file uses only Windows line endings (CRLF) and neither edit argument contains a carriage return, `edit_file` converts LF to CRLF in both the search text and replacement before matching. Mixed endings and explicit carriage returns keep literal matching. Indentation still has to match exactly. This rule leaves whole-file writes and piped edits unchanged.
+
+Raven reports observed edits, check results, and unresolved verification separately from the model's explanation. Python syntax is checked without executing the source. Static name checks use the optional Pyflakes 3.4.0 that setup installs in `.raven/`. An `allowed_imports` list can check absolute imports against the standard library and listed top-level packages.
+
+### Project checks: `.raven-verify.json`
+
+To run project checks after a matching edit or write, put a declaration in the workspace root as `.raven-verify.json`.
+
+```json
+{
+  "command": "python3 -m unittest discover -s tests",
+  "paths": ["src/*.py"],
+  "timeout_seconds": 15,
+  "output_bytes": 4096,
+  "report": "exit",
+  "acceptance": "observe"
+}
+```
+
+`paths` uses case-sensitive workspace-relative globs. Checks have a per-run timeout of up to 120 seconds within the turn budget. `report` can be `exit` for exit codes or `json` for a `checks` object with stable names and `PASS` or `FAIL` values. JSON reports can include declared `measurements` with a direction and tolerance.
+
+`observe` runs against the live workspace before and after publication, so it can run multi-file tests. `reject_regressions` runs standalone checks in temporary directories containing only the target when present. It rejects newly introduced static errors or measured regressions and can publish when verification is inconclusive. Repeated rejections can end tool use. Staged JSON checks can reuse rejection evidence with current authorization, matching supported launch conditions, and a `cache_inputs` declaration that covers all verifier inputs beyond the staged file.
+
+Each baseline and candidate pair requires separate authorization; see [Security](SECURITY.md#project-verification-commands).
+
+## Owner data format
+
+The local profile uses SQLite schema version 1. The owner table holds a random local UUID. Records are ordered by increasing integer ID. Each revision has a scope (personal or absolute project path), kind, normalized topic, value, source, creation time with UTC offset, previous revision ID and status. Revisions are either current or superseded. Unreviewed scopes are kept separately. Deleting a current record removes its revision chain. The UUID identifies a profile and confers no permissions.
+
+Version 1 backups are UTF-8 JSON objects containing `body` and a lowercase hex `sha256`. The checksum covers the body serialized with sorted keys, compact separators and unescaped Unicode. The body holds `version`, `owner` and `records`. The reader rejects backups over 32 MiB, invalid revision chains and unsupported versions. It does not merge profiles. The review list is rebuilt on import. The export contains no model weights, embeddings, runtime credentials or token positions.
+
+Facts, preferences and lessons hold text. Sourced knowledge includes a review date. A recorded exchange holds a JSON pair of user and assistant text. Skills hold a procedure, lifecycle state and examples with their test outcomes. Goals hold ordered steps and progress, optional timing and dependencies, a skill revision and literal input when delegated, and the result when complete. Dependencies refer to a stable goal topic across revisions. The current session, pending drafts, grants and initiative settings are transient.
+
+Peer identity, contacts and human chat history live in a separate database; see [Security: Peer networking](SECURITY.md#peer-networking).
+
+## Development and testing
+
+For a full regression run, install the local test packages and the pinned Iroh wheel in a development environment. The suite uses the local Pyflakes and document wheels. `tests/test_documents.py` exercises all four operations on each format in temporary workspaces and checks reopened files, unchanged package parts, authorization, cancellation and stale edits.
+
+```sh
+python3 -B -c 'from raven.setup.dependencies import _install_dependencies; _install_dependencies()'
+python3 -m pip install --only-binary=:all: --require-hashes -r raven/peers/requirements.txt
+python3 -B -m unittest discover -s tests -v
+```
+
+The same steps run in continuous integration on Ubuntu with Python 3.12 (`.github/workflows/regression.yml`). Live measurement scripts are described in [Benchmarks](BENCHMARKS.md#reproducing-measurements).

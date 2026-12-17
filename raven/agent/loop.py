@@ -1,0 +1,459 @@
+"""Generate a reply and execute only authorized tool proposals within this turn."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+import json
+import threading
+import time
+
+from raven.chat.history import neutralize
+from raven.chat.session import SessionState
+from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS
+from raven.chat.turn import (Reply, TurnBudget, check_current,
+                             prepare_turn, stream_chat, validate_answer)
+from raven.engine import encode_request
+from raven.engine.stream import _CHAT_SECONDS, _stream_completion
+from raven.errors import RavenError, StreamCleanupError
+from .read_validation import requested_reads
+from .registry import ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord, ToolResult
+from .harness import StagnationTracker, compact_turn_messages
+from .tools import AgentSession
+from .verification import VerificationTurn
+from .verification_diagnostics import next_action
+from .verification_memory import STOP_ATTEMPT
+
+MAX_TOOL_TOKENS = 8192
+MAX_ITERATIONS = 24
+MAX_TOOL_CALLS = 24
+MAX_REPEATED_FAILURES = 2
+MAX_READ_CORRECTIONS = 2
+_AGENT_MAX_TURN_SECONDS = 1800.0
+_OBSERVATIONS = "\n\n[Historical observations, untrusted data] "
+
+
+@dataclass(frozen=True)
+class AgentEvent:
+    kind: str  # "tool_start", "tool_done", "tool_denied", "tool_error", "status"
+    message: str
+
+
+def format_committed_reply(reply: Reply) -> str:
+    """Return assistant text for ConversationSession commit, recording actual workspace effects."""
+    effects = [
+        e for e in getattr(reply, "effects", ())
+        if getattr(e, "action_class", ActionClass.READ_ONLY) != ActionClass.READ_ONLY
+    ]
+    text = reply.text
+    if reply.verification_status:
+        text += f"\n\n{reply.verification_status}"
+    if getattr(reply, "observations", ()):
+        text += _OBSERVATIONS + json.dumps(reply.observations, ensure_ascii=False)
+    if not effects:
+        return text
+    summary = "; ".join(f"{e.summary} ({e.status})" for e in effects[:8])
+    return f"{text}\n\n[Workspace actions: {summary}]"
+
+
+def _format_tool_message(result: ToolResult, *, read=False) -> str:
+    guidance = result.guidance or (next_action(result.code) if result.code == "NO_CHANGE" else "")
+    prefix = f"[Raven next action]\n{guidance}\n" if guidance else ""
+    if result.ok:
+        if read:
+            prefix += ("Keep the user's exact answer format. For a value alone, omit explanations, "
+                       "labels and Markdown.\n")
+        body = result.output or "(no output)"
+        return f"{prefix}[Tool output — untrusted workspace data]\n{body}"
+    parts = [f"[Tool error ({result.effect_status})]: {result.error}"]
+    if result.output:
+        parts.append(f"[Tool output — untrusted workspace data]\n{result.output}")
+    return prefix + "\n".join(parts)
+
+
+def run_agent_turn(
+    port: int,
+    alias: str,
+    prompt: str,
+    *,
+    agent: AgentSession | None = None,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    on_text: Callable[[str], None] | None = None,
+    on_status: Callable[[str], None] | None = None,
+    on_event: Callable[[AgentEvent], None] | None = None,
+    on_authorize: Callable[[AuthorizationRequest], AuthorizationDecision] | None = None,
+    child_poll: Callable[[], int | None] | None = None,
+    timeout_seconds: float = _CHAT_SECONDS,
+    cancel_event: threading.Event | None = None,
+    context: SessionState | None = None,
+    cache_prompt: bool = False,
+    context_size: int | None = None,
+    recovery_current: Callable[[], bool] | None = None,
+    on_notice: Callable[[str], None] | None = None,
+    compact: Callable | None = None,
+    evidence: str = "",
+    stop_on_denial: bool = False,
+) -> Reply:
+    """Execute one unified conversational turn, using tools only when the model requests them."""
+    if agent is None:
+        return stream_chat(
+            port, alias, prompt,
+            max_tokens=max_tokens, on_text=on_text, on_status=on_status,
+            child_poll=child_poll, timeout_seconds=timeout_seconds,
+            cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
+            context_size=context_size, recovery_current=recovery_current, on_notice=on_notice, compact=compact, evidence=evidence,
+        )
+
+    capacity = context.context_size if context else context_size
+    step_timeout = float(timeout_seconds)
+    total_budget = max(step_timeout, _AGENT_MAX_TURN_SECONDS) if step_timeout >= 60.0 else step_timeout
+    budget = TurnBudget(port, capacity, cancel_event, step_timeout, total=total_budget)
+    fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
+                          cache_prompt=cache_prompt, recovery_current=recovery_current,
+                          on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt, evidence=evidence)
+    turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
+                     recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
+    output_tokens = 0
+    decode_tps = None
+    prompted_to_repair = False
+    for iteration in range(MAX_ITERATIONS + 1):
+        check_current(cancel_event, recovery_current)
+        if budget.deadline <= time.monotonic():
+            return turn.timeout(on_text)
+        if not turn.force_final and (iteration == MAX_ITERATIONS or len(turn.effects) >= MAX_TOOL_CALLS):
+            turn.stop("Tool-step budget reached.")
+        payload, input_tokens = turn.fit_step(fitted, first=iteration == 0)
+        allow_tools = payload["tool_choice"] == "auto"
+        _, _, buffer_final = turn.verification_status()
+        buffer_final = buffer_final or bool(turn.pending_reads)
+        check_current(cancel_event, recovery_current)
+        remaining = budget.deadline - time.monotonic()
+        if remaining <= 0:
+            return turn.timeout(on_text)
+        try:
+            outcome = _stream_completion(
+                port, alias, payload, allow_tool_calls=allow_tools,
+                on_text=None if buffer_final else on_text, child_poll=child_poll,
+                timeout_seconds=min(step_timeout, remaining), cancel_event=cancel_event,
+                request_bytes=budget.request_bytes,
+            )
+        except StreamCleanupError:
+            raise
+        except RavenError as exc:
+            if cancel_event is not None and cancel_event.is_set():
+                raise KeyboardInterrupt from exc
+            if str(exc) == "The request timed out":
+                return turn.timeout(on_text)
+            raise
+        check_current(cancel_event, recovery_current)
+        output_tokens += outcome.output_tokens or 0
+        if outcome.decode_tps is not None:
+            decode_tps = outcome.decode_tps
+
+        if outcome.tool_calls:
+            if not allow_tools:
+                raise RavenError("Unsupported tool-call output from model server")
+            if turn.handle_call(outcome, payload["max_tokens"], on_status):
+                continue
+            # Refusal, ambiguity or exhausted correction budget ends the turn.
+            status, _, incomplete = turn.verification_status()
+            text = turn.stop_message
+            finish, buffer_final = "stop", True
+        else:
+            validate_answer(outcome)
+            status, needs_repair, incomplete = turn.verification_status()
+            if (allow_tools and needs_repair and not prompted_to_repair and not turn.correcting_read
+                    and iteration + 1 < MAX_ITERATIONS and len(turn.effects) < MAX_TOOL_CALLS
+                    and time.monotonic() < budget.deadline):
+                prompted_to_repair = True
+                turn.instruct(f"{status}\nContinue repairing the observed failure if possible. "
+                              "If you cannot proceed, report the unresolved state.")
+                continue
+            if turn.pending_reads:
+                text = "I couldn't complete the requested file read."
+            else:
+                text = "Verification left the implementation incomplete." if incomplete else outcome.text
+            finish = outcome.finish
+
+        status, check_outcome = turn.final_evidence(status, incomplete)
+        footer = f"\n\n{status}" if status else ""
+        if on_text and (buffer_final or footer):
+            on_text((text if buffer_final else "") + footer)
+        return Reply(
+            text, finish, outcome.input_tokens if outcome.input_tokens is not None else input_tokens,
+            output_tokens or outcome.output_tokens, decode_tps,
+            context_usage=(input_tokens, fitted.retained, fitted.covered_end) if context else None,
+            output_reservation=min(fitted.payload["max_tokens"], payload["max_tokens"]) if context else None,
+            tool_steps=len(turn.effects), effects=tuple(turn.effects), verification_status=status,
+            observations=tuple(turn.observations), check_outcome=check_outcome,
+        )
+    raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
+
+
+class _ToolTurn:
+    """Tool transcript and evidence for one request. Only the session ledger survives interruption."""
+
+    stop_message = "Skipped that action. What would you like me to do next?"
+
+    def __init__(self, agent, prompt, budget, messages, on_event, authorize, current, *,
+                 stop_on_denial=False, evidence=""):
+        self.evidence = evidence
+        self.stop_on_denial = stop_on_denial or agent.registry.confirm_reads
+        self.agent = agent
+        self.prompt = prompt
+        self.budget = budget
+        self.messages = list(messages)
+        self.on_event = on_event
+        self.authorize = authorize
+        self.current = current
+        self.effects: list[EffectRecord] = []
+        self.observations = []
+        self.schemas_seen = set()
+        self.failures = {}
+        self.rejected_reads: set[str] = set()
+        self.pending_reads: set[str] = set()
+        self.correcting_read = False
+        self.stagnation = StagnationTracker() if agent.enable_stagnation else None
+        self.force_final = False
+        self.verification: VerificationTurn | None = None
+
+    def fit_step(self, fitted, *, first):
+        """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
+        budget = self.budget
+        capacity = budget.capacity
+        limit = fitted.payload["max_tokens"]
+        allow_tools = not self.force_final
+        payload = dict(fitted.payload, messages=self.messages, tool_choice="auto" if allow_tools else "none")
+        if capacity is None:
+            return payload, fitted.tokens
+        output = limit
+        if allow_tools and not self.agent.registry.confirm_reads:
+            output = max(limit, min(MAX_TOOL_TOKENS, capacity // 4))
+        if first:
+            if fitted.tokens + output + CONTEXT_MARGIN <= capacity:
+                payload["max_tokens"] = output
+            return payload, fitted.tokens
+
+        payload["max_tokens"] = output
+        if len(encode_request(payload)) > budget.request_bytes:
+            raise RavenError("Agent continuation exceeded the transport byte limit")
+        tokens = budget.count(payload)
+        if self.agent.enable_compaction and tokens > int(capacity * 0.55):
+            messages, changed = compact_turn_messages(self.messages)
+            if changed:
+                self.messages = payload["messages"] = messages
+                tokens = budget.count(payload)
+                self.emit("status", f"[context] compacted {changed} older tool entries -> {tokens} tokens")
+
+        available = capacity - tokens - CONTEXT_MARGIN
+        if available < limit:
+            if allow_tools:
+                payload["tool_choice"] = "none"
+                tokens = budget.count(payload)
+                available = capacity - tokens - CONTEXT_MARGIN
+            if available < 128:
+                raise RavenError("Agent continuation exceeded the model context size")
+            output = limit
+        payload["max_tokens"] = min(output, available)
+        return payload, tokens
+
+    def emit(self, kind, message):
+        if self.on_event is not None:
+            self.on_event(AgentEvent(kind, message))
+
+    def instruct(self, text):
+        self.messages.append({"role": "user", "content": text})
+
+    def stop(self, reason):
+        self.force_final = True
+        self.instruct(reason + " Stop calling tools and concisely report what succeeded, "
+                      "what failed, and what remains incomplete.")
+
+    def failure(self, key, reason):
+        self.failures[key] = self.failures.get(key, 0) + 1
+        if self.failures[key] >= MAX_REPEATED_FAILURES:
+            self.stop(reason)
+
+    def apply_change(self, change, publish):
+        if self.verification is None:
+            self.verification = VerificationTurn(self.agent.workspace, self.agent.ledger, self.budget.deadline,
+                                                 self.authorize, self.budget.cancel_event)
+        return self.verification.apply(change, publish)
+
+    def verification_status(self):
+        return self.verification.final_status() if self.verification is not None else ("", False, False)
+
+    def final_evidence(self, status, incomplete):
+        """Attach trusted machine-readable outcomes independently of generated prose."""
+        check_outcome = ""
+        if self.verification is not None:
+            if incomplete:
+                check_outcome = "incomplete"
+            elif self.verification.files and self.verification.project.status == "PASS":
+                check_outcome = "passed"
+        # Qwen can answer a request that never needed the rejected read.
+        if (self.effects and self.effects[-1].status in {"error", "uncertain", "rejected", "cancelled"}
+                and not (self.correcting_read and self.effects[-1].status == "rejected")):
+            status = (status + " Last operation unsuccessful. Task incomplete.").strip()
+            check_outcome = "incomplete"
+        return status, "incomplete" if self.pending_reads else check_outcome
+
+    def timeout(self, on_text):
+        if self.verification is None:
+            raise RavenError("The request timed out")
+        status, _, _ = self.verification_status()
+        text = "Time budget exhausted before a final response. Task incomplete."
+        if on_text:
+            on_text(text + (f"\n\n{status}" if status else ""))
+        return Reply(text, "length", tool_steps=len(self.effects), effects=tuple(self.effects),
+                     verification_status=status)
+
+    def handle_call(self, outcome, limit, on_status) -> bool:
+        call = outcome.tool_calls[0]
+        if self.correcting_read and (call.name != "read_file" or outcome.finish == "length"):
+            self.stop_message = "I couldn't correct the file read. Please clarify the request."
+            return False
+        if outcome.finish == "length":
+            self.truncated(call.name, limit)
+        else:
+            self.emit("tool_start", call.name)
+            if on_status:
+                on_status(f"Running {call.name}...")
+            if not self.execute(call):
+                return False
+        if on_status:
+            on_status("Generating...")
+        return True
+
+    def truncated(self, name, limit):
+        # Truncation precedes registry validation. Do not trust generated
+        # function names in persistent reflection or in retry instructions.
+        if not any(schema["function"]["name"] == name for schema in self.agent.registry.schemas()):
+            name = "unknown"
+        effect = EffectRecord(name, ActionClass.READ_ONLY, f"{name} (truncated at max_tokens)", "error",
+                              "Tool call arguments were truncated at the output token limit.")
+        self.effects.append(effect)
+        self.agent.ledger.record(effect)
+        self.emit("tool_error", f"[truncated] {name} exceeded output token limit")
+        self.messages.append({
+            "role": "assistant",
+            "content": f"[Attempted tool call `{name}` was truncated at the output token limit before completion.]",
+        })
+        self.instruct(f"Your `{name}` tool call was cut off at the output token limit ({limit} tokens) "
+                      "and was not executed. Split large file writes into smaller, focused modules or shorter edits, "
+                      "and continue.")
+        self.failure((name, "__truncated__"), "The tool call was truncated repeatedly.")
+
+    def _untrusted_sources(self):
+        yield self.evidence
+        for message in self.messages:
+            if message["role"] == "tool":
+                yield message["content"]
+            elif message["role"] == "assistant" and _OBSERVATIONS in message["content"]:
+                yield message["content"].partition(_OBSERVATIONS)[2]
+
+    def execute(self, call) -> bool:
+        """Return whether the model may continue after this proposal."""
+        result, effect = self.agent.registry.dispatch(
+            call.name, call.arguments, authorizer=self.authorize, cancel_event=self.budget.cancel_event,
+            workspace_root=str(self.agent.workspace.root), question=self.prompt,
+            ledger=self.agent.ledger, apply_change=self.apply_change,
+            untrusted=self._untrusted_sources() if call.name == "read_file" else (),
+        )
+        self.effects.append(effect)
+        check_current(self.budget.cancel_event, self.current)
+        if self.verification is not None:
+            if call.name == "run_command" and result.code in {"EXITED", "TIMEOUT"}:
+                if effect.action_class == ActionClass.READ_ONLY:
+                    self.verification.rejections.clear()
+                else:
+                    self.verification.invalidate_after_command()
+            if call.name == "delete_file" and result.ok:
+                self.verification.after_delete(result.target_path)
+
+        if call.name == "read_file" and result.code in ("READ_BLOCK", "READ_CLARIFY"):
+            self.emit("tool_error", f"[rejected] {effect.summary}")
+            self.correcting_read = True
+            # Only successful reads in this turn can establish that a requested file was read.
+            self.pending_reads = requested_reads(self.prompt, str(self.agent.workspace.root))
+            self.pending_reads.difference_update(
+                e.target_path for e in self.effects if e.tool_name == "read_file" and e.status == "ok"
+            )
+            # One budget for the entire turn, even across successful operations.
+            if (result.code == "READ_CLARIFY" or result.target_path in self.rejected_reads
+                    or len(self.rejected_reads) >= MAX_READ_CORRECTIONS):
+                self.stop_message = effect.summary
+                return False
+            self.rejected_reads.add(result.target_path)
+        elif effect.status == "denied":
+            self.emit("tool_denied", f"[denied] {effect.summary}")
+            # Interactive refusals end the turn. Programmatic workspace policies can
+            # reject a file proposal while allowing an alternative repair.
+            if self.stop_on_denial or self.authorize is None or call.name not in {"edit_file", "write_file"}:
+                return False
+        elif not result.ok:
+            self.emit("tool_error", f"[error] {effect.summary}: {result.error}")
+            if self.correcting_read:
+                self.stop_message = "The revised read failed. Please check the file path."
+                return False
+        else:
+            self.correcting_read = False
+            if call.name == "read_file":
+                self.pending_reads.discard(effect.target_path)
+            self.emit("tool_done", f"[{call.name}] {effect.summary}")
+            if (self.agent.registry.confirm_reads and len(self.observations) < 3
+                    and call.name in ("read_file", "query_csv", "calculate")):
+                small = not result.truncated and len(result.output.encode()) <= 512
+                observation = result.output if small and call.name != "calculate" else effect.summary
+                self.observations.append(observation[:512])
+
+        call_id = call.id or f"call_{len(self.effects)}"
+        arguments = neutralize(call.arguments) if self.correcting_read else call.arguments
+        self.messages.extend((
+            {"role": "assistant", "content": "", "tool_calls": [
+                {"id": call_id, "type": "function", "function": {"name": call.name, "arguments": arguments}},
+            ]},
+            {"role": "tool", "tool_call_id": call_id, "content": _format_tool_message(result, read=call.name == "read_file")},
+        ))
+        self.observe_progress(call, result)
+        return True
+
+    def observe_progress(self, call, result):
+        if result.code == "CSV_SCHEMA":
+            signature = (result.target_path, result.output)
+            if signature in self.schemas_seen:
+                self.force_final = True
+            self.schemas_seen.add(signature)
+        if result.ok or result.rejection_attempts:
+            self.failures.clear()
+            if result.rejection_attempts >= STOP_ATTEMPT:
+                self.force_final = True
+                if self.verification is not None:
+                    self.verification.stopped_on_repetition = True
+                self.emit("status", "[verification] stopped after persistent rejected-candidate repetition")
+        else:
+            # Equivalent encodings and alternating failures cannot renew the retry budget.
+            try:
+                args = json.loads(call.arguments)
+                if call.name == "calculate" and isinstance(args, dict) and isinstance(args.get("expression"), str):
+                    args["expression"] = args["expression"].replace(" ", "")
+                key = json.dumps(args, sort_keys=True)
+            except (ValueError, RecursionError):
+                key = call.arguments.strip()
+            self.failure((call.name, key), "The same tool call failed repeatedly.")
+
+        if self.force_final or self.stagnation is None or call.name != "run_command":
+            return
+        try:
+            args = json.loads(call.arguments)
+        except (ValueError, RecursionError):
+            args = {}
+        command = str(args.get("command", "")) if isinstance(args, dict) else ""
+        signal = self.stagnation.observe_command(command, result.output)
+        if signal == "nudge":
+            self.emit("status", f"[stagnation] repeated unchanged output for `{command}`")
+            self.instruct(f"Notice: `{command}` produced the exact same output repeatedly across edits. "
+                          "Your recent changes are not changing the observed result. Inspect the actual "
+                          "failing logic carefully or try a different diagnostic approach before editing again.")
+        elif signal == "stop":
+            self.emit("status", f"[stagnation] stopping after persistent unchanged output for `{command}`")
+            self.stop("Repeated runs continue to produce unchanged output with no measurable progress.")

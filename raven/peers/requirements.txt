@@ -1,0 +1,6 @@
+# macOS ARM64, Windows x64, Linux x64 and ARM64. Binary wheels only.
+iroh==1.2.0 \
+    --hash=sha256:d7c407d9483c8e0c7680e569f906e892a19d4c13af537ba9127f7de130c0d399 \
+    --hash=sha256:1eedafeb906f57d4252b69379673b039894e28a35bbb9b54ddfdcae83411cfa5 \
+    --hash=sha256:61222adc81745009f34ca1fed42633f6cac865c9ed35a4701eb8c0174cb8399a \
+    --hash=sha256:049eef820a5710093cb0cc9d645da00f69dfbf5b0ac7647741da2168b79d0c10

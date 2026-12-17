@@ -1,0 +1,75 @@
+# Security and Privacy
+
+What Raven keeps local, what it can disclose, what each permission grants, and the protocols behind peer networking.
+
+- [Defaults](#defaults)
+- [Workspace authorization](#workspace-authorization)
+- [Project verification commands](#project-verification-commands)
+- [Local data](#local-data)
+- [Downloads](#downloads)
+- [Web lookups](#web-lookups)
+- [Peer networking](#peer-networking)
+
+## Defaults
+
+- By default inference runs offline on `127.0.0.1` with the runtime web UI disabled. Installation downloads dependencies. Chat and approved observations stay in session memory by default. Explicitly recorded history includes these observations. `/reset` clears the conversation and read fingerprints. Local model settings and bounded decode statistics persist without prompt or reply text. `/status` and `/model` can show median decode speed after three qualifying observations.
+- Starting a conversation grants no file access and exposes no workspace tools to the model. By default, interactive sessions, redirected sessions, and one-shot prompts use tool-free ordinary chat.
+- Memory and history recording start off in every session.
+- Networking starts off in every session. Remote AI replies start off for every friend on every startup.
+- Raven needs no account, API key or subscription.
+
+## Workspace authorization
+
+Workspace tools require explicit activation (`/workspace DIR` or `--workspace DIR`), and Raven bounds native file operations to the selected directory. Activation grants standing reads and enables shell commands. The grant covers native workspace reads. Writes and every shell command require approval, and `delete_file` asks for destructive approval for one regular file even with standing reads. Each approval grants one operation.
+
+Even inspection commands can run code from project configuration or the environment. Only approve commands from trusted projects. Shell commands can access other files as your user.
+
+Before a read, Raven checks the target against the request and rejects reads that contradict an explicit prohibition, clearly mismatch a direct request, or originate in quoted or untrusted data. These checks cover simple English and Indonesian requests and are a safeguard, not a guarantee; review every proposal. Details are in [Usage: Action validation](USAGE.md#action-validation-and-self-correction).
+
+Standing workspace grants and private memory recall are mutually exclusive.
+
+## Project verification commands
+
+A project verification command requires separate authorization for each baseline and candidate pair. Commands run with your filesystem permissions, including in a temporary verification directory. macOS can restrict command network access where the sandbox is available. Linux and Windows use the host's network policy. Authorize only commands and project code you trust. The declaration format is in [Architecture: Verification](ARCHITECTURE.md#project-checks-raven-verifyjson).
+
+## Local data
+
+Raven keeps its settings, memory and peer data inside its own folder, under `.raven/`.
+
+- Keep the installation private. The SQLite profile and JSON backups are **plaintext** under `.raven/.raven-owner/`. POSIX installations require owner-only permissions. The owner is the local OS user. Anyone with that account or permission to run arbitrary commands could read the files. Keep secrets out of prompts and records.
+- Use owner-managed disk protection for the installation and encrypted storage for backup copies if physical access is a concern. Protect recovery keys separately. A running session exposes data to the account. Forgetting a record cannot sanitize snapshots, exported copies or the underlying storage medium.
+- A backup's checksum detects corruption and cannot establish authorship. A restored scope is excluded from automatic recall until you inspect and approve it, and imported tasks and skills stay inactive.
+- Peer data is kept separately: private identity, local contact pins, optional last-known LAN hints, and the latest 1,000 direct human messages across contacts are in `.raven/.raven-owner/peers/contacts.sqlite3` under OS account permissions, separate from AI memory and its exports. Data is plaintext at rest. Protect this directory and backups, never copy the identity to a second device, and revoke the contact on the other device after key loss. Deleting a chat does not erase another computer's copy.
+
+## Downloads
+
+Raven checks sizes and pinned SHA-256 values on runtime and model downloads, and verified files replace staged copies atomically. Iroh is installed with pip using pinned wheel hashes. Other optional Python packages come from PyPI at pinned versions into `.raven/`. Raven never installs drivers, system packages or global Python packages. User-supplied models get only basic file and header checks, so source them from a trusted provider. Pinned sources are listed in [Third-Party Notices](../THIRD_PARTY_NOTICES.md).
+
+## Web lookups
+
+Ordinary chat never goes online. `/web` sends a request to an online service only after you approve it. Keep secrets, private URLs and personal data out of lookups. The destination sees your IP address and request. For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms; release lookups go directly to PyPI or GitHub. No files, chat history, cookies or API keys are added. Web results stay out of the model's conversation history and workspace tools. Esc cannot recall a request already sent.
+
+## Peer networking
+
+### What internet mode discloses
+
+The relay and lookup operators see your IP address, Raven ID (a public key), home relay and connection timing, never message contents, which stay end-to-end encrypted. Iroh publishes a record signed by your key with your Raven ID and home relay. Raven publishes no name and no directory. Someone who knows your Raven ID can attempt a connection and is refused unless paired. The relay only forwards encrypted packets. It runs no inference and stores nothing of Raven's.
+
+Local-network mode keeps internet discovery and relays disabled.
+
+### Pairing and identity
+
+- **Invitations across networks:** a pairing request from outside your LAN needs the invitation's one-use token, and both sides must still confirm the matching code. LAN pairing from a signed nearby beacon is unchanged.
+- **Signed discovery hints, never proof of identity:** local UDP discovery packets carry Ed25519 signatures over `(type, endpoint ID, interface IP, port, monotonic timestamp, display name)` so forged or cross-IP replayed advertisements are dropped before touching Iroh, while still treating discovery strictly as connection hints. Cryptographic identity is always verified over Iroh's Ed25519-authenticated QUIC handshake.
+- **Reviewed commit-then-reveal SAS pairing:** pairing uses Vaudenay's 3-message commit-then-reveal protocol (SHA-256 commitment before responder nonce reveal, RFC 5869 HKDF-SHA256 6-digit SAS derivation, and role-separated HMAC-SHA256 mutual confirmation tags) with single-use session IDs, 120-second expiration, replay rejection, and per-peer/global attempt limits. Remote pairing requests only emit a notice and never silently grant trust, switch an active conversation, or interpret ordinary chat input as consent.
+- If a device's cryptographic identity changes, Raven treats it as a new unverified device and requires fresh pairing.
+
+### Messages and remote AI
+
+- **Untrusted external data:** every incoming peer message and AI request is treated strictly as untrusted external data, never as privileged system instructions.
+- **Separate consent:** friendship alone only allows direct human messaging; remote AI replies require explicit per-friend opt-in for the current session.
+- **Strict isolation:** remote AI requests run a single bounded, stateless, tool-free completion (`max_tokens=256`, bounded timeout) on the existing local inference server. Remote peers never see private conversation history or owner memory, and can never execute commands, access files, activate workspaces, or invoke local tools.
+- **No interruption:** if your local model is busy with your active conversation, incoming remote AI requests return a busy response without interrupting your turn.
+- **Clear attribution and loop prevention:** human messages and AI responses are clearly labeled (`(human)` vs `(AI)`). Remote AI responses never trigger automatic follow-up requests, hop depth is strictly bounded (`0` for Human-to-Raven, `1` for Raven-to-Raven), request IDs are deduplicated, and rate limits apply.
+
+Unpaired devices get one request per connection, which is refused. Friends' connections stay open so a direct path can form.

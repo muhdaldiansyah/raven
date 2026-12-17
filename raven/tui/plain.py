@@ -1,0 +1,352 @@
+"""Plain terminal chat and noninteractive single-prompt output."""
+from collections.abc import Callable
+import re
+import select
+import os
+import subprocess
+import sys
+import time
+
+from raven.agent import (
+    ActionClass, AgentEvent, AgentSession, AuthorizationDecision, AuthorizationRequest,
+)
+from raven.glyphs import _select_glyphs
+from raven.peers.console import Peers, HELP as PEER_HELP
+from raven.owner.console import COMMANDS, PERSONAL
+from raven.chat.session import ArchiveCapacityError, ConversationSession
+from raven.chat.context_projection import context_failure_outcome
+from raven.chat import DEFAULT_MAX_TOKENS
+from .foreground import Foreground, InteractiveSession
+from .commands import WEB_USAGE
+from raven.engine.control import _confirm_idle
+from raven.engine import speculative
+from raven.errors import RavenError, StreamCleanupError
+from raven.models.manager import ModelManager
+from raven.models import performance
+from raven.models.registry import ModelSettings, _REASONING_MODES
+from raven.text import _sanitize
+from .render import _format_footer
+from .catalog import CATEGORIES, local_choices, unavailable, incomplete
+
+
+def _plain_authorize(req: AuthorizationRequest) -> AuthorizationDecision:
+    if not sys.stdin.isatty():
+        return AuthorizationDecision(False, "Non-interactive stdin cannot confirm authorization.")
+    tag = "DESTRUCTIVE APPROVAL" if req.action_class == ActionClass.DESTRUCTIVE else "APPROVAL"
+    print(f"\n[{tag}] {_sanitize(req.summary)}", file=sys.stderr, flush=True)
+    if req.preview:
+        for line in req.preview.splitlines()[:8]:
+            print(f"  {_sanitize(line)}", file=sys.stderr, flush=True)
+    try:
+        answer = input("Allow this action? [y/N]: ").strip().lower()
+    except EOFError:
+        return AuthorizationDecision(False, "Authorization input closed.")
+    if answer in ("y", "yes"):
+        return AuthorizationDecision(True)
+    return AuthorizationDecision(False, "Denied by user.")
+
+
+def _plain_event(event: AgentEvent) -> None:
+    if event.kind in ("tool_done", "tool_denied", "tool_error"):
+        print(_sanitize(event.message), file=sys.stderr, flush=True)
+
+
+def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
+              interactive: bool = False, max_tokens: int = DEFAULT_MAX_TOKENS,
+              session: ConversationSession | None = None,
+              settings: ModelSettings | None = None, turn_seconds: float | None = None,
+              cache_prompt: bool = False,
+              confirm_idle: Callable[[], None] | None = None,
+              manager: ModelManager | None = None,
+              context_size: int | None = None,
+              agent: AgentSession | None = None, owner=None, submitted: float | None = None,
+              online: bool = False) -> int:
+    terminal = sys.stdout.isatty()
+    streamed, last = False, ""
+    started = time.monotonic() if submitted is None else submitted
+    first_visible = None
+
+    glyphs = _select_glyphs()
+
+    def show(fragment: str) -> None:
+        nonlocal streamed, last, first_visible
+        clean = _sanitize(fragment)
+        if not clean:
+            return
+        if not streamed and interactive:
+            prefix = f"Raven {glyphs.message_sep} " if online else f"{glyphs.assistant} "
+            print(prefix, end="", flush=True)
+        streamed, last = True, clean[-1]
+        print(clean, end="", flush=True)
+        if first_visible is None and clean.strip():
+            first_visible = time.monotonic()
+
+    def notice(message):
+        print(_sanitize(message), file=sys.stderr, flush=True)
+
+    try:
+        turn = Foreground(manager, session, agent, prompt, max_tokens, cache_prompt, owner=owner)
+    except StreamCleanupError:
+        raise
+    except RavenError as exc:
+        notice(str(exc))
+        return 1
+    try:
+        reply = turn.generate(
+            port, alias, child, on_text=show if terminal else None,
+            on_event=_plain_event, on_authorize=_plain_authorize, on_notice=notice,
+            on_status=lambda value: notice(value) if value == "Compacting context..." else None,
+            timeout=turn_seconds, context_size=context_size,
+        )
+    except BaseException as exc:
+        if isinstance(exc, KeyboardInterrupt):
+            turn.cancel()
+        turn.finish(outcome=context_failure_outcome(exc), fatal=isinstance(exc, StreamCleanupError))
+        if last and last != "\n":
+            print(flush=True)
+        if streamed:
+            notice("[Incomplete response]")
+        actions = turn.completed_actions()
+        if actions:
+            notice("[Completed actions before interruption]: " + ", ".join(actions))
+        if isinstance(exc, StreamCleanupError) or not isinstance(exc, (RavenError, KeyboardInterrupt)):
+            raise
+        cancelled = isinstance(exc, KeyboardInterrupt)
+        notice("Cancelled." if cancelled else f"Error: {exc}")
+        if interactive and manager is None and (cancelled or "timed out" in str(exc)):
+            (confirm_idle or (lambda: _confirm_idle(port, child)))()
+        return 130 if cancelled else 1
+
+    try:
+        turn.finish(reply)
+        if turn.storage_notice:
+            notice(turn.storage_notice)
+    except ArchiveCapacityError as exc:
+        if last and last != "\n":
+            print(flush=True)
+        notice(str(exc))
+        return 1
+    if interactive and settings is not None:
+        performance.record(settings, reply)
+    if terminal:
+        if last and last != "\n":
+            print(flush=True)
+    else:
+        output = _sanitize(reply.text + (f"\n\n{reply.verification_status}" if reply.verification_status else ""))
+        sys.stdout.write(output if output.endswith("\n") else output + "\n")
+        sys.stdout.flush()
+    elapsed = time.monotonic() - started
+
+    status = 0
+    if reply.finish == "length":
+        print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)
+        status = 1
+    if terminal or interactive:
+        ttft = first_visible - started if first_visible is not None else None
+        print(f"\n{_format_footer(elapsed, reply, ttft=ttft)}\n")
+    return status
+
+
+def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: str, *,
+                 max_tokens: int = DEFAULT_MAX_TOKENS, manager: ModelManager | None = None,
+                 agent: AgentSession | None = None) -> int:
+    chat = InteractiveSession(manager, agent, max_tokens)
+    glyphs = _select_glyphs()
+
+    def notify(message):
+        print("\n" + _sanitize(message), flush=True)
+
+    def on_event(event):
+        kind = event[0]
+        if kind == "message":
+            _, _key, name, text, _rowid = event
+            print(f"\n{_sanitize(name)} {glyphs.message_sep} {_sanitize(text)}", flush=True)
+        elif kind == "ai_answered":
+            _, _key, name, sender_kind, reply_text = event
+            who = f"{name}'s Raven (AI)" if sender_kind == "raven" else name
+            print(f"\nYour Raven (AI) {glyphs.message_sep} {_sanitize(reply_text)}  (to {_sanitize(who)})", flush=True)
+        elif kind == "system":
+            print("\n" + _sanitize(event[2]), flush=True)
+
+    peers = Peers(manager, notify, progress=lambda message: print(_sanitize(message), flush=True), on_event=on_event)
+    try:
+        return _plain_loop(chat, peers, port, alias, child, label, glyphs=glyphs)
+    finally:
+        peers.close()
+
+
+def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
+    glyphs = glyphs or _select_glyphs()
+    agent, manager, max_tokens = chat.agent, chat.manager, chat.max_tokens
+    session = chat.history
+    ws_line = f"{_sanitize(agent.scope)}\n" if agent is not None else ""
+    print(f"Raven ({_sanitize(label)})\n{ws_line}", end="", flush=True)
+    if manager is not None and port is None and manager.begin_startup():
+        print("Preparing local AI in the background. Use /status for progress.", flush=True)
+    print("Type /help for commands.\n", flush=True)
+    while True:
+        if peers.network:
+            target = peers.talking[1] if peers.talking else "Raven"
+            prompt_label = f"To {_sanitize(target)} {glyphs.prompt} "
+        else:
+            prompt_label = f"{glyphs.prompt} "
+        try:
+            delay, message = chat.owner.timer(fire=True)
+            if message:
+                print(_sanitize(message))
+            if delay is not None and os.name == "posix" and sys.stdin.isatty():
+                print(prompt_label, end="", flush=True)
+                while not select.select([sys.stdin], [], [], min(delay, 3600))[0]:
+                    delay, message = chat.owner.timer(fire=True)
+                    if message:
+                        print("\n" + _sanitize(message) + "\n" + prompt_label, end="", flush=True)
+                    if delay is None:
+                        break
+                prompt = input()
+            else:
+                prompt = input(prompt_label)
+        except EOFError:
+            return 0
+        except KeyboardInterrupt:
+            if not peers.dialog:
+                raise
+            peers.dismiss()
+            print("Cancelled.")
+            continue
+        submitted = time.monotonic()
+        stripped = prompt.strip()
+        command = stripped.casefold()
+        head = command.partition(" ")[0]
+        if command in ("/quit", "/exit"):
+            return 0
+        if command not in ("/accept", "confirm draft"):
+            chat.owner.draft = None
+        if peers.handles(prompt):
+            if peers.talking and peers.dialog is None and stripped and not stripped.startswith("/"):
+                print(f"You {glyphs.message_sep} {_sanitize(stripped)}", flush=True)
+            print(_sanitize(peers.handle(prompt)), flush=True)
+            if manager and manager.runtime:
+                port, alias, child, label = manager.runtime
+            continue
+        if command in ("/chat", "/help"):
+            peers.dismiss()
+        if command == "/chat":
+            peers.talking = None
+        if peers.talking is not None and head not in ("/help", "/status", "/model", "/models", "/chat"):
+            if head in ("/reset", "/workspace", "/web") or head in COMMANDS:
+                print("Use /leave to return to personal Raven before personal commands.")
+                continue
+        if command == "/web":
+            print(WEB_USAGE)
+            continue
+        if command == "/help":
+            print(PEER_HELP)
+            print("Switch recipients: /online to pick a friend, /leave to return to Raven (Up/Down in full TUI).")
+            print(WEB_USAGE)
+            print("Type ‘open my memory’ to draft personal requests with ‘Raven, ’. See /memory for controls.")
+            print("/model selects a local model and reasoning mode. /workspace DIR enables coding tools. "
+                  "/chat disables tools and keeps the conversation. "
+                  "/reset starts a new conversation. /status shows context. /quit or /exit closes Raven.\n"
+                  "Ctrl-C cancels a response or exits at the prompt.\n")
+            continue
+        if (command.partition(" ")[0] in COMMANDS or command in PERSONAL) and not (
+                sys.stdin.isatty() and sys.stdout.isatty()):
+            print("Owner controls require an interactive terminal.")
+            continue
+        feedback = chat.owner.command(prompt, chat.agent, chat.history)
+        if feedback is None:
+            feedback = chat.workspace_command(prompt)
+        if feedback is not None:
+            print(_sanitize(feedback))
+            continue
+        if command == "/reset":
+            chat.reset()
+            print("Conversation reset.")
+            continue
+        if command == "/status":
+            print(session.status())
+            print(_sanitize(chat.owner.status()))
+            if manager is not None:
+                startup = manager.startup_status()
+                if manager.starting or manager.runtime is None:
+                    print(_sanitize(startup or manager.idle_label))
+                else:
+                    if startup:
+                        print(_sanitize(startup))
+                    if state := manager.speculative_status():
+                        print(_sanitize("Speculative: " + state))
+                    print(performance.summary(manager.running_settings))
+            continue
+        if command in ("/model", "/models") and manager is not None:
+            try:
+                _select_model(manager)
+                if manager.runtime:
+                    port, alias, child, label = manager.runtime
+            except (EOFError, KeyboardInterrupt):
+                return 0
+            continue
+        if not command:
+            continue
+        if peers.talking is not None:
+            print("Unknown command. Use /help for commands.")
+            continue
+        if problem := peers.inference_problem():
+            print(_sanitize(problem))
+            continue
+        if manager:
+            if manager.starting or manager.runtime is None:
+                try:
+                    print(manager.startup_phase or "Loading model…", flush=True)
+                    manager.ensure_local()
+                    if manager.notice:
+                        print(_sanitize(manager.notice))
+                except (RuntimeError, OSError, KeyboardInterrupt) as error:
+                    print(_sanitize(f"{str(error) or 'Cancelled.'} Use /model for setup or another model."))
+                    continue
+            port, alias, child, label = manager.runtime
+        commit_before = session.state.commit_id
+        _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
+                  session=session,
+                  settings=manager.running_settings if manager is not None else None,
+                  turn_seconds=manager.profile.turn_seconds if manager is not None else None,
+                  cache_prompt=manager is not None and manager.profile.prompt_reuse,
+                  confirm_idle=manager.confirm_idle if manager is not None else None,
+                  manager=manager,
+                  agent=chat.agent, owner=chat.owner, submitted=submitted,
+                  online=bool(peers.network))
+        if child.poll() is not None:
+            return 1
+        if manager is not None and session.state.commit_id != commit_before:
+            chat.after_commit()
+
+
+def _select_model(manager: ModelManager) -> None:
+    for i, category in enumerate(CATEGORIES, 1):
+        print(f'{i}. {category}')
+    category = input('Select category (empty cancels): ').strip()
+    if category not in tuple(str(i) for i in range(1, len(CATEGORIES) + 1)):
+        return
+    category = CATEGORIES[int(category)-1]
+    choices = local_choices(category)
+    if not choices:
+        print(_sanitize(unavailable(category)))
+        return
+    if category == "Custom":
+        for item in incomplete():
+            print(_sanitize(f"Not loadable, incomplete: {item}"))
+    for i, model in enumerate(choices, 1):
+        print(f"{i}. {_sanitize(model.name)}" + (" (current)" if manager.settings and model.name == manager.settings.model else ""))
+    choice = input("Select number (empty cancels): ").strip()
+    if not re.fullmatch(r"[0-9]{1,6}", choice) or not 1 <= int(choice) <= len(choices):
+        return
+    name = choices[int(choice)-1].name
+    modes = (*_REASONING_MODES, speculative.CHOICE) if speculative.offered(name) else _REASONING_MODES
+    current = speculative.choice_of(manager.settings) if manager.settings and name == manager.settings.model else "off"
+    hint = "dflash = reasoning off + opt-in DFlash" if speculative.CHOICE in modes else ""
+    mode = input(f"Reasoning [{'/'.join(modes)}, empty = {current}]{' (' + hint + ')' if hint else ''}: "
+                 ).strip().lower() or current
+    if mode not in modes:
+        print("Invalid reasoning mode.")
+        return
+    ok, message = manager.switch(speculative.settings_for(name, mode))
+    print(_sanitize(message))

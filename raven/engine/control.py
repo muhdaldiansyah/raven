@@ -1,0 +1,118 @@
+"""Loopback server control protocol, readiness and capability inspection."""
+from collections.abc import Callable
+from dataclasses import dataclass
+from http.client import HTTPConnection, HTTPException
+import json
+import subprocess
+import time
+
+from raven.errors import RavenError
+
+_HOST = "127.0.0.1"
+_STARTUP_SECONDS = 60
+_CANCEL_CONFIRM_SECONDS = 15.0
+_REPLY_BYTES = 131_072
+
+
+@dataclass(frozen=True)
+class ModelCapabilities:
+    reasoning: bool | None = None
+    tools: bool | None = None
+    context: int | None = None  # n_ctx the server actually allocated
+
+
+def _runtime_capabilities(port: int) -> ModelCapabilities:
+    """Use explicit runtime metadata only; missing metadata means unknown."""
+    try:
+        status, doc = _http_get_json(port, "/props", 2.0)
+        if status != 200 or not isinstance(doc, dict):
+            return ModelCapabilities()
+        settings = doc.get("default_generation_settings")
+        n_ctx = settings.get("n_ctx") if isinstance(settings, dict) else None
+        context = n_ctx if type(n_ctx) is int and n_ctx > 0 else None
+        caps = doc.get("chat_template_caps", {})
+        if not isinstance(caps, dict):
+            return ModelCapabilities(context=context)
+        def flag(*keys):
+            for key in keys:
+                if type(caps.get(key)) is bool:
+                    return caps[key]
+            return None
+        return ModelCapabilities(
+            reasoning=flag("supports_enable_thinking", "supports_thinking", "supports_reasoning"),
+            tools=flag("supports_tool_calls"),
+            context=context,
+        )
+    except (OSError, HTTPException, ValueError, RavenError):
+        return ModelCapabilities()
+
+
+def _http_get_json(port: int, path: str, timeout: float) -> tuple[int, object]:
+    conn = HTTPConnection(_HOST, port, timeout=max(0.05, timeout))
+    try:
+        conn.request("GET", path)
+        with conn.getresponse() as resp:
+            raw = resp.read(_REPLY_BYTES + 1)
+            if len(raw) > _REPLY_BYTES:
+                raise RavenError("Local server control response exceeded byte limit")
+            return resp.status, json.loads(raw.decode("utf-8"))
+    finally:
+        conn.close()
+
+
+def _wait_ready(
+    child: subprocess.Popen,
+    port: int,
+    alias: str,
+    *,
+    on_tick: Callable[[int], None] | None = None,
+    timeout: float | None = None,
+) -> None:
+    limit = _STARTUP_SECONDS if timeout is None else timeout
+    deadline = time.monotonic() + limit
+    tick = 0
+    while (left := deadline - time.monotonic()) > 0:
+        if on_tick is not None:
+            on_tick(tick)
+            tick += 1
+        if (code := child.poll()) is not None:
+            raise RavenError(f"The model server exited with code {code} before it was ready")
+        try:
+            status, doc = _http_get_json(port, "/health", min(0.5, left))
+            if status == 200 and isinstance(doc, dict) and doc.get("status") == "ok":
+                m_status, models = _http_get_json(port, "/v1/models", min(2.0, max(0.2, deadline - time.monotonic())))
+                if child.poll() is not None:
+                    continue
+                ids = (
+                    [m["id"] for m in models["data"] if isinstance(m, dict) and isinstance(m.get("id"), str)]
+                    if m_status == 200 and isinstance(models, dict) and isinstance(models.get("data"), list)
+                    else None
+                )
+                if ids != [alias]:
+                    raise RavenError("A different server responded on the selected local port")
+                return
+        except (OSError, HTTPException, TimeoutError, ValueError):
+            pass
+        time.sleep(0.1)
+    raise RavenError(f"The model did not become ready within {limit:g} seconds")
+
+
+def _confirm_idle(port: int, child: subprocess.Popen, timeout: float | None = None) -> None:
+    deadline = time.monotonic() + (_CANCEL_CONFIRM_SECONDS if timeout is None else timeout)
+    while (left := deadline - time.monotonic()) > 0:
+        if child.poll() is not None:
+            raise RavenError("The model server exited while cancelling the request")
+        try:
+            status, doc = _http_get_json(port, "/slots", min(0.5, left))
+            # Raven starts exactly one slot (--parallel 1). Health only proves
+            # readiness, not that a cancelled request released its slot.
+            if (status == 200 and isinstance(doc, list) and len(doc) == 1
+                    and isinstance(doc[0], dict)
+                    and doc[0].get("is_processing") is False):
+                if child.poll() is not None:
+                    raise RavenError("The model server exited while cancelling the request")
+                return
+        except (OSError, HTTPException, TimeoutError, ValueError):
+            pass
+        time.sleep(0.05)
+    raise RavenError("The model server did not release the cancelled request")

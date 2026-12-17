@@ -1,0 +1,348 @@
+# Using Raven
+
+The complete user guide: setup, every command, and the details behind each capability. For a first look, start with the [project README](../README.md).
+
+- [Setup and maintenance](#setup-and-maintenance)
+- [The terminal](#the-terminal)
+- [Command reference](#command-reference)
+- [Models and reasoning](#models-and-reasoning)
+- [Workspace and files](#workspace-and-files)
+- [Documents](#documents)
+- [Data analysis and piped modes](#data-analysis-and-piped-modes)
+- [Memory and history](#memory-and-history)
+- [Teaching Raven](#teaching-raven)
+- [Plans, tasks and reminders](#plans-tasks-and-reminders)
+- [Web lookups](#web-lookups)
+- [Limits](#limits)
+
+Peer-to-peer messaging has its own guide: [Networking](NETWORKING.md). Privacy and authorization rules are collected in [Security](SECURITY.md).
+
+## Setup and maintenance
+
+### First start
+
+Use Python 3.12 or later. Install the same Raven revision in a private folder on each device. From Terminal on macOS or Linux, or PowerShell on Windows, run
+
+```sh
+git clone https://github.com/muhdaldiansyah/raven.git
+cd raven
+python3 run.py
+```
+
+Where Python is called `python`, as is common on Windows, use `python run.py`. If you already have the folder, just start Raven there. Raven opens offline with no model, graphics setup, Python packages or account.
+
+- **Use AI** by typing a question if a model and runtime are installed. Raven opens the terminal and prepares the installed selection in the background. With nothing installed, enter `/model` to review the download or place your own GGUF in `models/` first.
+- **Talk to a friend or their Raven** with `/online`. See [Networking](NETWORKING.md).
+- **Get help** with `/help` and quit with `/exit`.
+
+### What setup installs
+
+Raven starts in Plain when the optional full terminal UI (`prompt_toolkit` 3.0.52) is missing. Both terminals use the same commands. `python3 run.py --setup` retains the full interactive setup for people who want the local AI, terminal and optional file tools together. Review the listed downloads before accepting.
+
+| Action | What Raven may offer to install |
+| --- | --- |
+| `python3 run.py --setup` | What `/model` would install, plus the full terminal UI, Pyflakes and the document packages in `.raven/`. |
+| `/online` (alias: `/talk`) | Iroh 1.2.0 from PyPI into `.raven/`, using pip and pinned wheel hashes. An existing compatible installation or the previous `.raven/peers-env` can be reused without activation. |
+| `/model` | Missing llama.cpp runtime, optional Apple Silicon optimization in `bin/llama-b13368/` and, if needed, the Default Qwen3.5-4B Q4_K_M in `models/` (about 3 GB). A damaged Default may be offered for repair. |
+
+Raven checks sizes and pinned SHA-256 values on runtime and model downloads. Verified files replace staged copies atomically. Cancel with Ctrl+C or Esc in the full UI. A blocked download can take until the current read times out. Retry the command to resume a partial runtime or model download. A declined or failed setup leaves peer controls available. For missing pip, install it with your Python distribution. Raven never installs drivers, system packages or global Python packages.
+
+A saved selection is kept. Fix missing or unreadable custom files in `models/` or choose another model with `/model`. Office and PDF tools load installed packages on demand. Missing Pyflakes checks report `NOT_RUN`. Pipes, `--csv`, `--csv-calc`, `--edit` and prompt arguments never ask or download. They report incomplete setup on stderr.
+
+### Startup and background preparation
+
+Ordinary interactive startup uses installed assets and keeps peer commands available during model preparation. Enter `/status` to see the preparation phase and, once finished, the model load and background prefill times. If you submit a prompt during loading, Raven reuses the launch and skips a prefill it has yet to start. If a matching startup prefill is already underway, the prompt waits for it and reuses its cache. Quit to cancel preparation and release the model. The response footer reports time from submission to first visible response text (TTFT), total response time, and decode speed when the runtime supplies it.
+
+Use `python3 run.py --messaging-only` to skip automatic preparation for one session. Human messaging works with no inference server. A local prompt, model selection, or explicitly authorized remote AI request can still load an installed model on demand.
+
+### Maintenance installer
+
+Normal use needs only `python3 run.py`. The internal installer is for exceptional maintenance and the optional DFlash draft. Stop Raven first, then run it from the Raven folder.
+
+```sh
+python3 -m raven.setup.installer --dflash
+```
+
+- `--dry-run` shows the resolved downloads, checksums, and installation paths without writing files.
+- `--force` reinstalls the pinned runtime and refreshes the installed Default weights, for example after a SHA-256 mismatch.
+- `--dflash` installs the optional 381 MB draft on Apple Silicon. See [DFlash](#dflash).
+- `--run` launches Raven after setup.
+
+Without options it verifies the pinned runtimes and the Default by SHA-256, downloads the Default (about 3 GB) when no Default or Custom model is present, and installs the terminal UI, Pyflakes and the document packages in `.raven/`.
+
+## The terminal
+
+Start `python3 run.py` for interactive chat. Offline startup uses a minimal personal assistant presentation (`❯ Type a message...`, shaded user messages, and `◆` Raven responses). Entering `/online` switches automatically to the unified communication presentation (`To Raven ❯ Type a message...` or `To <friend> ❯ Type a message...` with explicit sender labels), and `/offline` returns to the offline presentation without altering conversation history.
+
+Type `/` for commands. For a stateless reply, pass a prompt as an argument, as in `python3 run.py "Explain TCP/IP."`.
+
+| Key (full terminal UI) | Action |
+| --- | --- |
+| Enter | Send the message or run the selected command |
+| Up / Down | On an empty prompt while online, switch between Raven and approved friends; otherwise move the cursor or navigate a menu |
+| Ctrl+P / Ctrl+N | Recall previous or next input (also Alt+Up / Alt+Down) |
+| Ctrl+J | Insert a newline (also Alt+Enter, or a trailing `\` then Enter) |
+| Esc | Cancel the active turn or close a menu |
+| Ctrl+C | Cancel the turn, clear the draft, or exit when the prompt is empty |
+| Ctrl+L | Clear the screen |
+
+In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/leave` replace Up/Down for switching recipients.
+
+## Command reference
+
+### Command-line options
+
+| Option | Effect |
+| --- | --- |
+| `python3 run.py` | Interactive chat |
+| `python3 run.py "PROMPT"` | One stateless reply, then exit |
+| `--workspace DIR` | Grant workspace reads and enable command proposals in `DIR` |
+| `--setup` | Offer full local AI and terminal setup before chat |
+| `--messaging-only` | Open chat without preparing local AI at startup |
+| `--csv` | Answer a question about UTF-8 CSV from stdin and print JSON |
+| `--csv-calc` | Like `--csv`, but require a calculation between columns, two grouping keys or a group filter |
+| `--edit` | Revise UTF-8 text from stdin and print the complete result |
+| `--max-tokens N` | Maximum output tokens, 1–4,096 (default 2,048) |
+
+`--workspace`, `--setup`, `--messaging-only`, `--csv`, `--csv-calc` and `--edit` are mutually exclusive.
+
+### Session
+
+| Command | Effect |
+| --- | --- |
+| `/help` | Commands and keyboard shortcuts |
+| `/status` | Active model, context, limits, preparation progress and session statistics |
+| `/model` (alias `/models`) | Select a local model and reasoning mode; install the runtime or Default if missing |
+| `/clear` | Clear the screen and keep the conversation |
+| `/reset` | Start a new conversation |
+| `/copy` | Copy the last response to the clipboard (full UI) |
+| `/exit` (alias `/quit`) | Close Raven |
+
+### Tools and lookups
+
+| Command | Effect |
+| --- | --- |
+| `/workspace` | Show the current workspace scope |
+| `/workspace DIR` | Activate workspace tools in `DIR` |
+| `/chat` | Disable workspace tools and keep the conversation |
+| `/web QUESTION` | Search for a public excerpt, with approval |
+| `/web pypi:PACKAGE`, `/web github:OWNER/REPO` | Look up the latest release, with approval |
+
+### Memory, history and learning
+
+| Command | Effect |
+| --- | --- |
+| `/memory on`, `/memory project`, `/memory off` | Open the personal or project scope, or close memory |
+| `open my memory`, `close my memory` | Same as `/memory on` and `/memory off` |
+| `Raven, REQUEST` | With memory open, draft a private request for review |
+| `confirm draft`, `discard draft` | Same as `/accept` and `/discard` |
+| `/memory list [OFFSET]`, `/memory history [OFFSET]` | Current records, or all revisions |
+| `/memory backup`, `/memory restore FILE`, `/memory approve` | Export, restore and approve restored records |
+| `/name NAME`, `/style TEXT` | Save a name and a response style that accompany requests while memory is open |
+| `/remember TOPIC = DETAIL` | Save a fact |
+| `/prefer TOPIC = PREFERENCE` | Save a preference |
+| `/know TOPIC = VALUE \| SOURCE \| YYYY-MM-DD` | Save sourced knowledge with a review date |
+| `/claim TOPIC = TEXT` | Save an unverified note, excluded from recall |
+| `/recall WORDS` | Search records, up to three results |
+| `/correct NUMBER TEXT`, `/forget NUMBER` | Revise or erase a record |
+| `/history on`, `/history off`, `/history list`, `/history resume N` | Record, stop, list or resume completed exchanges |
+| `/reflect`, `/learn TOPIC [= APPROACH]` | Review tool outcomes and save a lesson |
+| `/teach`, `/test`, `/promote`, `/apply`, `/revise`, `/retire`, `/rollback` | Skills, see [Teaching Raven](#teaching-raven) |
+| `/plan GOAL`, `/accept`, `/discard` | Draft a checklist and accept or dismiss a draft |
+| `/goal`, `/tasks`, `/task`, `/initiative`, `/delegate` | Goals, see [Plans, tasks and reminders](#plans-tasks-and-reminders) |
+
+### Peers
+
+| Command | Effect |
+| --- | --- |
+| `/online` (alias `/talk`) | Go online on your LAN or the internet, and select friends |
+| `/friends` | Manage friends, pending requests and AI permissions |
+| `/offline` | Disable peer networking |
+| `/invite`, `/add INVITATION` | Pair with a friend on another network |
+| `/online IP` | Manual pairing and adapter binding when discovery is blocked |
+| `/leave` | Return to personal Raven (Plain) |
+| `@raven QUESTION`, `@ravens QUESTION` | Ask a friend's Raven, or have your Raven ask it |
+
+## Models and reasoning
+
+Use `/model` to choose **Default** (Qwen3.5-4B Q4_K_M), **Advanced** (Qwen4-35B-A3B Ora 2.6bpw), or **Custom**. Place compatible GGUF files in `models/`. Keep every shard of a split model together and select it by its first shard. Raven verifies the Default model by size and SHA-256. User-supplied models get basic file and header checks, so source them from a trusted provider.
+
+Choose Off, Auto, or On reasoning where supported. Auto follows the runtime template and On requests thinking. Raven uses explicit runtime metadata to report support and labels missing capability information as unverified. Raven keeps valid saved selections in `.raven/config.json`. With no valid selection, it prefers Default and otherwise picks the first complete custom model in deterministic order. Advanced requires explicit selection and is never downloaded automatically.
+
+The Default runs with a 32,768-token context; Advanced and custom models run with 8,192 tokens. The Advanced profile uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
+
+Raven stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. If a selected model fails to load, use `/model` to choose an alternative. Full setup can offer Default for that session.
+
+### DFlash
+
+DFlash is optional speculative decoding for the Default on Apple Silicon. Install the draft with the [maintenance installer](#maintenance-installer) and choose **Off + DFlash** for Default in `/model` (`dflash` in the plain interface). If speculative startup fails or the required assets are unavailable, Raven reports conventional decoding and keeps the saved preference. Measured effects are in [Benchmarks](BENCHMARKS.md#dflash); a known runtime warning is noted in [Architecture](ARCHITECTURE.md#inference-runtime).
+
+## Workspace and files
+
+Launch Raven from the directory you want it to work in. If Raven is installed in `~/raven`, run `python3 ~/raven/run.py` from that project. With a runtime that advertises tool support, you can ask questions and make requests in one conversation.
+
+> What does gross revenue mean?
+>
+> Read brief.txt. Which CSV does it mention?
+>
+> In that CSV, total quantity times price by region. Highest total first.
+>
+> Which region led?
+>
+> Update the heading in report.md to name that region.
+
+Ordinary interactive chat starts with workspace tools off, omitting tool schemas and agent policies from the model prompt. Use `/workspace` to see the current scope and `/chat` to disable tools while keeping the conversation. `/workspace DIR` or `python3 run.py --workspace DIR` explicitly activates workspace tools, grants standing reads, and enables shell commands. Writes, deletes and every shell command require approval; see [Security](SECURITY.md#workspace-authorization) for what each grant covers.
+
+Check the root, path, scope, operation, and proposed values. Press `y` to approve or `n` to decline in the full terminal UI. Each approval grants one file operation. Listing and searching can recurse. Declining ends tool use for that turn, and earlier approved changes still apply. For CSV results, check the proposed calculation and matched row count. The decimal calculator uses 2–12 unsigned plain operands from the current message with addition, subtraction, and multiplication.
+
+The available tools are `list_files`, `search_files`, `read_file`, `write_file`, `edit_file`, `delete_file`, `run_command`, `query_csv` and `calculate`.
+
+### Action validation and self-correction
+
+Before a workspace file read, Raven checks for explicit prohibitions, clear target mismatches in direct read requests, and commands originating in quoted or untrusted data. Naming one file as part of a broader investigation still allows Raven to propose other relevant reads. These checks cover simple English and Indonesian requests.
+
+If a proposal conflicts with the request, Raven gives the model the rejected target and reason. It can revise the read up to twice per turn or answer directly. A repeated rejected target ends correction. Missing or ambiguous targets prompt a question. Every revision goes through validation and the existing workspace grant or approval policy. Declining approval ends the turn without retrying.
+
+### Checking changes
+
+Raven checks exact matches and file freshness before publishing a change, checks Python syntax and names after an edit, and reports observed edits, check results and unresolved verification separately from the model's explanation. A project can also declare its own test command in `.raven-verify.json`, which Raven runs with separate approval. The rules and the file format are in [Architecture: Verification](ARCHITECTURE.md#verification).
+
+## Documents
+
+Name the file and the change in ordinary chat. Raven uses the extension to choose the format. No Office application or online converter is required.
+
+> Create stock.xlsx with columns Item and Quantity and two rows, Pen with 12 and Pad with 8.
+>
+> In stock.xlsx change the quantity in B3 from 8 to 17.
+>
+> Read minutes.docx and replace “Due Friday” with “Due Monday”.
+>
+> Create review.pptx with two slides. Title the first “Launch” with body “May” and the second “Owner” with body “Aisha”.
+>
+> Append a new page to report.pdf containing only “Review complete”.
+>
+> Delete the file draft.md.
+
+| Format | Read and create | Edit |
+|---|---|---|
+| TXT, Markdown | UTF-8 text, including literal Markdown | Replace a unique exact span. Whole-file writes require an explicit overwrite proposal for an existing file. |
+| CSV | Literal UTF-8 CSV. For calculations see the CSV limits below. | Replace exact text, including quoting and delimiters. Include the row when a value repeats. Check quoting yourself. |
+| Word (.docx) | Read body and table paragraphs. Create one paragraph per nonblank line. | Replace a unique phrase within one text run. A phrase crossing formatting boundaries may require a shorter match. |
+| Excel (.xlsx) | Read populated cells as `Sheet1!B2=8`. Create one sheet from CSV rows. Plain numbers of up to 15 digits become numeric cells. Leading-zero codes, URLs and formula-like input stay text. | Replace one existing plain text or numeric cell with the same type. Identify it by its full displayed entry or a unique value. Formula cells are read-only. Values are raw, so dates can appear as serial numbers. Raven does not recalculate formulas or refresh cached results. |
+| PowerPoint (.pptx) | Read slide text in presentation order. For new slides, the first line is the title and the rest are body lines. Separate slides with a blank line or `---` on its own line. | Replace a unique phrase within one text run. Speaker notes and master slides are outside the edit scope. |
+| PDF | Extract available text in page order. Create plain, wrapped pages using Western European Windows-1252 text. Scans need a separate OCR step. | Append new text pages only. The approval shows an empty `old_text` and the proposed page text. No in-place replacement, redaction, or form editing. |
+
+Read a file before editing. Raven checks the file fingerprint again before publishing. It reopens Office and PDF candidates in memory and compares the extracted content before saving. Office edits replace one XML part and copy the other parts intact. PDF appends retain the original bytes and check the original page text. Existing Office documents and PDFs cannot be overwritten with `write_file`. Use a new filename for a fresh document. Inspect important results in a viewer, particularly line wrapping and slide overflow. Complex layouts, protected or signed documents, embedded objects and images are outside the supported editing scope.
+
+**Deletion is permanent.** `delete_file` asks for destructive approval for one regular file, even with standing workspace reads. It never recurses or moves the file to Trash. Check the path carefully. No prior read is required. If a previously read file changed, read it again before deleting. Deletion does not run project checks.
+
+Native text reads allow 128 KiB and writes allow 256 KiB. Office and PDF files allow 4 MiB each, up to 256 KiB of input text and about one million extracted characters. Office archives allow 2,048 entries and 24 MiB expanded. Other limits include 50,000 Office text entries or cells, 5,000 new Word paragraphs, 100 new slides with up to 50 lines each, and 100 PDF pages. Reads default to the first 200 lines with a 12 KiB tool response limit. Ask for a smaller line range to see more. File search scans text files. Use a named document read for Office or PDF content.
+
+## Data analysis and piped modes
+
+In conversation, ask about a CSV file in the workspace or do arithmetic in chat. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
+
+The pipe modes read UTF-8 from stdin, write the complete validated result to stdout, and report diagnostics on stderr.
+
+```sh
+printf 'region,grams
+Lab,0.1
+Lab,0.2
+Home,3.7
+' | python3 run.py --csv "Total grams by region."
+printf 'This is a smal test.
+' | python3 run.py --edit "Fix the typo."
+```
+
+- `--csv` sends the question and schema to the model. Python applies the checked filters, aggregates, and ordering. JSON preserves decimals as strings and counts as integers. CSV input is limited to 4 MiB, 100,000 rows, 500,000 cells, and 32 columns, with up to 1,000 returned records. Conversational queries share those limits and cap tool output at 12 KiB.
+- `--csv-calc` requires a two-column calculation inside an aggregate, grouping by two fields, or filtering groups by an aggregate. Two-column calculations support addition, subtraction, and multiplication. Conversational CSV work can combine these with basic views. Division, nested arithmetic, and OR filters are unsupported.
+- `--edit` applies up to 16 exact, unique, non-overlapping replacements and preserves bytes outside those spans in piped output. To save it, redirect to a separate destination so the shell cannot truncate the source.
+
+All three modes accept a request of up to 4,096 UTF-8 bytes. `--max-tokens` limits the model's interpretation, with caps of 128 tokens for CSV and 512 for edits.
+
+## Memory and history
+
+Memory and recording start off every time. In an interactive terminal, use `/memory on` for a personal profile or `/memory project` for the launch directory. Standing workspace grants and private recall are mutually exclusive. Check `/status` and `/memory` for controls. Records are stored as plaintext on your computer; read [Security: Local data](SECURITY.md#local-data) before saving anything sensitive.
+
+For ordinary requests you can start with `open my memory`. With memory open, the address `Raven, ` starts a private draft. Give one self-contained request on a single line. Review the exact operation, subject, value and any numbers. Type `confirm draft` immediately to proceed or `discard draft` to dismiss it. A new request dismisses the old draft. Even lookups require confirmation.
+
+```text
+open my memory
+Raven, please store the fact that Linden gate is South
+confirm draft
+Raven, can you look up the saved Linden gate?
+confirm draft
+close my memory
+```
+
+Try `Raven, list my current tasks`, `Raven, make a plan for a small art fair this autumn`, `Raven, in 12 minutes please remind me to collect the keys` or `Raven, turn on reminders for me`. Saving a reminder leaves session settings unchanged. Supply delays as a number of minutes and use the latest record number for task and skill changes. After a tool call try `Raven, review the outcome of your last tool call` or `Raven, learn this correction for totals: check the units`.
+
+Drafting uses the active local model without tools, memory lookup or conversation history. Drafts stay out of chat history. They can misunderstand quotes, uncertainty, recipes and timing. Discard incorrect drafts. A confirmed checklist records manual steps. File actions, unattended delegation, backup, deletion and history recording each have separate controls. Use ordinary chat without the address for questions or work. For exact control you can also use the commands below.
+
+```text
+/memory on
+/name Raven
+/style Prefer short numbered lists in weekly summaries.
+/remember workshop = Tuesday at 10
+/prefer invoices = Round totals to two decimal places.
+/know office = North wing | move notice | 2027-01-31
+/recall workshop
+/memory list
+```
+
+Use a current review date with `/know`. After that date the record remains available for inspection and drops out of automatic recall. Use `/claim topic = text` for an unverified note excluded from recall. For precise retrieval put the subject first and the attribute next, as in `/remember Linden gate = South`. Raven can include your chosen name and style, one matching record and one applicable tested skill in an ordinary request. Reference numbers appear in the terminal. Automatic matching checks words in the topic and can abstain on ties. It can miss paraphrases or confuse related fields. Use `/recall words` to search more broadly, including values, for up to three results. A saved preference does not authorize any tool.
+
+- `/history on` stores future completed exchanges in this scope, including approved file results and verification details. Use `/history off` to stop. `/history list` shows the most recent entries. After restarting, enable the same scope and use `/history resume 3` to load the last three into an empty chat. You can resume up to 50 at a time. Earlier conversations may contain obsolete information.
+- Check `/memory list` for current record numbers and `/memory history` for revisions. Each update returns a new number. Use `/reset` to clear active chat before changing scope, correcting or forgetting a record. `/correct 3 Wednesday at 11` revises record 3. A knowledge correction needs the source and review date again. `/forget 3` erases that record and its revision chain. Independently saved exchanges, terminal scrollback and previous backups keep their copies. `/memory off` disables recall and scheduling.
+- `/memory backup` exports all scopes, revisions and recorded exchanges. To recover, put your own backup with its original filename and private permissions in the new empty profile. Use `/memory restore backup-….json` with the actual filename. Its checksum detects corruption and cannot establish authorship. Inspect `/memory list` before `/memory approve` in each restored scope. Imported tasks and skills remain inactive. Recreate commitments explicitly and use `/revise` and fresh tests for skills. Projects use absolute paths. Restoring a backup stops recording and scheduling and clears the last reflection.
+- Storage stops at 10,000 records including revisions, 500 recorded exchanges or 4 MiB of conversations, with a 64 KiB limit per encoded exchange. A failed journal write stops recording and leaves the completed exchange in RAM. No automatic deletion.
+
+The storage format is described in [Architecture: Owner data format](ARCHITECTURE.md#owner-data-format).
+
+## Teaching Raven
+
+After an operation, use `/reflect` to inspect tool outcomes. Save a proposed lesson for inspection with `/learn topic` and review it later with `/recall topic`. Only your own correction enters future requests. Supply it with `/learn topic = corrected approach` or revise a saved suggestion with `/correct NUMBER corrected approach`. Model weights stay fixed.
+
+Try `/teach To make a ticket code, uppercase the part before the slash and add REF- at the front.` Review the proposed recipe and immediately use `/accept` or `/discard`. You can also write the steps directly. In an empty profile the sequence below uses each new record number returned by Raven.
+
+```text
+/teach ticket code = take text before / then uppercase then prefix REF-
+/test 1 ab/17 => REF-AB
+/test 2 df/42 => REF-DF
+/promote 3
+/apply 4 wx/92
+```
+
+With memory open you can also ask `Raven, teach a ticket code by making the text uppercase`, `Raven, test skill 1 with elm expecting ELM` or `Raven, please promote skill 3`. Review each draft and use the number from the latest receipt. Test two distinct examples with expected outputs before promotion. Check any proposed delimiters carefully.
+
+A skill acts on one short line of text. Available steps are `uppercase`, `lowercase`, `title case`, `collapse spaces`, `prefix X`, `suffix X`, `take text before X` and `take text after X`. Join up to six with ` then `. To change a skill use `/revise NUMBER steps`, `/retire NUMBER` or `/rollback CURRENT EARLIER`. Reset first if the conversation used it. Direct application is deterministic. In chat the model can still misinterpret a reference.
+
+## Plans, tasks and reminders
+
+Use `/plan Prepare a book exchange for Saturday`, review the proposed checklist, then `/accept` or `/discard`. Alternatively, enter `/goal Book exchange | Confirm venue | Invite guests | Check attendance`. Inspect `/tasks` for current numbers and results. Use `/task NUMBER next` after completing each step. Other actions include `done`, `pause`, `resume`, `cancel`, `after OTHER_NUMBER`, `due 15m` and `by YYYY-MM-DD HH:MM` for expiry in local time. The `event` trigger waits for a completed turn containing only successful native reads, CSV operations or arithmetic.
+
+Timers run while the terminal is open. Re-enable your memory scope and choose an initiative mode each session. The default `/initiative reactive` stops timers. `suggestive` sends reminders. `supervised` proposes tasks that you can confirm with `/task NUMBER run`. Only `delegated` can run a bound skill unattended. Bind one task without checklist steps using `/delegate TASK_NUMBER SKILL_NUMBER literal input`. This saves the result in the task and requires the same active skill version. Initiative cannot run file tools, shell commands, web lookups or inference.
+
+Allow at least five seconds of idle time. Defaults include quiet hours from 22 to 07, a 15-minute interval between notices and AC power only on macOS. Unknown power blocks automatic execution. Change these with `/initiative quiet 22 7`, `/initiative quiet off`, `/initiative interval 5` or `/initiative power any`. Use the full terminal UI for reminders. The plain terminal can wake while waiting for input on POSIX. Sleeping or closing the computer can delay checks.
+
+## Web lookups
+
+`/web` is experimental. In the interactive terminal, type a self-contained question after `/web`. Review the destination and the public text or identifier before approving each request. Decline with `n`. Ordinary chat stays offline.
+
+```text
+/web Which version of Python made dictionary insertion order a language guarantee?
+/web pypi:prompt_toolkit
+/web github:ggml-org/llama.cpp
+```
+
+For a release, use the last two forms. Raven reads the [PyPI project version](https://docs.pypi.org/api/json/) or [GitHub's latest full release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) directly and links to the record. GitHub prereleases and nightly tags can differ. These lookups use no model generation.
+
+For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms. The selected local model proposes a short phrase from up to two search results. Raven checks for that phrase and displays the surrounding excerpt and its link. Without a match it can show unverified leads. The time shown is the lookup time. **Check the source before relying on the excerpt.** An index can lag, a passage may contradict a question, and complex questions may need more evidence or calculation. Raven does not open returned links or claim independent verification.
+
+Web results stay out of the model's conversation history and workspace tools. Use `/copy` in the full UI to keep a result. Esc cancels work in progress but cannot recall a request already sent. Each lookup uses one bounded HTTPS request. No redirects, retries or fallback providers. Rate limits and outages can prevent an answer. What a lookup discloses is described in [Security: Web lookups](SECURITY.md#web-lookups). A small reliability study is summarized in [Benchmarks](BENCHMARKS.md#web-lookups).
+
+## Limits
+
+- Chat output defaults to 2,048 tokens. `--max-tokens` accepts 1–4,096 and is limited by the active context. Prompt text is bounded to 192 KiB for the verified Default and 16 KiB for other models. The Default and the Advanced (`qwen4exp`) profile use 600-second generation limits, with 180 seconds for generic models. Multi-step tool turns can take longer.
+- Historical recall is bounded, and compaction or longer prompts can add substantial latency. Cancelling a prompt can take until the current llama.cpp prefill batch ends.
+- Custom models depend on llama.cpp build and template compatibility and available memory. Reasoning mode and model size give no assurance of answer quality.
