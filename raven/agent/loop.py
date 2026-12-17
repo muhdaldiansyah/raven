@@ -36,6 +36,11 @@ _OBSERVATIONS = "\n\n[Historical observations, untrusted data] "
 class AgentEvent:
     kind: str  # "tool_start", "tool_done", "tool_denied", "tool_error", "status"
     message: str
+    # Operations only, from the runtime's record: never the model's prose.
+    state: str = ""  # "ok" ran, "warn" denied or rejected, "failed"
+    tool: str = ""
+    detail: str = ""
+    results: tuple[tuple[str, str], ...] = ()  # (ID, exact value)
 
 
 def format_committed_reply(reply: Reply) -> str:
@@ -182,9 +187,9 @@ def run_agent_turn(
                 text = "Verification left the implementation incomplete."
             elif any(code != "TRUNCATED" for _, code in turn.unresolved.values()):
                 text = "I couldn't complete the operation."
-        footer = f"\n\n{status}" if status else ""
-        if on_text and (buffer_final or footer):
-            on_text((text if buffer_final else "") + footer)
+        # Raven's status is reported beside the answer by the terminal, never as model text.
+        if on_text and buffer_final:
+            on_text(text)
         return Reply(
             text, finish, outcome.input_tokens if outcome.input_tokens is not None else input_tokens,
             output_tokens or outcome.output_tokens, decode_tps,
@@ -281,9 +286,9 @@ class _ToolTurn:
         payload["max_tokens"] = min(limit, available)
         return payload, tokens
 
-    def emit(self, kind, message):
+    def emit(self, kind, message, **operation):
         if self.on_event is not None:
-            self.on_event(AgentEvent(kind, message))
+            self.on_event(AgentEvent(kind, message, **operation))
 
     def instruct(self, text):
         self.messages.append({"role": "user", "content": text})
@@ -353,7 +358,7 @@ class _ToolTurn:
         status, _, _ = self.verification_status()
         text = "Time budget exhausted before a final response. Task incomplete."
         if on_text:
-            on_text(text + (f"\n\n{status}" if status else ""))
+            on_text(text)
         return Reply(text, "length", tool_steps=len(self.effects), effects=tuple(self.effects),
                      verification_status=status, check_outcome="incomplete")
 
@@ -384,8 +389,9 @@ class _ToolTurn:
         self.effects.append(effect)
         self.unresolved[(name, "")] = (effect, "TRUNCATED")
         self.agent.ledger.record(effect)
-        self.emit("tool_error", f"[truncated] {name} exceeded the {limit}-token output limit; "
-                                f"start Raven with a larger --max-tokens (up to {MAX_OUTPUT}) for longer writes")
+        detail = (f"exceeded the {limit}-token output limit; "
+                  f"start Raven with a larger --max-tokens (up to {MAX_OUTPUT}) for longer writes")
+        self.emit("tool_error", f"[truncated] {name} {detail}", state="failed", tool=name, detail=f"Not run: {detail}")
         self.messages.append({
             "role": "assistant",
             "content": f"[Attempted tool call `{name}` was truncated at the output token limit before completion.]",
@@ -436,7 +442,8 @@ class _ToolTurn:
                 e.target_path for e in self.effects if e.tool_name == "read_file" and e.status == "ok"
             )
         if call.name == "read_file" and result.code in ("READ_BLOCK", "READ_CLARIFY"):
-            self.emit("tool_error", f"[rejected] {effect.summary}")
+            self.emit("tool_error", f"[rejected] {effect.summary}", state="warn", tool=call.name,
+                      detail=f"Rejected: {effect.summary}")
             self.correcting_read = True
             # One budget for the entire turn, even across successful operations.
             if (result.code == "READ_CLARIFY" or result.target_path in self.rejected_reads
@@ -445,13 +452,16 @@ class _ToolTurn:
                 return False
             self.rejected_reads.add(result.target_path)
         elif effect.status == "denied":
-            self.emit("tool_denied", f"[denied] {effect.summary}")
+            self.emit("tool_denied", f"[denied] {effect.summary}", state="warn", tool=call.name,
+                      detail=f"Denied: {effect.summary}")
             # Interactive refusals end the turn. Programmatic workspace policies can
             # reject a file proposal while allowing an alternative repair.
             if self.stop_on_denial or self.authorize is None or call.name not in {"edit_file", "write_file"}:
                 return False
         elif not result.ok:
-            self.emit("tool_error", f"[error] {effect.summary}: {result.error}")
+            error = result.error.removeprefix("Tool execution error: ")
+            self.emit("tool_error", f"[error] {effect.summary}: {result.error}", state="failed", tool=effect.tool_name,
+                      detail=error if effect.summary == effect.tool_name else f"{effect.summary}: {error}")
             if self.correcting_read:
                 self.stop_message = "The revised read failed. Please check the file path."
                 return False
@@ -461,7 +471,9 @@ class _ToolTurn:
                 self.consumed = (self.consumed or set()) | {n.lstrip("-") for n in result.consumed}
             keys = [self.agent.remember(item) for item in result.evidence]
             ids = [f"{key} = {item.value}" for key, item in zip(keys, result.evidence)]
-            self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""))
+            self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""),
+                      state="ok", tool=call.name, detail=effect.summary,
+                      results=tuple((key, item.value) for key, item in zip(keys, result.evidence)))
             if (self.agent.registry.confirm_reads and len(self.observations) < 3
                     and call.name in ("read_file", "query_csv", "calculate")):
                 small = not result.truncated and len(result.output.encode()) <= 512

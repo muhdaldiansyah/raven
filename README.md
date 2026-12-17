@@ -12,14 +12,16 @@ Raven runs the model on your computer. No account or API key is required. The fi
 
 ```text
 ❯ Total grams by region in sales.csv.
-[query_csv] sales.csv data(region TEXT, grams NUMBER), 3 rows
-[query_csv] sales.csv · SELECT region, SUM(grams) FROM data GROUP BY region ORDER BY SUM(grams) DESC · 3/3 rows before grouping
+  ✓ query_csv  sales.csv data(region TEXT, grams NUMBER), 3 rows
+  ✓ query_csv  sales.csv · SELECT region, SUM(grams) FROM data GROUP BY region
+               ORDER BY SUM(grams) DESC · 3/3 rows before grouping
+               E1 = 3.7  E2 = 0.3
 ◆ Total grams by region in sales.csv:
 - Home: 3.7 grams
 - Lab: 0.3 grams
 ```
 
-In this [recorded session](benchmarks/results/2026-12-17-alpha1-m2/acceptance.json), the model proposed a query. Raven checked it and Python computed the sums. The query and matched row count let you see which data went into the answer.
+In this [recorded session](benchmarks/results/2026-12-17-alpha1-m2/acceptance.json), shown here in the current display, the model proposed a query. Raven checked it and Python computed the sums. The query and matched row count let you see which data went into the answer.
 
 ## Quick start
 

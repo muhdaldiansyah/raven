@@ -205,6 +205,8 @@ Before a workspace file read, Raven checks for explicit prohibitions, clear targ
 
 If a proposal conflicts with the request, Raven gives the model the rejected target and reason. It can revise the read up to twice per turn or answer directly. A repeated rejected target ends correction. Missing or ambiguous targets prompt a question. Every revision goes through validation and the existing workspace grant or approval policy. Declining approval ends the turn without retrying.
 
+Operation lines come from Raven's own record, not from the model. `✓` means the operation ran, `▲` that it was denied or rejected before running, and `✗` that it failed. A check mark does not mean the answer is right. After the answer, a separate line gives Raven's report on the whole request: amber for unverified, red for incomplete, green for passed project checks. In a color terminal, result IDs are cyan and computed values bold. `NO_COLOR`, `TERM=dumb` and pipes get the same layout without color. Without UTF-8, the marks are `+`, `!` and `x`.
+
 The execution report is separate from the model’s answer. A failed required operation or an unresolved verification can leave the task incomplete even after another tool succeeds. If a proposed calculation cannot use the current request or read-only results are mixed, Raven can show **Task completion unverified**. Review the operation lines and any errors. A one-shot workspace prompt exits with status 1 for either incomplete or unverified work. A validated operation does not prove the model chose the intended operation or interpreted the result correctly.
 
 ### Checking changes
@@ -246,14 +248,18 @@ Native text reads allow 128 KiB and writes allow 256 KiB. Office and PDF files a
 
 With a workspace enabled, ask about a CSV file or a calculation using numbers in your message. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
 
-Each exact number a query or calculation returns gets a result ID, shown at the end of its operation line (`→ E1`). A later calculation can use the ID instead of a copied number, in the same request or a later one, so you can combine totals from several files or apply a rate you type:
+Each exact number a query or calculation returns gets a result ID, shown under its operation line. A later calculation can use the ID instead of a copied number, in the same request or a later one, so you can combine totals from several files or apply a rate you type:
 
 ```text
 ❯ Multiply the combined total amount of jan.csv and feb.csv by 0.0725.
-[query_csv] jan.csv · SELECT SUM(amount) FROM data · 6/6 rows before grouping → E1
-[query_csv] feb.csv · SELECT SUM(amount) FROM data · 6/6 rows before grouping → E2
-[calculate] E1 + E2 = 18437.29 + 27619.84 = 46057.13 → E3
-[calculate] E3 * 0.0725 = 46057.13 * 0.0725 = 3339.141925 → E4
+  ✓ query_csv  jan.csv · SELECT SUM(amount) FROM data · 6/6 rows before grouping
+               E1 = 18437.29
+  ✓ query_csv  feb.csv · SELECT SUM(amount) FROM data · 6/6 rows before grouping
+               E2 = 27619.84
+  ✓ calculate  E1 + E2 = 18437.29 + 27619.84
+               E3 = 46057.13
+  ✓ calculate  E3 * 0.0725 = 46057.13 * 0.0725
+               E4 = 3339.141925
 ```
 
 Raven, not the model, substitutes each ID with its recorded value and prints the values it used. A copied number that you did not type is still rejected. Before using a result from a file, Raven compares the file's identity and change times with the version it measured, without reading it again. If the file changed, it asks for a new query. Raven keeps the 24 most recent results until `/reset`. Every number you type must be used by some checked operation in the request. Otherwise Raven reports it, because it may be a dropped filter or limit, and marks the task completion unverified.

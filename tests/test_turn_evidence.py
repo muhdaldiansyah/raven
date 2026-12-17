@@ -39,8 +39,8 @@ class TurnEvidenceTests(unittest.TestCase):
                                    on_event=self.events.append, stop_on_denial=True,
                                    on_authorize=lambda _: AuthorizationDecision(approve))
         self.assertEqual(generate.call_count, len(calls) + int(approve))
-        self.assertEqual("".join(self.chunks), reply.text + ("\n\n" + reply.verification_status
-                                                            if reply.verification_status else ""))
+        # The terminal shows Raven's status beside the answer. It is never streamed as model text.
+        self.assertEqual("".join(self.chunks), reply.text)
         return reply
 
     def test_read_and_unnecessary_calculation_preserve_answer_and_failure(self):

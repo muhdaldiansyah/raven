@@ -3,6 +3,7 @@ from collections.abc import Callable
 import re
 import select
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -25,7 +26,8 @@ from raven.models.manager import ModelManager
 from raven.models import performance
 from raven.models.registry import ModelSettings, _REASONING_MODES
 from raven.text import _sanitize
-from .render import _format_footer
+from .layout import _tui_style_dict
+from .render import _format_footer, _format_operation, _format_verdict
 from .catalog import CATEGORIES, local_choices, unavailable, incomplete
 
 
@@ -46,9 +48,35 @@ def _plain_authorize(req: AuthorizationRequest) -> AuthorizationDecision:
     return AuthorizationDecision(False, "Denied by user.")
 
 
+_SGR = {"bold": "1", "italic": "3", "underline": "4", "ansired": "31", "ansigreen": "32",
+        "ansiyellow": "33", "ansiblue": "34", "ansimagenta": "35", "ansicyan": "36", "ansibrightblack": "90"}
+
+
+def _styled(fragments, stream) -> str:
+    """Render TUI fragments with the same palette, in color only on a capable terminal."""
+    color = (stream.isatty() and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb"
+             and os.name != "nt")
+    palette = _tui_style_dict(not color)
+    out = []
+    for style, text in fragments:
+        codes = [_SGR[word] for name in style.split() if name.startswith("class:")
+                 for word in palette.get(name[6:], "").split() if word in _SGR]
+        out.append(f"\x1b[{';'.join(codes)}m{text}\x1b[0m" if codes else text)
+    return "".join(out)
+
+
+def _show(fragments, stream) -> None:
+    stream.write(_styled(fragments, stream))
+    stream.flush()
+
+
+def _width() -> int:
+    return shutil.get_terminal_size((80, 24)).columns
+
+
 def _plain_event(event: AgentEvent) -> None:
-    if event.kind in ("tool_done", "tool_denied", "tool_error"):
-        print(_sanitize(event.message), file=sys.stderr, flush=True)
+    if event.state:
+        _show(_format_operation(event, _width(), _select_glyphs()), sys.stderr)
 
 
 def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
@@ -131,6 +159,9 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
     if terminal:
         if last and last != "\n":
             print(flush=True)
+        if reply.verification_status:
+            print()
+            _show(_format_verdict(reply.verification_status, reply.check_outcome, _width(), glyphs), sys.stdout)
     else:
         output = _sanitize(reply.text + (f"\n\n{reply.verification_status}" if reply.verification_status else ""))
         sys.stdout.write(output if output.endswith("\n") else output + "\n")

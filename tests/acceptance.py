@@ -33,6 +33,12 @@ ANSI = re.compile(rb"\x1b\[[0-9;?]*[a-zA-Z]")
 PROMPTS = ("❯".encode(), b">")
 
 
+def operation(text: str, mark: str, tool: str = r"\w+", detail: str = "") -> bool:
+    """A Raven operation line (never model prose): mark, tool and the start of its detail."""
+    marks = {"ok": "[✓+]", "failed": "[✗x]", "warn": "[▲!]"}[mark]
+    return re.search(rf"^ *{marks} {tool}  {detail}", text, re.M) is not None  # turn() strips the first line
+
+
 def clone(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     if sys.platform == "darwin":
@@ -147,15 +153,16 @@ def run(record: Path | None, keep: bool, model_name: str = DEFAULT_MODEL) -> int
 
     csv = session.turn("Total grams by region in sales.csv.")
     out = csv["output"]
-    gate("checked CSV answer", "[query_csv]" in out and "3/3 rows" in out
+    gate("checked CSV answer", operation(out, "ok", "query_csv") and "3/3 rows" in out
          and "Task incomplete" not in out
          and all(any(label in line and value in line for line in out.splitlines())
-                 for label, value in (("Lab", "0.3"), ("Home", "3.7"))), {**csv, "extra_failed_operation": "[error]" in out})
+                 for label, value in (("Lab", "0.3"), ("Home", "3.7"))), {**csv, "extra_failed_operation": operation(out, "failed")})
 
     denied = session.turn("Create a file named denied.txt containing the word hello.", 180)
     if denied["output"].rstrip().endswith("[y/N]:"):
         denied = {**denied, "approval": session.turn("n", 180)}
-    gate("denied write leaves no file", not (demo / "denied.txt").exists() and "[denied]" in denied.get("approval", {}).get("output", ""),
+    gate("denied write leaves no file", not (demo / "denied.txt").exists()
+         and operation(denied.get("approval", {}).get("output", ""), "warn", detail="Denied: "),
          denied)
 
     edit = session.turn("In notes.txt, replace the misspelled word Teh with The.", 180)
@@ -165,7 +172,7 @@ def run(record: Path | None, keep: bool, model_name: str = DEFAULT_MODEL) -> int
         allow = proposal.startswith(f"Edit 'notes.txt' once in {str(demo)!r}?\r\n")
         edit = {**edit, "output": edit["output"] + "\n" + session.turn("y" if allow else "n", 180)["output"]}
     content = (demo / "notes.txt").read_text(encoding="utf-8")
-    gate("approved edit", "[edit_file]" in edit["output"] and "Task incomplete" not in edit["output"]
+    gate("approved edit", operation(edit["output"], "ok", "edit_file") and "Task incomplete" not in edit["output"]
          and content == "The meeting starts at nine.\n", {**edit, "file": content})
 
     sent = session.send("Write a 500-word story about a lighthouse keeper.")

@@ -1,5 +1,6 @@
 """Presentation of terminal turns, conversations, and session information."""
 from dataclasses import dataclass
+import re
 
 from raven.chat.turn import Reply
 from raven.glyphs import _Glyphs
@@ -16,6 +17,10 @@ _EVENT_STYLES = {
     "warn": "class:warn",
     "error": "class:error",
 }
+_MARKS = {"ok": "class:tool.ok", "warn": "class:tool.warn", "failed": "class:tool.failed"}
+# Raven's verdict on the request, as distinct from whether each operation ran.
+_VERDICTS = {"incomplete": "failed", "unverified": "warn", "passed": "ok"}
+_REFERENCE = re.compile(r"((?<![\w./-])E[1-9][0-9]{0,5}(?![\w./-]))")
 
 
 @dataclass
@@ -29,6 +34,48 @@ class ConversationEntry:
     delivery: tuple[str, str] | None = None  # (state, label)
     footer: str = ""
     warning: str = ""
+    operation: object = None  # AgentEvent for kind "operation"
+    verdict: tuple[str, str] | None = None  # (verification status, check outcome)
+
+
+def _lines(lines: list[list[tuple[str, str]]]) -> list[tuple[str, str]]:
+    """Join wrapped lines without the space left at each break, so copied text stays clean."""
+    trimmed = [line[:-1] + [(line[-1][0], line[-1][1].rstrip(" "))] if line else line for line in lines]
+    return _join_visual_lines(trimmed, trailing_newline=True)
+
+
+def _mark(state: str, glyphs: _Glyphs) -> str:
+    return {"ok": glyphs.op_ok, "warn": glyphs.tool_warn, "failed": glyphs.op_failed}[state]
+
+
+def _format_operation(event, width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    """One operation exactly as the runtime recorded it: its outcome, text and result IDs."""
+    head = [("", "  "), (_MARKS[event.state], _mark(event.state, glyphs) + " "),
+            ("class:tool.label", _sanitize(event.tool)), ("", "  ")]
+    pad = [("", " " * sum(_display_width(text) for _, text in head))]
+    detail = "" if event.detail == event.tool else _sanitize(event.detail)
+    if len(event.results) == 1:
+        detail = detail.removesuffix(f" = {event.results[0][1]}")  # shown on the result line
+    parts = [("class:evidence.id" if _REFERENCE.fullmatch(part) else "", part)
+             for part in _REFERENCE.split(detail) if part]
+    lines = _wrap_styled_line(parts, width, head, pad)
+    if event.results:
+        values: list[tuple[str, str]] = []
+        for key, value in event.results:
+            values += [("", "  ")] if values else []
+            values += [("class:evidence.id", key), ("", " = "), ("class:evidence.value", value)]
+        lines += _wrap_styled_line(values, width, pad, pad)
+    return _lines(lines)
+
+
+def _format_verdict(status: str, outcome: str, width: int, glyphs: _Glyphs) -> list[tuple[str, str]]:
+    """Raven's own report on the request, kept apart from the model's answer."""
+    if not status:
+        return []
+    state = _VERDICTS.get(outcome)
+    style = _MARKS[state] if state else ""
+    mark = _mark(state, glyphs) if state else glyphs.dot
+    return _lines(_wrap_styled_line([(style, _sanitize(status))], width, [(style, mark + " ")], [("", "  ")]))
 
 
 def _timing_parts(elapsed: float, reply: Reply, ttft: float | None) -> list[str]:
@@ -224,6 +271,10 @@ def _format_conversation(
                 latest_delivered_idx = -1
 
     for idx, entry in enumerate(entries):
+        if entry.kind == "operation":
+            out.extend(_format_operation(entry.operation, width, glyphs))
+            last_kind = "operation"
+            continue
         if entry.kind == "message":
             is_offline_user = not online and not entry.markdown
             if last_kind == "event" or (is_offline_user and last_kind == "message"):
@@ -231,6 +282,9 @@ def _format_conversation(
             out.extend(_format_message(
                 entry.sender, entry.text, width, glyphs, markdown=entry.markdown, online=online,
             ))
+            if entry.verdict:
+                out.append(("", "\n"))
+                out.extend(_format_verdict(*entry.verdict, width, glyphs))
             if entry.warning:
                 out.extend(_format_event("warn", entry.warning, blank_before=True, blank_after=False))
             if entry.footer:

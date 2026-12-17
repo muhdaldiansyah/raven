@@ -25,7 +25,7 @@ from .layout import _join_visual_lines, _truncate_width
 from .render import (ConversationEntry, _format_welcome_card, _format_user_turn,
                      _format_turn_footer, _format_turn_footer_text, _format_help_block,
                      _format_model_block, _format_message, _format_event, _format_delivery,
-                     _format_conversation)
+                     _format_conversation, _format_operation, _format_verdict)
 from .selector import ModelPicker
 from .stream import _StreamBlockCommitter
 from .view import build_application
@@ -613,9 +613,12 @@ class Terminal:
                 self.first_visible = time.monotonic()
 
     def tool_event(self, event):
-        if event.kind in ("tool_done", "tool_denied", "tool_error"):
-            style = "class:muted" if event.kind == "tool_done" else "class:warn"
-            self.post(self.emit, [(style, f"  {_sanitize(event.message)}\n")])
+        if event.state:
+            self.post(self.show_operation, event)
+
+    def show_operation(self, event):
+        self.conversations[None].append(ConversationEntry("operation", "", operation=event))
+        self.emit(_format_operation(event, self.size()[0], self.glyphs))
 
     def load_local(self, prompt):
         try:
@@ -729,10 +732,14 @@ class Terminal:
             elapsed = time.monotonic() - self.submitted
             ttft = self.first_visible - self.submitted if self.first_visible is not None else None
             summary, warning = _format_turn_footer_text(elapsed, reply, self.glyphs, ttft=ttft)
+            verdict = (reply.verification_status, reply.check_outcome) if reply.verification_status else None
             self.conversations[None].append(
-                ConversationEntry("message", self.last_reply, sender="Raven", markdown=True,
-                                  footer=summary, warning=warning)
+                ConversationEntry("message", reply.text, sender="Raven", markdown=True,
+                                  footer=summary, warning=warning, verdict=verdict)
             )
+            if verdict:
+                fragments.append(("", "\n"))
+                fragments.extend(_format_verdict(*verdict, self.size()[0], self.glyphs))
             fragments.extend(_format_turn_footer(elapsed, reply, self.glyphs, ttft=ttft))
         elif failure:
             if fragments or self.stream.started_emitted:
