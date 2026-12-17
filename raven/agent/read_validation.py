@@ -100,11 +100,13 @@ def assess_read(question: str, path: str, root: str, untrusted: Iterable[str]) -
                 bounded = True
             unresolved |= choice or bool(_REFERENCE.match(text, verb.end()))
 
-    if target in prohibited:
+    # Windows path equality already folds case. Distinguish literal repeats
+    # from ambiguous aliases before deciding whether to allow a correction.
+    if any(str(p) == str(target) for p in prohibited):
         if target in requested:
             return ReadDecision.CLARIFY, ""
         return ReadDecision.BLOCK, "The user explicitly prohibited reading this file."
-    # Case-only variants can refer to the same file on macOS. Do not probe
+    # Case-only variants can refer to the same file. Do not probe
     # the filesystem before approval to resolve that ambiguity.
     if any(str(p).casefold() == str(target).casefold() for p in prohibited):
         return ReadDecision.CLARIFY, ""

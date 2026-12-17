@@ -6,6 +6,7 @@ from http.client import HTTPConnection, HTTPException
 import json
 import queue
 import socket
+import sys
 import threading
 import time
 
@@ -18,6 +19,27 @@ _CHAT_SECONDS = 180
 _REQUEST_BYTES = 65_536
 _CONNECT_SECONDS = 0.5
 _WORKER_JOIN_SECONDS = 1.0
+
+
+class _WindowsStreamSocket(socket.socket):
+    """Poll cancellation below HTTP's buffered reader, including during headers."""
+
+    def __init__(self, connected, cancelled, deadline):
+        super().__init__(fileno=connected.detach())
+        self.cancelled = cancelled
+        self.deadline = deadline
+        self.settimeout(0.1)
+
+    def recv_into(self, *args, **kwargs):
+        # Winsock shutdown need not wake a pending timed read. A timeout
+        # escaping to socket.makefile() would poison the buffered stream.
+        while not self.cancelled.is_set():
+            try:
+                return super().recv_into(*args, **kwargs)
+            except TimeoutError:
+                if time.monotonic() >= self.deadline:
+                    raise
+        return 0
 
 
 @dataclass(frozen=True)
@@ -213,6 +235,11 @@ def _stream_completion(
                 # be interrupted. Streaming keeps the original turn deadline.
                 conn.sock.settimeout(max(0.1, deadline - time.monotonic()))
             conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
+            if sys.platform == "win32":
+                with sock_lock:
+                    if cancelled.is_set():
+                        return
+                    active_sock = conn.sock = _WindowsStreamSocket(conn.sock, cancelled, deadline)
             with conn.getresponse() as response:
                 outcome = _decode_response(response, alias, allow_tool_calls, cancelled, _put)
                 if outcome is not None:

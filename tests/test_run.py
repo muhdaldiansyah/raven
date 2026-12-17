@@ -509,6 +509,19 @@ class InferenceTests(unittest.TestCase):
             self.assertLess(time.monotonic() - start, 1.5)
             self.assertEqual(displayed, ["partial"])
 
+    def test_delayed_partial_event_survives_receive_poll_intervals(self):
+        def chunks():
+            event = _sse_event([{"delta": {"content": "partial"}}])
+            yield event[:10]
+            time.sleep(0.25)
+            yield event[10:]
+            yield _sse_event([{"delta": {}, "finish_reason": "stop"}])
+            yield b"data: [DONE]\n\n"
+
+        with sse_server(lambda *_: (200, chunks())) as port:
+            reply = turn.stream_chat(port, "raven-test", "Wait", timeout_seconds=3)
+        self.assertEqual((reply.text, reply.finish), ("partial", "stop"))
+
     def test_external_cancel_event_aborts_stalled_sse(self):
         cancel, released = Event(), Event()
         displayed = []

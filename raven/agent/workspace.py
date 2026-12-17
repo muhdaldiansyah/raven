@@ -289,8 +289,15 @@ class Workspace:
                     pass
         self._fingerprints.pop(target, None)
         try:
-            st = os.lstat(target)
-        except OSError:
+            if os.name == "nt":
+                # On Windows path stat and fstat can report different ctimes.
+                # Measure the published file the same way later reads will.
+                published, st = self._read_bytes_safe(target, file_limit(target))
+                if published != data:
+                    return
+            else:
+                st = os.lstat(target)
+        except (OSError, WorkspaceError):
             return  # Publication succeeded. The target became inaccessible before it could be recorded.
         if (st.st_dev, st.st_ino) == (written.st_dev, written.st_ino):
             self._fingerprints[target] = self._make_fingerprint(data, st)
@@ -520,8 +527,9 @@ class Workspace:
                 raise WorkspaceError("Deletion requires a single regular file.")
             expected = self._fingerprints.get(target)
             if expected is not None:
-                data, metadata = self._read_bytes_safe(target, file_limit(target))
-                if self._make_fingerprint(data, metadata) != expected:
+                # Keep the original path metadata for the final unlink check.
+                data, opened = self._read_bytes_safe(target, file_limit(target))
+                if not os.path.samestat(metadata, opened) or self._make_fingerprint(data, opened) != expected:
                     raise StaleFile(f"{name} changed since last read. Read it again before deleting.")
             # Pin the parent where supported so a later symlink swap cannot redirect unlink.
             parent = None

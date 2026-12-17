@@ -48,10 +48,24 @@ class PlatformTests(unittest.TestCase):
         self.assertTrue(self.workspace.read_file(target.name).ok)
         self.assertTrue(self.workspace.edit_file(target.name, "first", "changed").ok)
         self.assertEqual(target.read_bytes(), b"changed\r\nnext\r\n")
-        self.assertTrue(self.workspace.delete_file(target.name).ok)
+        self.assertEqual(self.workspace.last_fingerprint(target.name), self.workspace.fingerprint(target.name))
+        deleted = self.workspace.delete_file(target.name)
+        self.assertTrue(deleted.ok, deleted.error)
+        self.assertFalse(target.exists())
         for path in ("../outside.txt", ".git/config", ".env"):
             with self.assertRaises(WorkspaceError):
                 self.workspace.resolve_path(path, allow_missing=True, for_write=True)
+
+    def test_external_change_after_publication_blocks_deletion(self):
+        target = self.root / "notes.txt"
+        target.write_bytes(b"first")
+        self.assertTrue(self.workspace.read_file(target.name).ok)
+        self.assertTrue(self.workspace.edit_file(target.name, "first", "second").ok)
+        target.write_bytes(b"edited")
+        result = self.workspace.delete_file(target.name)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.code, "STALE_FILE")
+        self.assertEqual(target.read_bytes(), b"edited")
 
     @unittest.skipUnless(os.name == "nt", "Windows path semantics")
     def test_windows_aliases(self):
