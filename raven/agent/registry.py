@@ -59,6 +59,7 @@ class ToolResult:
     rejection_attempts: int = 0
     evidence: tuple[Evidence, ...] = ()  # exact values the turn may offer by ID to later operations
     consumed: frozenset[str] | None = None  # request numbers this checked operation used
+    references: tuple[str, ...] = ()  # result IDs this operation actually used
 
 
 @dataclass(frozen=True)

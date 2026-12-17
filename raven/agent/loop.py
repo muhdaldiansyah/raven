@@ -16,6 +16,7 @@ from raven.chat.turn import (Reply, TurnBudget, check_current,
 from raven.engine import encode_request
 from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
+from .calculations import unsupported_numbers
 from .read_validation import requested_reads
 from .registry import ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord, ToolResult
 from .harness import StagnationTracker, compact_turn_messages
@@ -132,7 +133,7 @@ def run_agent_turn(
         payload, input_tokens = turn.fit_step(fitted, first=iteration == 0)
         allow_tools = payload["tool_choice"] == "auto"
         _, _, buffer_final = turn.verification_status()
-        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved)
+        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
@@ -157,6 +158,7 @@ def run_agent_turn(
         if outcome.decode_tps is not None:
             decode_tps = outcome.decode_tps
 
+        missing = None
         if outcome.tool_calls:
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
@@ -169,12 +171,24 @@ def run_agent_turn(
         else:
             validate_answer(outcome)
             status, needs_repair, incomplete = turn.verification_status()
-            if (allow_tools and needs_repair and not prompted_to_repair and not turn.correcting_read
+            if turn.result_ids:
+                results = (agent.results[k] for k in turn.result_ids if k in agent.results)
+                missing = unsupported_numbers(outcome.text, results, turn.consumed or (), agent.workspace)
+                check_current(cancel_event, recovery_current)
+            if (allow_tools and (needs_repair or (missing and not turn.unresolved and not turn.pending_reads))
+                    and not prompted_to_repair and not turn.correcting_read
                     and iteration + 1 < MAX_ITERATIONS and len(turn.effects) < MAX_TOOL_CALLS
                     and time.monotonic() < budget.deadline):
                 prompted_to_repair = True
-                turn.instruct(f"{status}\nContinue repairing the observed failure if possible. "
-                              "If you cannot proceed, report the unresolved state.")
+                if needs_repair:
+                    turn.instruct(f"{status}\nContinue repairing the observed failure if possible. "
+                                  "If you cannot proceed, report the unresolved state.")
+                else:
+                    values = ", ".join(map(str, sorted(missing)[:3]))
+                    turn.instruct(f"Your draft includes unverified values: {values}. "
+                                  "Follow the original request in order. For multi-step arithmetic, first call "
+                                  "calculate to get the intermediate result. Then call calculate using that result "
+                                  "ID for the next operation. Report only results returned by the tools.")
                 continue
             text, finish = outcome.text, outcome.finish
 
@@ -187,6 +201,11 @@ def run_agent_turn(
                 text = "Verification left the implementation incomplete."
             elif any(code != "TRUNCATED" for _, code in turn.unresolved.values()):
                 text = "I couldn't complete the operation."
+        elif missing:
+            text = "I couldn't verify the numerical answer against the recorded results."
+            if check_outcome != "unverified":
+                status = (status + " Task completion unverified.").strip()
+                check_outcome = "unverified"
         # Raven's status is reported beside the answer by the terminal, never as model text.
         if on_text and buffer_final:
             on_text(text)
@@ -253,6 +272,7 @@ class _ToolTurn:
         # Numbers the person typed, which checked operations must account for.
         self.requested = {n.lstrip("-") for n in mentions(prompt)}
         self.consumed: set[str] | None = None
+        self.result_ids: set[str] = set()
 
     def fit_step(self, fitted, *, first):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
@@ -323,7 +343,7 @@ class _ToolTurn:
         if self.pending_reads:
             check_outcome = "incomplete"
         # A request number no checked operation used may be a dropped constraint.
-        unused = sorted(self.requested - self.consumed) if self.consumed is not None else []
+        unused = sorted(self.requested - {n.lstrip("-") for n in self.consumed}) if self.consumed is not None else []
         if unused:
             status = (status + f" Request number(s) {', '.join(unused)} not used by a checked operation.").strip()
             if not check_outcome:
@@ -468,8 +488,10 @@ class _ToolTurn:
         else:
             self.correcting_read = False
             if result.consumed is not None:
-                self.consumed = (self.consumed or set()) | {n.lstrip("-") for n in result.consumed}
+                self.consumed = (self.consumed or set()) | result.consumed
             keys = [self.agent.remember(item) for item in result.evidence]
+            self.result_ids.update(keys)
+            self.result_ids.update(result.references)
             ids = [f"{key} = {item.value}" for key, item in zip(keys, result.evidence)]
             self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""),
                       state="ok", tool=call.name, detail=effect.summary,

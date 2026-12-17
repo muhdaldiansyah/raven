@@ -12,6 +12,24 @@ from .workspace import Workspace, WorkspaceError
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
+# Lex decimal tokens, including precision beyond the input limit. Skip IDs and list markers.
+_ANSWER_NUMBER = re.compile(
+    r"(?m)^[ \t]*\d+[.)][ \t]+|(?<!\w)([+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
+    r"(?:[eE][+−-]?\d{1,9})?)"
+)
+
+
+def unsupported_numbers(text, results, consumed, workspace):
+    """Check decimal values, without inferring the intended operation from prose."""
+    numbers = {Decimal(n.replace(",", "").replace("−", "-")) for n in _ANSWER_NUMBER.findall(text) if n}
+    if not numbers:
+        return set()
+    values = {Decimal(item.value) for item in results
+              if all(_unchanged(workspace, path, stamp) for path, stamp in item.sources)}
+    # Operands can appear alongside results, but cannot substitute for a result.
+    if numbers.isdisjoint(values):
+        return numbers
+    return numbers - values - {Decimal(n) for n in consumed}
 
 
 def calculate(args, cancel, question, evidence=None, workspace: Workspace | None = None):
@@ -58,7 +76,7 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
             raise RavenError("The exact result needs more digits than the calculator keeps") from None
     shown = expression if not references else (
         f"{expression} = {re.sub(_REFERENCE, lambda m: known[m.group()].value, expression)}")
-    return ToolResult(True, value, summary=f"{shown} = {value}",
+    return ToolResult(True, value, summary=f"{shown} = {value}", references=tuple(references),
                       evidence=(Evidence(value, tuple(sorted(sources)), expression),), consumed=frozenset(literals))
 
 

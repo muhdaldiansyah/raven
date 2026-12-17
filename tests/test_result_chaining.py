@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 import unittest
 from unittest.mock import patch
 
@@ -28,22 +29,91 @@ class ResultChainingTests(unittest.TestCase):
         (self.root / "feb.csv").write_text(FEB)
         self.agent = build_agent_session(self.root)
 
-    def turn(self, prompt, *calls, text="Done.", between=None):
+    def turn(self, prompt, *calls, text="Done.", between=None, cancel_event=None):
         responses = iter([*calls, _StreamOutcome(text, "stop")])
         self.sent = []
+        self.streamed = []
 
         def stream(port, alias, payload, **kwargs):
             self.sent.append(list(payload["messages"]))
             if between and len(self.sent) == between[0]:
                 between[1]()
-            return next(responses)
+            outcome = next(responses)
+            if outcome.text and kwargs["on_text"]:
+                kwargs["on_text"](outcome.text)
+            return outcome
 
         self.events = []
         with patch("raven.agent.loop._stream_completion", side_effect=stream):
-            return run_agent_turn(1, "local", prompt, agent=self.agent, on_event=self.events.append)
+            reply = run_agent_turn(1, "local", prompt, agent=self.agent, on_event=self.events.append,
+                                   on_text=self.streamed.append, cancel_event=cancel_event)
+        self.assertEqual("".join(self.streamed), reply.text)
+        return reply
 
     def tool_messages(self):
         return [m["content"] for m in self.sent[-1] if m["role"] == "tool"]
+
+    def test_unexecuted_answer_is_corrected_before_display_or_commit(self):
+        (self.root / "sales.csv").write_text("region,grams\nLab,0.1\nLab,0.2\nHome,3.7\n")
+        prompt = ("Calculate the total grams for Home and Lab separately in sales.csv, add both verified "
+                  "results together, then multiply the combined result by 0.0725.")
+        draft = "Home 3.7, Lab 0.3. Combined 4.0 × 0.0725 = **0.29 grams**"
+        final = "Home 3.70, Lab 0.3. E4 = 4 × 0.0725 = **0.29 grams**"
+        reply = self.turn(prompt,
+                          call("query_csv", path="sales.csv", view="SELECT region, SUM(grams) FROM data GROUP BY region"),
+                          call("calculate", expression="E1 + E2 * 0.0725"),
+                          _StreamOutcome(draft, "stop"),
+                          call("calculate", expression="E1 + E2"),
+                          call("calculate", expression="E4 * 0.0725"), text=final)
+        self.assertEqual([e.value for e in self.agent.results.values()], ["0.3", "3.7", "0.56825", "4.0", "0.29000"])
+        self.assertEqual([e.status for e in reply.effects], ["ok"] * 4)
+        self.assertEqual((format_committed_reply(reply), reply.check_outcome), (final, ""))
+        self.assertIn("0.29", self.sent[3][-1]["content"])
+
+    def test_repeated_mismatch_keeps_operations_and_withholds_claim(self):
+        draft = "Verified result: 9.00"
+        reply = self.turn("Subtract 2 from 7", call("calculate", expression="7 - 2"),
+                          _StreamOutcome(draft, "stop"), text=draft)
+        self.assertEqual(len(self.sent), 3)
+        self.assertEqual(reply.effects[0].status, "ok")
+        self.assertEqual(reply.check_outcome, "unverified")
+        self.assertNotIn("9.00", format_committed_reply(reply))
+        self.assertIn("Task completion unverified.", reply.verification_status)
+
+    def test_only_current_results_and_referenced_operands_support_a_calculation(self):
+        self.agent.remember(Evidence("2.50"))
+        self.agent.remember(Evidence("9"))
+        answer = "1. Input E1 = 2.5\n2. Result 2.50 × 4 = 10.00"
+        reply = self.turn("Multiply that by 4", call("calculate", expression="E1 * 4"),
+                          _StreamOutcome("9", "stop"), text=answer)
+        self.assertEqual((len(self.sent), reply.text, reply.check_outcome), (3, answer, ""))
+        # Merely having numbers in the session does not constrain ordinary chat.
+        self.assertEqual(self.turn("Suggest a title", text="Room 101").text, "Room 101")
+
+    def test_inputs_can_explain_a_result_but_not_replace_it(self):
+        reply = self.turn("Total above -3 in jan.csv",
+                          call("query_csv", path="jan.csv", view=TOTAL + " WHERE amount > -3"),
+                          _StreamOutcome("-3", "stop"), text="Above −3 the total is 18,437.290.")
+        self.assertEqual((len(self.sent), reply.check_outcome), (3, ""))
+        self.assertEqual(reply.text, "Above −3 the total is 18,437.290.")
+
+    def test_stale_at_answer_time_and_no_retry_budget(self):
+        def change():
+            (self.root / "jan.csv").write_text(JAN + "j6,1.00\n")
+        with patch("raven.agent.loop.MAX_TOOL_CALLS", 1):
+            reply = self.turn("Total in jan.csv", call("query_csv", path="jan.csv", view=TOTAL),
+                              text="18,437.29", between=(2, change))
+        self.assertEqual(len(self.sent), 2)
+        self.assertEqual(reply.check_outcome, "unverified")
+        self.assertNotIn("18,437.29", reply.text)
+
+    def test_cancel_during_correction_never_displays_the_draft(self):
+        stop = Event()
+        with self.assertRaises(KeyboardInterrupt):
+            self.turn("Subtract 2 from 7", call("calculate", expression="7 - 2"),
+                      _StreamOutcome("9", "stop"), text="5", between=(3, stop.set), cancel_event=stop)
+        self.assertEqual(self.streamed, [])
+        self.assertEqual(self.agent.results["E1"].value, "5")
 
     def test_two_file_totals_combine_by_reference(self):
         reply = self.turn("What is the combined total amount of jan.csv and feb.csv?",

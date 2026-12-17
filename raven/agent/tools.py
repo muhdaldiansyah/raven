@@ -108,7 +108,8 @@ def register_calculations(registry: ToolRegistry, workspace: Workspace) -> None:
     registry.register(ToolSpec(
         name="calculate", action_class=ActionClass.READ_ONLY,
         description=("Operands: numbers typed in the current user request, each once, and IDs like E1 "
-                     "of Raven's exact results in this request. Use + - * only, no parentheses."),
+                     "of Raven's exact results in this request. Use + - * only, no parentheses. "
+                     "For multiple steps, calculate each intermediate result first and use its ID in the next call."),
         parameters=object_schema(["expression"], expression={"type": "string"}),
         handler=lambda args, ctx: calculate(args, ctx.cancel_event, ctx.question, ctx.evidence, workspace),
         requires_workspace=False,
