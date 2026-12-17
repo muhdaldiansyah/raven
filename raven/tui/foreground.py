@@ -10,6 +10,10 @@ from raven.errors import RavenError
 from raven.owner.console import Owner
 
 
+UNSUPPORTED_TOOLS = ("The loaded chat template reports no tool-call support. "
+                     "Use /chat for ordinary conversation or /model to choose another model.")
+
+
 class InteractiveSession:
     """Session commands shared by both terminals. The model manager owns runtime binding."""
 
@@ -48,10 +52,13 @@ class InteractiveSession:
         if command == "/chat":
             self.agent = None
             self.prepare()
-            return "Workspace tools off. Conversation kept."
+            return ("Workspace tools off. Conversation kept, including any file content already read. "
+                    "Use /reset to clear it.")
         if command == "/workspace":
-            return self.agent.scope if self.agent else "Workspace: none"
+            return self.tools_status()
         if command.startswith("/workspace "):
+            if self.manager and self.manager.runtime and self.manager.capabilities.tools is False:
+                return UNSUPPORTED_TOOLS
             if self.owner.store:
                 return "Disable memory before granting standing reads. Use /memory off."
             try:
@@ -59,8 +66,22 @@ class InteractiveSession:
             except (ValueError, OSError) as exc:
                 return f"Invalid workspace: {exc}"
             self.prepare()
-            return f"Workspace set to: {self.agent.workspace.root}"
+            return f"Workspace set to: {self.agent.workspace.root}\n{STANDING_READS}"
         return None
+
+    def tools_status(self):
+        """Authoritative tool scope for /status and /workspace. No model call."""
+        if self.agent is None:
+            return ("Tools: none. Chat answers come from the model alone. "
+                    "/workspace DIR enables file tools, calculate and query_csv.")
+        if self.manager and self.manager.runtime and self.manager.capabilities.tools is False:
+            return f"{self.agent.scope}\nTools unavailable. {UNSUPPORTED_TOOLS}"
+        names = ", ".join(schema["function"]["name"] for schema in self.agent.registry.schemas())
+        return f"{self.agent.scope}\nTools: {names}"
+
+
+STANDING_READS = ("Raven may list, search and read files here without asking. "
+                  "Writes, deletes and commands ask first. /chat turns tools off.")
 
 
 class Foreground:
@@ -155,6 +176,8 @@ class Foreground:
             if on_text:
                 on_text(reply.text)
             return reply
+        if self.agent and self.manager and self.manager.capabilities.tools is False:
+            raise RavenError(UNSUPPORTED_TOOLS)
         managed = self.manager is not None and self.context is not None
         evidence = ""
         if managed and self.owner and (not self.agent or self.agent.registry.confirm_reads):

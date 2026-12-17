@@ -96,6 +96,14 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
                 if any(info.get(k) in ("exceed_context_size", "exceed_context_size_error", "context_length_exceeded")
                        for k in ("type", "code")):
                     raise RavenError("The request exceeds the model context size")
+        if response.status == 501:
+            # llama.cpp explains unsupported models here, e.g. a GGUF that cannot generate chat text.
+            detail = ""
+            with suppress(ValueError, UnicodeError, AttributeError):
+                message = json.loads(raw_err.decode("utf-8")).get("error", {}).get("message", "")
+                detail = "".join(c for c in str(message)[:160] if c.isprintable()).strip()
+            raise RavenError("The model server does not support chat with the selected model"
+                             + (f" ({detail})" if detail else "") + ". Choose another model with /model.")
         raise RavenError(f"The model server returned HTTP {response.status}")
     if response.getheader("Content-Type", "").split(";", 1)[0].strip().lower() != "text/event-stream":
         raise RavenError("The model server did not return an SSE stream")

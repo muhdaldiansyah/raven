@@ -1,6 +1,8 @@
 # Networking
 
-Optional peer-to-peer messaging between Raven installations, using [Iroh](https://github.com/n0-computer/iroh). Raven starts offline and works normally without networking. The security design behind pairing, discovery and remote AI is documented in [Security: Peer networking](SECURITY.md#peer-networking); measurements are in [Benchmarks](BENCHMARKS.md#peer-networking).
+Optional peer-to-peer messaging between Raven installations, using [Iroh](https://github.com/n0-computer/iroh). Raven starts offline and works normally without networking.
+
+> **Status: experimental and frozen.** Peer networking is outside Raven's alpha contract. It stays available, off at every start, and keeps its tests, but receives no new features. It may later move to a separate companion if repeated real use justifies maintaining it. Before any command is removed, this page will explain how to keep your contacts or delete local peer data. Private keys are never migrated silently. The security design behind pairing, discovery and remote AI is documented in [Security: Peer networking](SECURITY.md#peer-networking); measurements are in [Benchmarks](BENCHMARKS.md#peer-networking).
 
 - [Connection modes](#connection-modes)
 - [Pair and use](#pair-and-use)
@@ -27,7 +29,7 @@ Each Raven remains independent and uses its own local model, identity, memory, c
 3. Confirm `y` on both computers only if the 6-digit code matches on both screens. Once both approve, Raven connects (`Connected to <device>.`) and stores the peer's persistent cryptographic identity.
 4. After pairing once, Raven separates persistent peer identity from temporary IP/port addresses and automatically rediscovers and reconnects to previously approved friends after restarts, DHCP changes, or Wi-Fi/Ethernet transitions without re-pairing. If a device's cryptographic identity changes, Raven treats it as a new unverified device and requires fresh pairing.
 5. Switch conversations and message naturally:
-   - **Switch recipients:** press **Up** or **Down** when the input field is empty to cycle between personal Raven and approved friends (`Raven → kraigerf → Windows Raven → Raven`) without reopening `/online` or sending an LLM request. In Plain mode, use `/online` to pick a friend and `/leave` to return to personal Raven.
+   - **Switch recipients:** press **Up** or **Down** when the input field is empty to cycle between personal Raven and approved friends (`Raven → teammate → Windows Raven → Raven`) without reopening `/online` or sending an LLM request. In Plain mode, use `/online` to pick a friend and `/leave` to return to personal Raven.
    - **Human-to-Human:** type any normal message when a friend is selected (`To <friend> ❯ `). Every outgoing and incoming message renders immediately in a single-line format (`You › ...`, `<friend> › ...`) with separate conversation history per recipient.
    - **Human-to-Raven:** prefix a line with `@raven <question>` to ask your friend's Raven directly (works even if your device has no local model).
    - **Raven-to-Raven:** prefix a line with `@ravens <question>` to have your local Raven formulate and send a request to your friend's Raven and display its answer.

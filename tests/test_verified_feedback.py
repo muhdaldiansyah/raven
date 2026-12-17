@@ -21,7 +21,6 @@ from raven.agent.python_checks import check_python
 from raven.agent.registry import ToolResult
 from raven.agent.verification import VerificationTurn
 from raven.agent.verification_result import CheckReport, Measurement, compare, interpret
-from raven.agent.workspace import Workspace
 from raven.engine.stream import ToolCall, _StreamOutcome
 
 VERIFY = """from pathlib import Path

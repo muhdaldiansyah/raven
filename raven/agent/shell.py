@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 
+from raven.engine.process import _attach_windows_job, _close_windows_job
 from .registry import ActionClass, ToolResult
 from .workspace import Workspace, WorkspaceError, _is_secret_path
 
@@ -44,6 +45,8 @@ def sanitized_env() -> dict[str, str]:
     """Return a minimal environment stripped of ambient secrets and credentials."""
     env = {k: v for k, v in os.environ.items() if k in _SAFE_ENV_KEYS}
     env.setdefault("PATH", "/usr/bin:/bin:/usr/local/bin")
+    if os.name == "nt":
+        env["SystemRoot"] = os.environ["SystemRoot"]
     env["GIT_TERMINAL_PROMPT"] = "0"
     return env
 
@@ -224,7 +227,9 @@ class _Output:
 def _capture(proc, out, err, timeout, cancel_event) -> bool:
     """Return whether the deadline elapsed. Reap even on partial reader startup."""
     readers = []
+    job = None
     try:
+        job = _attach_windows_job(proc)
         for output, pipe in ((out, proc.stdout), (err, proc.stderr)):
             reader = threading.Thread(target=output.read, args=(pipe,), daemon=True)
             readers.append(reader)
@@ -239,6 +244,7 @@ def _capture(proc, out, err, timeout, cancel_event) -> bool:
         return False
     finally:
         _kill_process_group(proc)
+        _close_windows_job(job)
         for index, pipe in enumerate((proc.stdout, proc.stderr)):
             if index < len(readers) and readers[index].ident is not None:
                 readers[index].join(timeout=1.0)
@@ -273,7 +279,10 @@ def run_shell_command(
     elif os.name == "posix":
         argv = ["/bin/sh", "-c", command]
     else:
-        argv = ["cmd.exe", "/c", command]
+        # cmd /s strips the outer quotes. Passing a list would backslash-escape
+        # quotes inside the approved command using C runtime rules.
+        shell = Path(os.environ["SystemRoot"]) / "System32" / "cmd.exe"
+        argv = f'"{shell}" /d /s /c "{command}"'
 
     popen_kwargs: dict[str, object] = {
         "cwd": str(workspace.root),

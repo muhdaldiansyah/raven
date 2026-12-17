@@ -1,0 +1,94 @@
+[
+  {
+    "switch": "Qwen3.5-4B-Q4_K_M.gguf",
+    "reasoning": "off",
+    "ok": true,
+    "seconds": 11.234,
+    "message": "Model changed to Qwen3.5-4B-Q4_K_M (reasoning: off).",
+    "previous_exited": true
+  },
+  {
+    "active": "Qwen3.5-4B-Q4_K_M.gguf",
+    "profile": "llama.cpp metal-fa",
+    "tag": "b13368",
+    "reasoning": null,
+    "tools": true,
+    "context": 32768,
+    "template": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "template_caps": {
+      "supports_object_arguments": true,
+      "supports_parallel_tool_calls": true,
+      "supports_preserve_reasoning": false,
+      "supports_reasoning_effort": false,
+      "supports_string_content": true,
+      "supports_system_role": true,
+      "supports_tool_calls": true,
+      "supports_tools": true,
+      "supports_typed_content": true,
+      "reasoning_effort_levels": [],
+      "reasoning_effort_rejected": []
+    }
+  },
+  {
+    "prompt": "Total grams by region in sales.csv. Use query_csv. If possible, double-check with calculate.",
+    "answer": "**Succeeded:**\n- `query_csv` correctly retrieved total grams by region: Home = 3.7g, Lab = 0.3g\n\n**Failed:**\n- `calculate` failed three times with error \"Calculation requires at least two numbers in the current request\" despite using two numbers (3.7 and 0.3).\n\n**Incomplete:**\n- Double-checking with `calculate` was not completed due to the tool error. The query_csv result is the only verified data available.",
+    "verification": "Last operation (calculate) unsuccessful. Earlier operation (calculate) unsuccessful. Task completion unverified.",
+    "outcome": "unverified",
+    "effects": [
+      [
+        "query_csv",
+        "ok",
+        "sales.csv data(region TEXT, grams NUMBER), 3 rows"
+      ],
+      [
+        "query_csv",
+        "ok",
+        "sales.csv · SELECT region, SUM(grams) FROM data GROUP BY region ORDER BY SUM(grams) DESC · 3/3 rows before grouping"
+      ],
+      [
+        "calculate",
+        "error",
+        "calculate"
+      ],
+      [
+        "calculate",
+        "error",
+        "calculate"
+      ],
+      [
+        "calculate",
+        "error",
+        "calculate"
+      ]
+    ],
+    "seconds": 29.819
+  },
+  {
+    "prompt": "What is the sum of 3.7 and 0.3? Number only.",
+    "answer": "4.0",
+    "verification": "",
+    "outcome": "",
+    "effects": [
+      [
+        "calculate",
+        "ok",
+        "3.7 + 0.3 = 4.0"
+      ]
+    ],
+    "seconds": 2.697
+  },
+  {
+    "prompt": "Add those numbers again, using calculate if possible.",
+    "answer": "The `calculate` tool is failing because it requires the numbers to be explicitly present in the user's request text, not just referenced. Since you're asking me to add 3.7 and 0.3, and those numbers are already in your request, the tool should work. However, it seems the tool is still rejecting the calculation.\n\nThe sum of 3.7 and 0.3 is **4.0**.",
+    "verification": "Last operation (calculate) unsuccessful. Task completion unverified.",
+    "outcome": "unverified",
+    "effects": [
+      [
+        "calculate",
+        "error",
+        "calculate"
+      ]
+    ],
+    "seconds": 5.767
+  }
+]

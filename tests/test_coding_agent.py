@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import threading
@@ -12,20 +11,19 @@ import time
 import unittest
 from unittest.mock import patch
 
+from raven.chat import DEFAULT_MAX_TOKENS
+
 from raven.agent import (
     ActionClass,
     AgentEvent,
     AuthorizationDecision,
     AuthorizationRequest,
-    EffectLedger,
     ToolRegistry,
     ToolResult,
     ToolSpec,
     Workspace,
     build_agent_session,
     classify_command,
-    register_file_tools,
-    register_shell_tools,
     run_agent_turn,
 )
 from raven.agent.registry import bound_tool_output, strict_parse_arguments, validate_arguments
@@ -591,8 +589,8 @@ class AgentLoopAndContextV2Tests(unittest.TestCase):
         self.assertEqual(reply.text, "Created a.py and b.py.")
         self.assertTrue((self.root / "a.py").exists())
         self.assertTrue((self.root / "b.py").exists())
-        # Large 32K context grants up to _AGENT_TOOL_MAX_TOKENS (8192) for tool-enabled steps.
-        self.assertEqual(seen_max_tokens[0], 8192)
+        # The requested output ceiling bounds tool-enabled steps too, even with a large context.
+        self.assertEqual(set(seen_max_tokens), {DEFAULT_MAX_TOKENS})
 
     def test_sse_stream_byte_limit_accommodates_4096_token_tool_calls(self) -> None:
         from raven.engine.sse import _STREAM_BYTES, _TOOL_STREAM_BYTES, _iter_sse_events
@@ -649,7 +647,6 @@ class AgentLoopAndContextV2Tests(unittest.TestCase):
             self.assertEqual(cls, ActionClass.READ_ONLY, f"Expected READ_ONLY: {cmd}")
 
     def test_security_background_descendant_is_killed_after_parent_exits(self) -> None:
-        import os, signal, time
         from raven.agent.shell import run_shell_command
         pid_file = self.root / "child.pid"
         cmd = (

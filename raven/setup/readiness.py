@@ -93,8 +93,12 @@ def _pyflakes_available() -> bool:
             or importlib.util.find_spec("pyflakes") is not None)
 
 
-def assess(*, tui: bool, extras=True) -> Plan:
-    """What the selected model and the chosen interface still need, in installation order."""
+def assess(*, tui: bool, extras=True, explicit=False) -> Plan:
+    """What the selected model and the chosen interface still need, in installation order.
+
+    Optional wheels join an automatic setup only when it is needed anyway, so a ready installation
+    never asks. An explicit `--setup` offers each missing optional wheel on its own.
+    """
     try:
         _, _, runtime_size, _ = platform_asset()
         steps = []
@@ -120,11 +124,11 @@ def assess(*, tui: bool, extras=True) -> Plan:
         return Plan(problem=str(error))
     if isinstance(model, str):
         return Plan(problem=model)
-    # Optional wheels join setup only when needed anyway, so a ready installation never asks.
-    if extras and (model or steps) and not _pyflakes_available():
+    offer = extras and (explicit or model or steps)
+    if offer and not _pyflakes_available():
         steps.append(Step("pyflakes", f"Pyflakes {_PYFLAKES_VERSION} for Python name checks (optional)", "",
                           _PYFLAKES_BYTES, optional=True))
-    if extras and (model or steps) and not documents_available():
+    if offer and not documents_available():
         steps.append(Step("documents", "Office and PDF support (optional)", "", 16_000_000, optional=True))
     return Plan(tuple(steps) + ((model,) if model else ()))
 
@@ -167,9 +171,9 @@ def _confirm(plan: Plan, root: Path) -> bool:
     return answer.strip().lower() in ("y", "yes")
 
 
-def prepare(*, interactive: bool, tui: bool) -> None:
+def prepare(*, interactive: bool, tui: bool, explicit: bool = False) -> None:
     """Return when Raven can start. Only an interactive invocation asks, downloads and writes."""
-    plan = assess(tui=tui)
+    plan = assess(tui=tui, explicit=explicit and interactive)
     if plan.ready:
         return
     if plan.problem is not None:
@@ -179,10 +183,13 @@ def prepare(*, interactive: bool, tui: bool) -> None:
         raise RavenError(f"Raven is not ready: {reasons}. {_setup_hint()}")
     root = local_path(Path("."))
     if not _confirm(plan, root):
+        if all(step.optional for step in plan.steps):
+            print("Optional components skipped; nothing was downloaded.", file=sys.stderr, flush=True)
+            return
         raise RavenError("Setup declined; nothing was downloaded.")
     busy = "Another Raven session or setup is running in this folder. Wait for it to finish, then try again."
     with workspace_lock(busy_message=busy):
-        current = assess(tui=tui)  # another invocation may have finished part of the work
+        current = assess(tui=tui, explicit=explicit)  # another invocation may have finished part of the work
         if current.problem is not None:
             raise RavenError(current.problem)
         if not current.keys <= plan.keys:

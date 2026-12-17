@@ -1,6 +1,5 @@
 """Logical split models, deterministic runtime profiles and active context size."""
 from contextlib import contextmanager
-import io
 import os
 from pathlib import Path
 import struct

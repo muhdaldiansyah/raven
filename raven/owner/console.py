@@ -8,9 +8,10 @@ from raven.chat.history import neutralize
 from .store import Store, clean
 from . import experience, goals, skills
 
-HELP = """Memory starts off. /memory on uses personal records. /memory project uses this workspace.
+HELP = """Memory starts off. /memory on uses personal records. /memory project uses the workspace folder,
+or the folder Raven started in when no workspace is active.
 Or type ‘open my memory’ then ‘Raven, remember our workshop day is Tuesday’. Review and type ‘confirm draft’.
-Use /history for optional conversation retention. /reflect reviews tool outcomes.
+Use /history for optional conversation retention.
 /know topic = value | source | YYYY-MM-DD sets a review date. /claim topic = text stays unverified.
 Only explicit entries are saved. Relevant records may inform replies in this chat.
 Use /remember topic = detail, /prefer topic = preference, /name Raven, /style concise, /recall words,
@@ -132,7 +133,9 @@ class Owner:
             self.agenda = goals.Agenda(self.store, scope)
             if self.store.pending_review(scope):
                 return "Memory on for inspection. Check /memory list before /memory approve in this scope."
-            return (f"Memory on for {self.scope}. Only explicit entries persist. "
+            where = "personal records" if arg == "on" else (
+                f"project {self.scope} ({'workspace' if agent else 'folder Raven started in'})")
+            return (f"Memory on for {where}. Only explicit entries persist. "
                     "Start a private draft with ‘Raven, ’ or type /memory for controls.")
         db, scope = self.store, self.scope
         if not db:

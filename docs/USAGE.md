@@ -32,7 +32,7 @@ python3 run.py
 Where Python is called `python`, as is common on Windows, use `python run.py`. If you already have the folder, just start Raven there. Raven opens offline with no model, graphics setup, Python packages or account.
 
 - **Use AI** by typing a question if a model and runtime are installed. Raven opens the terminal and prepares the installed selection in the background. With nothing installed, enter `/model` to review the download or place your own GGUF in `models/` first.
-- **Talk to a friend or their Raven** with `/online`. See [Networking](NETWORKING.md).
+- **Try peer messaging** (experimental and frozen) with `/online`. See [Networking](NETWORKING.md).
 - **Get help** with `/help` and quit with `/exit`.
 
 ### What setup installs
@@ -41,7 +41,7 @@ Raven starts in Plain when the optional full terminal UI (`prompt_toolkit` 3.0.5
 
 | Action | What Raven may offer to install |
 | --- | --- |
-| `python3 run.py --setup` | What `/model` would install, plus the full terminal UI, Pyflakes and the document packages in `.raven/`. |
+| `python3 run.py --setup` | What `/model` would install, plus the full terminal UI, Pyflakes and the document packages in `.raven/`. Running it again offers each optional package that is still missing; declining optional packages still starts Raven. |
 | `/online` (alias: `/talk`) | Iroh 1.2.0 from PyPI into `.raven/`, using pip and pinned wheel hashes. An existing compatible installation or the previous `.raven/peers-env` can be reused without activation. |
 | `/model` | Missing llama.cpp runtime, optional Apple Silicon optimization in `bin/llama-b13368/` and, if needed, the Default Qwen3.5-4B Q4_K_M in `models/` (about 3 GB). A damaged Default may be offered for repair. |
 
@@ -68,7 +68,7 @@ python3 -m raven.setup.installer --dflash
 - `--dflash` installs the optional 381 MB draft on Apple Silicon. See [DFlash](#dflash).
 - `--run` launches Raven after setup.
 
-Without options it verifies the pinned runtimes and the Default by SHA-256, downloads the Default (about 3 GB) when no Default or Custom model is present, and installs the terminal UI, Pyflakes and the document packages in `.raven/`.
+Without options it verifies the pinned runtimes and the Default by SHA-256, downloads the Default (about 3 GB) when no eligible local model is present, and installs the terminal UI, Pyflakes and the document packages in `.raven/`.
 
 ## The terminal
 
@@ -102,7 +102,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `--csv` | Answer a question about UTF-8 CSV from stdin and print JSON |
 | `--csv-calc` | Like `--csv`, but require a calculation between columns, two grouping keys or a group filter |
 | `--edit` | Revise UTF-8 text from stdin and print the complete result |
-| `--max-tokens N` | Maximum output tokens, 1–4,096 (default 2,048) |
+| `--max-tokens N` | Output ceiling for every model step, including tool calls, 1–4,096 (default 2,048) |
 
 `--workspace`, `--setup`, `--messaging-only`, `--csv`, `--csv-calc` and `--edit` are mutually exclusive.
 
@@ -111,8 +111,8 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | Command | Effect |
 | --- | --- |
 | `/help` | Commands and keyboard shortcuts |
-| `/status` | Active model, context, limits, preparation progress and session statistics |
-| `/model` (alias `/models`) | Select a local model and reasoning mode; install the runtime or Default if missing |
+| `/status` | Active model, context, limits, active tools, preparation progress and session statistics |
+| `/model` (alias `/models`) | Select a local model and reasoning mode; install the runtime or the recommended model if missing |
 | `/clear` | Clear the screen and keep the conversation |
 | `/reset` | Start a new conversation |
 | `/copy` | Copy the last response to the clipboard (full UI) |
@@ -122,9 +122,9 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 
 | Command | Effect |
 | --- | --- |
-| `/workspace` | Show the current workspace scope |
-| `/workspace DIR` | Activate workspace tools in `DIR` |
-| `/chat` | Disable workspace tools and keep the conversation |
+| `/workspace` | Show the active tools and workspace scope |
+| `/workspace DIR` | Activate workspace tools in `DIR`, with standing reads |
+| `/chat` | Disable workspace tools and keep the conversation, including content already read |
 | `/web QUESTION` | Search for a public excerpt, with approval |
 | `/web pypi:PACKAGE`, `/web github:OWNER/REPO` | Look up the latest release, with approval |
 
@@ -146,7 +146,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `/recall WORDS` | Search records, up to three results |
 | `/correct NUMBER TEXT`, `/forget NUMBER` | Revise or erase a record |
 | `/history on`, `/history off`, `/history list`, `/history resume N` | Record, stop, list or resume completed exchanges |
-| `/reflect`, `/learn TOPIC [= APPROACH]` | Review tool outcomes and save a lesson |
+| `/learn TOPIC = APPROACH` | Save your own correction for future requests |
 | `/teach`, `/test`, `/promote`, `/apply`, `/revise`, `/retire`, `/rollback` | Skills, see [Teaching Raven](#teaching-raven) |
 | `/plan GOAL`, `/accept`, `/discard` | Draft a checklist and accept or dismiss a draft |
 | `/goal`, `/tasks`, `/task`, `/initiative`, `/delegate` | Goals, see [Plans, tasks and reminders](#plans-tasks-and-reminders) |
@@ -165,11 +165,11 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 
 ## Models and reasoning
 
-Use `/model` to choose **Default** (Qwen3.5-4B Q4_K_M), **Advanced** (Qwen4-35B-A3B Ora 2.6bpw), or **Custom**. Place compatible GGUF files in `models/`. Keep every shard of a split model together and select it by its first shard. Raven verifies the Default model by size and SHA-256. User-supplied models get basic file and header checks, so source them from a trusted provider.
+Use `/model` to choose from **Recommended**, the Qwen3.5-4B Q4_K_M starter verified on the reference Mac, or **Installed**, every complete GGUF in `models/` listed by file name. Earlier versions grouped models as Default, Advanced and Custom; saved selections are stored by file name and keep working. Place compatible GGUF files in `models/`. Keep every shard of a split model together and select it by its first shard. Raven verifies the Default model by size and SHA-256. User-supplied models get basic file and header checks, so source them from a trusted provider.
 
-Choose Off, Auto, or On reasoning where supported. Auto follows the runtime template and On requests thinking. Raven uses explicit runtime metadata to report support and labels missing capability information as unverified. Raven keeps valid saved selections in `.raven/config.json`. With no valid selection, it prefers Default and otherwise picks the first complete custom model in deterministic order. Advanced requires explicit selection and is never downloaded automatically.
+Choose Off, Auto, or On reasoning where supported. Auto follows the runtime template and On requests thinking. Raven uses explicit runtime metadata to report support and labels missing capability information as unverified. Raven keeps valid saved selections in `.raven/config.json`. With no valid selection, it prefers the recommended Default and otherwise picks the first complete other model in deterministic order. The large Qwen4-35B-A3B Ora 2.6bpw model (`qwen4exp` profile) requires explicit selection and is never downloaded automatically.
 
-The Default runs with a 32,768-token context; Advanced and custom models run with 8,192 tokens. The Advanced profile uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
+The Default runs with a 32,768-token context; other models run with 8,192 tokens. The `qwen4exp` profile for the Qwen4 Ora model uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
 
 Raven stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. If a selected model fails to load, use `/model` to choose an alternative. Full setup can offer Default for that session.
 
@@ -179,7 +179,7 @@ DFlash is optional speculative decoding for the Default on Apple Silicon. Instal
 
 ## Workspace and files
 
-Launch Raven from the directory you want it to work in. If Raven is installed in `~/raven`, run `python3 ~/raven/run.py` from that project. With a runtime that advertises tool support, you can ask questions and make requests in one conversation.
+From the project directory, start `python3 ~/raven/run.py --workspace .` or use `/workspace .` in chat. With a runtime that advertises tool support, you can ask questions and make requests in one conversation.
 
 > What does gross revenue mean?
 >
@@ -191,9 +191,11 @@ Launch Raven from the directory you want it to work in. If Raven is installed in
 >
 > Update the heading in report.md to name that region.
 
-Ordinary interactive chat starts with workspace tools off, omitting tool schemas and agent policies from the model prompt. Use `/workspace` to see the current scope and `/chat` to disable tools while keeping the conversation. `/workspace DIR` or `python3 run.py --workspace DIR` explicitly activates workspace tools, grants standing reads, and enables shell commands. Writes, deletes and every shell command require approval; see [Security](SECURITY.md#workspace-authorization) for what each grant covers.
+Ordinary interactive chat starts with workspace tools off, omitting tool schemas and agent policies from the model prompt. The calculator and CSV tools are workspace tools too, so without a workspace the model answers arithmetic on its own. Use `/workspace` or `/status` to see the active tools and scope, and `/chat` to disable tools while keeping the conversation; content already read stays in it until `/reset`. `/workspace DIR` or `python3 run.py --workspace DIR` explicitly activates workspace tools, grants standing reads, and enables shell commands. Writes, deletes and every shell command require approval; see [Security](SECURITY.md#workspace-authorization) for what each grant covers.
 
 Check the root, path, scope, operation, and proposed values. Press `y` to approve or `n` to decline in the full terminal UI. Each approval grants one file operation. Listing and searching can recurse. Declining ends tool use for that turn, and earlier approved changes still apply. For CSV results, check the proposed calculation and matched row count. The decimal calculator uses 2–12 unsigned plain operands from the current message with addition, subtraction, and multiplication.
+
+A model may support conversation without supporting structured tool calls. If the runtime explicitly reports no tool-call support, Raven blocks workspace requests before generation. Use `/chat` to keep talking or `/model` to choose a compatible model. For a one-shot prompt, omit `--workspace` for chat.
 
 The available tools are `list_files`, `search_files`, `read_file`, `write_file`, `edit_file`, `delete_file`, `run_command`, `query_csv` and `calculate`.
 
@@ -202,6 +204,8 @@ The available tools are `list_files`, `search_files`, `read_file`, `write_file`,
 Before a workspace file read, Raven checks for explicit prohibitions, clear target mismatches in direct read requests, and commands originating in quoted or untrusted data. Naming one file as part of a broader investigation still allows Raven to propose other relevant reads. These checks cover simple English and Indonesian requests.
 
 If a proposal conflicts with the request, Raven gives the model the rejected target and reason. It can revise the read up to twice per turn or answer directly. A repeated rejected target ends correction. Missing or ambiguous targets prompt a question. Every revision goes through validation and the existing workspace grant or approval policy. Declining approval ends the turn without retrying.
+
+The execution report is separate from the model’s answer. A failed required operation or an unresolved verification can leave the task incomplete even after another tool succeeds. If a proposed calculation cannot use the current request or read-only results are mixed, Raven can show **Task completion unverified**. Review the operation lines and any errors. A one-shot workspace prompt exits with status 1 for either incomplete or unverified work. A validated operation does not prove the model chose the intended operation or interpreted the result correctly.
 
 ### Checking changes
 
@@ -240,7 +244,7 @@ Native text reads allow 128 KiB and writes allow 256 KiB. Office and PDF files a
 
 ## Data analysis and piped modes
 
-In conversation, ask about a CSV file in the workspace or do arithmetic in chat. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
+With a workspace enabled, ask about a CSV file or a calculation using numbers in your message. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
 
 The pipe modes read UTF-8 from stdin, write the complete validated result to stdout, and report diagnostics on stderr.
 
@@ -294,14 +298,14 @@ Use a current review date with `/know`. After that date the record remains avail
 
 - `/history on` stores future completed exchanges in this scope, including approved file results and verification details. Use `/history off` to stop. `/history list` shows the most recent entries. After restarting, enable the same scope and use `/history resume 3` to load the last three into an empty chat. You can resume up to 50 at a time. Earlier conversations may contain obsolete information.
 - Check `/memory list` for current record numbers and `/memory history` for revisions. Each update returns a new number. Use `/reset` to clear active chat before changing scope, correcting or forgetting a record. `/correct 3 Wednesday at 11` revises record 3. A knowledge correction needs the source and review date again. `/forget 3` erases that record and its revision chain. Independently saved exchanges, terminal scrollback and previous backups keep their copies. `/memory off` disables recall and scheduling.
-- `/memory backup` exports all scopes, revisions and recorded exchanges. To recover, put your own backup with its original filename and private permissions in the new empty profile. Use `/memory restore backup-….json` with the actual filename. Its checksum detects corruption and cannot establish authorship. Inspect `/memory list` before `/memory approve` in each restored scope. Imported tasks and skills remain inactive. Recreate commitments explicitly and use `/revise` and fresh tests for skills. Projects use absolute paths. Restoring a backup stops recording and scheduling and clears the last reflection.
+- `/memory backup` exports all scopes, revisions and recorded exchanges. To recover, put your own backup with its original filename and private permissions in the new empty profile. Use `/memory restore backup-….json` with the actual filename. Its checksum detects corruption and cannot establish authorship. Inspect `/memory list` before `/memory approve` in each restored scope. Imported tasks and skills remain inactive. Recreate commitments explicitly and use `/revise` and fresh tests for skills. Projects use absolute paths. Restoring a backup stops recording and scheduling.
 - Storage stops at 10,000 records including revisions, 500 recorded exchanges or 4 MiB of conversations, with a 64 KiB limit per encoded exchange. A failed journal write stops recording and leaves the completed exchange in RAM. No automatic deletion.
 
 The storage format is described in [Architecture: Owner data format](ARCHITECTURE.md#owner-data-format).
 
 ## Teaching Raven
 
-After an operation, use `/reflect` to inspect tool outcomes. Save a proposed lesson for inspection with `/learn topic` and review it later with `/recall topic`. Only your own correction enters future requests. Supply it with `/learn topic = corrected approach` or revise a saved suggestion with `/correct NUMBER corrected approach`. Model weights stay fixed.
+With memory open, save your own correction for future requests with `/learn topic = corrected approach`, review it with `/recall topic` and revise it with `/correct NUMBER corrected approach`. Only corrections you write enter future requests. Model weights stay fixed. (Reviewing tool outcomes after an operation is withheld in the alpha, because workspace tools and memory cannot be open together.)
 
 Try `/teach To make a ticket code, uppercase the part before the slash and add REF- at the front.` Review the proposed recipe and immediately use `/accept` or `/discard`. You can also write the steps directly. In an empty profile the sequence below uses each new record number returned by Raven.
 
@@ -343,6 +347,6 @@ Web results stay out of the model's conversation history and workspace tools. Us
 
 ## Limits
 
-- Chat output defaults to 2,048 tokens. `--max-tokens` accepts 1–4,096 and is limited by the active context. Prompt text is bounded to 192 KiB for the verified Default and 16 KiB for other models. The Default and the Advanced (`qwen4exp`) profile use 600-second generation limits, with 180 seconds for generic models. Multi-step tool turns can take longer.
+- Output defaults to 2,048 tokens per model step. `--max-tokens` accepts 1–4,096, applies to every step including tool calls, and is limited by the active context. A file write longer than the ceiling is cut off and not executed; Raven reports it and asks the model to split the write. Prompt text is bounded to 192 KiB for the verified Default and 16 KiB for other models. The Default and the `qwen4exp` profile use 600-second generation limits, with 180 seconds for generic models. Multi-step tool turns can take longer.
 - Historical recall is bounded, and compaction or longer prompts can add substantial latency. Cancelling a prompt can take until the current llama.cpp prefill batch ends.
 - Custom models depend on llama.cpp build and template compatibility and available memory. Reasoning mode and model size give no assurance of answer quality.

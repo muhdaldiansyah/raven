@@ -1,0 +1,76 @@
+{
+  "raven": "e60fef2+local changes",
+  "date": "2026-12-17",
+  "os": "macOS 27.2.1",
+  "machine": "arm64",
+  "python": "3.15.2",
+  "model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "runtime": "b13368",
+  "reasoning": "off",
+  "dflash": "off",
+  "passed": 8,
+  "total": 8,
+  "gates": [
+    {
+      "gate": "cold start to prompt",
+      "passed": true,
+      "seconds": 0.21,
+      "output": "Raven (Qwen3.5-4B-Q4_K_M.gguf selected)\nWorkspace: <folder>/demo\nRaven may list, search and read files here without asking. Writes, deletes and commands ask first. /chat turns tools off.\nPreparing local AI in the background. Use /status for progress.\nType /help for commands.\n\n❯"
+    },
+    {
+      "gate": "ordinary chat (includes model load)",
+      "passed": true,
+      "input": "Reply with exactly the word READY and nothing else.",
+      "output": "Loading model…\n◆ READY\n\n22.46s total | 22.40s TTFT | 18.1 tok/s | 1779 in | 2 out\n\n❯",
+      "seconds": 22.47
+    },
+    {
+      "gate": "checked CSV answer",
+      "passed": true,
+      "input": "Total grams by region in sales.csv.",
+      "output": "[query_csv] sales.csv data(region TEXT, grams NUMBER), 3 rows\n[query_csv] sales.csv · SELECT region, SUM(grams) FROM data GROUP BY region ORDER BY SUM(grams) DESC · 3/3 rows before grouping\n◆ Total grams by region in sales.csv:\n- Home: 3.7 grams\n- Lab: 0.3 grams\n\n8.63s total | 7.13s TTFT | 17.3 tok/s | 2055 in | 111 out\n\n❯",
+      "seconds": 8.64,
+      "extra_failed_operation": false
+    },
+    {
+      "gate": "denied write leaves no file",
+      "passed": true,
+      "input": "Create a file named denied.txt containing the word hello.",
+      "output": "[APPROVAL] Create 'denied.txt' once in '<folder>/demo'?\n  content = 'hello'\n  Includes checking local verification settings (.raven-verify.json).\nAllow this action? [y/N]:",
+      "seconds": 11.61,
+      "approval": {
+        "input": "n",
+        "output": "[denied] Create 'denied.txt' once in '<folder>/demo'?\n◆ Skipped that action. What would you like me to do next?\n\n11.61s total | 11.61s TTFT | 20.5 tok/s | 1855 in | 40 out\n\n❯",
+        "seconds": 0.01
+      }
+    },
+    {
+      "gate": "approved edit",
+      "passed": true,
+      "input": "In notes.txt, replace the misspelled word Teh with The.",
+      "output": "[read_file] read notes.txt:1-1\n\n[APPROVAL] Edit 'notes.txt' once in '<folder>/demo'?\n  old_text = 'Teh meeting starts at nine.'\n  new_text = 'The meeting starts at nine.'\n  Includes checking local verification settings (.raven-verify.json).\nAllow this action? [y/N]:\n[edit_file] edit notes.txt\n◆ Done.\n\nWorkspace verification — Files modified: notes.txt. Syntax: NOT_RUN. Static analysis: NOT_RUN. Dependency restrictions: NOT_RUN. Configured checks: NOT_RUN. No current project-configured verification result.\n\n7.35s total | 7.22s TTFT | 17.0 tok/s | 2189 in | 92 out\n\n❯",
+      "seconds": 6.65,
+      "file": "The meeting starts at nine.\n"
+    },
+    {
+      "gate": "cancel during reply",
+      "passed": true,
+      "seconds_to_first_text": 10.74,
+      "seconds_cancel_to_prompt": 0.12,
+      "output": "^C\n[Incomplete response]\nCancelled.\n❯"
+    },
+    {
+      "gate": "next turn after cancellation",
+      "passed": true,
+      "input": "What is the capital of France? Answer with one word.",
+      "output": "◆ Paris\n\n0.34s total | 0.29s TTFT | 21.1 tok/s | 2045 in | 2 out\n\n❯",
+      "seconds": 0.36
+    },
+    {
+      "gate": "clean exit, no server left",
+      "passed": true,
+      "exit_status": 0,
+      "servers": []
+    }
+  ]
+}

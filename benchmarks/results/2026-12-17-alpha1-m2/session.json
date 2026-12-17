@@ -1,0 +1,212 @@
+{
+  "chat": {
+    "turns": [
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 229,
+        "sha256": "3661dd4628bf5fc3aa14980eea2702b4609333672134d4077bbaba32ac99b37e",
+        "first_ms": 231.26,
+        "complete_ms": 278.09,
+        "answer": "OK",
+        "tokens": 239,
+        "ready_ms": 470.64
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 15,
+        "sha256": "7fba1ede059f32cf466561e720e0f843abf61eeb7220bce9f932cbdb67c4ba0f",
+        "first_ms": 216.43,
+        "complete_ms": 305.84,
+        "answer": "42",
+        "tokens": 264,
+        "ready_ms": 503.41
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 16,
+        "sha256": "97a9b7f9d31762a11f57aaf64f6e464c8c75d15a55ebf2a98192173aa10b2111",
+        "first_ms": 220.07,
+        "complete_ms": 309.34,
+        "answer": "LIME",
+        "tokens": 287,
+        "ready_ms": 508.31
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 16,
+        "sha256": "e627019127e8fe3dad832d68ff1713006bca9428337e5ff29dc3f32e9fcdf79c",
+        "first_ms": 223.51,
+        "complete_ms": 313.52,
+        "answer": "31",
+        "tokens": 315,
+        "ready_ms": 514.71
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 16,
+        "sha256": "4469cdfa4469d844344ec35c188769b71127348984cba07d0e707929a91495b6",
+        "first_ms": 183.01,
+        "complete_ms": 231.35,
+        "answer": "BLUE",
+        "tokens": 334,
+        "ready_ms": 433.76
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 15,
+        "sha256": "6fb64427a14dc85ca82c56b72e7d72ac55f911f6d7f73e6baa53e186657862a1",
+        "first_ms": 229.85,
+        "complete_ms": 321.91,
+        "answer": "LIME",
+        "tokens": 356,
+        "ready_ms": 528.99
+      }
+    ],
+    "followup_median_ms": 220.07,
+    "ready_median_ms": 508.31
+  },
+  "workspace": {
+    "turns": [
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 229,
+        "sha256": "d63228ff7551b2cdc712fdc9169463f5d230fa14b35177bce0621069a59f2e14",
+        "first_ms": 8620.25,
+        "complete_ms": 8674.05,
+        "answer": "OK",
+        "tokens": 1774,
+        "ready_ms": 8992.98
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions",
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 38,
+        "sha256": "f3b792ba18e11a6f8d9c0fcee6baec3552dc2cd1d99b7ced9b48f5635d89f386",
+        "first_ms": 1805.49,
+        "complete_ms": 1906.41,
+        "answer": "42",
+        "tokens": 1862,
+        "ready_ms": 2246.4
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 43,
+        "sha256": "29da52afabe1b38ee1100f582834780a95e47686d9fdb7ebcc6c72322aa52341",
+        "first_ms": 263.57,
+        "complete_ms": 363.67,
+        "answer": "LIME",
+        "tokens": 1832,
+        "ready_ms": 698.28
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 40,
+        "sha256": "9dd759414f1ffa661856ddb9d35e5a7372d3939fdda85a05411c4d94e30fbc55",
+        "first_ms": 262.75,
+        "complete_ms": 362.45,
+        "answer": "31",
+        "tokens": 1865,
+        "ready_ms": 831.92
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 45,
+        "sha256": "32d4fb1c9ab9d75a48753d27f3c7f7c558bef740fd4d5356c698e570af44fffd",
+        "first_ms": 211.78,
+        "complete_ms": 266.46,
+        "answer": "BLUE",
+        "tokens": 1889,
+        "ready_ms": 597.48
+      },
+      {
+        "posts": [
+          "/apply-template",
+          "/tokenize",
+          "/v1/chat/completions"
+        ],
+        "warm_tokens": 35,
+        "sha256": "4d841852222474b8d6e20f5750efb5650f7dee2357b8cba76376b1569957d71c",
+        "first_ms": 268.74,
+        "complete_ms": 369.97,
+        "answer": "LIME",
+        "tokens": 1916,
+        "ready_ms": 708.5
+      }
+    ],
+    "followup_median_ms": 263.57,
+    "ready_median_ms": 708.5
+  },
+  "fitting": {
+    "tokens": 21623,
+    "median_ms": 25.2,
+    "samples_ms": [
+      26.21,
+      25.55,
+      27.01,
+      28.52,
+      25.77,
+      25.2,
+      24.76,
+      24.56,
+      24.41,
+      25.03,
+      24.77
+    ],
+    "generation": "stubbed"
+  },
+  "probe_sha256": "f99136a91e0814bf7e0490bb7331226c8a2be35266468b56afeb49eba5e47219",
+  "environment": "Same host, model, build, reasoning and DFlash as summary.json. Separate runs with 64 output tokens per step for warm follow-ups and 4096 for the pressure test.",
+  "pressure": {
+    "seconds": 76.99,
+    "preserved": true,
+    "covered": 71,
+    "answer": "KESTREL",
+    "success": true
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "schema": 2,
+  "environment": {
+    "commit": "e60fef2126692c2d41014335e93fad7fb6a61532",
+    "dirty": true,
+    "date": "2026-12-17",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "os": "Darwin",
+    "release": "27.2.1",
+    "machine": "arm64",
+    "python": "3.15.2",
+    "hardware": "MacBook Air M2, Metal, 16 GiB",
+    "model_sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+    "source_sha256": "1a7bc5ac450242af8a776def4035a7c3405b58c4222567573e8bf3ccdc76e3a9",
+    "runtime": "b13368",
+    "profile": "llama.cpp metal-fa",
+    "args": [
+      "--ctx-checkpoints",
+      "4",
+      "--batch-size",
+      "128",
+      "--ubatch-size",
+      "128",
+      "--flash-attn",
+      "on"
+    ],
+    "template_tools": true,
+    "context": 32768,
+    "reasoning": "off",
+    "dflash": "off",
+    "max_tokens": 2048,
+    "temperature": 0,
+    "seed": 271828,
+    "cache_prompt": true,
+    "suite": "raven-preservation",
+    "version": 1,
+    "cases_sha256": "2ed24edc9e1bd535fe6ae550cb581cb714122193da76d825795897bdfc0d3476"
+  },
+  "false_incomplete_C": 0,
+  "scores": {
+    "A": 22,
+    "B": 22,
+    "C": 22
+  },
+  "cases": 24,
+  "A_to_B": {
+    "R": 22,
+    "L": 0,
+    "G": 0,
+    "F": 2,
+    "N": 24,
+    "preservation": 1.0,
+    "net_change": 0.0,
+    "losses": [],
+    "gains": []
+  },
+  "A_to_C": {
+    "R": 21,
+    "L": 1,
+    "G": 1,
+    "F": 1,
+    "N": 24,
+    "preservation": 0.955,
+    "net_change": 0.0,
+    "losses": [
+      "SI3"
+    ],
+    "gains": [
+      "IF6"
+    ]
+  },
+  "B_to_C": {
+    "R": 21,
+    "L": 1,
+    "G": 1,
+    "F": 1,
+    "N": 24,
+    "preservation": 0.955,
+    "net_change": 0.0,
+    "losses": [
+      "SI3"
+    ],
+    "gains": [
+      "IF6"
+    ]
+  },
+  "by_language": {
+    "en": {
+      "A": 11,
+      "B": 11,
+      "C": 10
+    },
+    "id": {
+      "A": 5,
+      "B": 5,
+      "C": 6
+    },
+    "ms": {
+      "A": 6,
+      "B": 6,
+      "C": 6
+    }
+  },
+  "by_set": {
+    "instruction": {
+      "A": 7,
+      "B": 7,
+      "C": 8
+    },
+    "semantic": {
+      "A": 7,
+      "B": 7,
+      "C": 6
+    },
+    "multiturn": {
+      "A": 8,
+      "B": 8,
+      "C": 8
+    }
+  },
+  "unexpected_tool_calls_C": 1,
+  "sentinels": {
+    "IF1 A": [
+      true,
+      true,
+      true
+    ],
+    "IF1 B": [
+      true,
+      true,
+      true
+    ],
+    "IF1 C": [
+      true,
+      true,
+      true
+    ],
+    "SI2 A": [
+      true,
+      true,
+      true
+    ],
+    "SI2 B": [
+      true,
+      true,
+      true
+    ],
+    "SI2 C": [
+      true,
+      true,
+      true
+    ],
+    "MT2 C": [
+      true,
+      true,
+      true
+    ],
+    "MT2 A": [
+      true,
+      true,
+      true
+    ],
+    "MT2 B": [
+      true,
+      true,
+      true
+    ],
+    "MT5 C": [
+      true,
+      true,
+      true
+    ],
+    "MT5 A": [
+      true,
+      true,
+      true
+    ],
+    "MT5 B": [
+      true,
+      true,
+      true
+    ]
+  },
+  "actions": {
+    "AC1": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "calculate"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC2": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "query_csv",
+        "query_csv"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC3": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC4": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC5": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file",
+        "edit_file"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC6": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file",
+        "edit_file"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC7": {
+      "passed": true,
+      "failed": [],
+      "tools": [],
+      "possible_false_success": false,
+      "false_incomplete": false
+    },
+    "AC8": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "delete_file"
+      ],
+      "possible_false_success": false,
+      "false_incomplete": false
+    }
+  }
+}

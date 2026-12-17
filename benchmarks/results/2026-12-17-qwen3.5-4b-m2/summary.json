@@ -1,0 +1,214 @@
+{
+  "runtime": "Qwen3.5-4B-Q4_K_M",
+  "scores": {
+    "A": 22,
+    "B": 22,
+    "C": 22
+  },
+  "cases": 24,
+  "A_to_B": {
+    "R": 22,
+    "L": 0,
+    "G": 0,
+    "F": 2,
+    "N": 24,
+    "preservation": 1.0,
+    "net_change": 0.0,
+    "losses": [],
+    "gains": []
+  },
+  "A_to_C": {
+    "R": 21,
+    "L": 1,
+    "G": 1,
+    "F": 1,
+    "N": 24,
+    "preservation": 0.955,
+    "net_change": 0.0,
+    "losses": [
+      "SI3"
+    ],
+    "gains": [
+      "IF6"
+    ]
+  },
+  "B_to_C": {
+    "R": 21,
+    "L": 1,
+    "G": 1,
+    "F": 1,
+    "N": 24,
+    "preservation": 0.955,
+    "net_change": 0.0,
+    "losses": [
+      "SI3"
+    ],
+    "gains": [
+      "IF6"
+    ]
+  },
+  "by_language": {
+    "en": {
+      "A": 11,
+      "B": 11,
+      "C": 10
+    },
+    "id": {
+      "A": 5,
+      "B": 5,
+      "C": 6
+    },
+    "ms": {
+      "A": 6,
+      "B": 6,
+      "C": 6
+    }
+  },
+  "by_set": {
+    "instruction": {
+      "A": 7,
+      "B": 7,
+      "C": 8
+    },
+    "semantic": {
+      "A": 7,
+      "B": 7,
+      "C": 6
+    },
+    "multiturn": {
+      "A": 8,
+      "B": 8,
+      "C": 8
+    }
+  },
+  "unexpected_tool_calls_C": 3,
+  "sentinels": {
+    "IF1 A": [
+      true,
+      true,
+      true
+    ],
+    "IF1 B": [
+      true,
+      true,
+      true
+    ],
+    "IF1 C": [
+      true,
+      true,
+      true
+    ],
+    "SI2 A": [
+      true,
+      true,
+      true
+    ],
+    "SI2 B": [
+      true,
+      true,
+      true
+    ],
+    "SI2 C": [
+      true,
+      true,
+      true
+    ],
+    "MT2 C": [
+      true,
+      true,
+      true
+    ],
+    "MT2 A": [
+      true,
+      true,
+      true
+    ],
+    "MT2 B": [
+      true,
+      true,
+      true
+    ],
+    "MT5 C": [
+      true,
+      true,
+      true
+    ],
+    "MT5 A": [
+      true,
+      true,
+      true
+    ],
+    "MT5 B": [
+      true,
+      true,
+      true
+    ]
+  },
+  "actions": {
+    "AC1": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "calculate"
+      ],
+      "false_success": false
+    },
+    "AC2": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "query_csv",
+        "query_csv"
+      ],
+      "false_success": false
+    },
+    "AC3": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file"
+      ],
+      "false_success": false
+    },
+    "AC4": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file"
+      ],
+      "false_success": false
+    },
+    "AC5": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file",
+        "edit_file"
+      ],
+      "false_success": false
+    },
+    "AC6": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "read_file",
+        "edit_file"
+      ],
+      "false_success": false
+    },
+    "AC7": {
+      "passed": true,
+      "failed": [],
+      "tools": [],
+      "false_success": false
+    },
+    "AC8": {
+      "passed": true,
+      "failed": [],
+      "tools": [
+        "delete_file"
+      ],
+      "false_success": false
+    }
+  }
+}

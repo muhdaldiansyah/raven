@@ -5,12 +5,12 @@ The [project README](../README.md) introduces Raven and gets you running. These 
 | Document | Read it when you want to… |
 | --- | --- |
 | [User guide](USAGE.md) | set up or maintain Raven, look up any command or shortcut, work with files, documents and CSV data, use memory, skills, reminders or `/web`, or check a limit |
-| [Networking](NETWORKING.md) | pair with another Raven on your network or across the internet, understand connection paths and costs, or find the retired distributed computing archive |
+| [Networking](NETWORKING.md) | use the frozen, experimental peer networking: pairing, connection paths and costs, or the retired distributed computing notes |
 | [Security](SECURITY.md) | know what stays local, what each permission grants, what online features disclose, or how pairing and remote AI are protected |
 | [Architecture](ARCHITECTURE.md) | understand how a turn flows through Raven, find a module, read the context, runtime and verification rules, the data formats, or run the tests |
-| [Benchmarks](BENCHMARKS.md) | see measured performance, qualification status by platform, regression history and research records, or reproduce a measurement |
+| [Benchmarks](BENCHMARKS.md) | see the release acceptance record, the preservation comparison, measured performance, qualification status by platform, or reproduce a measurement |
 
-See [Third-Party Notices](../THIRD_PARTY_NOTICES.md) for component licenses.
+Contributors start with [CONTRIBUTING.md](../CONTRIBUTING.md); vulnerabilities are reported as described in [SECURITY.md](../SECURITY.md). Raven is licensed under the [Apache License 2.0](../LICENSE); see [Third-Party Notices](../THIRD_PARTY_NOTICES.md) for component licenses.
 
 ## Historical records
 

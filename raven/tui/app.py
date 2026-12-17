@@ -447,7 +447,7 @@ class Terminal:
             return True
         feedback = self.chat.workspace_command(line)
         if feedback is not None:
-            if cmd == "/workspace":
+            if head == "/workspace":
                 self.emit(_format_event("info", feedback))
             else:
                 self.notice(_sanitize(feedback), 3.5)
@@ -473,7 +473,8 @@ class Terminal:
             self.picker = ModelPicker(manager)
         elif cmd == "/status" and manager and (manager.starting or manager.runtime is None):
             details = manager.startup_status() or manager.idle_label
-            self.peer_notice(f"{details}\n{self.chat.history.status()}\n{self.chat.owner.status()}")
+            self.peer_notice(f"{details}\n{self.chat.history.status()}\n{self.chat.owner.status()}\n"
+                             f"{self.chat.tools_status()}")
         elif cmd in ("/model", "/status"):
             session = self.chat.history
             limit = min(self.chat.max_tokens, session.context_size // 2)
@@ -482,6 +483,8 @@ class Terminal:
                                             self.output_tokens, self.glyphs, session.context_size)
             fragments.append(("class:muted", "  Context: " + session.status() + "\n\n"))
             fragments.append(("class:muted", "  " + _sanitize(self.chat.owner.status()) + "\n"))
+            for line in self.chat.tools_status().splitlines():
+                fragments.append(("class:muted", "  " + _sanitize(line) + "\n"))
             if manager:
                 if details := manager.startup_status():
                     fragments.append(("class:muted", "  " + _sanitize(details) + "\n"))

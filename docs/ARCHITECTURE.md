@@ -59,15 +59,17 @@ Keep new tool implementations separate from their schemas. Handlers receive vali
 6. **Verify.** Changes are checked for freshness and exact matches before they are published, documents are reopened and compared, and Python checks and declared project checks run (see [Verification](#verification)).
 7. **Report.** The bounded observation returns to the model for a continuation, and Raven reports observed edits, check results and anything unverified separately from the model's explanation.
 
+The turn tracks failed operations by tool and submitted arguments. An identical successful retry clears that failure from the outstanding set. The ledger keeps both attempts. Unresolved mutations, denials and missing requested reads take precedence over unrelated successes. Mixed read-only evidence or an inapplicable calculation can leave completion unverified. The model cannot clear a failure by saying it succeeded. The terminal buffers the next reply while failures are outstanding. Ordinary chat bypasses the tool loop.
+
 Memory records, web results and peer messages enter the model only as data. They cannot authorize an action, and generated text is never dispatched as a command.
 
 ## Conversation context
 
-Raven keeps an in-RAM archive of up to 4,096 completed exchanges and 8 MiB of original UTF-8 dialogue. The verified Default has a 32,768-token context; Advanced and custom models use 8,192 tokens. Raven fits each request with the active model's template and tokenizer, budgeting for the reply and a 256-token margin. The request includes recent originals, a summary when available, and the exact current prompt. Each turn can attempt one compaction when needed. Compaction preserves the originals, and lexical recovery can temporarily bring back relevant archived text. When context cannot fit or the archive is full, Raven reports the limit.
+Raven keeps an in-RAM archive of up to 4,096 completed exchanges and 8 MiB of original UTF-8 dialogue. The verified Default has a 32,768-token context; other models use 8,192 tokens. Raven fits each request with the active model's template and tokenizer, budgeting for the reply and a 256-token margin. The request includes recent originals, a summary when available, and the exact current prompt. Each turn can attempt one compaction when needed. Compaction preserves the originals, and lexical recovery can temporarily bring back relevant archived text. When context cannot fit or the archive is full, Raven reports the limit.
 
 When older exchanges share a long identical prefix or suffix, the summarizer can receive that text once with each distinct part in order. Raven counts the alternative with the active tokenizer and uses it only if smaller. Generated summaries can omit details or miscount repetitions. Keep important facts in reviewed records.
 
-An ordinary chat turn uses one foreground generation. Tool proposals can occur during that generation and may need a continuation after execution. Active tool schemas consume context. The default conversation can keep up to three observations per turn from authorized file reads, CSV results, or arithmetic. It keeps complete results up to 512 UTF-8 bytes and summaries for larger results. Treat these as historical snapshots and request a fresh check for current values. Where the runtime supports reuse, Raven prepares the next prefix in the background and waits for the server slot to become idle before dispatching the next turn.
+An ordinary chat turn uses one foreground generation. Tool proposals can occur during that generation and may need a continuation after execution. Active tool schemas consume context. A session configured to confirm reads can keep up to three observations per turn from authorized file reads, CSV results, or arithmetic. It keeps complete results up to 512 UTF-8 bytes and summaries for larger results. Treat these as historical snapshots and request a fresh check for current values. Where the runtime supports reuse, Raven prepares the next prefix in the background and waits for the server slot to become idle before dispatching the next turn.
 
 Completed turns stay in memory across a model switch and are revalidated with the new tokenizer.
 
@@ -77,11 +79,13 @@ Completed turns stay in memory across a model switch and are revalidated with th
 | --- | --- | --- |
 | Verified Default on Apple Silicon with the verified optimized runtime | `b13368` (llama.cpp v1.2.0) with Metal Flash Attention | Optional with reasoning Off and a verified draft |
 | Verified Default when the optimized runtime is unavailable or on other hosts | `b13041` | Unavailable |
-| Advanced and custom models | `b13041` | Unavailable |
+| Other models, including `qwen4exp` | `b13041` | Unavailable |
 
 Every other platform, including Windows, stays on `b13041`: llama.cpp v1.2.0 publishes no macOS x86_64 build, and Ora's replies changed under a newer runtime. Friends messaging between a Mac and a Windows PC does not depend on matching llama.cpp builds. Distributed RPC inference is retired; if it is ever restored from history, both ends must run the same build, which is `b13041` on Windows.
 
-Raven manages one loopback server per installation and cleans it up on exit. It stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. The `qwen4exp` profile, used by the Advanced model, uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure.
+Raven uses the loaded GGUF's chat template. It reads the effective context and explicit capability flags from llama.cpp `/props`. A false `supports_tool_calls` blocks interactive and one-shot workspace generation even when the template accepts tool descriptions. Missing flags remain unknown. Advertising tool support cannot establish that a model chooses valid calls. Raven accepts structured calls and validates them before dispatch.
+
+Raven manages one loopback server per installation and cleans it up on exit. It stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. The `qwen4exp` profile uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure.
 
 **DFlash known limitation.** With `b13368`, llama-server warns at DFlash startup that the draft has no RoPE sections while the target uses M-RoPE, and falls back to `[64, 0, 0, 0]`. A smoke check on the M2 produced byte-identical replies and unchanged decode speed versus `b13171`; broader DFlash output equivalence under `b13368` is not qualified.
 
@@ -124,7 +128,7 @@ Peer identity, contacts and human chat history live in a separate database; see 
 
 ## Development and testing
 
-For a full regression run, install the local test packages and the pinned Iroh wheel in a development environment. The suite uses the local Pyflakes and document wheels. `tests/test_documents.py` exercises all four operations on each format in temporary workspaces and checks reopened files, unchanged package parts, authorization, cancellation and stale edits.
+On macOS or Linux, `python3 -B -m unittest discover -s tests` works without a model or internet access. Tests that require unavailable UI, document, Pyflakes or peer packages skip with a reason. Some tests use local sockets. For a full regression run, install the local test packages and the pinned Iroh wheel in a development environment. The suite then uses the local Pyflakes and document wheels. `tests/test_documents.py` exercises all four operations on each format in temporary workspaces and checks reopened files, unchanged package parts, authorization, cancellation and stale edits.
 
 ```sh
 python3 -B -c 'from raven.setup.dependencies import _install_dependencies; _install_dependencies()'
@@ -132,4 +136,4 @@ python3 -m pip install --only-binary=:all: --require-hashes -r raven/peers/requi
 python3 -B -m unittest discover -s tests -v
 ```
 
-The same steps run in continuous integration on Ubuntu with Python 3.12 (`.github/workflows/regression.yml`). Live measurement scripts are described in [Benchmarks](BENCHMARKS.md#reproducing-measurements).
+The [CI workflow](../.github/workflows/regression.yml) specifies these steps on Ubuntu with Python 3.12, standard-library-only suites on Ubuntu and macOS, and a portable Windows subset on Python 3.12 and 3.15. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the PowerShell commands. The [live terminal gates](BENCHMARKS.md#release-acceptance) and [preservation comparison](../benchmarks/README.md) require a real model and run separately.

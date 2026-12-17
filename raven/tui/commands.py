@@ -17,7 +17,7 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/tasks", "Plan tasks and set initiative after /memory on"),
     ("/model", "Select local model and reasoning mode"),
     ("/status", "Show active model, limits, and session stats"),
-    ("/workspace", "Show workspace or enable coding tools with /workspace DIR"),
+    ("/workspace", "Show tools and scope, or enable file tools with /workspace DIR"),
     ("/web", "Check a public question or release with approval"),
     ("/chat", "Disable workspace tools and keep the conversation"),
     *PEER_COMMANDS,

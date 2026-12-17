@@ -71,20 +71,18 @@ class HierarchyTests(unittest.TestCase):
         path.write_text('{"model": "%s", "reasoning": "auto"}' % registry.ADVANCED_MODEL)
         self.assertEqual(registry._load_model_settings(), registry.ModelSettings(registry.ADVANCED_MODEL, "auto"))
 
-    def test_advanced_missing_and_incomplete_are_reported(self):
+    def test_incomplete_large_model_is_reported_not_listed(self):
         self.install(registry.DEFAULT_MODEL)
-        self.assertEqual(catalog.local_choices("Advanced"), ())
-        self.assertIn("not installed", catalog.unavailable("Advanced"))
         self.install(registry.ADVANCED_MODEL)
-        self.assertEqual(catalog.local_choices("Advanced"), ())
-        self.assertIn("incomplete", catalog.unavailable("Advanced"))
+        self.assertNotIn(registry.ADVANCED_MODEL, [p.name for p in catalog.local_choices("Installed")])
+        self.assertTrue(any(item.startswith(registry.ADVANCED_MODEL) for item in catalog.incomplete()))
         with self.assertRaisesRegex(errors.RavenError, "incomplete"):
             registry.find_artifact(registry.ADVANCED_MODEL)
 
-    def test_selector_categories(self):
-        self.assertEqual(catalog.CATEGORIES, ("Default", "Advanced", "Custom"))
-        self.assertEqual(catalog.DESCRIPTIONS,
-                         ("Everyday intelligence", "More demanding tasks", "Your own GGUF models"))
+    def test_selector_categories_carry_no_quality_tier(self):
+        self.assertEqual(catalog.CATEGORIES, ("Recommended", "Installed"))
+        for text in catalog.DESCRIPTIONS:
+            self.assertNotRegex(text, "(?i)advanced|demanding|intelligence|better")
 
 
 class FallbackTests(unittest.TestCase):
@@ -152,7 +150,7 @@ class DocumentationTests(unittest.TestCase):
             self.assertNotIn("Qwen4", module.read_text(), module.name)
         readme = (ROOT / "README.md").read_text()
         self.assertNotIn("**Fast**", readme)
-        self.assertIn("**Advanced**", readme)
+        self.assertNotIn("**Advanced**", readme)  # retired quality tier
         self.assertIn("Qwen3.5-4B", readme)
 
 

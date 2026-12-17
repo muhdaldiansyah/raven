@@ -635,7 +635,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                 self.written.append(data)
 
         output = Output()
-        frames, seen, errors, app_flags = [], [], [], []
+        frames, seen, failures, app_flags = [], [], [], []
         ready, streaming, cancelled, recovered = Event(), Event(), Event(), Event()
         child = Mock()
         child.poll.return_value = None
@@ -688,7 +688,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                     self.assertTrue(recovered.wait(3), "recovery render")
                     pipe.send_text("/exit\r")
                 except Exception as error:
-                    errors.append(error)
+                    failures.append(error)
                     pipe.send_bytes(b"\x03")
                     time.sleep(0.4)
                     pipe.send_bytes(b"\x03")
@@ -704,7 +704,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                 code = tui_app._tui(12345, "raven-test", child, "Custom-GGUF", max_tokens=20)
             sender.join(2)
 
-        self.assertFalse(errors, f"TUI errors: {errors}")
+        self.assertFalse(failures, f"TUI errors: {failures}")
         self.assertEqual(code, 0)
         self.assertEqual(seen, ["first", "second"])
         confirm.assert_called_once_with(12345, child)
@@ -857,7 +857,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                 self.cleared += 1
 
         output = Output()
-        frames, seen, errors = [], [], []
+        frames, seen, failures = [], [], []
         ready = Event()
         menu_open = Event()
         help_done = Event()
@@ -960,7 +960,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                     self.assertTrue(cleared_evt.wait(3), "/clear screen")
                     pipe.send_bytes(b"\x03")
                 except Exception as error:
-                    errors.append(error)
+                    failures.append(error)
                     pipe.send_bytes(b"\x03")
                     time.sleep(0.3)
                     pipe.send_bytes(b"\x03")
@@ -978,7 +978,7 @@ class TerminalInterfaceTests(unittest.TestCase):
                 code = tui_app._tui(12345, "raven-test", child, "Model-X", max_tokens=1024)
             sender.join(2)
 
-        self.assertFalse(errors, f"TUI interaction errors: {errors}")
+        self.assertFalse(failures, f"TUI interaction errors: {failures}")
         self.assertEqual(code, 130)
         self.assertEqual(seen, ["line1\nline2\nline3", "line1\nline2\nline3"])
         self.assertEqual(copied_payloads, ["reply one"])
@@ -1202,9 +1202,9 @@ class SubprocessLifecycleTests(unittest.TestCase):
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
-            for stream in (proc.stdin, proc.stdout, proc.stderr):
-                if stream is not None:
-                    stream.close()
+            for pipe in (proc.stdin, proc.stdout, proc.stderr):
+                if pipe is not None:
+                    pipe.close()
         for pid in self._cleanup_pids:
             with suppress(OSError):
                 os.kill(pid, signal.SIGKILL)

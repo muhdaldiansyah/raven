@@ -16,6 +16,7 @@ from raven.agent.loop import format_committed_reply
 from raven.chat.session import ConversationSession
 from raven.engine.control import ModelCapabilities
 from raven.engine.stream import ToolCall, _StreamOutcome
+from raven.errors import RavenError
 from raven.tui.foreground import Foreground
 
 
@@ -248,7 +249,10 @@ class ConversationTests(unittest.TestCase):
         from threading import Thread
         from raven.tui.dependencies import _load_tui
         from raven.tui.app import _tui
-        _load_tui()
+        try:
+            _load_tui()
+        except RavenError as error:
+            self.skipTest(str(error))
         from prompt_toolkit.application import create_app_session
         from prompt_toolkit.input import create_pipe_input
         from prompt_toolkit.output import DummyOutput

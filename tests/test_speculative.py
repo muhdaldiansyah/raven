@@ -481,7 +481,6 @@ class RemediationTests(Workspace):
             yield RunningServer((1, "a", Mock(), "label"), profiles.for_settings(settings))
 
         manager = self.run_manager(launch)
-        real = speculative.unavailable
         calls = []
 
         def flaky(settings, **kw):  # eligible at the manager's check, not afterwards

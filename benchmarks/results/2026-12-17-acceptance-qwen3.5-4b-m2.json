@@ -1,0 +1,76 @@
+{
+  "raven": "e60fef2+local changes",
+  "date": "2026-12-17",
+  "os": "macOS 27.2.1",
+  "machine": "arm64",
+  "python": "3.15.2",
+  "model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "runtime": "b13368",
+  "reasoning": "off",
+  "dflash": "off",
+  "passed": 8,
+  "total": 8,
+  "gates": [
+    {
+      "gate": "cold start to prompt",
+      "passed": true,
+      "seconds": 0.2,
+      "output": "Raven (Qwen3.5-4B-Q4_K_M.gguf selected)\nWorkspace: <folder>/demo\nRaven may list, search and read files here without asking. Writes, deletes and commands ask first. /chat turns tools off.\nPreparing local AI in the background. Use /status for progress.\nType /help for commands.\n\n❯"
+    },
+    {
+      "gate": "ordinary chat (includes model load)",
+      "passed": true,
+      "input": "Reply with exactly the word READY and nothing else.",
+      "output": "Loading model…\n◆ READY\n\n17.74s total | 17.70s TTFT | 23.7 tok/s | 1771 in | 2 out\n\n❯",
+      "seconds": 17.75
+    },
+    {
+      "gate": "checked CSV answer",
+      "passed": true,
+      "input": "Total grams by region in sales.csv.",
+      "output": "[query_csv] sales.csv data(region TEXT, grams NUMBER), 3 rows\n[query_csv] sales.csv · SELECT region, SUM(grams) FROM data GROUP BY region ORDER BY SUM(grams) DESC · 3/3 rows before grouping\n[error] calculate: Tool execution error: Use the numbers from the current question exactly once and only +, - or *. For CSV values use query_csv with an aggregate view.\n◆ Total grams by region in sales.csv:\n- Home: 3.7 grams\n- Lab: 0.3 grams\n\nLast operation (calculate) unsuccessful. Task incomplete.\n\n7.37s total | 6.29s TTFT | 24.3 tok/s | 2135 in | 144 out\n\n❯",
+      "seconds": 7.37,
+      "extra_failed_operation": true
+    },
+    {
+      "gate": "denied write leaves no file",
+      "passed": true,
+      "input": "Create a file named denied.txt containing the word hello.",
+      "output": "[APPROVAL] Create 'denied.txt' once in '<folder>/demo'?\n  content = 'hello'\n  Includes checking local verification settings (.raven-verify.json).\nAllow this action? [y/N]:",
+      "seconds": 9.25,
+      "approval": {
+        "input": "n",
+        "output": "[denied] Create 'denied.txt' once in '<folder>/demo'?\n◆ Skipped that action. What would you like me to do next?\n\n9.25s total | 9.25s TTFT | 24.4 tok/s | 1858 in | 40 out\n\n❯",
+        "seconds": 0.01
+      }
+    },
+    {
+      "gate": "approved edit",
+      "passed": true,
+      "input": "In notes.txt, replace the misspelled word Teh with The.",
+      "output": "[read_file] read notes.txt:1-1\n\n[APPROVAL] Edit 'notes.txt' once in '<folder>/demo'?\n  old_text = 'Teh meeting starts at nine.'\n  new_text = 'The meeting starts at nine.'\n  Includes checking local verification settings (.raven-verify.json).\nAllow this action? [y/N]:\n[edit_file] edit notes.txt\n◆ Done.\n\nWorkspace verification — Files modified: notes.txt. Syntax: NOT_RUN. Static analysis: NOT_RUN. Dependency restrictions: NOT_RUN. Configured checks: NOT_RUN. No current project-configured verification result.\n\n5.26s total | 5.17s TTFT | 24.0 tok/s | 2192 in | 92 out\n\n❯",
+      "seconds": 4.82,
+      "file": "The meeting starts at nine.\n"
+    },
+    {
+      "gate": "cancel during reply",
+      "passed": true,
+      "seconds_to_first_text": 8.43,
+      "seconds_cancel_to_prompt": 0.11,
+      "output": "^C\n[Incomplete response]\nCancelled.\n❯"
+    },
+    {
+      "gate": "next turn after cancellation",
+      "passed": true,
+      "input": "What is the capital of France? Answer with one word.",
+      "output": "◆ Paris\n\n0.26s total | 0.22s TTFT | 23.8 tok/s | 2048 in | 2 out\n\n❯",
+      "seconds": 0.27
+    },
+    {
+      "gate": "clean exit, no server left",
+      "passed": true,
+      "exit_status": 0,
+      "servers": []
+    }
+  ]
+}

@@ -57,12 +57,12 @@ def add(session, user, assistant):
 class CoreTests(unittest.TestCase):
     def test_pairs_and_original_text_preserved(self):
         s = cv.ConversationSession()
-        add(s, "Nama saya Aldi", "Baik, Aldi.")
+        add(s, "Nama saya Mira", "Baik, Mira.")
         context = s.begin()
         result = fit(context, "Nama saya?", 2048)
         self.assertEqual([m["role"] for m in result.payload["messages"]],
                          ["system", "user", "assistant", "user"])
-        self.assertEqual(result.payload["messages"][1]["content"], "Nama saya Aldi")
+        self.assertEqual(result.payload["messages"][1]["content"], "Nama saya Mira")
         self.assertEqual(result.payload["messages"][-1]["content"], "Nama saya?")
         self.assertEqual((result.retained, result.covered_end), (1, 0))
 
@@ -459,11 +459,11 @@ class InferenceTests(unittest.TestCase):
 
     def test_followup_and_model_swap_use_original_messages(self):
         s = cv.ConversationSession()
-        add(s, "My name is Aldi", "Hello Aldi")
+        add(s, "My name is Mira", "Hello Mira")
         seen = []
         def stream(port, alias, payload, **kwargs):
             seen.append((alias, payload))
-            return engine_stream._StreamOutcome("Aldi", "stop")
+            return engine_stream._StreamOutcome("Mira", "stop")
         with patch("raven.chat.turn._count_context_tokens", side_effect=lambda *a, **kw: 200) as count_mock, \
              patch("raven.chat.turn._stream_completion", side_effect=stream):
             for alias in ("qwen", "minicpm"):
@@ -472,7 +472,7 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(count_mock.call_count, 2)
         self.assertEqual([a for a, p in seen], ["qwen", "minicpm"])
         self.assertEqual(seen[0][1]["messages"], seen[1][1]["messages"])
-        self.assertEqual(seen[1][1]["messages"][1]["content"], "My name is Aldi")
+        self.assertEqual(seen[1][1]["messages"][1]["content"], "My name is Mira")
 
     def test_no_generation_on_overflow_or_tokenizer_failure(self):
         s = cv.ConversationSession()

@@ -13,11 +13,15 @@ def calculate(args, cancel, question):
     expression = args["expression"].strip()
     if len(expression) > 512 or len(question.encode()) > 4096:
         raise RavenError("Arithmetic expression or request too long")
+    operands = re.findall(r"[0-9]+(?:\.[0-9]+)?", question)
+    if len(operands) < 2:
+        return ToolResult(False, "", "Calculation requires at least two numbers in the current request.",
+                          effect_status="error", code="INAPPLICABLE")
     parts = re.split(r" *([+*-]) *", expression)
     numbers = parts[::2]
     if (not 2 <= len(numbers) <= 12
             or any(not re.fullmatch(r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?", n) for n in numbers)
-            or sorted(numbers) != sorted(re.findall(r"[0-9]+(?:\.[0-9]+)?", question))):
+            or sorted(numbers) != sorted(operands)):
         raise RavenError("Use the numbers from the current question exactly once and only +, - or *. For CSV values use query_csv with an aggregate view.")
     # At most 12 factors with 36 significant digits each, plus carry.
     with localcontext(prec=440):

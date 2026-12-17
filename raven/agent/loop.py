@@ -9,7 +9,7 @@ import time
 
 from raven.chat.history import neutralize
 from raven.chat.session import SessionState
-from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS
+from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS, MAX_OUTPUT
 from raven.chat.turn import (Reply, TurnBudget, check_current,
                              prepare_turn, stream_chat, validate_answer)
 from raven.engine import encode_request
@@ -23,7 +23,6 @@ from .verification import VerificationTurn
 from .verification_diagnostics import next_action
 from .verification_memory import STOP_ATTEMPT
 
-MAX_TOOL_TOKENS = 8192
 MAX_ITERATIONS = 24
 MAX_TOOL_CALLS = 24
 MAX_REPEATED_FAILURES = 2
@@ -124,7 +123,7 @@ def run_agent_turn(
         payload, input_tokens = turn.fit_step(fitted, first=iteration == 0)
         allow_tools = payload["tool_choice"] == "auto"
         _, _, buffer_final = turn.verification_status()
-        buffer_final = buffer_final or bool(turn.pending_reads)
+        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
@@ -168,13 +167,17 @@ def run_agent_turn(
                 turn.instruct(f"{status}\nContinue repairing the observed failure if possible. "
                               "If you cannot proceed, report the unresolved state.")
                 continue
-            if turn.pending_reads:
-                text = "I couldn't complete the requested file read."
-            else:
-                text = "Verification left the implementation incomplete." if incomplete else outcome.text
-            finish = outcome.finish
+            text, finish = outcome.text, outcome.finish
 
         status, check_outcome = turn.final_evidence(status, incomplete)
+        if not outcome.tool_calls and check_outcome == "incomplete":
+            if turn.pending_reads:
+                text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "."
+                        if turn.unresolved else "I couldn't complete the requested file read.")
+            elif incomplete:
+                text = "Verification left the implementation incomplete."
+            elif any(code != "TRUNCATED" for _, code in turn.unresolved.values()):
+                text = "I couldn't complete the operation."
         footer = f"\n\n{status}" if status else ""
         if on_text and (buffer_final or footer):
             on_text((text if buffer_final else "") + footer)
@@ -209,6 +212,7 @@ class _ToolTurn:
         self.observations = []
         self.schemas_seen = set()
         self.failures = {}
+        self.unresolved: dict[tuple[str, str], tuple[EffectRecord, str]] = {}
         self.rejected_reads: set[str] = set()
         self.pending_reads: set[str] = set()
         self.correcting_read = False
@@ -223,17 +227,10 @@ class _ToolTurn:
         limit = fitted.payload["max_tokens"]
         allow_tools = not self.force_final
         payload = dict(fitted.payload, messages=self.messages, tool_choice="auto" if allow_tools else "none")
-        if capacity is None:
-            return payload, fitted.tokens
-        output = limit
-        if allow_tools and not self.agent.registry.confirm_reads:
-            output = max(limit, min(MAX_TOOL_TOKENS, capacity // 4))
-        if first:
-            if fitted.tokens + output + CONTEXT_MARGIN <= capacity:
-                payload["max_tokens"] = output
+        # The requested output ceiling (--max-tokens) bounds every step, including tool calls.
+        if capacity is None or first:
             return payload, fitted.tokens
 
-        payload["max_tokens"] = output
         if len(encode_request(payload)) > budget.request_bytes:
             raise RavenError("Agent continuation exceeded the transport byte limit")
         tokens = budget.count(payload)
@@ -252,8 +249,7 @@ class _ToolTurn:
                 available = capacity - tokens - CONTEXT_MARGIN
             if available < 128:
                 raise RavenError("Agent continuation exceeded the model context size")
-            output = limit
-        payload["max_tokens"] = min(output, available)
+        payload["max_tokens"] = min(limit, available)
         return payload, tokens
 
     def emit(self, kind, message):
@@ -290,12 +286,29 @@ class _ToolTurn:
                 check_outcome = "incomplete"
             elif self.verification.files and self.verification.project.status == "PASS":
                 check_outcome = "passed"
-        # Qwen can answer a request that never needed the rejected read.
-        if (self.effects and self.effects[-1].status in {"error", "uncertain", "rejected", "cancelled"}
-                and not (self.correcting_read and self.effects[-1].status == "rejected")):
-            status = (status + " Last operation unsuccessful. Task incomplete.").strip()
+        if self.pending_reads:
             check_outcome = "incomplete"
-        return status, "incomplete" if self.pending_reads else check_outcome
+        # A later, unrelated success cannot clear a failed action. A proposal
+        # outside a tool's input domain says nothing about the user's goal.
+        succeeded = any(e.status == "ok" for e in self.effects)
+        if not self.unresolved:
+            return status, check_outcome
+        registered = {schema["function"]["name"] for schema in self.agent.registry.schemas()}
+        for effect, code in self.unresolved.values():
+            if effect.status == "denied" and effect is self.effects[-1]:
+                return status, "incomplete"  # already reported by the stop message
+            name = effect.tool_name
+            label = f" ({name})" if name in registered else ""
+            when = "Last" if effect is self.effects[-1] else "Earlier"
+            status = (status + f" {when} operation{label} unsuccessful.").strip()
+            if (effect.action_class != ActionClass.READ_ONLY or effect.status in {"cancelled", "uncertain", "denied"}
+                    or name not in registered or (not succeeded and code != "INAPPLICABLE")):
+                check_outcome = "incomplete"
+            elif check_outcome != "incomplete":
+                check_outcome = "unverified"
+        if not incomplete:
+            status += " Task incomplete." if check_outcome == "incomplete" else " Task completion unverified."
+        return status, check_outcome
 
     def timeout(self, on_text):
         if self.verification is None:
@@ -305,7 +318,7 @@ class _ToolTurn:
         if on_text:
             on_text(text + (f"\n\n{status}" if status else ""))
         return Reply(text, "length", tool_steps=len(self.effects), effects=tuple(self.effects),
-                     verification_status=status)
+                     verification_status=status, check_outcome="incomplete")
 
     def handle_call(self, outcome, limit, on_status) -> bool:
         call = outcome.tool_calls[0]
@@ -332,8 +345,10 @@ class _ToolTurn:
         effect = EffectRecord(name, ActionClass.READ_ONLY, f"{name} (truncated at max_tokens)", "error",
                               "Tool call arguments were truncated at the output token limit.")
         self.effects.append(effect)
+        self.unresolved[(name, "")] = (effect, "TRUNCATED")
         self.agent.ledger.record(effect)
-        self.emit("tool_error", f"[truncated] {name} exceeded output token limit")
+        self.emit("tool_error", f"[truncated] {name} exceeded the {limit}-token output limit; "
+                                f"start Raven with a larger --max-tokens (up to {MAX_OUTPUT}) for longer writes")
         self.messages.append({
             "role": "assistant",
             "content": f"[Attempted tool call `{name}` was truncated at the output token limit before completion.]",
@@ -370,14 +385,20 @@ class _ToolTurn:
             if call.name == "delete_file" and result.ok:
                 self.verification.after_delete(result.target_path)
 
-        if call.name == "read_file" and result.code in ("READ_BLOCK", "READ_CLARIFY"):
-            self.emit("tool_error", f"[rejected] {effect.summary}")
-            self.correcting_read = True
-            # Only successful reads in this turn can establish that a requested file was read.
+        key = (call.name, call.arguments)
+        if result.ok:
+            self.unresolved.pop(key, None)
+        elif result.code not in ("READ_BLOCK", "READ_CLARIFY"):
+            self.unresolved[key] = (effect, result.code)
+
+        if call.name == "read_file" and effect.status != "denied":
             self.pending_reads = requested_reads(self.prompt, str(self.agent.workspace.root))
             self.pending_reads.difference_update(
                 e.target_path for e in self.effects if e.tool_name == "read_file" and e.status == "ok"
             )
+        if call.name == "read_file" and result.code in ("READ_BLOCK", "READ_CLARIFY"):
+            self.emit("tool_error", f"[rejected] {effect.summary}")
+            self.correcting_read = True
             # One budget for the entire turn, even across successful operations.
             if (result.code == "READ_CLARIFY" or result.target_path in self.rejected_reads
                     or len(self.rejected_reads) >= MAX_READ_CORRECTIONS):
@@ -397,8 +418,6 @@ class _ToolTurn:
                 return False
         else:
             self.correcting_read = False
-            if call.name == "read_file":
-                self.pending_reads.discard(effect.target_path)
             self.emit("tool_done", f"[{call.name}] {effect.summary}")
             if (self.agent.registry.confirm_reads and len(self.observations) < 3
                     and call.name in ("read_file", "query_csv", "calculate")):

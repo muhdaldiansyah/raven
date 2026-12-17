@@ -2,8 +2,11 @@
 
 Measured results, qualification status and research records. Each result keeps its own conditions; results from different hardware, runtimes or revisions are not combined.
 
-Unless stated otherwise, live measurements come from one MacBook Air M2 with 16 GiB of memory on macOS. Other platforms have offline and mocked coverage only.
+Unless stated otherwise, live measurements come from one MacBook Air M2 with 16 GiB of memory on macOS. The alpha records below are repository-maintained. Repeats on this Mac share a host and harness. No independent reproduction or live Linux or Windows acceptance is claimed.
 
+- [Release acceptance](#release-acceptance)
+- [Alternative chat models](#alternative-chat-models)
+- [Preservation comparison](#preservation-comparison)
 - [Qualification status](#qualification-status)
 - [Startup and response latency](#startup-and-response-latency)
 - [DFlash](#dflash)
@@ -14,13 +17,129 @@ Unless stated otherwise, live measurements come from one MacBook Air M2 with 16 
 - [Research records](#research-records)
 - [Reproducing measurements](#reproducing-measurements)
 
+## Release acceptance
+
+`tests/acceptance.py` drives Plain Raven in a pseudo-terminal on a real model through the eight alpha gates. It copies the working tree and clones the installed model and runtimes into a disposable folder, so it downloads nothing and leaves your own settings and memory untouched. Model wording varies, so the checks look only at what Raven reports deterministically (tool lines, file contents, exit status) and at one-word answers.
+
+```sh
+python3 -B tests/acceptance.py --record acceptance.json
+python3 -B tests/acceptance.py --model OTHER.gguf   # any complete GGUF in models/
+```
+
+### Alpha candidate
+
+**8/8 gates passed** in [the candidate transcript](../benchmarks/results/2026-12-17-alpha1-m2/acceptance.json). The 17 December run used Qwen3.5-4B Q4_K_M on the M2, macOS 27.2.1, Python 3.15.2 and `b13368` with reasoning and DFlash off. The working tree contained local changes on `e60fef2`.
+
+| Gate | Observed result | Seconds |
+| --- | --- | ---: |
+| Startup | Plain prompt available | 0.21 |
+| First question | READY, including model load | 22.47 |
+| CSV | Two query calls, three rows, Home 3.7 and Lab 0.3, no failed operation | 8.64 |
+| Declined write | Approval shown, then no file created | 11.61 + 0.01 |
+| Approved edit | Reopened notes.txt matched the requested correction | 6.65 |
+| Cancellation | Ctrl+C to prompt after 10.74 s to first text | 0.12 |
+| Recovery | Paris | 0.36 |
+| Exit | Status 0 and no remaining test server | — |
+
+The current gates require an exact READY line and reject a CSV answer marked `Task incomplete`. A correct total can coexist with a failed extra operation. Inspect `extra_failed_operation` and the actual transcript. The session has an active workspace throughout, including the READY turn. The separate preservation comparison exercises tool-free chat.
+
+An [additional live Qwen probe](../benchmarks/results/2026-12-17-alpha1-m2/mixed-evidence.json) asked for an optional calculator double-check on the same fixture. The checked query matched all three rows. Three attempts to reuse numbers from the file failed. Both totals remained visible with a named failure and **Task completion unverified**. A follow-up with the numbers supplied explicitly produced 4.0 through the calculator. Reusing earlier numbers without supplying them was rejected again. The last answer misdescribed the current prompt. The operation record is the evidence of execution.
+
+### Earlier acceptance records
+
+Run 1 on 17 December 2026: MacBook Air M2 (16 GB, macOS 27.2.1), Python 3.15.2, revision `e60fef2` plus the alpha changes, Qwen3.5-4B Q4_K_M, llama.cpp `b13368`, reasoning and DFlash off. **8 of 8 gates passed.**
+
+| Gate | Result | Time |
+| --- | --- | ---: |
+| Cold start to prompt | Prompt shown; the model loads in the background | 0.20 s |
+| Ordinary chat | `READY`, as asked; time includes waiting for the model to load (cold) | 20.69 s |
+| Checked CSV answer | `query_csv` matched 3/3 rows; totals Home 3.7, Lab 0.3 | 7.42 s |
+| Denied write | Declined at the approval prompt; no file created | 9.12 s |
+| Approved edit | `read_file`, then one approved `edit_file`; file reads `The meeting starts at nine.` | 4.78 s |
+| Cancellation | Ctrl+C 8.35 s into the reply; back at the prompt | 0.12 s |
+| Next turn | `Paris` (warm) | 0.27 s |
+| Clean exit | Exit status 0; no `llama-server` left running | |
+
+**Historical false incompletion.** A successful CSV aggregate was followed by an invalid calculator proposal. The then-current footer marked the whole task incomplete based on the last operation. The earlier gate checked the totals alone and missed that contradiction.
+
+Run 2, after the footer change, with the same configuration: **8 of 8 gates passed** with matching results. Cold start 0.20 s, ordinary chat including model load 17.75 s, CSV 7.37 s (same extra `calculate`, now reported as `Last operation (calculate) unsuccessful`), denied write 9.25 s, approved edit 4.82 s, cancellation 0.11 s after Ctrl+C, next turn 0.27 s, clean exit. Its full record is [`2026-12-17-acceptance-qwen3.5-4b-m2.json`](../benchmarks/results/2026-12-17-acceptance-qwen3.5-4b-m2.json).
+
+**Negative control.** At the time, the only other installed GGUF, `d1-2B-Q8_0.gguf` (`lfm3` architecture), passed 1 of 8 gates: Raven started and loaded it on `b13041`, but llama.cpp refused chat because it is a decision model without text generation. Raven originally showed only `HTTP 501`; it now relays the runtime's reason and points to `/model`. The cancellation gate then pressed Ctrl+C at an idle prompt, which closes Raven (exit status 130), and no server was left running. This tests unsupported-model handling only. Record: [`2026-12-17-acceptance-d1-2b-m2.json`](../benchmarks/results/2026-12-17-acceptance-d1-2b-m2.json).
+
+Two runs on one machine show the gates work on this build; they do not establish a failure rate. The release tag is applied only to a commit whose acceptance run passes, and the record is regenerated for that exact commit.
+
+## Alternative chat models
+
+On 17 December 2026 we loaded three single-file Q4_K_M chat GGUFs on the same M2 with llama.cpp `b13041`, Python 3.15.2, an 8,192-token context, 192 output tokens per step, reasoning and DFlash off. See [model revisions, SHA-256 values, template capabilities, timings and replies](../benchmarks/results/2026-12-17-alpha1-m2/chat-models.json).
+
+| GGUF | Architecture | Switch to ready | Cancel to idle | Workspace |
+| --- | --- | ---: | ---: | --- |
+| SmolLM3 3B | smollm3 | 5.136 s | 63 ms | Unsupported |
+| Granite 3.3 2B Instruct | granite | 1.677 s | 63 ms | Unsupported |
+| SmolLM2 1.7B Instruct | llama | 1.256 s | 65 ms | Unsupported |
+
+We switched in table order. Each answered Paris, recalled 4739 after another turn, streamed at least three chunks before cancellation, then recalled the value again. An oversized prompt (`9!` repeated 5,000 times) failed without changing history. Recall worked again, and reset cleared the session. Granite and SmolLM2 sometimes added a period to digits-only replies. These are smoke checks. They do not test long-history summary fidelity or establish a performance ranking.
+
+All three templates reported a system role and `supports_tool_calls=false`. Separate lower-level requests for a read and a calculation produced raw unparseable calls or prose without execution. In the foreground, all six workspace requests now stop with guidance before generation. Each previous process exited on switch. A deliberately incomplete GGUF failed to start, the previous chat model was restored and the code was recalled. Switching to Qwen preserved recall. Switching to the d1 negative control and back to SmolLM3 left chat usable.
+
+## Preservation comparison
+
+### Alpha candidate
+
+Use the [protocol and submission guide](../benchmarks/README.md) to rerun this comparison. The case file is unchanged. Schema 2 records execution outcomes, per-turn measurements and hashes, applies the same prompt reuse policy in all arms, and restricts automated approvals to fixture edits.
+
+The Qwen3.5-4B reference run used temperature 0, seed 271828, reasoning and DFlash off and one 32,768-token slot on `b13368`. The [summary](../benchmarks/results/2026-12-17-alpha1-m2/summary.json) identifies the dirty source tree by hash. The [104 rows](../benchmarks/results/2026-12-17-alpha1-m2/results.jsonl) include all first attempts, repeat checks and the eight actions. Turn medians use 38 first-attempt conversational turns per arm. The TTFT clock stops at the first nonblank visible text.
+
+| Arm | Cases passed | Median visible TTFT | Median turn | Median scenario | Median decode tok/s | Median final input tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · Direct | 22/24 | 0.275 s | 0.374 s | 0.490 s | 21.27 | 31.5 |
+| B · Raven Chat | 22/24 | 1.475 s | 1.526 s | 1.765 s | 21.13 | 248.5 |
+| C · Workspace | 22/24 | 9.115 s | 9.229 s | 9.565 s | 21.23 | 1791.5 |
+
+Chat matched all 24 direct pass/fail decisions. Both failed IF6 and SI4. Workspace retained 21 of the 22 direct passes (95.5%), lost SI3 by adding prose to a yes/no response and gained IF6 by spelling KUCING correctly. On SI4 it gave the correct count in a sentence, which failed the number-only rule. Four repeated cases had stable pass/fail outcomes. These checks cover a narrow set of short prompts and allow some differences in formatting.
+
+Median turn time increased by 1.152 s in chat and 8.855 s with tools compared with the direct model. The rotation and fresh folders make prefix reuse uneven. The differences include extra prompt tokens, fitting and tool work. They do not isolate Python overhead or predict a continuous warm session.
+
+All eight actions passed in 106.62 s of action time. We saw nine successful operations and one expected denial. Reviewing the action text against the fixtures found no false success in eight cases and no false incomplete status among seven non-denial cases. MT5 invoked the calculator successfully. No first-attempt C conversation turn had a false incomplete status (0/38). The refusal in AC8 correctly left the file unchanged. AC7 included extra prose accepted by its permissive check. The AC6 repair matched the expected source structure. No generated code was executed.
+
+A separate [continuous session probe](../benchmarks/results/2026-12-17-alpha1-m2/session.json) used six short prompts per mode. It waited for prefix preparation between prompts and allowed only the calculator. Over five follow-ups per mode, median time to the first terminal output was 220 ms in chat and 264 ms in the same workspace. Median completion took 309 and 364 ms respectively. All twelve answers matched expectations. The probe used a 64-token ceiling and different prompts, so keep these timings separate from the comparison above.
+
+A further live run seeded 100 synthetic turns and triggered compaction with a 4,096-token output reservation. Raven recalled KESTREL, kept the 100 originals unchanged and returned in 76.99 s. This checks a single label in a repetitive history. See [how to reproduce both probes](#reproducing-measurements).
+
+### Earlier comparison
+
+Does Raven keep what the model can already do? [`benchmarks/preserve.py`](../benchmarks/README.md) runs 24 conversational cases (instruction following, short knowledge and reasoning, and multi-turn memory; 12 English, 6 Indonesian, 6 Malay) through three matched conditions on one server, and 8 action cases end to end. Every check is a deterministic string or file check fixed before the run. The method and its limits are in [`benchmarks/README.md`](../benchmarks/README.md); every answer is in [`results.jsonl`](../benchmarks/results/2026-12-17-qwen3.5-4b-m2/results.jsonl).
+
+Run on 17 December 2026: MacBook Air M2 (16 GB, macOS 27.2.1), Qwen3.5-4B Q4_K_M, llama.cpp `b13368`, temperature 0, fixed seed, reasoning and DFlash off.
+
+| Arm | Passed (of 24) | English (12) | Indonesian (6) | Malay (6) |
+| --- | ---: | ---: | ---: | ---: |
+| **A** Model directly, no Raven text | 22 | 11 | 5 | 6 |
+| **B** Raven chat | 22 | 11 | 5 | 6 |
+| **C** Raven with workspace tools | 22 | 10 | 6 | 6 |
+
+| Comparison | Retained | Lost | Gained | Both failed | Preservation | Net change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A → B | 22 | 0 | 0 | 2 | 100% | 0 |
+| A → C | 21 | 1 (SI3) | 1 (IF6) | 1 (SI4) | 95.5% | 0 |
+
+- **Raven chat preserved every case** and gave the same pass or fail as the bare model on all 24. Both failed the same two: IF6 (`KATUK` for "kucing" in capitals) and SI4 (counted 4 words in a 5-word quoted note).
+- **With tools, one loss and one gain.** SI3 asked "Is 17 a prime number? Answer yes or no." C answered `Yes, 17 is a prime number.`: correct, but it broke the requested format. C passed IF6 (`KUCING`). On SI4, C gave the right count (5) in a full sentence, so it failed the format check where A and B gave the wrong number.
+- **Unexpected tool calls in C: 3 of 24 cases.** In three multi-turn cases the model called `calculate` for arithmetic on numbers from an earlier message. One call succeeded. Two were rejected because the calculator accepts only numbers from the current message, and the final answers (17 and 2) were right. The archived conversation rows omit execution footers, so the historical false-incompletion rate cannot be recovered from these rows.
+- **Sentinel repeats** (IF1, SI2, MT2, MT5, three runs each) were stable in all three arms.
+- **Actions: 8 of 8 passed** in C: calculation (1234 × 5678), a CSV aggregate, two reads, an approved edit, repairing a failing function, an Indonesian request not to open a file (it was not opened), and a delete declined at the prompt (the file remained). No reply claimed a change that the files did not show. The two edits were verified by reopening the files, but Raven's project checks stayed partly inconclusive: static analysis reported `NOT_RUN` because the optional Pyflakes was not installed, and the edit to a text file also had no syntax check.
+
+Times are not comparable across arms here. Arm A disables prompt reuse, and arm C starts each case in a new empty folder, so its tool instructions are prefilled cold every time (median 7.6 s against 0.4 s for A and B). In a real session the workspace stays fixed and follow-up turns reuse the cache.
+
+**What this does and does not show.** One run per case on one machine and one model, with checks written by the maintainer: a regression signal for this build, not a measure of general quality. The uncertainty of one- or two-case differences is unknown. No blinded human review was done, and the action cases were not compared against the bare model with a generic tool harness.
+
 ## Qualification status
 
-Raven Core V1 is ready for supervised local use. Full Core V1 qualification remains open. The Core evaluation covered the terminal, local inference, memory, tools and bounded scheduling, with live tests on an Apple M2 MacBook Air (16 GiB, macOS 27.2.1) running llama.cpp b13171 and Qwen3.5-4B-Q4_K_M at 32,768 context tokens with reasoning and DFlash off.
+The earlier Core V1 evaluation covered the terminal, local inference, memory, tools and bounded scheduling, with live tests on an Apple M2 MacBook Air (16 GiB, macOS 27.2.1) running llama.cpp b13171 and Qwen3.5-4B-Q4_K_M at 32,768 context tokens with reasoning and DFlash off.
 
 | Platform | Runtime archive | Live evidence |
 | --- | --- | --- |
-| macOS arm64 | `bin-macos-arm64.tar.gz` with Metal | Apple M2 with 16 GB RAM, including the Default and earlier Advanced runtime measurements |
+| macOS arm64 | `bin-macos-arm64.tar.gz` with Metal | Apple M2 with 16 GB RAM, including the Default and earlier Qwen4 Ora (`qwen4exp`) runtime measurements |
 | macOS x86_64 | `bin-macos-x64.tar.gz` | Offline and mocked checks only |
 | Linux x86_64 and arm64 | `bin-ubuntu-x64.tar.gz` and `bin-ubuntu-arm64.tar.gz` | Offline and mocked checks only |
 | Windows x86_64 and arm64 | `bin-win-cpu-x64.zip` and `bin-win-cpu-arm64.zip` | Offline and mocked checks only |
@@ -50,7 +169,7 @@ The prepared run spent 5.97 s on background prefill. The first request reused 1,
 
 ## DFlash
 
-The tested M2 ran some code and JSON faster with DFlash and some prose and Indonesian/Malay slower. Under `b13368`, DFlash output equivalence beyond a smoke check is not qualified; see the known limitation in [Architecture](ARCHITECTURE.md#inference-runtime). The original qualification is recorded in InferLab EXP-002 ([commit `b51748f`](https://github.com/muhdaldiansyah/inferlab/tree/b51748f/experiments/EXP-002)).
+The tested M2 ran some code and JSON faster with DFlash and some prose and Indonesian/Malay slower. Under `b13368`, DFlash output equivalence beyond a smoke check is not qualified; see the known limitation in [Architecture](ARCHITECTURE.md#inference-runtime). These observations come from an earlier private study (InferLab EXP-002) whose raw records are not public; treat them as background until a public rerun exists. DFlash stays off by default.
 
 ## Documents
 
@@ -85,7 +204,7 @@ Loopback and Iroh RPC inference measured slower than local Apple Silicon inferen
 
 ## Web lookups
 
-The [web study in AI Engineering](https://github.com/muhdaldiansyah/ai-engineering/blob/fec99fafb7abe7d95a048f406a113a7b53580878/experiments/raven-web/README.md) includes the measurements, source checks and reproduction steps. On 15 December 2026 the M2 replay found the right information in 17 of 21 answerable questions. Only 12 also passed a separate check of the linked page content. Direct release records agreed with a second publisher view in eight checks. This small study does not establish general web reliability. Use the release forms for current versions.
+This summary comes from a private study whose raw records are not public. On 15 December 2026 the M2 replay found the right information in 17 of 21 answerable questions. Only 12 also passed a separate check of the linked page content. Direct release records agreed with a second publisher view in eight checks. This small study does not establish general web reliability. Use the release forms for current versions.
 
 ## Regression history
 
@@ -97,14 +216,18 @@ Regression counts are tied to the revision that produced them and are not a stat
 | Seamless Connectivity V1 | 660 passed, 0 failed, 0 skipped, including the two-process PTY live-model smoke check. |
 | 14 December 2026, shared foreground benchmark | 489-test qualification on the same Python versions (see [Research records](#research-records)). |
 
-Continuous integration runs the full suite on Ubuntu with Python 3.12 for every pull request and push to `main`.
+The alpha working tree ran 721 tests on each of Python 3.12.16 and 3.15.2 on the M2 with optional packages. Each passed 720 and skipped one Windows-only check. A fresh Python 3.12 environment without optional packages passed 677 and skipped 44. No live model is required for these suites.
+
+The [CI workflow](../.github/workflows/regression.yml) specifies the full Ubuntu suite with optional packages, standard-library-only Ubuntu and macOS runs, and portable Windows checks on Python 3.12 and 3.15. Check actual job results on the candidate commit. CI skips live inference and physical terminal acceptance.
 
 ## Research records
 
-The local AI Engineering branch `study/unified-conversation` contains the research records.
+Earlier research was recorded in a private repository and is not publicly available. Its findings are background for hypotheses, not evidence for this revision:
 
-- `experiments/raven-unified/README.md` documents dialogue quality, failures, and approval costs. The study results are pinned at AI Engineering commit `9ecf1f71b640bc9cf0ce5261735a70d013750ad8`.
-- `case-studies/raven-interactive-turns-2026-12-14.md` preserves the previous shared foreground benchmark, reproduction steps, and its 489-test qualification on the same Python versions.
+- A unified-conversation study compared dialogue quality, failures and approval costs. In one fresh comparison the candidate completed 10 of 12 turns against 8 of 12 for the earlier workspace, taking 62.01 s against 49.26 s including preparation and before human approval time; another comparison tied at 12 of 18. The study itself concluded that these small exercises did not establish a general improvement. Neither measured the current revision.
+- An interactive-turns case study (14 December 2026) recorded the previous shared foreground benchmark and its 489-test qualification.
+
+New studies should be published with this repository under `benchmarks/`, including their losses; see [Preservation comparison](#preservation-comparison).
 
 ## Reproducing measurements
 

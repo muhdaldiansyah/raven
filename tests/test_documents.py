@@ -18,6 +18,10 @@ from raven.agent import documents
 from raven.agent.verification import VerificationTurn
 from raven.engine.stream import ToolCall, _StreamOutcome
 from raven.paths import _DOCUMENTS_DIR, local_path
+from raven.setup.dependencies import documents_available
+
+# Office and PDF round trips need the optional document wheels (python3 -m raven.setup.installer).
+requires_documents = unittest.skipUnless(documents_available(), "optional document wheels are not installed")
 
 
 def parts(data):
@@ -55,6 +59,7 @@ class DocumentTests(unittest.TestCase):
         for name in before:
             self.assertEqual(before[name], after[name], name)
 
+    @requires_documents
     def test_all_seven_formats_through_approved_tools(self):
         cases = [
             ("txt", "Gate 12\r\nCafé\r\n", "12", "17"),
@@ -117,6 +122,7 @@ class DocumentTests(unittest.TestCase):
                 self.assertIn("Permanently delete", self.requests[-1].summary)
                 self.assertIn(str(self.root), self.requests[-1].summary)
 
+    @requires_documents
     def test_word_table_mixed_styles_header_and_unrelated_parts(self):
         from docx import Document
         doc = Document()
@@ -140,6 +146,7 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(again.tables[0].cell(0, 0).text, "Next meeting")
         self.assertEqual(again.sections[0].header.paragraphs[0].text, "Confidential")
 
+    @requires_documents
     def test_slide_order_notes_and_text_format(self):
         from pptx import Presentation
         path = self.root / "review.pptx"
@@ -161,6 +168,7 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(slide.shapes[1].text, "Complete")
         self.assertEqual(slide.notes_slide.notes_text_frame.text, "Speaker notes")
 
+    @requires_documents
     def test_shared_strings_numeric_styles_formula_and_other_sheet(self):
         from xlsxwriter import Workbook
         path = self.root / "sales.xlsx"
@@ -188,6 +196,7 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual((cells["B1"].get("s"), cells["B1"].findtext("{*}v")), ("1", "21"))
         self.assertEqual(cells["C1"].findtext("{*}f"), "B1*2")
 
+    @requires_documents
     def test_protected_sheet_and_signed_package_stay_intact(self):
         from xlsxwriter import Workbook
         path = self.root / "locked.xlsx"
@@ -206,6 +215,7 @@ class DocumentTests(unittest.TestCase):
             self.assertIn(reason, failure.error)
             self.assertEqual(path.read_bytes(), before)
 
+    @requires_documents
     def test_xlsx_treats_data_as_values(self):
         path = self.root / "codes.xlsx"
         self.perform("write_file", path.name, content="001,=1+2,https://example.com,12.75")
@@ -216,6 +226,7 @@ class DocumentTests(unittest.TestCase):
         self.assertIsNone(sheet.find(".//{*}hyperlink"))
         self.assertIn(b"001", package["xl/sharedStrings.xml"])
 
+    @requires_documents
     def test_pdf_multiple_appends_and_unsupported_changes(self):
         from pypdf import PdfReader, PdfWriter
         path = self.root / "receipt.pdf"
@@ -259,6 +270,7 @@ class DocumentTests(unittest.TestCase):
             package.writestr("word/document.xml", '<!DOCTYPE x [<!ENTITY a "abc">]><x>&a;</x>')
         self.assertFalse(self.ws.read_file("unsafe.docx").ok)
 
+    @requires_documents
     def test_large_document_freshness_rechecked_before_publish(self):
         path = self.root / "archive.docx"
         self.perform("write_file", path.name, content="Draft")

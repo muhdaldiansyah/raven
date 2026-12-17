@@ -13,6 +13,7 @@ from raven.models.manager import managed_models
 from raven.setup.readiness import prepare
 from raven.text import _sanitize
 from raven.tui.dependencies import _interactive_terminal, _load_tui
+from raven.tui.foreground import UNSUPPORTED_TOOLS
 from raven.tui.plain import _run_turn, _plain_interactive
 from raven.tui.app import _tui
 
@@ -40,7 +41,7 @@ def run(args) -> int:
         messaging_only = getattr(args, "messaging_only", False)
         deferred = messaging_only or (interactive and not getattr(args, "setup", False))
         if not deferred:
-            prepare(interactive=interactive, tui=use_tui)
+            prepare(interactive=interactive, tui=use_tui, explicit=getattr(args, "setup", False))
         if use_tui:
             try:
                 _load_tui()
@@ -81,7 +82,10 @@ def _stateless(args, agent) -> int:
     with managed_server(spinner=False) as server:
         port, alias, child, _ = server.connection
         profile = server.profile
-        capacity = profiles.active_capacity(profile, _runtime_capabilities(port).context)
+        capabilities = _runtime_capabilities(port)
+        if agent and capabilities.tools is False:
+            raise RavenError(UNSUPPORTED_TOOLS)
+        capacity = profiles.active_capacity(profile, capabilities.context)
         if type(capacity) is not int or capacity < 2:
             # The non-Default launch configuration is not proof of an
             # effective slot allocation. Never bypass exact fitting.

@@ -16,7 +16,7 @@ from raven.owner.console import COMMANDS, PERSONAL
 from raven.chat.session import ArchiveCapacityError, ConversationSession
 from raven.chat.context_projection import context_failure_outcome
 from raven.chat import DEFAULT_MAX_TOKENS
-from .foreground import Foreground, InteractiveSession
+from .foreground import STANDING_READS, Foreground, InteractiveSession
 from .commands import WEB_USAGE
 from raven.engine.control import _confirm_idle
 from raven.engine import speculative
@@ -137,7 +137,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         sys.stdout.flush()
     elapsed = time.monotonic() - started
 
-    status = 0
+    # A one-shot invocation exposes its execution verdict to the calling shell.
+    status = int(not interactive and reply.check_outcome in ("incomplete", "unverified"))
     if reply.finish == "length":
         print("[Truncated response] Output token limit reached.", file=sys.stderr, flush=True)
         status = 1
@@ -179,7 +180,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
     glyphs = glyphs or _select_glyphs()
     agent, manager, max_tokens = chat.agent, chat.manager, chat.max_tokens
     session = chat.history
-    ws_line = f"{_sanitize(agent.scope)}\n" if agent is not None else ""
+    ws_line = f"{_sanitize(agent.scope)}\n{STANDING_READS}\n" if agent is not None else ""
     print(f"Raven ({_sanitize(label)})\n{ws_line}", end="", flush=True)
     if manager is not None and port is None and manager.begin_startup():
         print("Preparing local AI in the background. Use /status for progress.", flush=True)
@@ -240,14 +241,17 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             print(WEB_USAGE)
             continue
         if command == "/help":
-            print(PEER_HELP)
-            print("Switch recipients: /online to pick a friend, /leave to return to Raven (Up/Down in full TUI).")
-            print(WEB_USAGE)
-            print("Type ‘open my memory’ to draft personal requests with ‘Raven, ’. See /memory for controls.")
-            print("/model selects a local model and reasoning mode. /workspace DIR enables coding tools. "
+            print("/model selects a local model and reasoning mode. Chat has no tools. "
+                  "/workspace DIR enables file tools, calculate and query_csv. "
                   "/chat disables tools and keeps the conversation. "
-                  "/reset starts a new conversation. /status shows context. /quit or /exit closes Raven.\n"
-                  "Ctrl-C cancels a response or exits at the prompt.\n")
+                  "/reset starts a new conversation. /status shows context and active tools. "
+                  "/quit or /exit closes Raven.\n"
+                  "Ctrl-C cancels a response or exits at the prompt.")
+            print("Type ‘open my memory’ to draft personal requests with ‘Raven, ’. See /memory for controls.")
+            print(WEB_USAGE)
+            print("\nPeer networking (experimental, off until /online):")
+            print(PEER_HELP)
+            print("Switch recipients: /online to pick a friend, /leave to return to Raven (Up/Down in full TUI).\n")
             continue
         if (command.partition(" ")[0] in COMMANDS or command in PERSONAL) and not (
                 sys.stdin.isatty() and sys.stdout.isatty()):
@@ -266,6 +270,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
         if command == "/status":
             print(session.status())
             print(_sanitize(chat.owner.status()))
+            print(_sanitize(chat.tools_status()))
             if manager is not None:
                 startup = manager.startup_status()
                 if manager.starting or manager.runtime is None:
@@ -331,7 +336,7 @@ def _select_model(manager: ModelManager) -> None:
     if not choices:
         print(_sanitize(unavailable(category)))
         return
-    if category == "Custom":
+    if category == "Installed":
         for item in incomplete():
             print(_sanitize(f"Not loadable, incomplete: {item}"))
     for i, model in enumerate(choices, 1):

@@ -144,6 +144,10 @@ class Workspace:
         else:
             rel = candidate
 
+        if os.name == "nt" and (rel.anchor or any(":" in part or part.endswith((" ", "."))
+                                                  for part in rel.parts)):
+            raise WorkspaceError("Drive-relative paths, aliases and alternate streams are not allowed")
+
         # Walk component by component to block traversal and symlink escapes.
         current = self.root
         for part in rel.parts:
@@ -154,6 +158,8 @@ class Workspace:
             if for_write and part.casefold() == ".git":
                 raise WorkspaceError("Direct writes inside .git are not allowed")
             nxt = current / part
+            if os.name == "nt" and nxt.is_junction():
+                raise WorkspaceError("Workspace junctions are not supported")
             if nxt.is_symlink():
                 if for_write:
                     raise WorkspaceError(f"Refusing to write through symlink: {raw}")
@@ -187,7 +193,8 @@ class Workspace:
 
     def _read_bytes_safe(self, path: Path, max_bytes: int = MAX_READ_BYTES) -> tuple[bytes, os.stat_result]:
         self.verify_root()
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+                 | getattr(os, "O_BINARY", 0))
         try:
             fd = os.open(path, flags)
         except OSError as exc:
@@ -316,8 +323,9 @@ class Workspace:
         for directory, dirs, names in os.walk(target, followlinks=False):
             if cancel_event is not None and cancel_event.is_set():
                 raise KeyboardInterrupt
-            dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS and not _is_secret_path(Path(d)))
             parent = Path(directory)
+            dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS and not _is_secret_path(Path(d))
+                             and not (os.name == "nt" and (parent / d).is_junction()))
             for name in sorted(names):
                 if cancel_event is not None and cancel_event.is_set():
                     raise KeyboardInterrupt
@@ -464,7 +472,7 @@ class Workspace:
             previous, metadata = self._read_bytes_safe(target, file_limit(target))
             expected = self._fingerprints.get(target)
             if expected is None:
-                return _edit_failure("INVALID_EDIT", f"Read {self.rel(target)} with read_file before editing it.")
+                return _edit_failure("INVALID_EDIT", "Read the target with read_file before editing it.")
             if self._make_fingerprint(previous, metadata) != expected:
                 raise StaleFile(f"Stale file: {self.rel(target)} changed externally since last read; re-read before editing.")
             suffix = target.suffix.lower()

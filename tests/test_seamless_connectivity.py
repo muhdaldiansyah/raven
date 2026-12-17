@@ -214,7 +214,7 @@ class ConsoleAndTUITests(unittest.TestCase):
             # /offline cleanly closes network and resets talking state.
             fake_net = Mock()
             ui.network = fake_net
-            ui.talking = ("a" * 64, "Aldi")
+            ui.talking = ("a" * 64, "Mira")
             with patch("raven.peers.console.interactive", return_value=True):
                 self.assertIn("Offline", ui.handle("/offline"))
             fake_net.close.assert_called_once()
@@ -234,8 +234,8 @@ class ConsoleAndTUITests(unittest.TestCase):
             directory = {
                 "requests": [],
                 "legacy_pending": [],
-                "friends": [(k_friend, "Aldi", "online", False)],
-                "nearby": [(k_spoof, "Aldi"), (k_win1, "Windows Raven"), (k_win2, "Windows Raven")],
+                "friends": [(k_friend, "Mira", "online", False)],
+                "nearby": [(k_spoof, "Mira"), (k_win1, "Windows Raven"), (k_win2, "Windows Raven")],
                 "discovery_active": True,
                 "discovery_error": None,
             }
@@ -244,14 +244,14 @@ class ConsoleAndTUITests(unittest.TestCase):
             self.assertIn("Friends", menu)
             self.assertIn("Nearby", menu)
             # Duplicate names disambiguated with short IDs; saved friend stays under Friends.
-            self.assertIn(f"1. Aldi [{k_friend[:6]}] — Online", menu)
-            self.assertIn(f"2. Aldi [{k_spoof[:6]}]", menu)
+            self.assertIn(f"1. Mira [{k_friend[:6]}] — Online", menu)
+            self.assertIn(f"2. Mira [{k_spoof[:6]}]", menu)
             self.assertIn(f"3. Windows Raven [{k_win1[:6]}]", menu)
             self.assertIn(f"4. Windows Raven [{k_win2[:6]}]", menu)
 
             # Cancelling menu returns cleanly; ordinary input "y" while talking is sent as chat, NEVER pairing consent!
             self.assertIn("cancelled", ui.handle("").lower())
-            ui.talking = (k_friend, "Aldi")
+            ui.talking = (k_friend, "Mira")
             ui.network.call.side_effect = lambda fn, **kw: 1.5
             self.assertIn("Delivered", ui.handle("y"))
 
@@ -282,7 +282,7 @@ class ConsoleAndTUITests(unittest.TestCase):
 
         fake_dir = {
             "requests": [], "legacy_pending": [],
-            "friends": [("a" * 64, "Aldi", "online", False)],
+            "friends": [("a" * 64, "Mira", "online", False)],
             "nearby": [("b" * 64, "Windows Raven")],
             "discovery_active": True, "discovery_error": None,
         }

@@ -1,5 +1,7 @@
 # Third-Party Notices
 
+Raven's own source code is licensed under the Apache License 2.0; see [LICENSE](LICENSE). This file covers the separate components that Raven downloads or uses.
+
 Raven does not redistribute the components below. Setup downloads them from the pinned upstream locations listed here, and each component keeps its own license. Runtime and model downloads are verified against pinned sizes and SHA-256 values; Python packages are installed from PyPI into Raven's private `.raven/` folder, and their license files accompany the installed packages.
 
 ## Inference runtime and models
@@ -14,10 +16,9 @@ The GGUF files are modified forms (converted and quantized) of the original mode
 upstream repositories ships a NOTICE file. The Apache-2.0 text below is the text as
 published in `Qwen/Qwen3.5-4B` @ `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`.
 
-InferLab records provenance and qualification in `experiments/EXP-002/PROVENANCE.md` and `REPORT.md`.
-[InferLab commit `b51748f`](https://github.com/muhdaldiansyah/inferlab/tree/b51748f/experiments/EXP-002)
+The pinned upstream revisions above are the public provenance record. An earlier private study (InferLab EXP-002) recorded the same provenance and is not publicly available.
 
-Models you select yourself, including the optional Advanced model and any custom GGUF in `models/`, are never downloaded by Raven and remain under their own licenses.
+Models you select yourself, including the optional Qwen4 Ora model and any other GGUF in `models/`, are never downloaded by Raven and remain under their own licenses.
 
 ## Python packages
 

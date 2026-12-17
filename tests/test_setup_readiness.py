@@ -216,8 +216,12 @@ class ReadinessTests(unittest.TestCase):
         self.install_runtime()
         self.tui_ready = True
         self.write_model(registry.DEFAULT_MODEL)
-        with self.offline():  # a ready installation without Pyflakes still starts offline, unasked
-            self.assertEqual(self.start(answer=None)[0], 0)
+        # A ready installation without Pyflakes starts unasked; only an explicit --setup offers it.
+        self.assertTrue(readiness.assess(tui=True).ready)
+        self.assertEqual(readiness.assess(tui=True, explicit=True).keys, {"pyflakes"})
+        status, err, ui = self.start(answer="n")
+        self.assertEqual((status, ui.called, self.requests), (0, True, []), err)
+        self.assertIn("Optional components skipped", err)
         self.tui_ready = False
         plan = readiness.assess(tui=True)
         self.assertEqual(plan.keys, {"tui", "pyflakes"})
@@ -243,9 +247,8 @@ class ReadinessTests(unittest.TestCase):
             install.assert_not_called()
             self.assertEqual(self.start()[0], 0)
             install.assert_called_once_with(self.root)
-            with self.offline():
-                self.assertEqual(self.start(answer=None)[0], 0)
-            install.assert_called_once()
+            self.assertTrue(readiness.assess(tui=True).ready)  # automatic starts never re-ask
+            self.assertEqual(readiness.assess(tui=True, explicit=True).keys, {"documents"})
 
     def test_declined_setup_downloads_nothing(self):
         status, err, ui = self.start(answer="n")

@@ -3,40 +3,41 @@
 Covers all 18 verification criteria, including unit checks, prompt_toolkit interactive
 TUI tests, and a real 80x24 PTY end-to-end interactive TUI test.
 """
-import fcntl
 import importlib.util
 import os
 from pathlib import Path
-import pty
 import re
 import select
 import struct
 import subprocess
 import sys
 import tempfile
-import termios
 import threading
 import time
 import unittest
 from unittest.mock import Mock, patch
 
+if os.name == "posix":
+    import fcntl
+    import pty
+    import termios
+
 from raven.chat import turn
 from raven.glyphs import _ASCII_GLYPHS, _UNICODE_GLYPHS
-from raven.peers.console import ALIASES, COMMANDS, Peers, SendOutcome
+from raven.peers.console import ALIASES, COMMANDS, Peers
 from raven.peers.store import Book
 from raven.tui import app as tui_app
-from raven.tui import layout, markdown, render
+from raven.tui import layout, render
 from raven.tui.composer import Composer
 from raven.tui.dependencies import _load_tui
-from raven.tui.foreground import InteractiveSession
 
 
 class UnifiedRenderingAndStyleTests(unittest.TestCase):
     def test_message_and_history_styling_never_dims_conversation_content(self):
         entries = [
-            render.ConversationEntry("event", "Connected to kraigerf.", level="success"),
+            render.ConversationEntry("event", "Connected to teammate.", level="success"),
             render.ConversationEntry("message", "Hello!", sender="You", delivery=("delivered", "Delivered · 20 ms")),
-            render.ConversationEntry("message", "Hello Aldi!", sender="kraigerf"),
+            render.ConversationEntry("message", "Hello Mira!", sender="teammate"),
             render.ConversationEntry("message", "How are you?", sender="You", delivery=("delivered", "Delivered · 34 ms")),
             render.ConversationEntry("event", "Warning: Connection interrupted.", level="warn"),
             render.ConversationEntry("event", "Connection restored.", level="success"),
@@ -45,10 +46,10 @@ class UnifiedRenderingAndStyleTests(unittest.TestCase):
         plain = "".join(t for _, t in frags)
 
         # Single-line compact format and explicit semantic labels, no decorative icons.
-        self.assertIn("Connected to kraigerf.\n", plain)
+        self.assertIn("Connected to teammate.\n", plain)
         self.assertNotIn("✓", plain)
         self.assertIn("You › Hello!\n", plain)
-        self.assertIn("kraigerf › Hello Aldi!\n", plain)
+        self.assertIn("teammate › Hello Mira!\n", plain)
         self.assertIn("You › How are you?\n", plain)
         self.assertIn("Delivered · 34 ms\n", plain)
         self.assertNotIn("Delivered · 20 ms", plain)  # Earlier replied message stays compact
@@ -56,17 +57,17 @@ class UnifiedRenderingAndStyleTests(unittest.TestCase):
         self.assertIn("Connection restored.\n", plain)
 
         # Verify exact semantic classes: message content is ALWAYS normal foreground (""), never muted/dim.
-        for expected_msg in ("Hello!", "Hello Aldi!", "How are you?"):
+        for expected_msg in ("Hello!", "Hello Mira!", "How are you?"):
             matched = [s for s, t in frags if expected_msg in t]
             self.assertTrue(matched, expected_msg)
             self.assertTrue(all(s == "" for s in matched), (expected_msg, matched))
 
         # Verify sender names use accent class:sender.
         self.assertTrue(any(s == "class:sender" and "You › " in t for s, t in frags))
-        self.assertTrue(any(s == "class:sender" and "kraigerf › " in t for s, t in frags))
+        self.assertTrue(any(s == "class:sender" and "teammate › " in t for s, t in frags))
 
         # Verify system event semantic styles.
-        self.assertTrue(any(s == "class:success" and "Connected to kraigerf." in t for s, t in frags))
+        self.assertTrue(any(s == "class:success" and "Connected to teammate." in t for s, t in frags))
         self.assertTrue(any(s == "class:success" and "Connection restored." in t for s, t in frags))
         self.assertTrue(any(s == "class:warn" and "Warning: Connection interrupted." in t for s, t in frags))
         self.assertTrue(any(s == "class:muted" and "Delivered · 34 ms" in t for s, t in frags))
@@ -83,15 +84,15 @@ class UnifiedRenderingAndStyleTests(unittest.TestCase):
     def test_raven_markdown_and_restored_history_use_same_readable_format(self):
         entries = [
             render.ConversationEntry("message", "Hello!", sender="You"),
-            render.ConversationEntry("message", "Hello Aldi!\n\n- item one", sender="Raven", markdown=True,
+            render.ConversationEntry("message", "Hello Mira!\n\n- item one", sender="Raven", markdown=True,
                                      footer="0.40s total · 0.10s TTFT · 40.0 tok/s · 10 in · 5 out"),
         ]
         frags = render._format_conversation(entries, 80, _UNICODE_GLYPHS)
         plain = "".join(t for _, t in frags)
-        self.assertIn("You › Hello!\nRaven › Hello Aldi!\n", plain)
+        self.assertIn("You › Hello!\nRaven › Hello Mira!\n", plain)
         self.assertIn("• item one", plain)
         # Neither user nor Raven prose uses muted/dim styling.
-        for phrase in ("Hello!", "Hello Aldi!", "item one"):
+        for phrase in ("Hello!", "Hello Mira!", "item one"):
             matched = [s for s, t in frags if phrase in t]
             self.assertTrue(matched, phrase)
             self.assertTrue(all("muted" not in s and "dim" not in s for s in matched), (phrase, matched))
@@ -102,14 +103,14 @@ class UnifiedRenderingAndStyleTests(unittest.TestCase):
         entries = [
             render.ConversationEntry("message", "First", sender="You", delivery=("sending", "Sending...")),
             render.ConversationEntry("message", "Second", sender="You", delivery=("unconfirmed", "Warning: Delivery unconfirmed.")),
-            render.ConversationEntry("message", "Third", sender="You", delivery=("failed", "Error: Failed to deliver to kraigerf. Peer is unreachable.")),
+            render.ConversationEntry("message", "Third", sender="You", delivery=("failed", "Error: Failed to deliver to teammate. Peer is unreachable.")),
         ]
         frags = render._format_conversation(entries, 80, _UNICODE_GLYPHS)
         plain = "".join(t for _, t in frags)
         self.assertNotIn("Delivered", plain)
         self.assertIn("Sending...", plain)
         self.assertIn("Warning: Delivery unconfirmed.", plain)
-        self.assertIn("Error: Failed to deliver to kraigerf. Peer is unreachable.", plain)
+        self.assertIn("Error: Failed to deliver to teammate. Peer is unreachable.", plain)
         self.assertTrue(any(s == "class:muted" and "Sending..." in t for s, t in frags))
         self.assertTrue(any(s == "class:warn" and "Warning: Delivery unconfirmed." in t for s, t in frags))
         self.assertTrue(any(s == "class:error" and "Error: Failed to deliver" in t for s, t in frags))
@@ -162,17 +163,17 @@ class PeerRoutingAndOnlineCommandTests(unittest.TestCase):
     def test_online_reuses_active_network_without_restarting_and_filters_recipients(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            book = Book(root, "Aldi")
+            book = Book(root, "Mira")
             self.addCleanup(book.db.close)
             k1, k2, k_pending, k_blocked = "a" * 64, "b" * 64, "c" * 64, "d" * 64
-            book.set(k1, "kraigerf", "127.0.0.1:5001", "friend")
+            book.set(k1, "teammate", "127.0.0.1:5001", "friend")
             book.set(k2, "Windows Raven", "127.0.0.1:5002", "friend")
             book.set(k_pending, "PendingUser", "127.0.0.1:5003", "pending")
             book.set(k_blocked, "BlockedUser", "", "blocked")
 
             fake_dir = {
                 "requests": [], "legacy_pending": [(k_pending, "PendingUser")],
-                "friends": [(k1, "kraigerf", "online", False), (k2, "Windows Raven", "online", False)],
+                "friends": [(k1, "teammate", "online", False), (k2, "Windows Raven", "online", False)],
                 "nearby": [("e" * 64, "UnpairedDevice")],
                 "discovery_active": True, "discovery_error": None,
             }
@@ -198,26 +199,26 @@ class PeerRoutingAndOnlineCommandTests(unittest.TestCase):
                 menu1 = ui.handle("1")
                 self.assertEqual(net_cls.call_count, 1)
                 self.assertIn("Online on your LAN", menu1)
-                self.assertIn("kraigerf", menu1)
+                self.assertIn("teammate", menu1)
                 self.assertIn("Windows Raven", menu1)
                 ui.handle("")  # Cancel selection
 
                 # Second /online opens menu WITHOUT restarting Network!
                 menu2 = ui.handle("/online")
                 self.assertEqual(net_cls.call_count, 1)
-                self.assertIn("kraigerf", menu2)
+                self.assertIn("teammate", menu2)
                 ui.handle("")
 
                 # Recipients list includes ONLY Raven + approved friends (no pending, blocked, or nearby!).
                 recs = ui.recipients()
-                self.assertEqual(recs, [(None, "Raven"), (k1, "kraigerf"), (k2, "Windows Raven")])
+                self.assertEqual(recs, [(None, "Raven"), (k1, "teammate"), (k2, "Windows Raven")])
 
                 # Compatibility aliases work through the same implementation.
                 self.assertEqual(set(ALIASES), {"/talk", "/leave", "/invite", "/add"})
                 self.assertEqual([c for c, _ in COMMANDS], ["/online", "/friends", "/offline"])
                 talk_menu = ui.handle("/talk")
                 self.assertEqual(net_cls.call_count, 1)
-                self.assertIn("kraigerf", talk_menu)
+                self.assertIn("teammate", talk_menu)
                 ui.handle("")
 
                 # /offline shuts down cleanly and shrinks recipients back to [Raven].
@@ -254,8 +255,8 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
             self.addCleanup(net_exec.shutdown, wait=True)
 
             def _init_book():
-                b = Book(root, "Aldi")
-                b.set(k1, "kraigerf", "127.0.0.1:5001", "friend")
+                b = Book(root, "Mira")
+                b.set(k1, "teammate", "127.0.0.1:5001", "friend")
                 b.set(k2, "Windows Raven", "127.0.0.1:5002", "friend")
                 b.record(k1, True, "Earlier hi")
                 b.record(k1, False, "Earlier reply")
@@ -276,7 +277,7 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
                 def talk_directory(self, wait=0.45):
                     return {
                         "requests": [], "legacy_pending": [],
-                        "friends": [(k1, "kraigerf", "online", False), (k2, "Windows Raven", "online", False)],
+                        "friends": [(k1, "teammate", "online", False), (k2, "Windows Raven", "online", False)],
                         "nearby": [], "discovery_active": True, "discovery_error": None,
                     }
 
@@ -342,9 +343,9 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
                     events["raven1"].set()
                 if "How should Raven connect" in emitted:
                     events["choice"].set()
-                if "1. kraigerf" in emitted and "Select:" in emitted:
+                if "1. teammate" in emitted and "Select:" in emitted:
                     events["online_menu"].set()
-                if "To kraigerf ❯ Type a message..." in live and "Connected to kraigerf." in emitted:
+                if "To teammate ❯ Type a message..." in live and "Connected to teammate." in emitted:
                     events["connected_k1"].set()
                 if "Delivered · 34 ms" in emitted and "You › How are you?" in emitted and "Ready" in live:
                     events["sent_k1"].set()
@@ -352,9 +353,9 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
                     events["switched_k2"].set()
                 if events["switched_k2"].is_set() and "To Raven ❯ Type a message..." in live:
                     events["switched_raven"].set()
-                if events["switched_raven"].is_set() and "To kraigerf ❯ Type a message..." in live:
+                if events["switched_raven"].is_set() and "To teammate ❯ Type a message..." in live:
                     events["switched_k1_again"].set()
-                if "Error: Failed to deliver to kraigerf" in emitted and "Ready" in live:
+                if "Error: Failed to deliver to teammate" in emitted and "Ready" in live:
                     events["k1_failed"].set()
                 if "Warning: Delivery unconfirmed." in emitted and "Ready" in live:
                     events["k1_unconfirmed"].set()
@@ -398,13 +399,13 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
                         pipe.send_text("Hello Raven\r")
                         self.assertTrue(events["raven1"].wait(4), "raven turn 1")
 
-                        # 16: /online discovers and connects to kraigerf
+                        # 16: /online discovers and connects to teammate
                         pipe.send_text("/online\r")
                         self.assertTrue(events["choice"].wait(4), "/online network choice")
                         pipe.send_text("1\r")
                         self.assertTrue(events["online_menu"].wait(4), "/online menu")
                         pipe.send_text("1\r")
-                        self.assertTrue(events["connected_k1"].wait(4), "connected kraigerf")
+                        self.assertTrue(events["connected_k1"].wait(4), "connected teammate")
 
                         # 8: Outgoing peer message appears immediately + confirmed delivery
                         pipe.send_text("How are you?\r")
@@ -415,33 +416,33 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
                         time.sleep(0.05)
                         pipe.send_bytes(b"\x1b[B")  # Down while composing
                         time.sleep(0.05)
-                        self.assertIn("To kraigerf ❯ draft text", live_rows_latest[0])
+                        self.assertIn("To teammate ❯ draft text", live_rows_latest[0])
                         pipe.send_bytes(b"\x03")  # Clear draft
                         time.sleep(0.05)
 
-                        # 3 & 4: Cyclic Down switching: kraigerf -> Windows Raven -> Raven -> kraigerf
+                        # 3 & 4: Cyclic Down switching: teammate -> Windows Raven -> Raven -> teammate
                         pipe.send_bytes(b"\x1b[B")  # -> Windows Raven
                         self.assertTrue(events["switched_k2"].wait(4), "switch to Windows Raven")
 
-                        # 14: Incoming message from kraigerf while on Windows Raven NEVER switches recipient!
-                        rid = net_exec.submit(book.record, k1, False, "Ping from kraigerf").result()
-                        event_cb_holder[0](("message", k1, "kraigerf", "Ping from kraigerf", rid))
+                        # 14: Incoming message from teammate while on Windows Raven NEVER switches recipient!
+                        rid = net_exec.submit(book.record, k1, False, "Ping from teammate").result()
+                        event_cb_holder[0](("message", k1, "teammate", "Ping from teammate", rid))
                         time.sleep(0.15)
                         self.assertIn("To Windows Raven ❯", live_rows_latest[0])
 
                         pipe.send_bytes(b"\x1b[B")  # -> Raven
                         self.assertTrue(events["switched_raven"].wait(4), "switch back to Raven")
 
-                        # 4: Cyclic Up switching (opposite direction): Raven -> Windows Raven -> kraigerf
+                        # 4: Cyclic Up switching (opposite direction): Raven -> Windows Raven -> teammate
                         pipe.send_bytes(b"\x1b[A")  # -> Windows Raven
                         time.sleep(0.1)
                         self.assertIn("To Windows Raven ❯", live_rows_latest[0])
-                        pipe.send_bytes(b"\x1b[A")  # -> kraigerf
+                        pipe.send_bytes(b"\x1b[A")  # -> teammate
                         self.assertTrue(events["switched_k1_again"].wait(4), "switch back to k1")
                         # Switching recipients must NEVER trigger an LLM call!
                         self.assertEqual(len(llm_prompts), 1)
 
-                        # 13: Delivery failure when kraigerf disconnects, unconfirmed, then restored!
+                        # 13: Delivery failure when teammate disconnects, unconfirmed, then restored!
                         send_mode["k1"] = "fail"
                         pipe.send_text("Offline check\r")
                         self.assertTrue(events["k1_failed"].wait(4), "failed delivery")
@@ -486,13 +487,13 @@ class InteractiveTUIUnifiedTests(unittest.TestCase):
             # 15: LLM only saw personal Raven turns, NEVER peer messages or system events!
             self.assertEqual(llm_prompts, ["Hello Raven", "Second Raven question"])
             self.assertEqual(llm_contexts, [[], [("Hello Raven", "Raven reply 1")]])
-            # 10: Check no duplicate messages in final kraigerf render after switching!
+            # 10: Check no duplicate messages in final teammate render after switching!
             all_out = "".join(output.written)
-            self.assertIn("kraigerf › Ping from kraigerf", all_out)
-            # Verify kraigerf's restored conversation did not duplicate "Earlier hi" within a single redraw.
-            last_k1_block = all_out.split("Connected to kraigerf.")[-1]
+            self.assertIn("teammate › Ping from teammate", all_out)
+            # Verify teammate's restored conversation did not duplicate "Earlier hi" within a single redraw.
+            last_k1_block = all_out.split("Connected to teammate.")[-1]
             self.assertEqual(last_k1_block.count("You › How are you?"), 1)
-            self.assertEqual(last_k1_block.count("kraigerf › Ping from kraigerf"), 1)
+            self.assertEqual(last_k1_block.count("teammate › Ping from teammate"), 1)
 
     def test_real_80x24_pty_interactive_tui_layout_and_ansi_colors(self):
         """Real 80x24 PTY end-to-end test verifying layout, recipient switching, and non-dimmed ANSI output."""
@@ -512,11 +513,11 @@ root = Path(tmp.name)
 net_exec = ThreadPoolExecutor(max_workers=1)
 k1, k2 = "a" * 64, "b" * 64
 def _init():
-    b = Book(root, "Aldi")
-    b.set(k1, "kraigerf", "127.0.0.1:5001", "friend")
+    b = Book(root, "Mira")
+    b.set(k1, "teammate", "127.0.0.1:5001", "friend")
     b.set(k2, "Windows Raven", "127.0.0.1:5002", "friend")
     b.record(k1, True, "Hello!")
-    b.record(k1, False, "Hello Aldi!")
+    b.record(k1, False, "Hello Mira!")
     return b
 book = net_exec.submit(_init).result()
 
@@ -528,7 +529,7 @@ class FakeNode:
         return {}
     def talk_directory(self, wait=0.45):
         return {"requests": [], "legacy_pending": [],
-                "friends": [(k1, "kraigerf", "online", False), (k2, "Windows Raven", "online", False)],
+                "friends": [(k1, "teammate", "online", False), (k2, "Windows Raven", "online", False)],
                 "nearby": [], "discovery_active": True, "discovery_error": None}
     async def send(self, key, text):
         self.last_sent_rowid[key] = book.record(key, True, text)
@@ -546,8 +547,8 @@ class FakeNet:
     def close(self): pass
 
 def fake_stream(port, alias, prompt, *, on_text=None, **kw):
-    if on_text: on_text("Hello Aldi!")
-    return turn.Reply("Hello Aldi!", "stop", 18, 4, 48.2)
+    if on_text: on_text("Hello Mira!")
+    return turn.Reply("Hello Mira!", "stop", 18, 4, 48.2)
 
 child = Mock(); child.poll.return_value = None
 with (patch("raven.peers.console.interactive", return_value=True),
@@ -570,48 +571,45 @@ raise SystemExit(code)
             env=env, stdin=slave, stdout=slave, stderr=slave,
         )
         os.close(slave)
-        raw_chunks = []
+        transcript = bytearray()
 
-        def drain(seconds):
-            end = time.monotonic() + seconds
-            while time.monotonic() < end:
-                if proc.poll() is not None:
+        def expect(visible, send=b"", *, ready=False):
+            # Wait for the next screen, even when startup takes longer under load.
+            start = len(transcript)
+            if send:
+                os.write(master, send)
+            deadline = time.monotonic() + 6
+            while time.monotonic() < deadline and proc.poll() is None:
+                if not select.select([master], [], [], 0.1)[0]:
+                    continue
+                try:
+                    chunk = os.read(master, 65536)
+                except OSError:
                     break
-                if select.select([master], [], [], 0.05)[0]:
-                    try:
-                        chunk = os.read(master, 65536)
-                        if not chunk:
-                            break
-                        if b"\x1b[6n" in chunk:
-                            os.write(master, b"\x1b[12;1R")
-                        raw_chunks.append(chunk.decode("utf-8", errors="replace"))
-                    except OSError:
-                        break
+                if not chunk:
+                    break
+                transcript.extend(chunk)
+                if b"\x1b[6n" in chunk:
+                    os.write(master, b"\x1b[12;1R")
+                screen = re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]", b"", transcript[start:])
+                _, matched, after = screen.partition(visible.encode())
+                if matched and (not ready or b"Ready" in after):
+                    return
+            self.fail(f"Expected {visible!r}. Last output {transcript[-1500:].decode(errors='replace')!r}")
 
         try:
-            drain(0.6)
-            os.write(master, b"Hello!\r")
-            drain(0.5)
-            os.write(master, b"/online\r")
-            drain(0.5)
-            os.write(master, b"1\r")  # Local network only
-            drain(0.5)
-            os.write(master, b"1\r")
-            drain(0.5)
-            os.write(master, b"How are you?\r")
-            drain(0.5)
-            os.write(master, b"\x1b[B")  # Down -> Windows Raven
-            drain(0.4)
-            os.write(master, b"\x1b[B")  # Down -> Raven
-            drain(0.4)
-            os.write(master, b"\x1b[A")  # Up -> Windows Raven
-            drain(0.4)
-            os.write(master, b"\x1b[A")  # Up -> kraigerf
-            drain(0.4)
-            os.write(master, b"/offline\r")
-            drain(0.5)
+            expect("❯ Type a message...", ready=True)
+            expect("◆ Hello Mira!", b"Hello!\r", ready=True)
+            expect("Select 1 or 2", b"/online\r")
+            expect("Select:", b"1\r")
+            expect("Connected to teammate.", b"1\r", ready=True)
+            expect("Delivered · 34 ms", b"How are you?\r", ready=True)
+            expect("To Windows Raven ❯ Type a message...", b"\x1b[B")
+            expect("To Raven ❯ Type a message...", b"\x1b[B")
+            expect("To Windows Raven ❯ Type a message...", b"\x1b[A")
+            expect("To teammate ❯ Type a message...", b"\x1b[A")
+            expect("Offline. Peer networking", b"/offline\r", ready=True)
             os.write(master, b"/exit\r")
-            drain(1.0)
             rc = proc.wait(5)
         finally:
             if proc.poll() is None:
@@ -620,28 +618,28 @@ raise SystemExit(code)
             os.close(master)
 
         self.assertEqual(rc, 0)
-        raw = "".join(raw_chunks)
+        raw = transcript.decode("utf-8", errors="replace")
         plain = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
         # Offline startup & restored offline presentation
         self.assertIn("❯ Type a message...", plain)
         self.assertIn("❯ Hello!", plain)
-        self.assertIn("◆ Hello Aldi!", plain)
+        self.assertIn("◆ Hello Mira!", plain)
         # Subtle gray background applied to offline user message (xterm-256 index 237)
         self.assertIn("48;5;237", raw)
         # Online presentation
         self.assertIn("To Raven ❯ Type a message...", plain)
-        self.assertIn("To kraigerf ❯ Type a message...", plain)
+        self.assertIn("To teammate ❯ Type a message...", plain)
         self.assertIn("To Windows Raven ❯ Type a message...", plain)
         self.assertNotIn("Ask Raven anything", plain)
         self.assertIn("You › Hello!", plain)
-        self.assertIn("Raven › Hello Aldi!", plain)
-        self.assertIn("kraigerf › Hello Aldi!", plain)
+        self.assertIn("Raven › Hello Mira!", plain)
+        self.assertIn("teammate › Hello Mira!", plain)
         self.assertIn("You › How are you?", plain)
         self.assertIn("Delivered · 34 ms", plain)
-        self.assertIn("Connected to kraigerf.", plain)
+        self.assertIn("Connected to teammate.", plain)
         self.assertIn("Offline. Peer networking", plain)
         # Verify message content is NOT preceded by SGR 90 (dim/brightblack) or SGR 2 (dim).
-        self.assertNotRegex(raw, r"\x1b\[[0-9;]*(?:90|2)[0-9;]*mHello Aldi!")
+        self.assertNotRegex(raw, r"\x1b\[[0-9;]*(?:90|2)[0-9;]*mHello Mira!")
         self.assertNotRegex(raw, r"\x1b\[[0-9;]*(?:90|2)[0-9;]*mHow are you\?")
 
     @unittest.skipUnless(importlib.util.find_spec("iroh"), "Install optional peer requirements")
@@ -650,7 +648,6 @@ raise SystemExit(code)
         if os.name != "posix":
             self.skipTest("PTY test requires POSIX")
         from raven.peers.network import Network
-        from raven.peers.node import Node
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -660,7 +657,7 @@ raise SystemExit(code)
             setup_script = (
                 "import asyncio, json, sys; from pathlib import Path; from raven.peers.node import Node\n"
                 "async def main():\n"
-                "    a = Node(Path(sys.argv[1]), 'Aldi', discovery_port=0)\n"
+                "    a = Node(Path(sys.argv[1]), 'Mira', discovery_port=0)\n"
                 "    await a.start('127.0.0.1')\n"
                 "    print(json.dumps({'id': a.id, 'inv': a.invite()}), flush=True)\n"
                 "    peer_id = (await asyncio.to_thread(sys.stdin.readline)).strip()\n"
@@ -670,7 +667,7 @@ raise SystemExit(code)
                 "    await a.close()\n"
                 "asyncio.run(main())\n"
             )
-            bob_net = Network(bob_dir, "kraigerf", bob_msgs.append, "127.0.0.1", discovery_port=0)
+            bob_net = Network(bob_dir, "teammate", bob_msgs.append, "127.0.0.1", discovery_port=0)
             self.addCleanup(lambda: bob_net.close() if bob_net.thread.is_alive() else None)
             with subprocess.Popen(
                 [sys.executable, "-B", "-c", setup_script, str(alice_dir)],
@@ -745,27 +742,27 @@ with (patch("raven.peers.console.interactive", return_value=True),
                 os.write(master, b"/online 127.0.0.1\r")
                 self.assertTrue(drain(6.0, "Select:"), "".join(raw_chunks)[-600:])
                 os.write(master, b"1\r")
-                self.assertTrue(drain(4.0, "Connected to kraigerf."), "".join(raw_chunks)[-600:])
+                self.assertTrue(drain(4.0, "Connected to teammate."), "".join(raw_chunks)[-600:])
 
                 # Real Iroh send Alice -> Bob, then Bob -> Alice!
-                os.write(master, b"Hello kraigerf\r")
+                os.write(master, b"Hello teammate\r")
                 self.assertTrue(drain(6.0, "Delivered · "), "".join(raw_chunks)[-600:])
-                bob_net.call(lambda n: n.send(info["id"], "Hello Aldi!"))
-                self.assertTrue(drain(6.0, "kraigerf › Hello Aldi!"), "".join(raw_chunks)[-600:])
+                bob_net.call(lambda n: n.send(info["id"], "Hello Mira!"))
+                self.assertTrue(drain(6.0, "teammate › Hello Mira!"), "".join(raw_chunks)[-600:])
 
-                # Up/Down recipient switching on empty prompt: kraigerf -> Raven -> kraigerf
+                # Up/Down recipient switching on empty prompt: teammate -> Raven -> teammate
                 mark = len(raw_chunks)
                 os.write(master, b"\x1b[A")
                 self.assertTrue(drain(3.0, "To Raven ❯ Type a message...", mark), "".join(raw_chunks[mark:])[-600:])
                 mark = len(raw_chunks)
                 os.write(master, b"\x1b[B")
-                self.assertTrue(drain(3.0, "To kraigerf ❯ Type a message...", mark), "".join(raw_chunks[mark:])[-600:])
+                self.assertTrue(drain(3.0, "To teammate ❯ Type a message...", mark), "".join(raw_chunks[mark:])[-600:])
 
                 # Disconnect Bob, then Alice sends a message -> clear delivery failure, NEVER Delivered!
                 bob_net.close()
                 mark = len(raw_chunks)
                 os.write(master, b"After disconnect\r")
-                self.assertTrue(drain(10.0, "Error: Failed to deliver to kraigerf", mark), "".join(raw_chunks[mark:])[-600:])
+                self.assertTrue(drain(10.0, "Error: Failed to deliver to teammate", mark), "".join(raw_chunks[mark:])[-600:])
                 after_disconnect_plain = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", "".join(raw_chunks[mark:]))
                 self.assertNotIn("Delivered · ", after_disconnect_plain)
                 self.assertIn("Warning: Connection interrupted.", after_disconnect_plain)
@@ -787,8 +784,8 @@ with (patch("raven.peers.console.interactive", return_value=True),
 
             self.assertEqual(rc, 0)
             plain = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", "".join(raw_chunks))
-            self.assertIn("You › Hello kraigerf", plain)
-            self.assertIn("kraigerf › Hello Aldi!", plain)
+            self.assertIn("You › Hello teammate", plain)
+            self.assertIn("teammate › Hello Mira!", plain)
             self.assertIn("You › After disconnect", plain)
 
 
@@ -1058,7 +1055,7 @@ with patch("raven.agent.loop.stream_chat", side_effect=fake_stream):
                         time.sleep(0.1)
                         pipe.send_text("1\r")
                         time.sleep(0.1)
-                        pipe.send_text("Aldi\r")
+                        pipe.send_text("Mira\r")
                         self.assertTrue(ev["net_failed"].wait(4), "network failed")
                         self.assertNotIn("To Raven ❯", live_rows[0])
 
@@ -1100,7 +1097,7 @@ with patch("raven.agent.loop.stream_chat", side_effect=fake_stream):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            book = Book(root, "Aldi")
+            book = Book(root, "Mira")
             self.addCleanup(book.db.close)
 
             class FakeNode:
@@ -1265,7 +1262,7 @@ with patch("raven.agent.loop.stream_chat", side_effect=fake_stream):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            book = Book(root, "Aldi")
+            book = Book(root, "Mira")
             self.addCleanup(book.db.close)
 
             class FakeNode:

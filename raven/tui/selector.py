@@ -85,7 +85,7 @@ class ModelPicker:
         choices = local_choices(category)
         if not choices:
             raise RavenError(unavailable(category))
-        self.notes = tuple("Not loadable, incomplete: " + item for item in incomplete()) if category == "Custom" else ()
+        self.notes = tuple("Not loadable, incomplete: " + item for item in incomplete()) if category == "Installed" else ()
         self.choices = choices
         self.index = next((i for i, path in enumerate(choices) if path.name == self.current_model), 0)
         self.move(0)

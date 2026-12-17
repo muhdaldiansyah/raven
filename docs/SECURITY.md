@@ -3,6 +3,7 @@
 What Raven keeps local, what it can disclose, what each permission grants, and the protocols behind peer networking.
 
 - [Defaults](#defaults)
+- [Local trust boundary](#local-trust-boundary)
 - [Workspace authorization](#workspace-authorization)
 - [Project verification commands](#project-verification-commands)
 - [Local data](#local-data)
@@ -18,6 +19,12 @@ What Raven keeps local, what it can disclose, what each permission grants, and t
 - Networking starts off in every session. Remote AI replies start off for every friend on every startup.
 - Raven needs no account, API key or subscription.
 
+## Local trust boundary
+
+Raven treats the local operating-system account as trusted. The inference server listens only on `127.0.0.1`, serves one slot with its web UI disabled, and is started with a random model alias that Raven checks during launch. Loopback and the alias limit accidental access; they do not authenticate every local client. Any process running as your user, or another user on a shared machine who can reach loopback, could send requests to the server while it runs. Use Raven on a computer whose accounts you trust. Report a concrete multi-user requirement if per-launch authentication matters to you.
+
+To report a vulnerability privately, follow [SECURITY.md](../SECURITY.md).
+
 ## Workspace authorization
 
 Workspace tools require explicit activation (`/workspace DIR` or `--workspace DIR`), and Raven bounds native file operations to the selected directory. Activation grants standing reads and enables shell commands. The grant covers native workspace reads. Writes and every shell command require approval, and `delete_file` asks for destructive approval for one regular file even with standing reads. Each approval grants one operation.
@@ -25,6 +32,8 @@ Workspace tools require explicit activation (`/workspace DIR` or `--workspace DI
 Even inspection commands can run code from project configuration or the environment. Only approve commands from trusted projects. Shell commands can access other files as your user.
 
 Before a read, Raven checks the target against the request and rejects reads that contradict an explicit prohibition, clearly mismatch a direct request, or originate in quoted or untrusted data. These checks cover simple English and Indonesian requests and are a safeguard, not a guarantee; review every proposal. Details are in [Usage: Action validation](USAGE.md#action-validation-and-self-correction).
+
+On Windows, native paths reject junctions, drive-relative paths, alternate streams and components ending in a space or dot. Approved commands use the system command processor with AutoRun disabled. Raven attaches a kill-on-close Job Object after launch. This leaves a short race for descendants started before attachment. Treat process cleanup as best effort and check for surviving processes after an interruption. Windows still needs live qualification.
 
 Standing workspace grants and private memory recall are mutually exclusive.
 

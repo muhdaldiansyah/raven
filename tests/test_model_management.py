@@ -1,6 +1,4 @@
 """Model-management regressions; no GGUF download or GPU required."""
-import os
-import sys
 from contextlib import contextmanager
 import io
 import json
@@ -17,7 +15,6 @@ from raven.engine import stream as engine_stream
 from raven.chat import turn
 from raven.tui import dependencies
 from raven.tui import app as tui_app
-from raven import paths
 from raven.models import registry, manager as model_manager
 from raven.engine import control, profiles
 
@@ -231,8 +228,12 @@ class ModelManagementTests(unittest.TestCase):
         stream.assert_called_once()
 
     def test_interactive_archive_rejection_and_reset_recovery(self):
-        with patch("raven.paths._ROOT", Path(run.__file__).resolve().parent):
-            dependencies._load_tui()
+        try:
+            # Like the picker test: skip when the pinned workspace-local UI dependency is unavailable.
+            with patch("raven.paths._ROOT", Path(run.__file__).resolve().parent):
+                dependencies._load_tui()
+        except errors.RavenError as error:
+            self.skipTest(str(error))
         from prompt_toolkit.application import Application, create_app_session
         from prompt_toolkit.input import create_pipe_input
         from prompt_toolkit.output import DummyOutput
@@ -335,7 +336,7 @@ class ModelManagementTests(unittest.TestCase):
         first_answered = Event()
         loading, allow_switch = Event(), Event()
         cards = []
-        errors = []
+        failures = []
         old = registry.ModelSettings(self.qwen.name)
         new = registry.ModelSettings(self.other.name, "auto")
         events, live, launch = self.fake_servers()
@@ -367,7 +368,7 @@ class ModelManagementTests(unittest.TestCase):
                     for y in range(screen.height))
                 if any("Ready" in line and self.qwen.stem in line for line in visible.splitlines()):
                     initial.set()
-                if "Select model" in visible and "Custom" in visible:
+                if "Select model" in visible and "Installed" in visible:
                     categories.set()
                 if "Select model" in visible and self.other.name in visible:
                     picker.set()
@@ -384,7 +385,7 @@ class ModelManagementTests(unittest.TestCase):
             return app
 
         def fake_stream(port, alias, prompt, *, on_text, context, **kwargs):
-            if prompt == "Remember Aldi":
+            if prompt == "Remember Mira":
                 self.assertEqual(manager.settings, old)
                 self.assertEqual(context.turns, ())
                 text = "before-switch-answer"
@@ -392,7 +393,7 @@ class ModelManagementTests(unittest.TestCase):
                 self.assertEqual(manager.settings, new)
                 self.assertEqual(prompt, "Hello")
                 self.assertEqual(len(context.turns), 1)
-                self.assertEqual(context.turns[0].user, "Remember Aldi")
+                self.assertEqual(context.turns[0].user, "Remember Mira")
                 self.assertEqual(context.turns[0].assistant, "before-switch-answer")
                 text = "after-switch-answer"
             on_text(text)
@@ -405,11 +406,11 @@ class ModelManagementTests(unittest.TestCase):
             def send():
                 try:
                     self.assertTrue(initial.wait(3))
-                    pipe.send_text("Remember Aldi\r")
+                    pipe.send_text("Remember Mira\r")
                     self.assertTrue(first_answered.wait(3), "first turn committed")
                     pipe.send_text("/model\r")
                     self.assertTrue(categories.wait(3), "category menu")
-                    pipe.send_bytes(b"\x1b[A")  # Default wraps to Custom.
+                    pipe.send_bytes(b"\x1b[A")  # Recommended wraps to Installed.
                     pipe.send_text("\r")
                     self.assertTrue(picker.wait(3))
                     pipe.send_bytes(b"\x1b[B\x1b[C")
@@ -421,7 +422,7 @@ class ModelManagementTests(unittest.TestCase):
                     self.assertTrue(answered.wait(3))
                     pipe.send_text("/exit\r")
                 except Exception as error:
-                    errors.append(error)
+                    failures.append(error)
                     allow_switch.set()
                     pipe.send_bytes(b"\x03")
                     pipe.send_text("/exit\r")
@@ -439,7 +440,7 @@ class ModelManagementTests(unittest.TestCase):
             finally:
                 manager.close()
             thread.join(2)
-        self.assertFalse(errors, errors)
+        self.assertFalse(failures, failures)
         self.assertGreaterEqual(idle.call_count, 2)
         self.assertEqual(len(cards), 1, "switch must not reprint the welcome banner")
         self.assertNotIn(self.qwen.stem, cards[0])

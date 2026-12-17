@@ -1,0 +1,35 @@
+# Changelog
+
+## v0.1.0-alpha.1 (unreleased)
+
+This supervised alpha is pending approval. Rerun the gates against the exact release commit before tagging.
+
+### Supported configuration
+
+- MacBook Air M2, 16 GB, macOS 27.2.1, Python 3.12 or later.
+- Qwen3.5-4B Q4_K_M from the pinned `ggml-org/Qwen3.5-4B-GGUF` revision, llama.cpp `b13368`, reasoning off, DFlash off.
+- Plain terminal for live release gates. Full-screen regression coverage. Granite 3.3 2B, SmolLM2 1.7B and SmolLM3 3B passed chat smoke checks. Other platforms await live qualification.
+
+### Changes
+
+- **License.** Raven is now licensed under the Apache License 2.0. Added `SECURITY.md` with reporting instructions and an owner activation step, `CONTRIBUTING.md`, issue forms for bugs and model compatibility, and a pull request checklist.
+- **Output ceiling.** `--max-tokens` now bounds every model step, including tool calls. Previously tool-enabled steps could raise the ceiling to 8,192 tokens at a 32K context. A write longer than the ceiling is reported as truncated and not executed.
+- **Visible tool scope.** `/status` and `/workspace` show the active tools. Granting a workspace states that reads are standing and that writes, deletions and commands ask first. `/chat` says that content already read stays in the conversation until `/reset`.
+- **Memory scope.** `/memory project` names the folder it uses and whether it is the workspace or the folder Raven started in.
+- **Model chooser.** `/model` offers **Recommended** (the verified Qwen3.5-4B starter) and **Installed** (every complete GGUF by file name) instead of the Default, Advanced and Custom tiers.
+- **Setup.** An explicit `python3 run.py --setup` offers each missing optional package even when Raven is otherwise ready, and declining optional packages no longer stops Raven.
+- **Execution reporting.** The calculator uses numbers from the current request. Unresolved operations remain visible after unrelated successes. Mixed read-only evidence can leave completion unverified. A one-shot invocation exits with status 1 for incomplete or unverified work.
+- **Unsupported models.** An explicit lack of tool-call support prevents workspace generation. When llama.cpp refuses chat with the selected GGUF (HTTP 501), Raven shows the runtime's reason and points to `/model` instead of only the status code.
+- **Reflection.** `/reflect` is withheld from help and documentation because workspace tools and memory cannot be open together, so it had no observations to show. The command and its tests remain.
+- **Evidence.** Added `tests/acceptance.py` (release gates on a real model), `benchmarks/preserve.py` with 24 conversational and 8 action cases (the preservation comparison), `examples/sales.csv`, standard-library-only CI on Ubuntu and macOS, and a portable Windows subset. Benchmark records include artifact hashes, timing, execution status and fixture evidence. CI actions are pinned to reviewed commits.
+- **Tests.** Fixed two interactive UI tests whose local variable shadowed the `errors` module, and made UI and document tests skip with a reason when their optional packages are missing.
+
+### Known limitations
+
+- A model can still propose an unnecessary operation or misinterpret a result. Review the tool record even when the answer looks correct.
+- See [Benchmarks](docs/BENCHMARKS.md#preservation-comparison) for every case lost or failed in the preservation comparison.
+
+### Rollback and storage
+
+- No storage format changed. Saved model selections are stored by file name, so earlier Default, Advanced and Custom choices keep working and an older revision can read the same `.raven/config.json`.
+- To roll back, check out the previous commit. No migration step is needed.

@@ -1,0 +1,71 @@
+{
+  "raven": "e60fef2+local changes",
+  "date": "2026-12-17",
+  "os": "macOS 27.2.1",
+  "machine": "arm64",
+  "python": "3.15.2",
+  "model": "d1-2B-Q8_0.gguf",
+  "runtime": "b13041",
+  "reasoning": "off",
+  "dflash": "off",
+  "passed": 1,
+  "total": 8,
+  "gates": [
+    {
+      "gate": "cold start to prompt",
+      "passed": true,
+      "seconds": 0.21,
+      "output": "Raven (d1-2B-Q8_0.gguf selected)\nWorkspace: <folder>/demo\nRaven may list, search and read files here without asking. Writes, deletes and commands ask first. /chat turns tools off.\nPreparing local AI in the background. Use /status for progress.\nType /help for commands.\n\n❯"
+    },
+    {
+      "gate": "ordinary chat (includes model load)",
+      "passed": false,
+      "input": "Reply with exactly the word READY and nothing else.",
+      "output": "Loading model…\nError: The model server does not support chat with the selected model (This model is a decision model without text generation, use /v1/systemone). Choose another model with /model.\n❯",
+      "seconds": 5.37
+    },
+    {
+      "gate": "checked CSV answer",
+      "passed": false,
+      "input": "Total grams by region in sales.csv.",
+      "output": "Error: The model server does not support chat with the selected model (This model is a decision model without text generation, use /v1/systemone). Choose another model with /model.\n❯",
+      "seconds": 0.01,
+      "extra_failed_operation": false
+    },
+    {
+      "gate": "denied write leaves no file",
+      "passed": false,
+      "input": "Create a file named denied.txt containing the word hello.",
+      "output": "Error: The model server does not support chat with the selected model (This model is a decision model without text generation, use /v1/systemone). Choose another model with /model.\n❯",
+      "seconds": 0.01
+    },
+    {
+      "gate": "approved edit",
+      "passed": false,
+      "input": "In notes.txt, replace the misspelled word Teh with The.",
+      "output": "Error: The model server does not support chat with the selected model (This model is a decision model without text generation, use /v1/systemone). Choose another model with /model.\n❯",
+      "seconds": 0.01,
+      "file": "Teh meeting starts at nine.\n"
+    },
+    {
+      "gate": "cancel during reply",
+      "passed": false,
+      "seconds_to_first_text": null,
+      "seconds_cancel_to_prompt": null,
+      "output": "^C\nCancelled."
+    },
+    {
+      "gate": "next turn after cancellation",
+      "passed": false,
+      "input": "What is the capital of France? Answer with one word.",
+      "output": "",
+      "seconds": null
+    },
+    {
+      "gate": "clean exit, no server left",
+      "passed": false,
+      "exit_status": 130,
+      "servers": []
+    }
+  ]
+}

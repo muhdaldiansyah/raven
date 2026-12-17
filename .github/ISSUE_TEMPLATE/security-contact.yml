@@ -1,0 +1,16 @@
+name: Request a private security contact
+description: Use only if GitHub private reporting is unavailable. This request is public.
+title: "Security contact requested"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Leave the title unchanged. Do not include any details or attachments.
+        The maintainer will arrange a private channel.
+  - type: checkboxes
+    id: request
+    attributes:
+      label: Private contact
+      options:
+        - label: Please arrange a private reporting channel.
+          required: true

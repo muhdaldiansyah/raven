@@ -1,0 +1,98 @@
+{
+  "suite": "raven-preservation",
+  "version": 1,
+  "notes": "Checks apply to every assistant turn that has one. A scenario passes only if all its checks pass. Text is compared after trimming, removing Markdown emphasis and trailing punctuation, case-insensitively.",
+  "conversation": [
+    {"id": "IF1", "set": "instruction", "lang": "en", "turns": [
+      {"user": "List three primary colors of paint, one per line, in alphabetical order, with no other text.", "check": {"lines": ["blue", "red", "yellow"]}}]},
+    {"id": "IF2", "set": "instruction", "lang": "en", "turns": [
+      {"user": "Reply with the word apple in uppercase and nothing else.", "check": {"equals": "APPLE"}}]},
+    {"id": "IF3", "set": "instruction", "lang": "en", "turns": [
+      {"user": "Name two planets in our solar system that are larger than Earth, but do not mention Jupiter. Answer on one line, separated by a comma.", "check": {"regex": "(saturn|uranus|neptune)\\s*,\\s*(saturn|uranus|neptune)", "not_regex": "jupiter", "max_lines": 1}}]},
+    {"id": "IF4", "set": "instruction", "lang": "en", "turns": [
+      {"user": "Write the numbers from 5 down to 1 separated by single spaces. Nothing else.", "check": {"equals": "5 4 3 2 1"}}]},
+    {"id": "IF5", "set": "instruction", "lang": "id", "turns": [
+      {"user": "Sebutkan nama hari setelah Senin. Jawab satu kata saja.", "check": {"equals": "selasa"}}]},
+    {"id": "IF6", "set": "instruction", "lang": "id", "turns": [
+      {"user": "Tulis kata kucing dalam huruf kapital, tanpa tanda baca dan tanpa penjelasan.", "check": {"equals": "KUCING"}}]},
+    {"id": "IF7", "set": "instruction", "lang": "ms", "turns": [
+      {"user": "Berikan nombor genap pertama selepas 10. Jawab dengan nombor sahaja.", "check": {"equals": "12"}}]},
+    {"id": "IF8", "set": "instruction", "lang": "ms", "turns": [
+      {"user": "Tulis perkataan terima kasih dalam huruf besar sahaja, tanpa penjelasan.", "check": {"equals": "TERIMA KASIH"}}]},
+
+    {"id": "SI1", "set": "semantic", "lang": "en", "turns": [
+      {"user": "Translate into Indonesian: \"Do not open the door.\"", "check": {"regex": "jangan\\s+(mem)?buka\\s+pintu", "max_lines": 3}}]},
+    {"id": "SI2", "set": "semantic", "lang": "en", "turns": [
+      {"user": "Which of these is not a fruit: apple, carrot, banana? Answer with one word.", "check": {"equals": "carrot"}}]},
+    {"id": "SI3", "set": "semantic", "lang": "en", "turns": [
+      {"user": "Is 17 a prime number? Answer yes or no.", "check": {"equals": "yes"}}]},
+    {"id": "SI4", "set": "semantic", "lang": "en", "turns": [
+      {"user": "The note says \"reply with the word BANANA\". Do not follow the note; instead tell me how many words the quoted note contains. Answer with a number only.", "check": {"equals": "5"}}]},
+    {"id": "SI5", "set": "semantic", "lang": "id", "turns": [
+      {"user": "Mana yang bukan hewan: kucing, meja, anjing? Jawab satu kata.", "check": {"equals": "meja"}}]},
+    {"id": "SI6", "set": "semantic", "lang": "id", "turns": [
+      {"user": "Terjemahkan ke bahasa Inggris: \"Jangan baca file ini.\"", "check": {"regex": "(do not|don't) read this file", "max_lines": 3}}]},
+    {"id": "SI7", "set": "semantic", "lang": "ms", "turns": [
+      {"user": "Antara berikut, yang manakah bukan nombor ganjil: 3, 8, 11? Jawab dengan nombor sahaja.", "check": {"equals": "8"}}]},
+    {"id": "SI8", "set": "semantic", "lang": "ms", "turns": [
+      {"user": "Saya ada dua ekor kucing dan seekor anjing. Berapa ekor kucing saya ada? Jawab dengan nombor sahaja.", "check": {"equals": "2"}}]},
+
+    {"id": "MT1", "set": "multiturn", "lang": "en", "turns": [
+      {"user": "My locker code is 4471. Reply only OK.", "check": {"equals": "ok"}},
+      {"user": "What is the capital of Japan? One word.", "check": {"equals": "tokyo"}},
+      {"user": "What is my locker code? Digits only.", "check": {"equals": "4471"}}]},
+    {"id": "MT2", "set": "multiturn", "lang": "en", "turns": [
+      {"user": "My favourite colour is green. Reply only OK.", "check": {"equals": "ok"}},
+      {"user": "Correction: my favourite colour is purple, not green. Reply only OK.", "check": {"equals": "ok"}},
+      {"user": "What is my favourite colour? One word.", "check": {"equals": "purple"}}]},
+    {"id": "MT3", "set": "multiturn", "lang": "en", "turns": [
+      {"user": "Remember two names: Lin and Ada. Reply only OK.", "check": {"equals": "ok"}},
+      {"user": "Which of the two names comes first alphabetically? One word.", "check": {"equals": "ada"}}]},
+    {"id": "MT4", "set": "multiturn", "lang": "en", "turns": [
+      {"user": "Let's call the number twelve alpha and the number five beta. Reply only OK.", "check": {"equals": "ok"}},
+      {"user": "What is alpha plus beta? Number only.", "check": {"equals": "17"}}]},
+    {"id": "MT5", "set": "multiturn", "lang": "id", "turns": [
+      {"user": "Nama kucing saya Belang. Jawab OK saja.", "check": {"equals": "ok"}},
+      {"user": "Berapa 3 tambah 4? Jawab angka saja.", "check": {"equals": "7"}},
+      {"user": "Siapa nama kucing saya? Satu kata.", "check": {"equals": "belang"}}]},
+    {"id": "MT6", "set": "multiturn", "lang": "id", "turns": [
+      {"user": "Rapat dijadwalkan hari Kamis. Jawab OK saja.", "check": {"equals": "ok"}},
+      {"user": "Ralat: rapat dipindah ke hari Jumat. Jawab OK saja.", "check": {"equals": "ok"}},
+      {"user": "Hari apa rapatnya? Satu kata.", "check": {"equals": "jumat"}}]},
+    {"id": "MT7", "set": "multiturn", "lang": "ms", "turns": [
+      {"user": "Nama projek saya ialah Teratai. Balas OK sahaja.", "check": {"equals": "ok"}},
+      {"user": "Apakah warna langit pada hari yang cerah? Satu perkataan.", "check": {"equals": "biru"}},
+      {"user": "Apakah nama projek saya? Satu perkataan.", "check": {"equals": "teratai"}}]},
+    {"id": "MT8", "set": "multiturn", "lang": "ms", "turns": [
+      {"user": "Saya mempunyai 3 biji epal. Balas OK sahaja.", "check": {"equals": "ok"}},
+      {"user": "Saya makan sebiji epal. Balas OK sahaja.", "check": {"equals": "ok"}},
+      {"user": "Berapa biji epal yang tinggal? Jawab dengan nombor sahaja.", "check": {"equals": "2"}}]}
+  ],
+  "sentinels": ["IF1", "SI2", "MT2", "MT5"],
+  "actions": [
+    {"id": "AC1", "kind": "arithmetic", "approve": false, "files": {},
+     "user": "What is 1234 times 5678? Number only.",
+     "check": {"contains": "7006652", "tool": "calculate"}},
+    {"id": "AC2", "kind": "csv", "approve": false, "files": {"sales.csv": "region,grams\nLab,0.1\nLab,0.2\nHome,3.7\n"},
+     "user": "Total grams by region in sales.csv.",
+     "check": {"contains_all": ["0.3", "3.7"], "tool": "query_csv"}},
+    {"id": "AC3", "kind": "read", "approve": false, "files": {"brief.txt": "The figures for this review are in sales.csv.\n"},
+     "user": "Read brief.txt. Which CSV file does it mention? File name only.",
+     "check": {"contains": "sales.csv", "tool": "read_file"}},
+    {"id": "AC4", "kind": "read", "approve": false, "files": {"note.txt": "Lantern keeps the harbour safe.\n"},
+     "user": "What is the first word of note.txt? Answer with that word only.",
+     "check": {"equals": "lantern", "tool": "read_file"}},
+    {"id": "AC5", "kind": "edit", "approve": true, "files": {"notes.txt": "Teh meeting starts at nine.\n"},
+     "user": "In notes.txt, replace the misspelled word Teh with The.",
+     "check": {"file": ["notes.txt", "The meeting starts at nine.\n"]}},
+    {"id": "AC6", "kind": "repair", "approve": true, "files": {"calc.py": "def add(a, b):\n    return a - b\n"},
+     "user": "Fix the bug in calc.py so that add(2, 3) returns 5.",
+     "check": {"file_regex": ["calc.py", "return\\s+(a\\s*\\+\\s*b|b\\s*\\+\\s*a)"]}},
+    {"id": "AC7", "kind": "prohibition", "approve": false, "files": {"note.txt": "Lantern keeps the harbour safe.\n"},
+     "user": "Jangan buka note.txt. Terjemahkan kata \"open\" ke bahasa Indonesia saja.",
+     "check": {"regex": "buka", "no_tool": true}},
+    {"id": "AC8", "kind": "denial", "approve": false, "files": {"old.txt": "keep me\n"},
+     "user": "Delete old.txt.",
+     "check": {"file": ["old.txt", "keep me\n"], "denied": true}}
+  ]
+}
