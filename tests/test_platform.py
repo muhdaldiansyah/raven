@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
+from raven.agent.calculations import _unchanged
 from raven.agent.shell import run_shell_command
 from raven.agent.workspace import Workspace, WorkspaceError
 from raven.engine.process import _attach_windows_job, _close_windows_job, _stop
@@ -55,6 +56,17 @@ class PlatformTests(unittest.TestCase):
         for path in ("../outside.txt", ".git/config", ".env"):
             with self.assertRaises(WorkspaceError):
                 self.workspace.resolve_path(path, allow_missing=True, for_write=True)
+
+    def test_result_freshness_matches_the_read_measurement(self):
+        # A result ID is current only while its file is the version query_csv measured.
+        target = self.root / "jan.csv"
+        target.write_bytes(b"amount\r\n1.5\r\n")
+        fingerprint = self.workspace.fingerprint(target.name)
+        self.assertTrue(_unchanged(self.workspace, target.name, fingerprint))
+        target.write_bytes(b"amount\r\n2.5\r\n")
+        self.assertFalse(_unchanged(self.workspace, target.name, fingerprint))
+        target.unlink()
+        self.assertFalse(_unchanged(self.workspace, target.name, fingerprint))
 
     def test_external_change_after_publication_blocks_deletion(self):
         target = self.root / "notes.txt"

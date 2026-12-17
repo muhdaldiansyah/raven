@@ -7,7 +7,7 @@ import re
 from raven.chat.table import MAX_BYTES, conversational_view, mentions, project, read_table
 from raven.errors import RavenError
 from .registry import MAX_TOOL_OUTPUT_BYTES, Evidence, ToolResult
-from .workspace import Workspace, WorkspaceError
+from .workspace import READ_FLAGS, Workspace, WorkspaceError
 
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
@@ -81,11 +81,15 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
 
 
 def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:
-    """Compare file identity and change times without reading the file again."""
+    """Compare file identity and change times as the read measured them, without reading the file again."""
     try:
-        st = os.stat(workspace.resolve_path(path), follow_symlinks=False)
+        fd = os.open(workspace.resolve_path(path), READ_FLAGS)
     except (OSError, WorkspaceError):
         return False
+    try:
+        st = os.fstat(fd)
+    finally:
+        os.close(fd)
     return (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns, st.st_size) == fingerprint[:5]
 
 

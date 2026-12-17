@@ -63,6 +63,8 @@ class StaleFile(WorkspaceError):
 
 
 Fingerprint = tuple[int, int, int, int, int, str]
+# Fingerprints measure an open handle. On Windows a path stat can report a different ctime.
+READ_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
 
 
 @dataclass(frozen=True)
@@ -193,10 +195,8 @@ class Workspace:
 
     def _read_bytes_safe(self, path: Path, max_bytes: int = MAX_READ_BYTES) -> tuple[bytes, os.stat_result]:
         self.verify_root()
-        flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-                 | getattr(os, "O_BINARY", 0))
         try:
-            fd = os.open(path, flags)
+            fd = os.open(path, READ_FLAGS)
         except OSError as exc:
             raise WorkspaceError(f"Cannot open file safely: {exc}") from exc
         try:
