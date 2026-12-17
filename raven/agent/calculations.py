@@ -1,39 +1,74 @@
 """Checked operations in a conversation. No shell, code evaluation or database."""
-from decimal import Decimal, localcontext
+from collections import Counter
+from decimal import Decimal, Inexact, localcontext
+import os
 import re
 
-from raven.chat.table import MAX_BYTES, conversational_view, project, read_table
+from raven.chat.table import MAX_BYTES, conversational_view, mentions, project, read_table
 from raven.errors import RavenError
-from .registry import MAX_TOOL_OUTPUT_BYTES, ToolResult
-from .workspace import Workspace
+from .registry import MAX_TOOL_OUTPUT_BYTES, Evidence, ToolResult
+from .workspace import Workspace, WorkspaceError
+
+_LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
+_REFERENCE = r"E[1-9][0-9]{0,5}"
+_MAX_EVIDENCE = 12  # values per result, the most calculate can combine
 
 
-def calculate(args, cancel, question):
-    """Small exact sums of products. The model chooses operators, never the values."""
+def calculate(args, cancel, question, evidence=None, workspace: Workspace | None = None):
+    """Small exact sums of products. The model chooses operators and references, never the values."""
     expression = args["expression"].strip()
     if len(expression) > 512 or len(question.encode()) > 4096:
         raise RavenError("Arithmetic expression or request too long")
     operands = re.findall(r"[0-9]+(?:\.[0-9]+)?", question)
-    if len(operands) < 2:
-        return ToolResult(False, "", "Calculation requires at least two numbers in the current request.",
-                          effect_status="error", code="INAPPLICABLE")
     parts = re.split(r" *([+*-]) *", expression)
     numbers = parts[::2]
-    if (not 2 <= len(numbers) <= 12
-            or any(not re.fullmatch(r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?", n) for n in numbers)
-            or sorted(numbers) != sorted(operands)):
-        raise RavenError("Use the numbers from the current question exactly once and only +, - or *. For CSV values use query_csv with an aggregate view.")
-    # At most 12 factors with 36 significant digits each, plus carry.
-    with localcontext(prec=440):
-        total, term = Decimal(0), Decimal(parts[0])
-        for op, n in zip(parts[1::2], numbers[1:]):
-            if op == "*":
-                term *= Decimal(n)
-            else:
-                total += term
-                term = Decimal(n) if op == "+" else -Decimal(n)
-        value = format(total + term, "f")
-    return ToolResult(True, value, summary=f"{expression} = {value}")
+    references = [n for n in numbers if re.fullmatch(_REFERENCE, n)]
+    literals = [n for n in numbers if not re.fullmatch(_REFERENCE, n)]
+    if not references and len(operands) < 2:
+        ids = " or IDs like E1 of Raven's exact results" if evidence else ""
+        return ToolResult(False, "", f"Calculation requires at least two numbers in the current request{ids}.",
+                          effect_status="error", code="INAPPLICABLE")
+    grounded = (Counter(literals) <= Counter(operands) if references
+                else sorted(literals) == sorted(operands))
+    if (not 2 <= len(numbers) <= 12 or not grounded
+            or any(not re.fullmatch(_LITERAL, n) for n in literals)):
+        raise RavenError("Use numbers from the current question exactly once, IDs like E1 of Raven's exact "
+                         "results, and only +, - or *. For CSV values use query_csv with an aggregate view.")
+    known = evidence or {}
+    if unknown := sorted({r for r in references if r not in known}):
+        raise RavenError(f"Unknown result ID {', '.join(unknown)}. Run the query again for a current ID.")
+    sources = {source for r in references for source in known[r].sources}
+    for path, fingerprint in sources:
+        if workspace is None or not _unchanged(workspace, path, fingerprint):
+            raise RavenError(f"{path} changed after it was measured. Query it again for a current value.")
+    values = [known[n].value if n in references else n for n in numbers]
+    # 440 digits hold 12 literals of 36 significant digits. Longer results are an error, never rounded.
+    with localcontext(prec=440) as context:
+        context.traps[Inexact] = True
+        try:
+            total, term = Decimal(0), Decimal(values[0])
+            for op, n in zip(parts[1::2], values[1:]):
+                if op == "*":
+                    term *= Decimal(n)
+                else:
+                    total += term
+                    term = Decimal(n) if op == "+" else -Decimal(n)
+            value = format(total + term, "f")
+        except Inexact:
+            raise RavenError("The exact result needs more digits than the calculator keeps") from None
+    shown = expression if not references else (
+        f"{expression} = {re.sub(_REFERENCE, lambda m: known[m.group()].value, expression)}")
+    return ToolResult(True, value, summary=f"{shown} = {value}",
+                      evidence=(Evidence(value, tuple(sorted(sources)), expression),), consumed=frozenset(literals))
+
+
+def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:
+    """Compare file identity and change times without reading the file again."""
+    try:
+        st = os.stat(workspace.resolve_path(path), follow_symlinks=False)
+    except (OSError, WorkspaceError):
+        return False
+    return (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns, st.st_size) == fingerprint[:5]
 
 
 def query_csv(workspace: Workspace, args, cancel, question):
@@ -43,7 +78,7 @@ def query_csv(workspace: Workspace, args, cancel, question):
     if len(args.get("view", "")) > 2048 or len(question.encode()) > 4096:
         raise RavenError("CSV view or request too long")
     target = workspace.resolve_path(path)
-    raw, _ = workspace._read_bytes_safe(target, MAX_BYTES)
+    raw, metadata = workspace._read_bytes_safe(target, MAX_BYTES)
     table = read_table(raw)
     if cancel is not None and cancel.is_set():
         raise KeyboardInterrupt
@@ -58,11 +93,23 @@ def query_csv(workspace: Workspace, args, cancel, question):
         )
     try:
         view = conversational_view(table, path, view)
-        answer = project(table, question, view, calculate=None)
+        # Numbers left for later arithmetic are accounted for at the end of the request.
+        answer = project(table, question, view, calculate=None, defer=True)
     except RavenError as exc:
         raise RavenError(f"{schema}. {exc}") from exc
     summary = f"{source} · {view} · {answer.matched}/{len(table.rows)} rows before grouping"
     output = summary + "\n" + answer.json()
     if len(output.encode()) > MAX_TOOL_OUTPUT_BYTES:
         raise RavenError("Result too large. Ask for a smaller selection or aggregate")
-    return ToolResult(True, output, target_path=source, summary=summary)
+    origin = ((source, Workspace._make_fingerprint(raw, metadata)),)
+    row = len(answer.records) > 1
+    evidence = tuple(Evidence(format(v, "f") if isinstance(v, Decimal) else str(v), origin,
+                              f"{field}{f' row {i}' if row else ''} in {source}")
+                     for i, record in enumerate(answer.records, 1) for field, v in record.items()
+                     if isinstance(v, (Decimal, int)) and not isinstance(v, bool))
+    evidence = evidence if len(evidence) <= _MAX_EVIDENCE else ()
+    spare = sorted(mentions(question) - answer.grounded)
+    guidance = (f"This view did not use {', '.join(spare)} from the request. If it is a filter, threshold or "
+                "limit, query again with it. Otherwise use it in calculate with the result IDs.") if spare else ""
+    return ToolResult(True, output, target_path=source, summary=summary, evidence=evidence,
+                      consumed=answer.grounded, guidance=guidance)

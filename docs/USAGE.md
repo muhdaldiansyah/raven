@@ -193,7 +193,7 @@ From the project directory, start `python3 ~/raven/run.py --workspace .` or use 
 
 Ordinary interactive chat starts with workspace tools off, omitting tool schemas and agent policies from the model prompt. The calculator and CSV tools are workspace tools too, so without a workspace the model answers arithmetic on its own. Use `/workspace` or `/status` to see the active tools and scope, and `/chat` to disable tools while keeping the conversation; content already read stays in it until `/reset`. `/workspace DIR` or `python3 run.py --workspace DIR` explicitly activates workspace tools, grants standing reads, and enables shell commands. Writes, deletes and every shell command require approval; see [Security](SECURITY.md#workspace-authorization) for what each grant covers.
 
-Check the root, path, scope, operation, and proposed values. Press `y` to approve or `n` to decline in the full terminal UI. Each approval grants one file operation. Listing and searching can recurse. Declining ends tool use for that turn, and earlier approved changes still apply. For CSV results, check the proposed calculation and matched row count. The decimal calculator uses 2–12 unsigned plain operands from the current message with addition, subtraction, and multiplication.
+Check the root, path, scope, operation, and proposed values. Press `y` to approve or `n` to decline in the full terminal UI. Each approval grants one file operation. Listing and searching can recurse. Declining ends tool use for that turn, and earlier approved changes still apply. For CSV results, check the proposed calculation and matched row count. The decimal calculator uses 2–12 operands with addition, subtraction, and multiplication: unsigned plain numbers from the current message and result IDs such as `E1`.
 
 A model may support conversation without supporting structured tool calls. If the runtime explicitly reports no tool-call support, Raven blocks workspace requests before generation. Use `/chat` to keep talking or `/model` to choose a compatible model. For a one-shot prompt, omit `--workspace` for chat.
 
@@ -245,6 +245,18 @@ Native text reads allow 128 KiB and writes allow 256 KiB. Office and PDF files a
 ## Data analysis and piped modes
 
 With a workspace enabled, ask about a CSV file or a calculation using numbers in your message. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
+
+Each exact number a query or calculation returns gets a result ID, shown at the end of its operation line (`→ E1`). A later calculation can use the ID instead of a copied number, in the same request or a later one, so you can combine totals from several files or apply a rate you type:
+
+```text
+❯ Multiply the combined total amount of jan.csv and feb.csv by 0.0725.
+[query_csv] jan.csv · SELECT SUM(amount) FROM data · 6/6 rows before grouping → E1
+[query_csv] feb.csv · SELECT SUM(amount) FROM data · 6/6 rows before grouping → E2
+[calculate] E1 + E2 = 18437.29 + 27619.84 = 46057.13 → E3
+[calculate] E3 * 0.0725 = 46057.13 * 0.0725 = 3339.141925 → E4
+```
+
+Raven, not the model, substitutes each ID with its recorded value and prints the values it used. A copied number that you did not type is still rejected. Before using a result from a file, Raven compares the file's identity and change times with the version it measured, without reading it again. If the file changed, it asks for a new query. Raven keeps the 24 most recent results until `/reset`. Every number you type must be used by some checked operation in the request. Otherwise Raven reports it, because it may be a dropped filter or limit, and marks the task completion unverified.
 
 The pipe modes read UTF-8 from stdin, write the complete validated result to stdout, and report diagnostics on stderr.
 

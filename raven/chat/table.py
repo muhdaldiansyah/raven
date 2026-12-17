@@ -146,11 +146,17 @@ def _aggregate(table, expr):
     return lambda rows: reduce(list(map(value, rows))) if rows else None
 
 
+def mentions(text: str) -> set[str]:
+    """Numbers a person typed, as compared with an interpretation's thresholds and limits."""
+    return set(_MENTION.findall(text))
+
+
 @dataclass(frozen=True)
 class Answer:
     view: str
     matched: int
     records: list[dict]
+    grounded: frozenset[str] = frozenset()  # numbers of the question this view used
 
     def json(self) -> str:
         # Decimal strings avoid a lossy binary float conversion.
@@ -199,8 +205,13 @@ def conversational_view(table: Table, path: str, view: str) -> str:
     return ("SELECT " + ", ".join(selected) + " FROM data " + clauses).rstrip()
 
 
-def project(table: Table, question: str, view: str, *, calculate: bool | None = False) -> Answer:
-    """Check types, grounding and grouping independently of the decoding grammar."""
+def project(table: Table, question: str, view: str, *, calculate: bool | None = False,
+            defer: bool = False) -> Answer:
+    """Check types, grounding and grouping independently of the decoding grammar.
+
+    With defer, question numbers this view leaves unused are allowed: the caller
+    must hold a later checked operation in the same request accountable for them.
+    """
     match = _VIEW.fullmatch(view) if len(view) <= 2048 else None
     if not match:
         raise RavenError("No supported CSV view. Try a simpler question with explicit fields and values")
@@ -222,14 +233,15 @@ def project(table: Table, question: str, view: str, *, calculate: bool | None = 
     filters = _CONDITION.findall(match["filters"] or "")
     # Reject invented or dropped numeric constraints in either direction. A
     # superlative may imply LIMIT 1. Quoted names may themselves contain digits.
-    mentioned = set(_MENTION.findall(question))
+    mentioned = mentions(question)
     used = {rhs for _, _, rhs in filters if _NUMERIC.fullmatch(rhs)}
     if metric:
         used.add(match["threshold"])
     if limit and (limit != 1 or "1" in mentioned):
         used.add(str(limit))
     quoted = {n for _, _, rhs in filters if rhs.startswith("'") for n in _MENTION.findall(rhs)}
-    if used - mentioned or mentioned - used - quoted:
+    unused = mentioned - used - quoted
+    if used - mentioned or (unused and not defer):
         raise RavenError("Numbers in the interpretation differ from the question. State limits and thresholds in digits")
     equalities = [left for left, op, _ in filters if op == "="]
     if len(equalities) != len(set(equalities)):
@@ -290,4 +302,4 @@ def project(table: Table, question: str, view: str, *, calculate: bool | None = 
         if order:
             rows.sort(key=operator.itemgetter(sort_index), reverse=reverse)
         records = [{name: row[i] for name, i in indexes.items()} for row in rows[:limit]]
-    return Answer(view, len(rows), records)
+    return Answer(view, len(rows), records, frozenset(mentioned - unused))

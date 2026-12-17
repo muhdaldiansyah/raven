@@ -68,7 +68,7 @@ Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the column
 - **Chat.** Streaming replies in the full-screen UI or the dependency-free Plain terminal, cancellation with Esc or Ctrl+C, `/status` and `/reset`.
 - **Long conversations.** Every request is fitted to the model's context window with its own tokenizer. Raven can summarize older turns when needed and recall originals from the session archive.
 - **Scoped files and exact edits.** List, search, read, create, edit and delete inside the workspace, with stale-file checks and an approval for each change.
-- **Exact computation.** A decimal calculator for the numbers in your message, CSV filters, grouping, aggregates and column arithmetic, and the scripted `--csv`, `--csv-calc` and `--edit` modes.
+- **Exact computation.** A decimal calculator for the numbers in your message and for Raven's earlier exact results by ID, CSV filters, grouping, aggregates and column arithmetic, and the scripted `--csv`, `--csv-calc` and `--edit` modes.
 - **Validation and checks.** Proposals are checked against the tool schema, the workspace boundary and, for reads, your request. Changes get exact-match, freshness and Python syntax checks. Raven reports what changed and what was checked separately from the model's explanation.
 - **Model setup and switching.** Install the recommended model on request, add your own GGUF, and switch models, returning to the previous one if the new one fails to start.
 

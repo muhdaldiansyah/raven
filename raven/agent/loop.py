@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import threading
 import time
 
 from raven.chat.history import neutralize
 from raven.chat.session import SessionState
+from raven.chat.table import mentions
 from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS, MAX_OUTPUT
 from raven.chat.turn import (Reply, TurnBudget, check_current,
                              prepare_turn, stream_chat, validate_answer)
@@ -54,9 +55,11 @@ def format_committed_reply(reply: Reply) -> str:
     return f"{text}\n\n[Workspace actions: {summary}]"
 
 
-def _format_tool_message(result: ToolResult, *, read=False) -> str:
+def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
     guidance = result.guidance or (next_action(result.code) if result.code == "NO_CHANGE" else "")
-    prefix = f"[Raven next action]\n{guidance}\n" if guidance else ""
+    # Runtime-assigned, so it stays outside the untrusted output and survives compaction as the first line.
+    prefix = f"[Raven exact results] {', '.join(ids)}. Pass these IDs to calculate; never retype the values.\n" if ids else ""
+    prefix += f"[Raven next action]\n{guidance}\n" if guidance else ""
     if result.ok:
         if read:
             prefix += ("Keep the user's exact answer format. For a value alone, omit explanations, "
@@ -109,6 +112,7 @@ def run_agent_turn(
     fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
                           on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt, evidence=evidence)
+    fitted = _offer_results(budget, fitted, agent)
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     output_tokens = 0
@@ -192,6 +196,28 @@ def run_agent_turn(
     raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
 
 
+def _offer_results(budget, fitted, agent):
+    """Name earlier exact results beside the request. Never history, compaction or the user's words.
+
+    Labels, not values: the model refers to a result and cannot retype it.
+    """
+    messages = fitted.payload["messages"]
+    if not agent.results or not isinstance(messages[-1].get("content"), str):
+        return fitted
+    listed = "; ".join(f"{key}: {result.label}" for key, result in agent.results.items())
+    note = f"\n\n[Raven exact results from earlier requests, usable as calculate IDs] {neutralize(listed)}"
+    payload = dict(fitted.payload, messages=[*messages[:-1], dict(messages[-1], content=messages[-1]["content"] + note)])
+    if budget.capacity is None:
+        return replace(fitted, payload=payload)
+    # Optional: omitted rather than displacing anything when it does not fit.
+    if len(encode_request(payload)) > budget.request_bytes:
+        return fitted
+    tokens = budget.count(payload)
+    if tokens + payload["max_tokens"] + CONTEXT_MARGIN > budget.capacity:
+        return fitted
+    return replace(fitted, payload=payload, tokens=tokens)
+
+
 class _ToolTurn:
     """Tool transcript and evidence for one request. Only the session ledger survives interruption."""
 
@@ -219,6 +245,9 @@ class _ToolTurn:
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
         self.verification: VerificationTurn | None = None
+        # Numbers the person typed, which checked operations must account for.
+        self.requested = {n.lstrip("-") for n in mentions(prompt)}
+        self.consumed: set[str] | None = None
 
     def fit_step(self, fitted, *, first):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
@@ -288,6 +317,14 @@ class _ToolTurn:
                 check_outcome = "passed"
         if self.pending_reads:
             check_outcome = "incomplete"
+        # A request number no checked operation used may be a dropped constraint.
+        unused = sorted(self.requested - self.consumed) if self.consumed is not None else []
+        if unused:
+            status = (status + f" Request number(s) {', '.join(unused)} not used by a checked operation.").strip()
+            if not check_outcome:
+                check_outcome = "unverified"
+                if not self.unresolved and not incomplete:
+                    status += " Task completion unverified."
         # A later, unrelated success cannot clear a failed action. A proposal
         # outside a tool's input domain says nothing about the user's goal.
         succeeded = any(e.status == "ok" for e in self.effects)
@@ -373,8 +410,10 @@ class _ToolTurn:
             workspace_root=str(self.agent.workspace.root), question=self.prompt,
             ledger=self.agent.ledger, apply_change=self.apply_change,
             untrusted=self._untrusted_sources() if call.name == "read_file" else (),
+            evidence=dict(self.agent.results),
         )
         self.effects.append(effect)
+        ids: list[str] = []
         check_current(self.budget.cancel_event, self.current)
         if self.verification is not None:
             if call.name == "run_command" and result.code in {"EXITED", "TIMEOUT"}:
@@ -418,7 +457,11 @@ class _ToolTurn:
                 return False
         else:
             self.correcting_read = False
-            self.emit("tool_done", f"[{call.name}] {effect.summary}")
+            if result.consumed is not None:
+                self.consumed = (self.consumed or set()) | {n.lstrip("-") for n in result.consumed}
+            keys = [self.agent.remember(item) for item in result.evidence]
+            ids = [f"{key} = {item.value}" for key, item in zip(keys, result.evidence)]
+            self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""))
             if (self.agent.registry.confirm_reads and len(self.observations) < 3
                     and call.name in ("read_file", "query_csv", "calculate")):
                 small = not result.truncated and len(result.output.encode()) <= 512
@@ -431,7 +474,8 @@ class _ToolTurn:
             {"role": "assistant", "content": "", "tool_calls": [
                 {"id": call_id, "type": "function", "function": {"name": call.name, "arguments": arguments}},
             ]},
-            {"role": "tool", "tool_call_id": call_id, "content": _format_tool_message(result, read=call.name == "read_file")},
+            {"role": "tool", "tool_call_id": call_id,
+             "content": _format_tool_message(result, read=call.name == "read_file", ids=ids)},
         ))
         self.observe_progress(call, result)
         return True

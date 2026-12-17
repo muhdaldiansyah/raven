@@ -32,6 +32,14 @@ class EffectRecord:
 
 
 @dataclass(frozen=True)
+class Evidence:
+    """An exact value computed by Raven's own code, and the file versions it was derived from."""
+    value: str
+    sources: tuple[tuple[str, tuple], ...] = ()
+    label: str = ""  # from validated parts only: never cell text
+
+
+@dataclass(frozen=True)
 class ToolResult:
     ok: bool
     output: str
@@ -49,6 +57,8 @@ class ToolResult:
     stdout_truncated: bool | None = None
     guidance: str = ""
     rejection_attempts: int = 0
+    evidence: tuple[Evidence, ...] = ()  # exact values the turn may offer by ID to later operations
+    consumed: frozenset[str] | None = None  # request numbers this checked operation used
 
 
 @dataclass(frozen=True)
@@ -57,6 +67,7 @@ class ToolContext:
     cancel_event: threading.Event | None
     question: str
     apply_change: ApplyChange | None
+    evidence: dict[str, Evidence] | None = None
 
 
 def object_schema(required: list[str], **properties) -> dict:
@@ -247,6 +258,7 @@ class ToolRegistry:
         workspace_root: str = "",
         ledger: EffectLedger | None = None,
         apply_change: ApplyChange | None = None,
+        evidence: dict[str, Evidence] | None = None,
     ) -> tuple[ToolResult, EffectRecord]:
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
@@ -317,7 +329,7 @@ class ToolRegistry:
             raise KeyboardInterrupt
 
         try:
-            result = spec.handler(args, ToolContext(cancel_event, question, apply_change))
+            result = spec.handler(args, ToolContext(cancel_event, question, apply_change, evidence))
         except KeyboardInterrupt:
             if ledger is not None and action_class != ActionClass.READ_ONLY:
                 ledger.record(EffectRecord(
