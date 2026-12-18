@@ -287,7 +287,9 @@ Each exact number a query or calculation returns gets a result ID, shown under i
                E4 = 3339.141925
 ```
 
-Raven, not the model, substitutes each ID with its recorded value and prints the values it used. A copied number that you did not type is still rejected. Before using a result from a file, Raven compares the file's identity and change times with the version it measured, without reading it again. If the file changed, it asks for a new query. Raven keeps the 24 most recent results until `/reset`. Every number you type must be used by some checked operation in the request. Otherwise Raven reports it, because it may be a dropped filter or limit, and marks the task completion unverified.
+The calculator can also do both steps in one call with `(E1 + E2) * 0.0725`. One pair of parentheses can group an expression made entirely of result IDs. The intermediate sum and the final product each get an ID. The whole calculation still has a 12-operand limit.
+
+Raven substitutes each ID with its recorded value and prints the values it used. A copied number that you did not type is still rejected. Before using a result from a file, Raven compares the file's identity and change times with the version it measured, without reading it again. If the file changed, it asks for a new query. Raven keeps the 24 most recent results until `/reset`. Every number you type must be used by some checked operation in the request. Otherwise Raven reports it, because it may be a dropped filter or limit, and marks the task completion unverified.
 
 When a turn produces exact results, Raven checks decimal figures in the draft answer before displaying it. It accepts current results, including intermediate steps, and allows input numbers alongside them. A mismatch can trigger one correction in the same turn. If the figures still lack support, Raven withholds the draft and marks completion unverified. This check cannot tell whether the model chose the right calculation or assigned a value to the right group.
 

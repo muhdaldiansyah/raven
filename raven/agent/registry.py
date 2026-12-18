@@ -60,6 +60,7 @@ class ToolResult:
     evidence: tuple[Evidence, ...] = ()  # exact values the turn may offer by ID to later operations
     consumed: frozenset[str] | None = None  # request numbers this checked operation used
     references: tuple[str, ...] = ()  # result IDs this operation actually used
+    group_rows: tuple[dict, ...] = ()  # one numeric total per row, in evidence order
 
 
 @dataclass(frozen=True)

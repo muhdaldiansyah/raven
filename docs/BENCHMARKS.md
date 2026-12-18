@@ -193,6 +193,17 @@ Both reached four expected outcomes, with seven successful calls and one expecte
 
 The multi-step task stayed unverified. The revised run obtained both group totals, then copied values instead of using their IDs. Neither run completed the multiplication. These development cases establish neither a general speedup nor a higher first-call success rate.
 
+#### Follow-up on the grouped calculation
+
+We isolated the fourth prompt above in fresh disposable Plain sessions on the same machine and runtime. Each used the same workspace path, `examples/sales.csv`, the READY warmup, `/reset` and one-second input pauses. Times run from prompt submission to the next prompt. The counts exclude preparation and warmup.
+
+| Version | Correct group IDs used | Failed calls | Exact duplicates | Foreground generations | Seconds | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `305007d` | 0/2 | 2 | 0 | 5 | 11.56 | Unverified |
+| Grouped calculation with IDs in cells | 2/2 | 0 | 0 | 4 | 5.07 | 0.29, verified operands and arithmetic |
+
+Both runs requested raw rows and then grouped totals. The raw Home row and the Home total both equaled 3.7. An intermediate build that added parentheses and suggested the ID expression while leaving values in the cells still produced two rejected calls. With the IDs in the cells, Qwen proposed `(E4 + E5) * 0.0725`. Raven recorded the sum `4.0` and product `0.29000`. This was one matched task, with no repeat of the other four prompts.
+
 ### Decode and follow-ups on 19 December 2026
 
 On an 8-core GPU M2 with 16 GiB, Kapitsa 0.2.45 used the same Qwen3.5-4B MLX 4-bit target, precise profile, one 32,768-token slot, reasoning off, temperature 0 and seed 271828. Only the drafter changed. Each column is the mean of two runs in MTP, DFlash, DFlash, MTP order. Each run started a new server, warmed Raven's chat system prompt and streamed 224 tokens per case. [Prompts, timings, hashes and verification cycles](../benchmarks/results/2026-12-19-kapitsa-m2.json).

@@ -53,6 +53,62 @@ class ResultChainingTests(unittest.TestCase):
     def tool_messages(self):
         return [m["content"] for m in self.sent[-1] if m["role"] == "tool"]
 
+    def test_grouped_operands_use_their_own_ids_and_record_both_steps(self):
+        (self.root / "sales.csv").write_text("region,grams\nLab,0.1\nLab,0.2\nHome,3.7\n")
+        prompt = "Total grams by region in sales.csv, add both totals and multiply by 0.0725."
+        reply = self.turn(prompt, call("query_csv", path="sales.csv", view="SELECT * FROM data"),
+                          call("query_csv", path="sales.csv", view="SELECT region, SUM(grams) FROM data GROUP BY region"),
+                          call("calculate", expression="(E4 + E5) * 0.0725"),
+                          text="Lab 0.3, Home 3.7, combined 4.0, result 0.29")
+        self.assertEqual((len(self.sent), reply.check_outcome, reply.verification_status), (4, "", ""))
+        raw, groups, product = self.tool_messages()
+        self.assertIn("E3 = 3.7", raw)
+        self.assertEqual(json.loads(groups.splitlines()[-1]), [{"region": "Lab", "SUM(grams)": "E4"},
+                                                              {"region": "Home", "SUM(grams)": "E5"}])
+        self.assertIn("(E4 + E5)", groups)
+        self.assertNotIn("3.7", groups)
+        self.assertIn("(E4 + E5) * 0.0725 = (0.3 + 3.7) * 0.0725 = 0.29000", product)
+        self.assertEqual(self.events[-1].results, (("E6", "4.0"), ("E7", "0.29000")))
+        self.assertEqual(self.agent.results["E6"].label, "E4 + E5")
+        for key in ("E6", "E7"):
+            self.assertEqual(self.agent.results[key].sources, self.agent.results["E4"].sources)
+
+    def test_equal_totals_are_distinct_and_copied_values_stay_inapplicable(self):
+        (self.root / "cost.csv").write_text("team,cost\nA,2.5\nB,2.5\n")
+        query = call("query_csv", path="cost.csv", view="SELECT team, SUM(cost) FROM data GROUP BY team")
+        prompt = "Add the team totals from cost.csv and multiply by 3."
+        reply = self.turn(prompt, query, call("calculate", expression="(2.5 + 2.5) * 3"), text="?")
+        self.assertEqual(([e.status for e in reply.effects], reply.check_outcome), (["ok", "error"], "unverified"))
+        self.assertEqual(list(self.agent.results), ["E1", "E2"])
+        reply = self.turn(prompt, query, call("calculate", expression="3*(E3+E4)"), text="15")
+        self.assertIn("(E3 + E4)", self.tool_messages()[0])
+        self.assertEqual((reply.check_outcome, self.agent.results["E6"].value), ("", "15.0"))
+
+    def test_no_group_shortcut_for_numeric_keys_or_multiple_measures(self):
+        (self.root / "cost.csv").write_text("team,year,cost\nA,2024,12\nB,2025,24\n")
+        for fields, key in (("team, SUM(cost), COUNT(*)", "team"), ("year, SUM(cost)", "year")):
+            self.agent.reset()
+            query = call("query_csv", path="cost.csv", view=f"SELECT {fields} FROM data GROUP BY {key}")
+            reply = self.turn("Totals in cost.csv above 10", query)
+            message, = self.tool_messages()
+            self.assertNotIn("adding all", message)
+            self.assertIn('"SUM(cost)": "12"', message)
+            self.assertEqual(reply.check_outcome, "unverified")
+
+    def test_group_and_final_result_only_depend_on_their_own_sources(self):
+        reply = self.turn("Multiply the difference between the first two jan.csv amounts by the feb.csv total.",
+                          call("query_csv", path="jan.csv", view="SELECT amount FROM data"),
+                          call("query_csv", path="feb.csv", view=TOTAL),
+                          call("calculate", expression="E7 * (E2 - E1)"))
+        self.assertEqual(reply.check_outcome, "")
+        results = self.agent.results
+        self.assertEqual(results["E8"].sources, results["E1"].sources)
+        self.assertEqual(results["E8"].value, "1636.53")
+        self.assertEqual({path for path, _ in results["E9"].sources}, {"jan.csv", "feb.csv"})
+        (self.root / "feb.csv").write_text(FEB + "f6,1.00\n")
+        with self.assertRaisesRegex(RavenError, "feb.csv changed"):
+            calculate({"expression": "(E8 + E9) * 2"}, None, "times 2", results, self.agent.workspace)
+
     def test_unexecuted_answer_is_corrected_before_display_or_commit(self):
         (self.root / "sales.csv").write_text("region,grams\nLab,0.1\nLab,0.2\nHome,3.7\n")
         prompt = ("Calculate the total grams for Home and Lab separately in sales.csv, add both verified "
@@ -248,7 +304,11 @@ class ResultChainingTests(unittest.TestCase):
         self.assertEqual(calculate({"expression": "E1 * 3"}, None, "times 3 and 4", known).consumed,
                          frozenset({"3"}))
         for bad, question in (("E1 * 3 * 3", "times 3"), ("E1 * 7", "times 3"), ("E9 + E1", ""),
-                              ("E1", ""), ("E1 / E2", ""), ("e1 + 2", "plus 2"), ("E1 + 2", "add 2.0")):
+                              ("E1", ""), ("E1 / E2", ""), ("e1 + 2", "plus 2"), ("E1 + 2", "add 2.0"),
+                              ("(E1 + E9) * 3", "times 3"), ("(E1 + E2) * 3 * 3", "times 3"),
+                              ("(E1 + 2.5) * 3", "times 3"), ("(E1+E2)3", "times 3"),
+                              ("((E1+E2))", ""), ("(E1+E2)*(E1+E2)", ""),
+                              ("(" + "+".join(["E1"] * 12) + ")*3", "times 3")):
             with self.subTest(bad):
                 try:
                     self.assertFalse(calculate({"expression": bad}, None, question, known).ok)

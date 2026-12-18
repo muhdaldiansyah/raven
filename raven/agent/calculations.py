@@ -11,9 +11,10 @@ from .workspace import READ_FLAGS, Workspace, WorkspaceError
 
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
+_GROUP = re.compile(rf"\( *({_REFERENCE}(?: *[+*-] *{_REFERENCE})+) *\)")
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
-CALCULATION_STEPS = ("For multi-step arithmetic, first call calculate for the intermediate result "
-                     "without parentheses. Then use its result ID in the next call.")
+CALCULATION_STEPS = ("Only result IDs can go in one pair of parentheses. Otherwise calculate the intermediate "
+                     "result without parentheses, then use its ID in the next call.")
 # Lex decimal tokens, including precision beyond the input limit. Skip IDs and list markers.
 _ANSWER_NUMBER = re.compile(
     r"(?m)^[ \t]*\d+[.)][ \t]+|(?<!\w)([+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
@@ -34,14 +35,27 @@ def unsupported_numbers(text, results, consumed, workspace):
     return numbers - values - {Decimal(n) for n in consumed}
 
 
+def _evaluate(values: list[Decimal], operators: list[str]) -> Decimal:
+    total, term = Decimal(0), values[0]
+    for op, n in zip(operators, values[1:], strict=True):
+        if op == "*":
+            term *= n
+        else:
+            total += term
+            term = n if op == "+" else -n
+    return total + term
+
+
 def calculate(args, cancel, question, evidence=None, workspace: Workspace | None = None):
     """Small exact sums of products. The model chooses operators and references, never the values."""
     expression = args["expression"].strip()
     if len(expression) > 512 or len(question.encode()) > 4096:
         raise RavenError("Arithmetic expression or request too long")
     operands = re.findall(r"[0-9]+(?:\.[0-9]+)?", question)
-    parts = re.split(r" *([+*-]) *", expression)
-    numbers = parts[::2]
+    # Validate all operands together. Spaces prevent adjacent tokens from merging into a valid ID.
+    flat = _GROUP.sub(r" \1 ", expression, count=1).strip(" ")
+    parts = re.split(r" *([+*-]) *", flat)
+    numbers, operators = parts[::2], parts[1::2]
     references = [n for n in numbers if re.fullmatch(_REFERENCE, n)]
     literals = [n for n in numbers if not re.fullmatch(_REFERENCE, n)]
     guidance = CALCULATION_STEPS if "(" in expression else ""
@@ -52,36 +66,42 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
                           guidance=guidance if evidence else "")
     grounded = (Counter(literals) <= Counter(operands) if references
                 else sorted(literals) == sorted(operands))
-    if (not 2 <= len(numbers) <= 12 or not grounded
+    if (not 2 <= len(numbers) <= _MAX_EVIDENCE or not grounded
             or any(not re.fullmatch(_LITERAL, n) for n in literals)):
         raise RavenError("Combine 2 to 12 operands with +, - or * only. Use numbers from the current question "
                          "once each or result IDs like E1. " + (guidance or "Report a single result directly."))
     known = evidence or {}
     if unknown := sorted({r for r in references if r not in known}):
         raise RavenError(f"Unknown result ID {', '.join(unknown)}. Run the query again for a current ID.")
-    sources = {source for r in references for source in known[r].sources}
+
+    def origins(ids):
+        return tuple(sorted({source for r in ids for source in known[r].sources}))
+
+    sources = origins(references)
     for path, fingerprint in sources:
         if workspace is None or not _unchanged(workspace, path, fingerprint):
             raise RavenError(f"{path} changed after it was measured. Query it again for a current value.")
-    values = [known[n].value if n in references else n for n in numbers]
+    values = [Decimal(known[n].value if n in references else n) for n in numbers]
+    results = []
     # 440 digits hold 12 literals of 36 significant digits. Longer results are an error, never rounded.
     with localcontext(prec=440) as context:
         context.traps[Inexact] = True
         try:
-            total, term = Decimal(0), Decimal(values[0])
-            for op, n in zip(parts[1::2], values[1:]):
-                if op == "*":
-                    term *= Decimal(n)
-                else:
-                    total += term
-                    term = Decimal(n) if op == "+" else -Decimal(n)
-            value = format(total + term, "f")
+            if (group := _GROUP.search(expression)) and group[0] != expression:
+                start = len(re.findall(r"[+*-]", expression[:group.start()]))
+                end = start + len(re.findall(_REFERENCE, group[1]))
+                intermediate = _evaluate(values[start:end], operators[start:end-1])
+                results.append(Evidence(format(intermediate, "f"), origins(numbers[start:end]), group[1]))
+                values[start:end] = [intermediate]
+                del operators[start:end-1]
+            value = format(_evaluate(values, operators), "f")
         except Inexact:
             raise RavenError("The exact result needs more digits than the calculator keeps") from None
     shown = expression if not references else (
         f"{expression} = {re.sub(_REFERENCE, lambda m: known[m.group()].value, expression)}")
+    results.append(Evidence(value, sources, expression))
     return ToolResult(True, value, summary=f"{shown} = {value}", references=tuple(references),
-                      evidence=(Evidence(value, tuple(sorted(sources)), expression),), consumed=frozenset(literals))
+                      evidence=tuple(results), consumed=frozenset(literals))
 
 
 def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:
@@ -139,7 +159,12 @@ def query_csv(workspace: Workspace, args, cancel, question):
     spare = sorted(mentions(question) - answer.grounded)
     guidance = (f"This view did not use {', '.join(spare)} from the request. If it is a filter, threshold or "
                 "limit, query again with it. Otherwise use it in calculate with the result IDs.") if spare else ""
+    group_rows = ()
     if row and set(answer.records[0]).issubset(table.names):
         guidance = f"These are individual rows. {totals} {guidance}".rstrip()
-    return ToolResult(True, output, target_path=source, summary=summary, evidence=evidence,
+    elif (row and spare and len(evidence) == len(answer.records) < _MAX_EVIDENCE
+          and any(k.startswith("SUM(") for k in answer.records[0])):
+        # Exactly one total per group, with no numeric keys or other measures.
+        group_rows = tuple(answer.records)
+    return ToolResult(True, output, target_path=source, summary=summary, evidence=evidence, group_rows=group_rows,
                       consumed=answer.grounded, guidance=guidance)
