@@ -1,4 +1,4 @@
-"""Optional DFlash speculative decoding, limited to the scope InferLab qualified.
+"""DFlash selection and llama.cpp fallback. Explicit Kapitsa owns its draft in kapitsa.py.
 
 InferLab EXP-002 (frozen at b51748f) measured this on an Apple M2 16 GB with Qwen3.5-4B Q4_K_M,
 reasoning off. Results: sustained decode x1.97; code, reasoning and JSON x1.2-1.8; the same
@@ -12,7 +12,7 @@ from dataclasses import replace
 from raven.errors import RavenError
 from raven.models.registry import ModelSettings, inspect_models
 from raven.paths import _install_hint, local_path
-from raven.setup.assets import DRAFT_PATH, DRAFT_SHA256, DRAFT_SIZE, MODEL_FILE, _normalize_platform
+from raven.setup.assets import DRAFT_PATH, DRAFT_SHA256, DRAFT_SIZE, KAPITSA_DRAFT_DIR, MODEL_FILE, _normalize_platform
 from . import runtime
 
 CHOICE = "dflash"
@@ -22,14 +22,14 @@ def offered(model_name: str, *, system: str | None = None, machine: str | None =
     """Cheap check for menus: platform, model and an installed draft (verified at start)."""
     try:
         return (_normalize_platform(system, machine) == ("darwin", "arm64") and model_name == MODEL_FILE
-                and local_path(DRAFT_PATH).is_file())
+                and (local_path(DRAFT_PATH).is_file() or local_path(KAPITSA_DRAFT_DIR / "model.safetensors").is_file()))
     except RavenError:
         return False
 
 
 def unavailable(settings: ModelSettings | None, *, system: str | None = None,
                 machine: str | None = None) -> str | None:
-    """None when DFlash may start for these settings, else the reason it may not."""
+    """None when llama.cpp may start DFlash, else the reason it may not."""
     if settings is None or settings.speculative != "dflash":
         return "DFlash is not selected."
     if _normalize_platform(system, machine) != ("darwin", "arm64"):
@@ -53,7 +53,8 @@ def unavailable(settings: ModelSettings | None, *, system: str | None = None,
 
 def start_with_fallback(settings, launch, cleanup):
     """Decide DFlash eligibility once. Only startup can be retried, before any user request."""
-    if settings is None or settings.speculative != CHOICE:
+    if settings is None or settings.speculative != CHOICE or settings.runtime == "kapitsa":
+        # Explicit Kapitsa verifies its own draft and never falls back to another decoder.
         return launch(settings), None
     reason = unavailable(settings)
     if reason is None:

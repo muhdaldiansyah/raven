@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="show resolved downloads without writing files")
     parser.add_argument("--force", action="store_true", help="re-download and reinstall verified default assets")
     parser.add_argument("--dflash", action="store_true",
-                        help="also install the optional DFlash speculative draft (Apple Silicon only, ~381 MB)")
+                        help="install DFlash on Apple Silicon (381 MB for llama.cpp, plus 1.27 GB with Kapitsa)")
     parser.add_argument("--no-kapitsa", action="store_true",
                         help="skip Kapitsa and its model (Apple Silicon, macOS 14+, ~4.6 GB), which run the Default model")
     parser.add_argument("--run", action="store_true", help="start Raven immediately after installation")

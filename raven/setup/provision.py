@@ -12,7 +12,8 @@ from raven.models.registry import inspect_models, validate_gguf
 from raven.tui.dependencies import _TUI_VERSION, _TUI_DIR
 from .archive import _extract_llama, _llama_installed
 from .assets import (DRAFT_FILE, DRAFT_PATH, DRAFT_SHA256, DRAFT_SIZE, DRAFT_URL, KAPITSA_ASSET, KAPITSA_DIR,
-                     KAPITSA_DOWNLOAD_SIZE, KAPITSA_MODEL, KAPITSA_MODEL_DIR, KAPITSA_STORE, KAPITSA_URL, KAPITSA_VERSION,
+                     KAPITSA_DOWNLOAD_SIZE, KAPITSA_DRAFT_DIR, KAPITSA_MODEL, KAPITSA_MODEL_DIR, KAPITSA_STORE,
+                     KAPITSA_URL, KAPITSA_VERSION,
                      LLAMA_TAG, MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE, OPTIMIZED_TAG,
                      optimized_asset, platform_asset, release_url, _normalize_platform)
 from .dependencies import DOCUMENT_WHEELS
@@ -57,6 +58,8 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
                   f"  model:      `kapitsa pull {KAPITSA_MODEL}` ({_format_bytes(KAPITSA_DOWNLOAD_SIZE)}), "
                   f"then Raven's SHA-256 pins\n"
                   f"  target:     {local_path(KAPITSA_MODEL_DIR, root)}")
+            if dflash:
+                print(f"  keep DFlash draft (1.27 GB): {local_path(KAPITSA_DRAFT_DIR, root)}")
         return exe_path, model_path
 
     busy = "Raven is currently running or installing in this workspace. Stop it before running the installer."
@@ -92,7 +95,7 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
         if dflash:
             _install_draft(root, force=force, system=system, machine=machine)
         if use_kapitsa and model_path.name == MODEL_FILE:
-            install_kapitsa(root, force=force, system=system, machine=machine)
+            install_kapitsa(root, force=force, system=system, machine=machine, dflash=dflash)
 
     return exe_path, model_path
 
@@ -207,7 +210,7 @@ def _pull_kapitsa(command: list[str], env: dict, store: Path, cancel_event, prog
 
 
 def install_kapitsa(root: Path, *, force: bool = False, system: str | None = None, machine: str | None = None,
-                    cancel_event=None, progress=None) -> None:
+                    dflash: bool = False, cancel_event=None, progress=None) -> None:
     """Optional: Kapitsa and its pinned model for the Default on Apple Silicon. `kapitsa pull` downloads
     and checks the model, Raven checks it again, and a failure never fails setup."""
     if not kapitsa.supported_host(system, machine):
@@ -216,7 +219,11 @@ def install_kapitsa(root: Path, *, force: bool = False, system: str | None = Non
     try:
         exe = _install_archive(root, KAPITSA_DIR, kapitsa.STAMP["tag"], KAPITSA_ASSET, kapitsa.EXECUTABLE, force,
                                url=KAPITSA_URL, cancel_event=cancel_event, progress=progress)
-        if force or not kapitsa.model_verified(root):
+        draft = local_path(KAPITSA_MODEL_DIR, root) / KAPITSA_DRAFT_DIR.name
+        if draft.is_symlink():
+            raise RuntimeError("Refusing linked Kapitsa draft directory")
+        keep_draft = dflash or draft.exists()
+        if force or not kapitsa.model_verified(root) or (dflash and not kapitsa.draft_verified(root)):
             say(f"Downloading the Kapitsa Qwen3.5-4B model ({_format_bytes(KAPITSA_DOWNLOAD_SIZE)}); "
                 "an interrupted download resumes...")
             store = local_path(KAPITSA_STORE, root)
@@ -228,8 +235,12 @@ def install_kapitsa(root: Path, *, force: bool = False, system: str | None = Non
                           cancel_event, progress)
             if not kapitsa.model_verified(root):
                 raise RuntimeError("the downloaded model does not match Raven's SHA-256 pins")
-        # `pull` always adds the DFlash drafter; Raven serves with --dflash none, so 1.2 GB stay free.
-        shutil.rmtree(local_path(KAPITSA_MODEL_DIR, root) / "dflash2", ignore_errors=True)
+            # pull bundles the drafter. A regular setup must not remove a prior opt-in.
+            if not keep_draft:
+                shutil.rmtree(draft, ignore_errors=True)
         say(f"Installed Kapitsa {KAPITSA_VERSION} and its model; the Default model runs on it.")
+        if dflash:
+            say("Verified Kapitsa DFlash draft." if kapitsa.draft_verified(root)
+                else "Kapitsa DFlash draft failed SHA-256 verification. MTP remains available.")
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         say(f"Kapitsa not installed ({error}). The Default model runs on llama.cpp.")

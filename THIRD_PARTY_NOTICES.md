@@ -15,7 +15,7 @@ Raven does not redistribute the components below. Setup downloads them from the 
 | Qwen3.5-4B MTP head (with Kapitsa) | speculative drafting | the `mtp.*` weights of `Qwen/Qwen3.5-4B` @ `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`, extracted by `kapitsa pull` | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
 | Qwen3.5-4B DFlash draft, Q4_K_M GGUF (optional, `python3 -m raven.setup.installer --dflash`) | speculative decoding draft | `Anbeeld/Qwen3.5-4B-DFlash-GGUF` @ `a79bafa7f383f8627f925250f547fe1ebbc43ff6` (a GGUF quantization by Anbeeld of `z-lab/Qwen3.5-4B-DFlash` @ `9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf`, by z-lab; DFlash, arXiv:2602.06036; derived from `Qwen/Qwen3.5-4B`) | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
 
-`kapitsa pull` also fetches `z-lab/Qwen3.5-4B-DFlash` @ `9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf`; Raven deletes it unused.
+`kapitsa pull` also fetches the original [z-lab/Qwen3.5-4B-DFlash](https://huggingface.co/z-lab/Qwen3.5-4B-DFlash/tree/9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf) drafter by z-lab (Apache-2.0). The optional `--dflash` installation keeps it for Kapitsa.
 
 The GGUF and MLX files are modified forms (converted and quantized) of the original models. None of the
 upstream repositories ships a NOTICE file. The Apache-2.0 text below is the text as

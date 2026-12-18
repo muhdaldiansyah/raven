@@ -176,6 +176,30 @@ The tested M2 ran some code and JSON faster with DFlash and some prose and Indon
 
 ## Kapitsa
 
+### Decode and follow-ups on 19 December 2026
+
+On an 8-core GPU M2 with 16 GiB, Kapitsa 0.2.45 used the same Qwen3.5-4B MLX 4-bit target, precise profile, one 32,768-token slot, reasoning off, temperature 0 and seed 271828. Only the drafter changed. Each column is the mean of two runs in MTP, DFlash, DFlash, MTP order. Each run started a new server, warmed Raven's chat system prompt and streamed 224 tokens per case. [Prompts, timings, hashes and verification cycles](../benchmarks/results/2026-12-19-kapitsa-m2.json).
+
+| Decode, tok/s | MTP depth 4 | DFlash tree | Change |
+| --- | ---: | ---: | ---: |
+| Python LRU cache | 60.7 | 81.6 | +34% |
+| Python date ranges | 63.8 | 78.7 | +23% |
+| JSON records | 72.1 | 105.5 | +46% |
+| English essay | 41.8 | 45.7 | +9% |
+| Indonesian article | 28.5 | 23.9 | −16% |
+
+The LRU reply needed 71 target verification cycles with MTP and 46 with DFlash. Indonesian went from 144 to 154. DFlash takes longer per cycle, so it pays only when the model accepts enough tokens together. In a separate 160-token LRU test without the system prompt, increasing MTP depth from four to seven saved just one cycle (54 to 53) and slowed decoding from 59.4 to 52.9 tok/s. MTP stays the default.
+
+With 1,766 workspace tokens cached and tools in the prompt, a single additional pair of runs took 72 versus 49 cycles for the LRU reply and 55 versus 38 for JSON (MTP versus DFlash). Outputs matched within each pair. No tools ran.
+
+**Quality and scope.** Each case's output hash prefix matched across all four runs. In a separate chat check with Raven's system prompt and no tools, the decoders returned identical text on all 38 turns of the [24 conversation cases](../benchmarks/cases.json). Both passed 21/24 and missed IF6, IF8 and SI4. These short samples do not establish general equivalence or sustained throughput. An earlier probe without the system prompt produced different Indonesian text.
+
+**Workspace follow-ups.** In the six-turn workspace conversation from `tests/measure_turns.py`, waiting for each warmup, the median of five follow-ups dropped from 739 to 206 ms to first text and from 1,592 to 506 ms through the next warmup. One MTP run each, identical foreground request hashes and replies. The change puts the [checkpoint](ARCHITECTURE.md#inference-runtime) after the attributed query. In a separate 2,142-token request, cached tokens rose from 1,766 to 2,109.
+
+**Terminal checks.** In disposable workspaces without pauses, MTP and DFlash each passed 7/8. The approval check denied the absolute path to the intended notes file because it requires the literal relative path. Repeating at one fixed workspace path with a one-second pause before each request, the original revision and both revised modes passed 8/8, including cancellation and cleanup. The same checks ran with DFlash enabled in the disposable configuration. All three still made extra unsuccessful CSV operations. The runs varied in tool latency and do not establish faster tool use with DFlash.
+
+### Earlier measurements
+
 Kapitsa 0.2.45 runs the Default on Apple Silicon ([Architecture](ARCHITECTURE.md#inference-runtime)). Both runs below used the M2, macOS 27.2.1, Python 3.15.2, revision `100e56a`, reasoning off and a 32,768-token context: [Kapitsa with MTP drafting](../benchmarks/results/2026-12-18-acceptance-qwen3.5-4b-kapitsa-m2.json) and [llama.cpp `b13368`](../benchmarks/results/2026-12-18-acceptance-qwen3.5-4b-llama-m2.json), the latter with the Kapitsa model moved aside (its only local change is the untracked Kapitsa record). One run each.
 
 | Gate | Kapitsa | llama.cpp |
@@ -191,7 +215,7 @@ Kapitsa 0.2.45 runs the Default on Apple Silicon ([Architecture](ARCHITECTURE.md
 
 **Open: tool-use detours.** Both runtimes reached the correct results. In Kapitsa's CSV and edit turns the model first guessed `demo/…` paths and misused `calculate`, with four and two failed operations ending in *Task completion unverified*; llama.cpp's same turns had none. A second Kapitsa run on the same code repeated them exactly, and an earlier one had a single failed `calculate`. The chat templates are byte-identical, so the difference comes from the weights (MLX 4-bit, affine with group size 64, against GGUF Q4_K_M) and decoding numerics. Two turns cannot rank the two quantizations; a larger tool-use comparison is still to be run.
 
-**Recovery after a cancel** took 2.10 s against 0.54 s. The cancel itself is quick: Kapitsa ends the request about 0.1 s after the disconnect, and Raven's prompt returned in 0.0 s. The cost is the next prompt's prefill. Its engine log showed 2,085 prompt tokens with only the 1,771-token system and tool prefix cached: 1.41 s of prefill and 1.57 s to the first token. Raven's preparation of the next prefix after a turn also reused only that prefix, so preparing again after a cancel would not help ([Architecture](ARCHITECTURE.md#inference-runtime)). Ordinary follow-up turns pay the same cost. This is a limitation of how Kapitsa's snapshots meet Raven's rewritten history, recorded without a fix. A paced run (5 s per turn) on `aa4f319` measured 1.75 s to the first token against 0.56 s on llama.cpp.
+**Recovery after a cancel** took 2.10 s against 0.54 s. Kapitsa finished the cancelled request about 0.1 s after disconnect. The next prompt reused only the 1,771-token system and tools prefix of 2,085 tokens, with 1.41 s spent on prefill. These runs predate the checkpoint change above.
 
 **MTP statistics.** Kapitsa 0.2.45 reports per request the prefill time and the number of MTP verify cycles, plus decode time and tokens per second through its authenticated engine events. Tokens per cycle, (completion − 1) / cycles, follow from these; they are a lower bound on drafting gain, not an acceptance rate. Drafted, accepted and rejected tokens are not exposed and are not estimated.
 
@@ -207,7 +231,7 @@ An earlier runtime evaluation on 18 December 2026 compared the two on the same M
 | Raven's quality cases (`benchmarks/cases.json`) | 22/24 (17 December record) | 22/24, tools 20/20 |
 | GPU allocation | 4.1 GB | 3.6 GB |
 
-Kapitsa's DFlash drafter decoded code and JSON faster than MTP but Indonesian slower (23.4 tok/s), so Raven runs MTP only. Not measured: medians, other Macs, Kapitsa without drafting under load. The evaluation's raw records are kept outside this repository and are not published.
+The earlier DFlash run used chain verification and decoded Indonesian at 23.4 tok/s. It did not measure medians, other Macs or Kapitsa without drafting under load. The evaluation's raw records are kept outside this repository and are not published.
 
 ## Documents
 

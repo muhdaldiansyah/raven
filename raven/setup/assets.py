@@ -85,7 +85,7 @@ OPTIMIZED_ASSETS: dict[tuple[str, str], tuple[str, str, int]] = {
 
 # Kapitsa (nace-ai/kapitsa, Apache-2.0) runs the Default model on Apple Silicon with macOS 14 or later
 # (raven/engine/kapitsa.py). `kapitsa pull 4b` fetches its pinned model: nace-ai/Qwen3.5-4B-MLX at 9f7d327,
-# the MTP head from Qwen/Qwen3.5-4B at 851bf6e, and a DFlash drafter that Raven does not use.
+# the MTP head from Qwen/Qwen3.5-4B at 851bf6e, and the optional z-lab/Qwen3.5-4B-DFlash at 9a1996c.
 KAPITSA_VERSION = "0.2.45"
 KAPITSA_ASSET = (f"kapitsa-{KAPITSA_VERSION}-darwin-arm64.tar.gz",
                  "ed5dc8906ec430cf79f9710ba1df143581aaa930082365c015ecd543bcfaa836", 6_676_487)
@@ -95,6 +95,11 @@ KAPITSA_STORE = Path("models/kapitsa")    # KAPITSA_HOME for `pull`: the weights
 KAPITSA_STATE = Path(".raven/kapitsa")    # KAPITSA_HOME for `serve`: calibration, plans and its lock
 KAPITSA_MODEL = "4b"
 KAPITSA_MODEL_DIR = KAPITSA_STORE / "models" / "qwen3.5-4b-4bit"
+KAPITSA_DRAFT_DIR = KAPITSA_MODEL_DIR / "dflash2"
+KAPITSA_DRAFT_FILES = {
+    "config.json": ("6fa9ca0d10d2c3f5c93043bdd492e35283e284e4eb6a9e0479ba663609117203", 1_220),
+    "model.safetensors": ("1eb221d36abb13a5f1b972f8d031a9723fad8cbb7d275abe548b60e77577eb42", 1_268_859_081),
+}
 KAPITSA_DOWNLOAD_SIZE = 4_571_194_744     # the files below plus the 1.27 GB drafter
 KAPITSA_FILES: dict[str, tuple[str, int]] = {  # checked before every launch
     "chat_template.jinja": ("a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715", 7_756),

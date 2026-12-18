@@ -41,14 +41,19 @@ def _processor():
 def _identity(settings, root=None):
     artifact = find_artifact(settings.model, root)
     if kapitsa.unavailable(settings, root) is None:
-        profile, engine = kapitsa.PROFILE, kapitsa.PROFILE.name
+        profile = kapitsa.DFLASH_PROFILE if settings.speculative == "dflash" else kapitsa.PROFILE
+        engine = profile.name
+    elif settings.runtime == "kapitsa":
+        raise RavenError("The selected Kapitsa configuration is unavailable.")
     else:
         profile = resolve(artifact)
         engine = f"{runtime.tag_of(profile.runtime_dir, root)} {profile.name}"
+        if settings.speculative == "dflash":
+            engine += " +dflash"
     stat = artifact.files[0].stat()
     machine, cpu = _processor()
     return {"model": settings.model, "size": artifact.size, "mtime_ns": stat.st_mtime_ns,
-            "reasoning": settings.reasoning, "runtime": engine + (" +dflash" if settings.speculative == "dflash" else ""),
+            "reasoning": settings.reasoning, "runtime": engine,
             "context": profile.context,
             "platform": sys.platform, "machine": machine, "cpu": cpu}
 

@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-19",
+  "revision": "a30a094 + local changes",
+  "host": "Apple M2, 8 GPU cores, 16 GiB, macOS 27.2.1",
+  "python": "3.15.2",
+  "runtime": "Kapitsa 0.2.45 precise",
+  "target": "Qwen3.5-4B MLX 4-bit",
+  "context": 32768,
+  "slots": 1,
+  "thinking": false,
+  "temperature": 0,
+  "seed": 271828,
+  "max_tokens": 224,
+  "order": ["MTP4", "DFlash tree", "DFlash tree", "MTP4"],
+  "method": "One fresh server per column. Raven warmup_payload without tools, then each user message replaces the empty user in order with no prior turns. 217 cached prompt tokens. TPS = 223 / seconds from first to last generated SSE event. Hashes cover UTF-8 response text.",
+  "cases": {
+    "en_code": {
+      "user": "Write a complete Python module that implements a thread-safe LRU cache class with get, put, delete and resize methods, type hints and docstrings, followed by a thorough unittest test suite. Output only the code.",
+      "prompt_tokens": 272,
+      "text_sha256_prefix": "1d89ca7ce3a8",
+      "tps": [60.04, 82.34, 80.81, 61.41],
+      "verify_cycles": [71, 46, 46, 71]
+    },
+    "json": {
+      "user": "Generate a JSON array of 12 fictional employees. Each object must have the fields id (integer), name, department, title, email, hire_date (YYYY-MM-DD), salary (integer) and skills (array of 3 strings). Output only the JSON.",
+      "prompt_tokens": 283,
+      "text_sha256_prefix": "1b92aa603790",
+      "tps": [74.65, 104.46, 106.57, 69.57],
+      "verify_cycles": [58, 36, 35, 58]
+    },
+    "heldout": {
+      "user": "Write a Python function that merges overlapping date ranges. Include docstrings, validation and five unittest cases. Return only Python code.",
+      "prompt_tokens": 254,
+      "text_sha256_prefix": "cc022eade166",
+      "tps": [64.8, 80.17, 77.13, 62.74],
+      "verify_cycles": [67, 48, 48, 67]
+    },
+    "en_prose": {
+      "user": "Write a detailed, well-structured essay of about 700 words explaining how unified memory on laptops changes the way local AI software is designed. Use several paragraphs and concrete examples.",
+      "prompt_tokens": 266,
+      "text_sha256_prefix": "b1f579b81dcd",
+      "tps": [42.98, 45.4, 46.08, 40.64],
+      "verify_cycles": [100, 81, 81, 100]
+    },
+    "id_prose": {
+      "user": "Tulislah artikel sekitar 600 kata dalam bahasa Indonesia tentang manfaat dan tantangan bekerja jarak jauh bagi karyawan muda di Jakarta. Gunakan beberapa paragraf dan contoh nyata.",
+      "prompt_tokens": 264,
+      "text_sha256_prefix": "df85fbd71354",
+      "tps": [29.36, 23.83, 24.06, 27.73],
+      "verify_cycles": [144, 154, 154, 144]
+    }
+  },
+  "workspace": {
+    "method": "tests/measure_turns.py conversation, workspace enabled, MTP4, wait for each warmup, no tools executed. All six request hashes (alias removed) and replies matched.",
+    "answers": ["OK", "42", "LIME", "31", "BLUE", "LIME"],
+    "before_first_ms": [149.73, 373.96, 451.73, 763.82, 738.75, 875.69],
+    "after_first_ms": [157.01, 201.18, 206.29, 238.85, 193.98, 208.6],
+    "before_ready_ms": [485.71, 911.29, 1211.17, 1611.7, 1592.23, 1882.92],
+    "after_ready_ms": [440.37, 506.31, 536.15, 569.86, 486.79, 504.14]
+  }
+}

@@ -84,7 +84,7 @@ Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the column
 
 - **Skills, goals and reminders.** Tested one-line text transformations, checklists, and reminders that run while the terminal is open.
 - **Web lookups.** `/web` fetches one public excerpt or a PyPI or GitHub release after you approve the request.
-- **DFlash** speculative decoding for the recommended model on Apple Silicon.
+- [**DFlash**](docs/USAGE.md#dflash) speculative decoding for the recommended model on Apple Silicon. For faster code and JSON on the MLX model, select **Kapitsa** and **Off + DFlash** in `/model`.
 - **Peer networking.** Pairing and messaging between Ravens over Iroh. Development is frozen. [Networking](docs/NETWORKING.md) starts offline.
 
 ## How it works

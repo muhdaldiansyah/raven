@@ -8,8 +8,8 @@ from .control import _REPLY_BYTES
 _STREAM_BYTES = 1_048_576
 _TOOL_STREAM_BYTES = 8_388_608
 _TOOL_ARGS_BYTES = 65_536
-# A measured decode rate needs this many tokens after the first: MTP delivers up to five per verify
-# cycle, so fewer would be dominated by one cycle's timing.
+# A measured decode rate needs this many tokens after the first. Kapitsa can deliver
+# several per verify cycle, so shorter streams are dominated by a single cycle.
 MIN_DECODE_TOKENS = 16
 
 

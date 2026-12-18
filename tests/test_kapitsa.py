@@ -69,6 +69,42 @@ class KapitsaWorkspace(Workspace):
         self.assertEqual(kapitsa.request_fields(self.default), {"chat_template_kwargs": {"enable_thinking": False}})
         self.assertTrue(performance._identity(self.default)["runtime"].startswith("kapitsa "))
 
+    def test_explicit_dflash_uses_only_the_verified_kapitsa_draft(self):
+        from raven.models.manager import ModelManager
+        settings = registry.ModelSettings(registry.DEFAULT_MODEL, speculative="dflash", runtime="kapitsa")
+        draft = self.root / assets.KAPITSA_DRAFT_DIR
+        draft.mkdir()
+        self.draft.unlink()  # the llama.cpp draft is unrelated
+        with patch.dict(assets.KAPITSA_DRAFT_FILES, assets.KAPITSA_FILES, clear=True):
+            for name in assets.KAPITSA_DRAFT_FILES:
+                (draft / name).write_bytes(name.encode())
+            manager = ModelManager(Mock())
+            with patch.object(server, "_start", return_value=Mock()) as start, \
+                    patch("raven.models.manager._runtime_capabilities",
+                          return_value=control.ModelCapabilities(context=32768)):
+                try:
+                    manager.start(settings, warm=False)
+                    command, env = start.call_args.args[4:6]
+                    self.assertEqual(command[command.index("--dflash") + 1], str(draft))
+                    self.assertEqual(command[command.index("--profile") + 1], "precise")
+                    self.assertEqual(env["NI_NO_MTP"], "1")
+                    self.assertNotIn("--spec", command)
+                    self.assertEqual(manager.running_settings, settings)
+                    self.assertEqual(manager.identity.decoding, "DFlash tree")
+                    self.assertEqual(performance._identity(settings)["runtime"], kapitsa.DFLASH_PROFILE.name)
+                    self.assertIsNotNone(kapitsa.unavailable(self.dflash))  # Auto keeps llama.cpp
+                finally:
+                    manager.close()
+            extra = draft / "extra.safetensors"
+            extra.touch()
+            self.assertFalse(kapitsa.draft_verified())
+            extra.unlink()
+            (draft / "config.json").write_bytes(b"CONFIG.JSON")
+            with patch.object(server, "_start") as start, self.assertRaisesRegex(errors.RavenError, "SHA-256"):
+                manager.start(settings, warm=False)
+            start.assert_not_called()
+            self.assertIsNone(kapitsa.unavailable(self.default))
+
     def test_a_failed_start_falls_back_to_llama_cpp_on_a_new_port(self):
         starts = []
 
@@ -330,6 +366,17 @@ class InstallKapitsaTests(unittest.TestCase):
         self.assertTrue((model / "config.json").is_file())
         self.assertFalse((model / "dflash2").exists())
         self.assertIn("Installed Kapitsa", self.messages[-1])
+
+    def test_dflash_install_adds_a_missing_draft_and_regular_setup_keeps_it(self):
+        self.pull("{}")
+        self.provision.install_kapitsa(self.root, progress=self.messages.append)
+        with self.exe.open("a") as script:
+            script.write('printf "{}" > "$m/dflash2/config.json"\n')
+        with patch.dict(assets.KAPITSA_DRAFT_FILES, assets.KAPITSA_FILES, clear=True):
+            self.provision.install_kapitsa(self.root, dflash=True, progress=self.messages.append)
+            self.assertTrue(kapitsa.draft_verified(self.root))
+            self.provision.install_kapitsa(self.root, progress=self.messages.append)
+            self.assertTrue(kapitsa.draft_verified(self.root))
 
     def test_a_mismatch_or_failure_leaves_setup_on_llama_cpp(self):
         self.pull("[]")

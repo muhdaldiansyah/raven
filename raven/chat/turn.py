@@ -88,13 +88,21 @@ def _attribute_history(state, tools):
 
 
 def next_prefix_payload(port: int, alias: str, state: SessionState, max_tokens: int, *,
-                        timeout: float = 10.0, tools: ToolPrompt | None = None, cancel_event=None) -> dict:
-    """Fit the full next prefix with room for a user message, without starting a turn."""
+                        timeout: float = 10.0, tools: ToolPrompt | None = None, cancel_event=None,
+                        query_checkpoint: bool = False) -> dict | None:
+    """Fit the next prefix without starting a turn. Leave reusable native history alone."""
+    attribute = _attribute_history(state, tools)
+    if query_checkpoint and state.turns and not attribute:
+        return None  # Kapitsa already prepares the reply in the background.
     payload = warmup_payload(alias, system_instructions=state.system_instructions, tools=tools)
     budget = TurnBudget(port, state.context_size, cancel_event, timeout)
-    return budget.fit(payload, state, min(max_tokens, state.context_size // 2),
-                      preparation_reserve=PREPARE_RESERVE,
-                      attribute=_attribute_history(state, tools)).payload
+    prefix = budget.fit(payload, state, min(max_tokens, state.context_size // 2),
+                        preparation_reserve=PREPARE_RESERVE, attribute=attribute).payload
+    if query_checkpoint and state.turns:
+        # Attribution changes the last query. Kapitsa saves a checkpoint AFTER the final user
+        # message, so an empty placeholder would put it beyond the next prompt's common prefix.
+        del prefix["messages"][-2:]  # latest reply and placeholder, only in this disposable request
+    return prefix
 
 
 # The current message remains byte-for-byte intact. Explicitly reject known

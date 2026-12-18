@@ -38,6 +38,7 @@ class Identity:
 
 
 KAPITSA_IDENTITY = Identity("Qwen3.5-4B", kapitsa.RUNTIME, kapitsa.CHECKPOINT, kapitsa.DECODING)
+KAPITSA_DFLASH = Identity("Qwen3.5-4B", kapitsa.RUNTIME, kapitsa.CHECKPOINT, "DFlash tree")
 
 
 def llama_identity(settings: ModelSettings, profile: RuntimeProfile) -> Identity:
@@ -247,7 +248,10 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
                 if settings.model == MODEL_FILE and not runtime.verified_default(find_artifact(MODEL_FILE).files[0]):
                     raise RavenError(f"{cause} The Default model failed verification. Check /model.") from error
                 continue
-            identity = KAPITSA_IDENTITY if on_kapitsa else llama_identity(settings, profile)
+            if on_kapitsa:
+                identity = KAPITSA_DFLASH if profile is kapitsa.DFLASH_PROFILE else KAPITSA_IDENTITY
+            else:
+                identity = llama_identity(settings, profile)
             yield RunningServer((port, alias, child, label), profile,
                                 f"{cause} Using llama.cpp." if cause else None, identity)
             return

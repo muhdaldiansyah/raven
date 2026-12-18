@@ -45,18 +45,21 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
     name = model_choices[model_index].name
     lines.extend([
         [("class:menu.desc", performance.summary(settings_for(name, reasoning_choice, runtime_choice or "auto")))],
-        [("class:menu.desc", "Reasoning: < Off + DFlash >  (opt-in; faster on code/JSON, slower on prose)"
+        [("class:menu.desc", "Reasoning: < Off + DFlash >  (faster on code/JSON, can slow down prose)"
                              if reasoning_choice == CHOICE else f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
     ])
     if runtime_choice is not None:
-        lines.append([("class:menu.desc", f"Runtime: < {_RUNTIME_LABELS[runtime_choice]} >")])
+        label = _RUNTIME_LABELS[runtime_choice]
+        if reasoning_choice == CHOICE and runtime_choice == "auto":
+            label = "Auto  (llama.cpp for DFlash)"
+        lines.append([("class:menu.desc", f"Runtime: < {label} >")])
     lines.append([("class:menu.desc", "Up/Down model | Left/Right reasoning"
                    + (" | Tab runtime" if runtime_choice is not None else "") + " | Enter save | Esc cancel")])
     return _join_visual_lines(lines, trailing_newline=False)
 
 
 _RUNTIME_LABELS = {"auto": "Auto  (Kapitsa MTP here, llama.cpp if it cannot start)",
-                   "kapitsa": "Kapitsa  (MLX weights, MTP; no fallback)",
+                   "kapitsa": "Kapitsa  (MLX weights, no fallback)",
                    "llama.cpp": "llama.cpp  (GGUF weights)"}
 
 

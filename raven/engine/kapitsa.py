@@ -1,7 +1,7 @@
 """Kapitsa runs the Default model on Apple Silicon (M1 or later, macOS 14 or later).
 
-Raven starts it with MTP speculative decoding (depth 4) on its own pinned MLX 4-bit weights (not the
-GGUF), one slot, the 32,768-token context and no SSD cache. With the runtime on Auto, every other model,
+Raven uses MTP depth 4 by default or a verified DFlash drafter when explicitly selected, with the same
+pinned MLX 4-bit target, one slot, 32,768 tokens and no SSD cache. With the runtime on Auto, every other model,
 platform and setting, and every failed check or failed start, uses llama.cpp; a runtime selected
 explicitly never falls back (raven/engine/server.py). Measurements are in docs/BENCHMARKS.md.
 
@@ -14,6 +14,7 @@ Kapitsa has no /props, /slots, /tokenize or /apply-template (checked on 0.2.45).
 Its engine view (/engine/status, /engine/events) reports slots and per-request timings, but needs a key
 from a Unix socket registration that fails when the folder path is long, so Raven does not depend on it.
 """
+from dataclasses import replace
 import json
 import os
 import platform
@@ -21,10 +22,10 @@ from pathlib import Path
 
 from raven.errors import RavenError
 from raven.models.registry import ModelSettings
-from raven.paths import local_path
+from raven.paths import _install_hint, local_path
 from raven.setup.archive import _llama_installed
-from raven.setup.assets import (KAPITSA_ASSET, KAPITSA_DIR, KAPITSA_FILES, KAPITSA_MODEL_DIR, KAPITSA_STATE,
-                                KAPITSA_VERSION, MODEL_FILE, _normalize_platform)
+from raven.setup.assets import (KAPITSA_ASSET, KAPITSA_DIR, KAPITSA_DRAFT_DIR, KAPITSA_DRAFT_FILES, KAPITSA_FILES,
+                                KAPITSA_MODEL_DIR, KAPITSA_STATE, KAPITSA_VERSION, MODEL_FILE, _normalize_platform)
 from raven.engine import DEFAULT_CONTEXT_SIZE
 from .control import _HOST
 from .profiles import RuntimeProfile
@@ -35,6 +36,7 @@ SPEC_DEPTH = 4  # Kapitsa's default for the 4B
 STAMP = {"tag": f"v{KAPITSA_VERSION}", "asset": KAPITSA_ASSET[0], "sha256": KAPITSA_ASSET[1]}
 PROFILE = RuntimeProfile(f"kapitsa {KAPITSA_VERSION} mtp{SPEC_DEPTH}", DEFAULT_CONTEXT_SIZE,
                          turn_seconds=600, prompt_reuse=True, runtime_dir=KAPITSA_DIR)
+DFLASH_PROFILE = replace(PROFILE, name=f"kapitsa {KAPITSA_VERSION} dflash")
 LABEL = "Qwen3.5-4B (Kapitsa MTP)"
 # What /status reports: the pinned files' own config.json says 4-bit affine, group size 64.
 RUNTIME = f"Kapitsa {KAPITSA_VERSION}"
@@ -70,6 +72,17 @@ def model_verified(root: Path | None = None) -> bool:
     return all(runtime.matches(directory / name, sha256, size) for name, (sha256, size) in KAPITSA_FILES.items())
 
 
+def draft_verified(root: Path | None = None) -> bool:
+    # Kapitsa opens every safetensors file in this directory. Refuse extra shards and links.
+    directory = local_path(KAPITSA_MODEL_DIR, root) / KAPITSA_DRAFT_DIR.name
+    try:
+        return (not directory.is_symlink() and {p.name for p in directory.iterdir()} == KAPITSA_DRAFT_FILES.keys()
+                and all(runtime.matches(directory / name, digest, size)
+                        for name, (digest, size) in KAPITSA_DRAFT_FILES.items()))
+    except OSError:
+        return False
+
+
 def offered(model_name: str) -> bool:
     """Cheap check for menus: a runtime choice exists (the Default on a supported, installed host)."""
     return model_name == MODEL_FILE and supported_host() and installed() and model_present()
@@ -81,8 +94,8 @@ def unavailable(settings: ModelSettings | None, root: Path | None = None) -> str
         return "Kapitsa runs only the Default model."
     if settings.runtime == "llama.cpp":
         return "llama.cpp is selected."
-    if settings.speculative != "off":
-        return "DFlash runs on llama.cpp."
+    if settings.speculative == "dflash" and settings.runtime == "auto":
+        return "Auto uses llama.cpp for DFlash."
     if settings.reasoning not in ("off", "on"):
         return "Kapitsa supports reasoning Off or On."
     if not supported_host():
@@ -91,6 +104,8 @@ def unavailable(settings: ModelSettings | None, root: Path | None = None) -> str
         return f"Kapitsa {KAPITSA_VERSION} is not installed or its executable is missing."
     if not model_verified(root):
         return UNVERIFIED
+    if settings.speculative == "dflash" and not draft_verified(root):
+        return f"Kapitsa's DFlash draft is missing or failed SHA-256 verification. Run `{_install_hint()} --dflash`."
     return None
 
 
@@ -102,15 +117,21 @@ def server_command(port: int, alias: str, *, settings: ModelSettings
                    ) -> tuple[list[str], dict[str, str], str, RuntimeProfile]:
     state = local_path(KAPITSA_STATE)
     state.mkdir(parents=True, exist_ok=True)
+    dflash = settings.speculative == "dflash"
+    draft = (["--dflash", str(local_path(KAPITSA_DRAFT_DIR))] if dflash
+             else ["--dflash", "none", "--spec", str(SPEC_DEPTH)])
     command = [
         str(local_path(KAPITSA_DIR) / EXECUTABLE), "serve", "--model", str(local_path(KAPITSA_MODEL_DIR)),
         "--model-id", alias, "--private", "--host", _HOST, "--port", str(port),
         "--context", str(PROFILE.context), "--slots", "1", "--disk-cache", "0", "--idle-unload", "0",
-        "--dflash", "none", "--spec", str(SPEC_DEPTH), "--profile", "precise",
+        *draft, "--profile", "precise",
     ]
     # A clean environment: no inherited NI_* tuning, no update checks or prompts, Raven's own state folder.
     env = {"HOME": os.environ.get("HOME", ""), "PATH": "/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
            "KAPITSA_HOME": str(state), "KAPITSA_NO_AUTO_UPDATE": "1", "KAPITSA_NO_PROMPT": "1"}
+    if dflash:
+        env["NI_NO_MTP"] = "1"  # avoid loading a second, unused drafter
+        return command, env, "Qwen3.5-4B (Kapitsa DFlash)", DFLASH_PROFILE
     return command, env, LABEL, PROFILE
 
 

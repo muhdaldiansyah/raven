@@ -193,7 +193,8 @@ class ModelManager:
                 started = time.monotonic()
                 # Hash the GGUF only when llama.cpp will load it: Kapitsa verifies its own MLX files (about 1.8 s
                 # saved); a fallback from Kapitsa checks the GGUF first (raven/engine/server.py).
-                if (selected.model == DEFAULT_MODEL and kapitsa.unavailable(selected) is not None
+                if (selected.model == DEFAULT_MODEL and selected.runtime != "kapitsa"
+                        and kapitsa.unavailable(selected) is not None
                         and not runtime.verified_default(find_artifact(DEFAULT_MODEL).files[0])):
                     raise RavenError("The Default model failed verification. Check /model.")
                 self._ensure_local(self._startup_cancel)
@@ -344,7 +345,11 @@ class ModelManager:
                 return
             state = session.state
             try:
-                payload = next_prefix_payload(port, alias, state, max_tokens, tools=tools, cancel_event=cancel_event)
+                kapitsa_active = self.identity is not None and self.identity.engine == "kapitsa"
+                payload = next_prefix_payload(port, alias, state, max_tokens, tools=tools,
+                                              cancel_event=cancel_event, query_checkpoint=kapitsa_active)
+                if payload is None:
+                    return
             except (RavenError, OSError, ValueError):
                 return  # best effort only
 

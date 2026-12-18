@@ -65,7 +65,7 @@ python3 -m raven.setup.installer --dflash
 
 - `--dry-run` shows the resolved downloads, checksums, and installation paths without writing files.
 - `--force` reinstalls the pinned runtime and refreshes the installed Default weights, for example after a SHA-256 mismatch.
-- `--dflash` installs the optional 381 MB draft on Apple Silicon. See [DFlash](#dflash).
+- `--dflash` installs the 381 MB llama.cpp draft and keeps the 1.27 GB draft bundled with Kapitsa on supported Macs. Use `--dflash --no-kapitsa` for llama.cpp alone. See [DFlash](#dflash).
 - `--no-kapitsa` skips [Kapitsa](#kapitsa) when the installer sets up the Default on Apple Silicon.
 - `--run` launches Raven after setup.
 
@@ -176,21 +176,22 @@ Raven stops the old server before a model switch and saves the choice after read
 
 ### Kapitsa
 
-On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it: the same Qwen3.5-4B, quantized to MLX 4-bit, with multi-token-prediction drafting. On the M2 it decoded 1.3–2.7 times as fast as llama.cpp and answered the first question, including the model load, in about half the time ([Benchmarks](BENCHMARKS.md#kapitsa), which also records the open questions). Reasoning Off and On run there. Reasoning Auto, Off + DFlash, other models and other hosts use llama.cpp. Its files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`.
+On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for reasoning Off and On. Reasoning Auto, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
 
 Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
 
-- **Auto** (default) runs Kapitsa and, if it is missing, fails verification or fails to start, says why and starts llama.cpp instead.
+- **Auto** (default) tries Kapitsa for reasoning Off and On. If Kapitsa is missing, fails verification or fails to start, Raven says why and starts llama.cpp. Auto uses llama.cpp for DFlash.
 - **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model.
 - **llama.cpp** runs the GGUF weights.
 
 The choice is saved with the model in `.raven/config.json`; a configuration without it uses Auto. `/status` shows the runtime that actually serves, its checkpoint (MLX 4-bit or the GGUF file) and its decoding (MTP depth 4, DFlash or conventional).
 
-After a cancel, Kapitsa's next answer starts about 1–2 s later than llama.cpp's; see [Benchmarks](BENCHMARKS.md#kapitsa).
-
 ### DFlash
 
-DFlash is optional speculative decoding for the Default on Apple Silicon. Install the draft with the [maintenance installer](#maintenance-installer) and choose **Off + DFlash** for Default in `/model` (`dflash` in the plain interface). If speculative startup fails or the required assets are unavailable, Raven reports conventional decoding and keeps the saved preference. Measured effects are in [Benchmarks](BENCHMARKS.md#dflash); a known runtime warning is noted in [Architecture](ARCHITECTURE.md#inference-runtime).
+For code and structured output, install the drafts with the [maintenance installer](#maintenance-installer). In `/model`, choose the Default model and **Off + DFlash** (`dflash` in Plain). Reasoning stays off.
+
+- Select **Kapitsa** with Tab to keep the same MLX target and use DFlash tree drafting. A missing or damaged draft stops the switch. For general chat, choose **Off** to return to MTP. On the [reference M2](BENCHMARKS.md#kapitsa), DFlash sped up Python and JSON but slowed Indonesian prose.
+- **Auto** and **llama.cpp** keep the existing GGUF DFlash path. If that draft fails to start, Raven reports the fallback and keeps the saved preference. See the [llama.cpp warning](ARCHITECTURE.md#inference-runtime).
 
 ## Workspace and files
 

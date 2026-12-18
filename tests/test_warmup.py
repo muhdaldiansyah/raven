@@ -206,6 +206,32 @@ class ManagerTests(unittest.TestCase):
             m.prepare(session, 512)
             self.assertEqual(len(created), 1)
 
+    def test_kapitsa_keeps_native_history_unless_the_query_is_rewritten(self):
+        from raven.chat.context_projection import ToolPrompt
+        from raven.engine.server import KAPITSA_IDENTITY
+        from raven.models.registry import DEFAULT_MODEL
+        session = ConversationSession()
+        session.bind_runtime("runtime", DEFAULT_MODEL, 32768)
+        manager = self._manager(model_manager.kapitsa.PROFILE)
+        manager.identity = KAPITSA_IDENTITY
+        with patch.object(model_manager, "Warmup") as worker, \
+                patch.object(model_manager, "_confirm_idle"), \
+                patch.object(turn, "_count_context_tokens", return_value=50) as count:
+            manager.prepare(session, 512)
+            self.assertEqual(worker.call_args.args[1]["messages"][-1]["content"], "")
+            for user, reply in [("Remember LIME", "OK"), ("What color?", "LIME")]:
+                session.commit(session.begin(), user, reply, finish="stop")
+            before = session.state
+            manager.prepare(session, 512)
+            self.assertEqual(worker.call_count, 1)
+            self.assertEqual(count.call_count, 1)
+            manager.prepare(session, 512, tools=ToolPrompt("tools", []))
+            prefix = worker.call_args.args[1]
+            self.assertEqual(prefix["max_tokens"], 1)
+            self.assertEqual([m["content"] for m in prefix["messages"][1:]],
+                             ['Prior user statement: "Remember LIME"', "OK", 'Prior user statement: "What color?"'])
+            self.assertIs(session.state, before)
+
     def test_full_archive_skips_next_prefill(self):
         from raven.chat import session as cv
         session = ConversationSession()
