@@ -306,6 +306,11 @@ def _render(renderer, summary, exchanges, request, engine):
     return payload
 
 
+def _history_json(data):
+    # This JSON is itself model input. Omit separator whitespace, never whitespace in the text.
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
 def build_compaction_payload(engine: Engine, previous: Summary | None,
                              exchanges: tuple[ConversationTurn, ...], output_tokens: int) -> dict:
     # The budget is a trusted system parameter, not part of historical data.
@@ -317,7 +322,7 @@ def build_compaction_payload(engine: Engine, previous: Summary | None,
         ],
     }
     system = COMPACTION_PROMPT + f"\nMaximum summary tokens: {output_tokens}."
-    return normal_payload(engine.alias, system, encode_request(data).decode("utf-8"),
+    return normal_payload(engine.alias, system, _history_json(data),
                           output_tokens, cache_prompt=False)
 
 
@@ -353,7 +358,7 @@ def _share_boilerplate(payload, op, original_tokens):
     note = ("\nFor each role in shared, every older message of that role consists of "
             "its common prefix, its recorded text and its common suffix, in that order.")
     packed = dict(payload, messages=[dict(system, content=system["content"] + note),
-                                    dict(history, content=encode_request(data).decode())])
+                                    dict(history, content=_history_json(data))])
     body = encode_request(packed)
     if len(body) <= min(op.limits.request_bytes, op.limits.tokenizer_bytes):
         count = op.count(packed)
@@ -417,19 +422,28 @@ def _plan(snapshot, request, renderer, op, budgets):
         _fail(Status.UNSUPPORTED_RUNTIME, "Compaction requires a qualified reasoning-off runtime")
     if len(raw) < 2:
         _fail(Status.NOT_COMPACTABLE, "No older complete exchange can be compacted")
-    # Probe whole rendered suffixes, retaining at least the newest exchange.
-    # For a large tail, bounded bisection finds an observed fit without
-    # quadratically rescanning up to 4,096 Phase 02 archive exchanges.
-    def suffix_probe(size):
+    # Both retention checks measure the same whole suffix on this snapshot.
+    # Keep only counts, and never substitute a summary-bearing count for a raw suffix.
+    suffix_counts = {}
+    if previous is None and len(before_bytes) <= op.limits.request_bytes:
+        suffix_counts[len(raw)] = before_tokens
+
+    def suffix_count(size):
         op.check()
+        if size in suffix_counts:
+            return suffix_counts[size]
         suffix = _render(renderer, None, raw[-size:], request, op.engine)
         if len(encode_request(suffix)) > op.limits.request_bytes:
             return None
         if len(encode_request({k: v for k, v in suffix.items() if k != "stream"})) > op.limits.tokenizer_bytes:
             return None
-        suffix_tokens = op.count(suffix)
-        if suffix_tokens - bare_tokens <= budgets.recent_target and suffix_tokens <= budgets.target_after:
-            return suffix_tokens
+        suffix_counts[size] = op.count(suffix)
+        return suffix_counts[size]
+
+    def suffix_probe(size):
+        tokens = suffix_count(size)
+        if tokens is not None and tokens - bare_tokens <= budgets.recent_target and tokens <= budgets.target_after:
+            return tokens
         return None
 
     keep, _ = _largest_observed_fit(len(raw), suffix_probe)
@@ -452,12 +466,8 @@ def _plan(snapshot, request, renderer, op, budgets):
         return body, tokens
 
     def retained_fits(cut):
-        retained = _render(renderer, None, raw[cut:], request, op.engine)
-        if len(encode_request(retained)) > op.limits.request_bytes:
-            return False
-        if len(encode_request({k: v for k, v in retained.items() if k != "stream"})) > op.limits.tokenizer_bytes:
-            return False
-        return op.count(retained) <= budgets.target_after
+        tokens = suffix_count(len(raw) - cut)
+        return tokens is not None and tokens <= budgets.target_after
 
     def complete_probe(cut):
         value = source_probe(cut)

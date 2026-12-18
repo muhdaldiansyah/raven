@@ -38,6 +38,7 @@ class SessionState:
     context_size: int = CONTEXT_SIZE
     last_output_reservation: int | None = None
     last_context_outcome: str = "not_fitted"
+    last_query_augmented: bool = False  # the runtime saw temporary references omitted from history
 
     @property
     def covered_end(self) -> int:
@@ -219,7 +220,7 @@ class ConversationSession:
     @staticmethod
     def _build_commit_state(state: SessionState, user: str, assistant: str,
                             usage: tuple[int, int, int] | None,
-                            output_reservation: int | None) -> SessionState:
+                            output_reservation: int | None, query_augmented: bool = False) -> SessionState:
         if usage is not None:
             if (len(usage) != 3 or any(type(n) is not int or n < 0 for n in usage)
                     or usage[1] + usage[2] != len(state.turns)):
@@ -247,6 +248,7 @@ class ConversationSession:
             last_commit=(state.epoch, state.attempt),
             context_revision=state.context_revision + 1,
             last_output_reservation=output_reservation,
+            last_query_augmented=query_augmented,
             last_context_outcome="complete" if usage is not None else "not_fitted",
         )
 
@@ -255,7 +257,7 @@ class ConversationSession:
 
     def commit(self, context: SessionState, user: str, assistant: str, *,
                finish: str, usage: tuple[int, int, int] | None = None,
-               output_reservation: int | None = None) -> bool:
+               output_reservation: int | None = None, query_augmented: bool = False) -> bool:
         state = self._state
         if state is not context or not state.in_flight:
             return False
@@ -263,7 +265,8 @@ class ConversationSession:
             self._publish(replace(state, in_flight=False, last_context_outcome="incomplete_response"))
             return False
         try:
-            next_state = self._build_commit_state(state, user, assistant, usage, output_reservation)
+            next_state = self._build_commit_state(state, user, assistant, usage, output_reservation,
+                                                  query_augmented)
         except (ArchiveCapacityError, ValueError):
             self._publish(replace(state, in_flight=False, last_context_outcome="commit_rejected"))
             raise

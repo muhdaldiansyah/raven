@@ -2,7 +2,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-import json
 import threading
 import time
 
@@ -78,29 +77,34 @@ class Reply:
     verification_status: str = ""
     observations: tuple[str, ...] = ()
     check_outcome: str = ""  # current verifier metadata, independent of model prose
+    query_augmented: bool = False
 
 
-def _attribute_history(state, tools):
-    """Keep short user statements clearly attributed under the Default workspace schema."""
-    return bool(state and state.runtime_model_id == DEFAULT_MODEL and tools and not tools.optional
-                and not state.covered_end and len(state.turns) <= 8
-                and all(len(t.user) <= 512 for t in state.turns))
+def _attributed_prefix(state, tools) -> int:
+    """Stop adding labels at the first long query or ninth turn, without rewriting earlier turns."""
+    if (not state or state.runtime_model_id != DEFAULT_MODEL or not tools
+            or tools.optional or state.covered_end):
+        return 0
+    for index, turn in enumerate(state.turns[:8]):
+        if len(turn.user) > 512:
+            return index
+    return min(8, len(state.turns))
 
 
 def next_prefix_payload(port: int, alias: str, state: SessionState, max_tokens: int, *,
                         timeout: float = 10.0, tools: ToolPrompt | None = None, cancel_event=None,
                         query_checkpoint: bool = False) -> dict | None:
     """Fit the next prefix without starting a turn. Leave reusable native history alone."""
-    attribute = _attribute_history(state, tools)
-    if query_checkpoint and state.turns and not attribute:
+    attributed = _attributed_prefix(state, tools)
+    if query_checkpoint and attributed < len(state.turns) and not state.last_query_augmented:
         return None  # Kapitsa already prepares the reply in the background.
     payload = warmup_payload(alias, system_instructions=state.system_instructions, tools=tools)
     budget = TurnBudget(port, state.context_size, cancel_event, timeout)
     prefix = budget.fit(payload, state, min(max_tokens, state.context_size // 2),
-                        preparation_reserve=PREPARE_RESERVE, attribute=attribute).payload
+                        preparation_reserve=PREPARE_RESERVE, attributed=attributed).payload
     if query_checkpoint and state.turns:
-        # Attribution changes the last query. Kapitsa saves a checkpoint AFTER the final user
-        # message, so an empty placeholder would put it beyond the next prompt's common prefix.
+        # Attribution or temporary references changed the last query. End at its archived
+        # form so the checkpoint falls inside the next prompt's common prefix.
         del prefix["messages"][-2:]  # latest reply and placeholder, only in this disposable request
     return prefix
 
@@ -169,7 +173,7 @@ class TurnBudget:
                                      cancel_event=self.cancel_event, **self.options)
 
     def fit(self, payload: dict, context: SessionState | None, output: int, *,
-            preparation_reserve: int = 0, attribute: bool = False) -> CompleteFit:
+            preparation_reserve: int = 0, attributed: int = 0) -> CompleteFit:
         """A stateless request has the same exact budget and no history."""
         if context is not None and context.context_size != self.capacity:
             raise ProjectionError("Turn budget and session capacity disagree")
@@ -181,13 +185,11 @@ class TurnBudget:
                 or not 1 <= context.summary_tokens <= min(SUMMARY_LIMIT, self.capacity // 2)
                 or summary.covered_from != 1):
             raise ProjectionError("Compacted summary is not validated for the active runtime")
-        def statement(text):
-            return "Prior user statement: " + json.dumps(text, ensure_ascii=False) if attribute else text
-
         return fit_complete_context(
             payload, summary=summary.text if summary else None,
             covered_end=covered, archive_end=len(turns),
-            originals=((t.exchange_id, statement(t.user), t.assistant) for t in turns[covered:]),
+            originals=((t.exchange_id, t.user, t.assistant) for t in turns[covered:]),
+            attributed=attributed,
             neutralize=neutralize, count=self.count, capacity=self.capacity,
             output_reservation=output, request_bytes=self.request_bytes,
             safety_margin=CONTEXT_MARGIN, preparation_reserve=preparation_reserve,
@@ -201,6 +203,7 @@ class PreparedTurn:
     tokens: int | None
     retained: int = 0
     covered_end: int = 0
+    query_augmented: bool = False
 
 
 def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cache_prompt,
@@ -222,9 +225,9 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
     if capacity is None:
         # Transport-only callers can omit the slot size. The CLI requires a verified capacity.
         return PreparedTurn(payload, None)
-    attribute = _attribute_history(context, tools)
+    attributed = _attributed_prefix(context, tools)
     try:
-        fitted = budget.fit(payload, context, max_tokens, attribute=attribute)
+        fitted = budget.fit(payload, context, max_tokens, attributed=attributed)
     except CompactionRequired:
         if compact is None:
             raise
@@ -269,7 +272,7 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
     private = bool(evidence)
     if not private and tools and not tools.optional and recovery_current and not fitted.covered_end:
         if context.runtime_model_id == DEFAULT_MODEL:
-            evidence = recent_statement(prompt, context.turns, ambiguous_only=attribute)
+            evidence = recent_statement(prompt, context.turns, ambiguous_only=attributed == len(context.turns))
     if evidence:
         # Add optional references only after complete-history fitting and recovery.
         # Never persist them as the user's words or feed them to compaction.
@@ -288,7 +291,8 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
         else:
             payload, tokens = candidate, count
         check_current(cancel_event, recovery_current)
-    return PreparedTurn(payload, tokens, fitted.retained, fitted.covered_end)
+    return PreparedTurn(payload, tokens, fitted.retained, fitted.covered_end,
+                        query_augmented=payload is not fitted.payload)
 
 
 def stream_chat(port: int, alias: str, prompt: str, *,
@@ -323,4 +327,5 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     return Reply(outcome.text, outcome.finish, outcome.input_tokens, outcome.output_tokens,
                  outcome.decode_tps,
                  context_usage=(fitted.tokens, fitted.retained, fitted.covered_end) if context else None,
-                 output_reservation=fitted.payload["max_tokens"] if context else None)
+                 output_reservation=fitted.payload["max_tokens"] if context else None,
+                 query_augmented=fitted.query_augmented)

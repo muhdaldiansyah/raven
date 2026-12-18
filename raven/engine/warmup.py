@@ -28,7 +28,7 @@ class Warmup:
     computation separately from foreground requests."""
 
     def __init__(self, port: int, payload: dict, timeout: float) -> None:
-        self._body = encode_request({**request_fields(port), **payload, "stream": True})
+        body = encode_request({**request_fields(port), **payload, "stream": True})
         self._port, self._timeout = port, timeout
         self._lock = threading.Lock()
         self._sock: socket.socket | None = None
@@ -38,7 +38,8 @@ class Warmup:
         self.timings: dict = {}
         self.started: float | None = None
         self.ended: float | None = None
-        self._thread = threading.Thread(target=self._run, name="raven-warmup", daemon=True)
+        # The manager retains timings after the thread exits. Let the worker release the transcript.
+        self._thread = threading.Thread(target=self._run, args=(body,), name="raven-warmup", daemon=True)
 
     def start(self) -> None:
         """Start the background request thread once; safe under interruption or prior cancel."""
@@ -63,7 +64,7 @@ class Warmup:
                         self.outcome = "cancelled" if (was_cancelled or isinstance(exc, KeyboardInterrupt)) else "failed"
             raise
 
-    def _run(self) -> None:
+    def _run(self, body: bytes) -> None:
         with self._lock:
             if self._cancelled:
                 if self.outcome is None:
@@ -78,7 +79,7 @@ class Warmup:
                 if self._cancelled:
                     return
                 self._sock = conn.sock
-            conn.request("POST", "/v1/chat/completions", self._body, {"Content-Type": "application/json"})
+            conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
             with conn.getresponse() as response:
                 while len(data) <= _REPLY_BYTES and (chunk := response.read(4096)):
                     data += chunk

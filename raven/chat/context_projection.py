@@ -7,6 +7,7 @@ Neither path mutates archive text or authoritative session state.
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 import hashlib
+import json
 import re
 
 from raven.engine import encode_request
@@ -214,11 +215,13 @@ def fit_complete_context(
     originals: Iterable[tuple[int, str, str]], neutralize: Callable[[str], str],
     count: Callable[[dict], int], capacity: int, output_reservation: int,
     request_bytes: int, safety_margin: int = CONTEXT_MARGIN, preparation_reserve: int = 0,
+    attributed: int = 0,
 ) -> CompleteFit:
     """Fit the complete active context, never silently dropping history.
 
     count measures the actual rendered template with the active tokenizer.
-    At most two count calls: complete context, then bare request on overflow.
+    Measure the complete context, then the bare request only on overflow.
+    Optional labels can require one extra measurement at context pressure.
     Byte limits are checked before tokenization. Preparation may reserve extra
     capacity while sending max_tokens=1; it cannot change authoritative state.
     The caller supplies an already validated, bounded archive snapshot.
@@ -254,11 +257,28 @@ def fit_complete_context(
             return None
         return _checked_count(count, candidate)
 
-    tokens = measure(full)
-    if tokens is not None and tokens <= limit:
-        return CompleteFit(full, tokens, covered_end, archive_end, limit,
-                           output_reservation,
-                           min(85 * capacity // 100, normal_limit))
+    def fit(candidate):
+        tokens = measure(candidate)
+        if tokens is not None and tokens <= limit:
+            return CompleteFit(candidate, tokens, covered_end, archive_end, limit,
+                               output_reservation, min(85 * capacity // 100, normal_limit))
+
+    # Label only the already validated and neutralized originals. At pressure, try
+    # the same history without labels before considering compaction or a bare probe.
+    labeled = None
+    if attributed:
+        if covered_end or not _integer(attributed, 1) or attributed > archive_end:
+            raise ProjectionError("Invalid attributed history range")
+        history = full["messages"].copy()
+        for i in range(1, 2 * attributed, 2):
+            text = json.dumps(history[i]["content"], ensure_ascii=False)
+            history[i] = {"role": "user", "content": "Prior user statement: " + text}
+        labeled = fit(dict(full, messages=history))
+        if labeled and not labeled.compaction_due:
+            return labeled
+    fitted = fit(full) or labeled
+    if fitted:
+        return fitted
     # When the complete context is already bare, avoid a duplicate tokenizer call.
     if archive_end == 0:
         raise InputOverflow("Current request and reserved output exceed the model context size or transport byte limit")

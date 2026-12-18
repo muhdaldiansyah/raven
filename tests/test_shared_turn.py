@@ -80,6 +80,40 @@ class SharedTurnTests(unittest.TestCase):
         self.assertEqual(session.state.covered_end, 0)
         self.assertIsNone(session.pending)
 
+    def test_kapitsa_checkpoints_only_the_archived_query_after_temporary_references(self):
+        from raven.agent.registry import Evidence
+        from raven.engine.server import KAPITSA_IDENTITY
+        from raven.models.registry import DEFAULT_MODEL, ModelSettings
+        from raven.owner.console import Owner
+
+        mgr, _, chat_send = fixture(self, turns=9, words=2)
+        mgr.settings = ModelSettings(DEFAULT_MODEL)
+        mgr.identity = KAPITSA_IDENTITY
+        session = mgr.session
+        session.bind_runtime("runtime", DEFAULT_MODEL, 32768, port=1234, alias="local")
+        owner = Owner(self.agent.workspace.root / ".raven-owner")
+        self.agent.remember(Evidence("42", label="SUM(total) in old.csv"))
+        with patch("raven.models.manager.Warmup") as warm, \
+                patch("raven.agent.loop._stream_completion", return_value=_StreamOutcome("OK", "stop")) as send:
+            for agent, marker in ((self.agent, "E1: SUM(total) in old.csv"), (None, "private reference")):
+                turn = Foreground(mgr, session, agent, "Continue.", 64, True, owner=owner)
+                with patch.object(owner, "evidence", return_value=([1], "private reference")):
+                    reply = run(turn)
+                body = (send if agent else chat_send).call_args.args[2]
+                self.assertIn(marker, str(body))
+                self.assertEqual(reply.context_usage[0], count(body))
+                self.assertTrue(turn.finish(reply))
+                mgr.prepare(session, 64, tools=agent.prompt if agent else None)
+                prefix = warm.call_args.args[1]
+                self.assertEqual(prefix["messages"][-1], {"role": "user", "content": "Continue."})
+                self.assertNotIn(marker, str(prefix))
+                self.assertNotIn(marker, str(session.state))
+                warm.reset_mock()
+            turn = Foreground(mgr, session, None, "Hello.", 64, True)
+            self.assertTrue(turn.finish(run(turn)))
+            mgr.prepare(session, 64)
+            warm.assert_not_called()
+
     def test_changed_tool_schemas_invalidate_checked_compaction_before_publication(self):
         mgr, summarize, _ = fixture(self)
         original = mgr.session.state.turns

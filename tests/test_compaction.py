@@ -332,7 +332,9 @@ class CompactionTests(unittest.TestCase):
     def test_rendered_suffix_is_counted_as_whole(self):
         # Discontinuous synthetic counts: a three-exchange suffix fits the
         # retention target even though a two-exchange suffix does not.
+        measured = []
         def counter(payload, **kwargs):
+            measured.append(payload)
             length = len(payload["messages"])
             if length == 6:
                 return 9000
@@ -342,6 +344,9 @@ class CompactionTests(unittest.TestCase):
         result, _ = self.run_compact(count_request=counter)
         self.assertEqual(result.status, Status.CANDIDATE_READY)
         self.assertEqual(result.candidate.first_kept_exchange, 8)
+        source = snapshot()
+        for size in (10, 3):
+            self.assertEqual(measured.count(render(None, source.exchanges[-size:], REQUEST)), 1)
 
     def test_phase02_max_archive_uses_bounded_probes(self):
         source = snapshot(4096, 1)
