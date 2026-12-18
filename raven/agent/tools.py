@@ -108,9 +108,9 @@ def _agent_instructions(agent: AgentSession) -> str:
 def register_calculations(registry: ToolRegistry, workspace: Workspace) -> None:
     registry.register(ToolSpec(
         name="calculate", action_class=ActionClass.READ_ONLY,
-        description=("Combine 2 to 12 operands with + - * only, no parentheses. Multiplication comes first. "
-                     "Use each current request number once. For multiple steps calculate each intermediate "
-                     "result first and use its ID in the next call."),
+        description=("Combine 2 to 12 operands with + - * only. Multiplication comes first. "
+                     "Use each current request number once. Use result IDs for tool values. "
+                     "One group of result IDs can be in parentheses."),
         parameters=object_schema(["expression"], expression={"type": "string"}),
         handler=lambda args, ctx: calculate(args, ctx.cancel_event, ctx.question, ctx.evidence, workspace),
         requires_workspace=False,

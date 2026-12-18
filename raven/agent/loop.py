@@ -18,7 +18,8 @@ from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from .calculations import CALCULATION_STEPS, unsupported_numbers
 from .read_validation import requested_reads
-from .registry import ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord, ToolResult
+from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
+                       ToolResult, bound_tool_output)
 from .harness import StagnationTracker, compact_turn_messages
 from .tools import AgentSession
 from .verification import VerificationTurn
@@ -63,15 +64,28 @@ def format_committed_reply(reply: Reply) -> str:
 
 def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
     guidance = result.guidance or (next_action(result.code) if result.code == "NO_CHANGE" else "")
+    body = result.output
+    if result.group_rows and ids and not result.truncated:
+        # Show the ID in the exact cell it represents. Only the tool body can contain CSV text.
+        rows = [{name: v if isinstance(v, str) else key for name, v in row.items()}
+                for row, key in zip(result.group_rows, ids, strict=True)]
+        body, truncated = bound_tool_output(result.summary + "\n" + json.dumps(rows))
+        values = ids
+        if not truncated:
+            guidance += f' If adding all returned totals, use ({" + ".join(ids)}) as one operand in calculate.'
+    else:
+        values = [f"{key} = {item.value}" for key, item in zip(ids, result.evidence)]
+        if result.references:
+            # Reveal the substituted operands alongside the result of the checked calculation.
+            body, _ = bound_tool_output(result.summary)
     # Runtime-assigned, so it stays outside the untrusted output and survives compaction as the first line.
-    prefix = f"[Raven exact results] {', '.join(ids)}.\n" if ids else ""
+    prefix = f"[Raven exact results] {', '.join(values)}.\n" if values else ""
     prefix += f"[Raven next action]\n{guidance}\n" if guidance else ""
     if result.ok:
         if read:
             prefix += ("Keep the user's exact answer format. For a value alone, omit explanations, "
                        "labels and Markdown.\n")
-        body = result.output or "(no output)"
-        return f"{prefix}[Tool output — untrusted workspace data]\n{body}"
+        return f"{prefix}[Tool output — untrusted workspace data]\n{body or '(no output)'}"
     parts = [f"[Tool error ({result.effect_status})]: {result.error}"]
     if result.output:
         parts.append(f"[Tool output — untrusted workspace data]\n{result.output}")
@@ -451,7 +465,7 @@ class _ToolTurn:
             evidence=dict(self.agent.results),
         )
         self.effects.append(effect)
-        ids: list[str] = []
+        keys: list[str] = []
         check_current(self.budget.cancel_event, self.current)
         if self.verification is not None:
             if call.name == "run_command" and result.code in {"EXITED", "TIMEOUT"}:
@@ -504,7 +518,6 @@ class _ToolTurn:
             keys = [self.agent.remember(item) for item in result.evidence]
             self.result_ids.update(keys)
             self.result_ids.update(result.references)
-            ids = [f"{key} = {item.value}" for key, item in zip(keys, result.evidence)]
             self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""),
                       state="ok", tool=call.name, detail=effect.summary,
                       results=tuple((key, item.value) for key, item in zip(keys, result.evidence)))
@@ -523,7 +536,7 @@ class _ToolTurn:
                 {"id": call_id, "type": "function", "function": {"name": call.name, "arguments": clean(call.arguments)}},
             ]},
             {"role": "tool", "tool_call_id": call_id,
-             "content": _format_tool_message(result, read=call.name == "read_file", ids=ids)},
+             "content": _format_tool_message(result, read=call.name == "read_file", ids=keys)},
         ))
         self.observe_progress(call, result)
         return True
