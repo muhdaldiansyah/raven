@@ -61,9 +61,13 @@ def prepare(folder: Path, model_name: str = DEFAULT_MODEL) -> Path:
     if Path(model_name).name != model_name or model.is_symlink() or not model.is_file():
         raise SystemExit(f"Install the model first: {model} is missing.")
     clone(model, folder / "models" / model_name)
-    for runtime in (ROOT / "bin").glob("llama*"):
+    for runtime in (*(ROOT / "bin").glob("llama*"), *(ROOT / "bin").glob("kapitsa*")):
         clone(runtime, folder / "bin" / runtime.name)
     (folder / ".raven").mkdir()
+    if (ROOT / "models/kapitsa").is_dir():  # Kapitsa runs the Default model where it applies
+        clone(ROOT / "models/kapitsa", folder / "models/kapitsa")
+    else:  # without it, never stop at the one-time offer
+        (folder / ".raven/kapitsa-declined").write_text("declined\n")
     (folder / ".raven/config.json").write_text(json.dumps(
         {"model": model_name, "reasoning": "off", "speculative": "off"}))
     demo = folder / "demo"
@@ -121,12 +125,15 @@ class Session:
 
 def server_processes(folder: Path) -> list[str]:
     found = subprocess.run(["pgrep", "-fl", str(folder)], capture_output=True, text=True).stdout
-    return [line for line in found.splitlines() if "llama-server" in line]
+    return [line for line in found.splitlines() if "llama-server" in line or "kapitsa serve" in line]
 
 
 def runtime_tag(folder: Path, model_name: str) -> str:
-    from raven.engine import runtime
+    from raven.engine import kapitsa, runtime
+    from raven.models.registry import ModelSettings
     from raven.setup.assets import LLAMA_TAG
+    if kapitsa.unavailable(ModelSettings(model_name), folder) is None:
+        return kapitsa.PROFILE.name
     reason = runtime.optimized_unavailable(folder / "models" / model_name, folder)
     return runtime.optimized().tag if reason is None else LLAMA_TAG
 

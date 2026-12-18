@@ -12,7 +12,7 @@ import time
 
 from raven.engine import encode_request
 from raven.errors import RavenError, StreamCleanupError
-from .control import _HOST, _REPLY_BYTES
+from .control import _HOST, _REPLY_BYTES, request_fields
 from .sse import (_TOOL_ARGS_BYTES, _TOOL_STREAM_BYTES, _iter_sse_events, _parse_sse_chunk,
                   _accumulate_tool_deltas, _update_metrics)
 
@@ -245,7 +245,7 @@ def _stream_completion(
 ) -> _StreamOutcome:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
-    body = encode_request(payload)
+    body = encode_request({**request_fields(port), **payload})
     if len(body) > (_REQUEST_BYTES if request_bytes is None else request_bytes):
         raise RavenError("The request exceeds the transport byte limit")
 

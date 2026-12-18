@@ -6,7 +6,8 @@ import time
 
 from raven.engine import encode_request
 from raven.errors import RavenError
-from .control import _HOST
+from .control import _HOST, _KAPITSA
+from .kapitsa import count_request
 from .sse import _STREAM_BYTES
 
 
@@ -45,6 +46,9 @@ def _context_post(port: int, path: str, data: dict, *, deadline: float,
 def _count_context_tokens(port: int, payload: dict, *, deadline: float,
                           cancel_event: threading.Event | None,
                            tokenizer_response_bytes: int | None = None) -> int:
+    if (entry := _KAPITSA.get(port)) is not None:
+        body = count_request({**entry[1], **{k: v for k, v in payload.items() if k != "stream"}})
+        return _kapitsa_count(port, body, deadline=deadline, cancel_event=cancel_event)
     rendered = _context_post(port, "/apply-template",
                              {k: v for k, v in payload.items() if k != "stream"},
                              deadline=deadline, cancel_event=cancel_event)
@@ -65,6 +69,13 @@ def _count_context_tokens(port: int, payload: dict, *, deadline: float,
 def _count_text_tokens(port: int, text: str, *, deadline: float,
                        cancel_event: threading.Event | None) -> int:
     """Count standalone framed-summary text on the active runtime."""
+    if (entry := _KAPITSA.get(port)) is not None:
+        # Kapitsa counts only whole requests: the text's share of a user message, special tokens excluded.
+        alias, fields = entry
+        bodies = [{**fields, "model": alias, "messages": [{"role": "user", "content": content}]}
+                  for content in (text, "")]
+        return (_kapitsa_count(port, bodies[0], deadline=deadline, cancel_event=cancel_event)
+                - _kapitsa_count(port, bodies[1], deadline=deadline, cancel_event=cancel_event))
     result = _context_post(port, "/tokenize",
                            {"content": text, "add_special": False, "parse_special": False},
                            deadline=deadline, cancel_event=cancel_event)
@@ -72,3 +83,11 @@ def _count_text_tokens(port: int, text: str, *, deadline: float,
     if not isinstance(tokens, list) or any(type(t) is not int or t < 0 for t in tokens):
         raise RavenError("Active model tokenizer returned invalid summary tokens")
     return len(tokens)
+
+
+def _kapitsa_count(port: int, body: dict, *, deadline: float, cancel_event: threading.Event | None) -> int:
+    result = _context_post(port, "/v1/messages/count_tokens", body, deadline=deadline, cancel_event=cancel_event)
+    tokens = result.get("input_tokens")
+    if type(tokens) is not int or tokens < 0:
+        raise RavenError("Active model tokenizer returned invalid tokens")
+    return tokens

@@ -1,12 +1,18 @@
 """Install pinned runtimes and model files for first launch and manual setup."""
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
+import time
 
+from raven.engine import kapitsa
 from raven.paths import _LLAMA_DIR, _MODELS_DIR, _OPTIMIZED_DIR, _ROOT, _install_hint, local_path, workspace_lock
 from raven.models.registry import inspect_models, validate_gguf
 from raven.tui.dependencies import _TUI_VERSION, _TUI_DIR
 from .archive import _extract_llama, _llama_installed
-from .assets import (DRAFT_FILE, DRAFT_PATH, DRAFT_SHA256, DRAFT_SIZE, DRAFT_URL,
+from .assets import (DRAFT_FILE, DRAFT_PATH, DRAFT_SHA256, DRAFT_SIZE, DRAFT_URL, KAPITSA_ASSET, KAPITSA_DIR,
+                     KAPITSA_DOWNLOAD_SIZE, KAPITSA_MODEL, KAPITSA_MODEL_DIR, KAPITSA_STORE, KAPITSA_URL, KAPITSA_VERSION,
                      LLAMA_TAG, MODEL_FILE, MODEL_URL, MODEL_SHA256, MODEL_SIZE, OPTIMIZED_TAG,
                      optimized_asset, platform_asset, release_url, _normalize_platform)
 from .dependencies import DOCUMENT_WHEELS
@@ -14,7 +20,8 @@ from .download import _download, _sha256_file, _format_bytes
 
 
 def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
-            system: str | None = None, machine: str | None = None, dflash: bool = False) -> tuple[Path, Path]:
+            system: str | None = None, machine: str | None = None, dflash: bool = False,
+            use_kapitsa: bool = True) -> tuple[Path, Path]:
     asset_name, asset_sha, asset_size, exe_name = platform_asset(system, machine)
     asset_url = release_url(LLAMA_TAG, asset_name)
     llama_dir = local_path(_LLAMA_DIR, root)
@@ -44,6 +51,12 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
             print(f"DFlash draft (optional): {DRAFT_URL}\n"
                   f"  sha256:     {DRAFT_SHA256} ({_format_bytes(DRAFT_SIZE)})\n"
                   f"  target:     {local_path(DRAFT_PATH, root)}")
+        if use_kapitsa and kapitsa.supported_host(system, machine):
+            print(f"Kapitsa (Default model on Apple Silicon): {KAPITSA_URL}\n"
+                  f"  sha256:     {KAPITSA_ASSET[1]} ({_format_bytes(KAPITSA_ASSET[2])})\n"
+                  f"  model:      `kapitsa pull {KAPITSA_MODEL}` ({_format_bytes(KAPITSA_DOWNLOAD_SIZE)}), "
+                  f"then Raven's SHA-256 pins\n"
+                  f"  target:     {local_path(KAPITSA_MODEL_DIR, root)}")
         return exe_path, model_path
 
     busy = "Raven is currently running or installing in this workspace. Stop it before running the installer."
@@ -78,12 +91,14 @@ def install(root: Path = _ROOT, *, dry_run: bool = False, force: bool = False,
             print(f"Using existing custom model: {model_path}", file=sys.stderr, flush=True)
         if dflash:
             _install_draft(root, force=force, system=system, machine=machine)
+        if use_kapitsa and model_path.name == MODEL_FILE:
+            install_kapitsa(root, force=force, system=system, machine=machine)
 
     return exe_path, model_path
 
 
 def _install_archive(root: Path, directory: Path, tag: str, asset: tuple[str, str, int],
-                     exe_name: str, force: bool, *, cancel_event=None, progress=None) -> Path:
+                     exe_name: str, force: bool, *, cancel_event=None, progress=None, url: str | None = None) -> Path:
     """Install one pinned runtime under the caller's workspace lock."""
     name, digest, size = asset
     target = local_path(directory, root)
@@ -97,7 +112,7 @@ def _install_archive(root: Path, directory: Path, tag: str, asset: tuple[str, st
     try:
         if force or not archive.is_file() or archive.stat().st_size != size or (
                 _sha256_file(archive, cancel_event=cancel_event) != digest):
-            _download(release_url(tag, name), archive, digest, size, label=name, force=force,
+            _download(url or release_url(tag, name), archive, digest, size, label=name, force=force,
                       cancel_event=cancel_event, progress=progress, quiet=bool(progress))
         if cancel_event and cancel_event.is_set():
             raise KeyboardInterrupt
@@ -109,7 +124,7 @@ def _install_archive(root: Path, directory: Path, tag: str, asset: tuple[str, st
             if directory != _OPTIMIZED_DIR:
                 raise
             print(f"Could not remove {archive.name}: {error}", file=sys.stderr, flush=True)
-    label = "optimized llama-server" if directory == _OPTIMIZED_DIR else "llama-server"
+    label = {_OPTIMIZED_DIR: "optimized llama-server", KAPITSA_DIR: "Kapitsa"}.get(directory, "llama-server")
     if not progress:
         print(f"Installed {label}: {target / exe_name}", file=sys.stderr, flush=True)
     return target / exe_name
@@ -162,3 +177,59 @@ def _install_draft(root: Path, *, force: bool, system: str | None, machine: str 
     except (RuntimeError, OSError) as error:
         print(f"DFlash draft not installed ({error}); Raven still runs with conventional inference.",
               file=sys.stderr, flush=True)
+
+
+def _pull_kapitsa(command: list[str], env: dict, store: Path, cancel_event, progress) -> None:
+    """`kapitsa pull`, stopped by a cancel. The TUI cannot show Kapitsa's own progress, so it is told
+    how much has reached the disk instead."""
+    quiet = subprocess.DEVNULL if progress else None
+    with subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=quiet, stderr=quiet) as child:
+        try:
+            while child.poll() is None:
+                if cancel_event is not None and cancel_event.wait(1.0):
+                    raise KeyboardInterrupt
+                if cancel_event is None:
+                    time.sleep(1.0)
+                if progress:
+                    done = 0
+                    try:
+                        for path in store.rglob("*"):
+                            done += path.lstat().st_size if path.is_file() and not path.is_symlink() else 0
+                    except OSError:
+                        pass  # renamed or removed while Kapitsa writes: this report is short
+                    progress(f"Downloading the Kapitsa model... {_format_bytes(done)} / "
+                             f"about {_format_bytes(KAPITSA_DOWNLOAD_SIZE)}")
+        except BaseException:
+            child.terminate()
+            raise
+    if child.returncode:
+        raise subprocess.CalledProcessError(child.returncode, command[:2])
+
+
+def install_kapitsa(root: Path, *, force: bool = False, system: str | None = None, machine: str | None = None,
+                    cancel_event=None, progress=None) -> None:
+    """Optional: Kapitsa and its pinned model for the Default on Apple Silicon. `kapitsa pull` downloads
+    and checks the model, Raven checks it again, and a failure never fails setup."""
+    if not kapitsa.supported_host(system, machine):
+        return
+    say = progress or (lambda message: print(message, file=sys.stderr, flush=True))
+    try:
+        exe = _install_archive(root, KAPITSA_DIR, kapitsa.STAMP["tag"], KAPITSA_ASSET, kapitsa.EXECUTABLE, force,
+                               url=KAPITSA_URL, cancel_event=cancel_event, progress=progress)
+        if force or not kapitsa.model_verified(root):
+            say(f"Downloading the Kapitsa Qwen3.5-4B model ({_format_bytes(KAPITSA_DOWNLOAD_SIZE)}); "
+                "an interrupted download resumes...")
+            store = local_path(KAPITSA_STORE, root)
+            store.mkdir(parents=True, exist_ok=True)
+            env = {"HOME": os.environ.get("HOME", ""), "PATH": "/usr/bin:/bin",
+                   "TMPDIR": os.environ.get("TMPDIR", "/tmp"), "KAPITSA_HOME": str(store),
+                   "KAPITSA_NO_AUTO_UPDATE": "1", "KAPITSA_NO_PROMPT": "1"}
+            _pull_kapitsa([str(exe), "pull", KAPITSA_MODEL, *(["--force"] if force else [])], env, store,
+                          cancel_event, progress)
+            if not kapitsa.model_verified(root):
+                raise RuntimeError("the downloaded model does not match Raven's SHA-256 pins")
+        # `pull` always adds the DFlash drafter; Raven serves with --dflash none, so 1.2 GB stay free.
+        shutil.rmtree(local_path(KAPITSA_MODEL_DIR, root) / "dflash2", ignore_errors=True)
+        say(f"Installed Kapitsa {KAPITSA_VERSION} and its model; the Default model runs on it.")
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        say(f"Kapitsa not installed ({error}). The Default model runs on llama.cpp.")

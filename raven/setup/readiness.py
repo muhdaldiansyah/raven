@@ -11,26 +11,28 @@ import os
 from pathlib import Path
 import sys
 
-from raven.engine import runtime
+from raven.engine import kapitsa, runtime
 from raven.errors import RavenError
 from raven.models.registry import (DEFAULT_MODEL, automatic_choice, find_artifact, list_artifacts,
                                    saved_model_problem, validate_artifact, _saved_settings)
 from raven.paths import (_MODELS_DIR, _PYFLAKES_DIR, _PYFLAKES_VERSION, _executable_path, _setup_hint, local_path,
-                         workspace_lock)
+                         workspace_lock, write_local_state)
 from raven.tui.dependencies import _TUI_VERSION, _load_tui
 from . import provision
-from .assets import LLAMA_TAG, MODEL_SIZE, OPTIMIZED_TAG, optimized_asset, platform_asset
+from .assets import (KAPITSA_ASSET, KAPITSA_DOWNLOAD_SIZE, KAPITSA_VERSION, LLAMA_TAG, MODEL_SIZE, OPTIMIZED_TAG,
+                     optimized_asset, platform_asset)
 from .dependencies import (_install_documents_optional, _install_pyflakes_optional, _install_tui_locked,
                            documents_available)
 from .download import _format_bytes
 
 _TUI_BYTES = 500_000  # prompt_toolkit and wcwidth wheels, approximately
 _PYFLAKES_BYTES = 70_000  # the pyflakes wheel, approximately
+_KAPITSA_DECLINED = Path(".raven/kapitsa-declined")  # asked once; `--setup` asks again
 
 
 @dataclass(frozen=True)
 class Step:
-    key: str      # runtime, optimized, tui, pyflakes, documents, model or repair
+    key: str      # runtime, optimized, tui, pyflakes, documents, model, repair or kapitsa
     label: str    # what is installed
     reason: str   # why Raven cannot start without it
     size: int
@@ -130,7 +132,20 @@ def assess(*, tui: bool, extras=True, explicit=False) -> Plan:
                           _PYFLAKES_BYTES, optional=True))
     if offer and not documents_available():
         steps.append(Step("documents", "Office and PDF support (optional)", "", 16_000_000, optional=True))
-    return Plan(tuple(steps) + ((model,) if model else ()))
+    tail = (model,) if model else ()
+    if (extras or model) and _offer_kapitsa(explicit or bool(model or steps), model):  # /model too
+        tail += (Step("kapitsa", f"Kapitsa {KAPITSA_VERSION} and its Qwen3.5-4B model, faster on Apple Silicon "
+                      "(optional)", "", KAPITSA_ASSET[2] + KAPITSA_DOWNLOAD_SIZE, optional=True),)
+    return Plan(tuple(steps) + tail)
+
+
+def _offer_kapitsa(asked_anyway: bool, model: Step | None) -> bool:
+    """New installations get it with the rest; an existing one is asked once."""
+    if not kapitsa.supported_host() or (kapitsa.installed() and kapitsa.model_present()):
+        return False
+    if not (model or any(p.name == DEFAULT_MODEL for p in (a.files[0] for a in list_artifacts()))):
+        return False  # only the Default model runs on Kapitsa
+    return asked_anyway or not local_path(_KAPITSA_DECLINED).exists()
 
 
 def _perform(plan: Plan, root: Path, **options) -> None:
@@ -149,13 +164,16 @@ def _perform(plan: Plan, root: Path, **options) -> None:
             _install_pyflakes_optional(root)
         elif step.key == "documents":
             _install_documents_optional(root)
+        elif step.key == "kapitsa":  # never fatal: the Default model then runs on llama.cpp
+            provision.install_kapitsa(root, **options)
         else:  # model or repair: resumable .part, SHA-256 verified, then an atomic replace
             provision.install_default_model(root, **options)
 
 
 def _confirm(plan: Plan, root: Path) -> bool:
     total = sum(step.size for step in plan.steps)
-    lines = ["Raven needs to set up this folder before it can start:"]
+    lines = ["Optional components for this folder:" if all(step.optional for step in plan.steps)
+             else "Raven needs to set up this folder before it can start:"]
     lines += [f"  {step.label:<64} {'~' if step.key in ('tui', 'pyflakes', 'documents') else ''}{_format_bytes(step.size)}"
               for step in plan.steps]
     part = local_path(_MODELS_DIR / (DEFAULT_MODEL + ".part"), root)
@@ -179,11 +197,18 @@ def prepare(*, interactive: bool, tui: bool, explicit: bool = False) -> None:
     if plan.problem is not None:
         raise RavenError(plan.problem)
     if not interactive:
+        if all(step.optional for step in plan.steps):
+            return
         reasons = "; ".join(step.reason for step in plan.steps if not step.optional)
         raise RavenError(f"Raven is not ready: {reasons}. {_setup_hint()}")
     root = local_path(Path("."))
     if not _confirm(plan, root):
         if all(step.optional for step in plan.steps):
+            if "kapitsa" in plan.keys:
+                try:
+                    write_local_state(_KAPITSA_DECLINED, b"declined\n")
+                except OSError:
+                    pass  # asked again next time
             print("Optional components skipped; nothing was downloaded.", file=sys.stderr, flush=True)
             return
         raise RavenError("Setup declined; nothing was downloaded.")
@@ -196,7 +221,7 @@ def prepare(*, interactive: bool, tui: bool, explicit: bool = False) -> None:
             raise RavenError(f"The installation changed during setup; nothing new was downloaded. {_setup_hint()}")
         _perform(current, root)
     remaining = assess(tui=tui)
-    if not remaining.ready:
+    if remaining.problem or any(not step.optional for step in remaining.steps):
         raise RavenError(remaining.problem or "Setup did not complete: "
                          + "; ".join(step.reason for step in remaining.steps) + ".")
     print("Setup complete. Starting Raven.", file=sys.stderr, flush=True)

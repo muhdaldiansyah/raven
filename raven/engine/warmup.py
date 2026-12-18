@@ -16,7 +16,7 @@ import threading
 import time
 
 from raven.engine import encode_request
-from .control import _HOST, _REPLY_BYTES
+from .control import _HOST, _REPLY_BYTES, request_fields
 
 
 class Warmup:
@@ -28,7 +28,7 @@ class Warmup:
     computation separately from foreground requests."""
 
     def __init__(self, port: int, payload: dict, timeout: float) -> None:
-        self._body = encode_request(dict(payload, stream=True))
+        self._body = encode_request({**request_fields(port), **payload, "stream": True})
         self._port, self._timeout = port, timeout
         self._lock = threading.Lock()
         self._sock: socket.socket | None = None

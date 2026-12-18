@@ -76,6 +76,10 @@ def _make_zip(entries: dict[str, bytes], symlinks: dict[str, str] | None = None)
 
 
 class InstallTests(unittest.TestCase):
+    def setUp(self):
+        # Kapitsa depends on the host's macOS release; tests/test_kapitsa.py covers it.
+        self.enterContext(patch("raven.engine.kapitsa.supported_host", return_value=False))
+
     def test_platform_asset_resolves_all_supported_platforms_and_rejects_unknown(self):
         cases = (
             ("Darwin", "arm64", "bin-macos-arm64.tar.gz", "llama-server"),

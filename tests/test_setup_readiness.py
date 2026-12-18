@@ -57,6 +57,8 @@ class _Response(io.BytesIO):
 class ReadinessTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        # Kapitsa depends on the host's macOS release; tests/test_kapitsa.py covers its offer.
+        self.enterContext(patch("raven.engine.kapitsa.supported_host", return_value=False))
         self.models = self.root / "models"
         self.requests: list[tuple[str, str | None]] = []
         self.interrupt_model_at: int | None = None

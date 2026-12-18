@@ -12,7 +12,7 @@ import time
 from raven.errors import RavenError
 from raven.paths import local_path, write_local_state
 from raven.engine.profiles import resolve
-from raven.engine import runtime
+from raven.engine import kapitsa, runtime
 from .registry import ModelSettings, find_artifact
 
 SCHEMA = 1
@@ -40,11 +40,15 @@ def _processor():
 
 def _identity(settings, root=None):
     artifact = find_artifact(settings.model, root)
-    profile = resolve(artifact)
+    if kapitsa.unavailable(settings, root) is None:
+        profile, engine = kapitsa.PROFILE, kapitsa.PROFILE.name
+    else:
+        profile = resolve(artifact)
+        engine = f"{runtime.tag_of(profile.runtime_dir, root)} {profile.name}"
     stat = artifact.files[0].stat()
     machine, cpu = _processor()
     return {"model": settings.model, "size": artifact.size, "mtime_ns": stat.st_mtime_ns,
-            "reasoning": settings.reasoning, "runtime": f"{runtime.tag_of(profile.runtime_dir, root)} {profile.name}" + (" +dflash" if settings.speculative == "dflash" else ""),
+            "reasoning": settings.reasoning, "runtime": engine + (" +dflash" if settings.speculative == "dflash" else ""),
             "context": profile.context,
             "platform": sys.platform, "machine": machine, "cpu": cpu}
 

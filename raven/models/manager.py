@@ -63,6 +63,7 @@ class ModelManager:
         self._generation = 0  # changes whenever the server stops: preparations for it are void
         self.speculative_active = False  # DFlash flags passed to the running server
         self.notice: str | None = None   # why a selected DFlash profile fell back, for the user
+        self._runtime_notice: str | None = None  # why Kapitsa did not start, when it applied
 
     @property
     def session(self) -> ConversationSession | None:
@@ -108,13 +109,14 @@ class ModelManager:
         # client worker. Do not start a replacement until that owner is gone.
         if self._warmup is not None:
             self.stop_warmup()
-        self.notice = None
+        self.notice = self._runtime_notice = None
         settings = settings or automatic_settings()
 
         def launch(selected):
             self._launch(selected, spinner=spinner, quiet=quiet, cancel_event=cancel_event, warm=warm)
 
-        _, self.notice = speculative.start_with_fallback(settings, launch, self.close)
+        _, notice = speculative.start_with_fallback(settings, launch, self.close)
+        self.notice = notice or self._runtime_notice
         self.speculative_active = self.settings.speculative == speculative.CHOICE
         self.settings = settings
 
@@ -267,6 +269,7 @@ class ModelManager:
         running = server.__enter__()
         try:
             runtime, profile = running.connection, running.profile
+            self._runtime_notice = running.notice
             caps = _runtime_capabilities(runtime[0])
             caps = replace(caps, context=profiles.active_capacity(profile, caps.context))
             if settings.reasoning == "on" and caps.reasoning is False:

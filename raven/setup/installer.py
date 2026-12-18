@@ -19,10 +19,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="re-download and reinstall verified default assets")
     parser.add_argument("--dflash", action="store_true",
                         help="also install the optional DFlash speculative draft (Apple Silicon only, ~381 MB)")
+    parser.add_argument("--no-kapitsa", action="store_true",
+                        help="skip Kapitsa and its model (Apple Silicon, macOS 14+, ~4.6 GB), which run the Default model")
     parser.add_argument("--run", action="store_true", help="start Raven immediately after installation")
     args = parser.parse_args(argv)
     try:
-        install(dry_run=args.dry_run, force=args.force, dflash=args.dflash)
+        install(dry_run=args.dry_run, force=args.force, dflash=args.dflash, use_kapitsa=not args.no_kapitsa)
         if not args.dry_run:
             _install_dependencies()
     except (RuntimeError, OSError) as error:

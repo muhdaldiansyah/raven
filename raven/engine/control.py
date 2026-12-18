@@ -13,6 +13,15 @@ _STARTUP_SECONDS = 60
 _CANCEL_CONFIRM_SECONDS = 15.0
 _REPLY_BYTES = 131_072
 
+# Kapitsa servers started by this process, by port: (alias, fields every request to them carries).
+# Kapitsa has no /props, /slots, /tokenize or /apply-template; see raven/engine/kapitsa.py.
+_KAPITSA: dict[int, tuple[str, dict]] = {}
+
+
+def request_fields(port: int) -> dict:
+    entry = _KAPITSA.get(port)
+    return dict(entry[1]) if entry else {}
+
 
 @dataclass(frozen=True)
 class ModelCapabilities:
@@ -31,6 +40,8 @@ class ModelCapabilities:
 
 def _runtime_capabilities(port: int) -> ModelCapabilities:
     """Use explicit runtime metadata only; missing metadata means unknown."""
+    if port in _KAPITSA:
+        return _kapitsa_capabilities(port)
     try:
         status, doc = _http_get_json(port, "/props", 2.0)
         if status != 200 or not isinstance(doc, dict):
@@ -55,6 +66,27 @@ def _runtime_capabilities(port: int) -> ModelCapabilities:
         )
     except (OSError, HTTPException, ValueError, RavenError):
         return ModelCapabilities()
+
+
+def _served_models(doc: object) -> list[dict] | None:
+    """The /v1/models entries that are loaded; Kapitsa also lists its catalog as inactive entries."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("data"), list):
+        return None
+    return [m for m in doc["data"] if isinstance(m, dict) and m.get("active", True) is True]
+
+
+def _kapitsa_capabilities(port: int) -> ModelCapabilities:
+    """Qwen3.5-4B on Kapitsa parses tool calls and switches thinking; the context is what it fitted."""
+    try:
+        status, doc = _http_get_json(port, "/v1/models", 2.0)
+        models = _served_models(doc) if status == 200 else None
+    except (OSError, HTTPException, ValueError, RavenError):
+        models = None
+    if not models or len(models) != 1:
+        return ModelCapabilities()
+    sizes = [models[0].get(key) for key in ("context_length", "context_fit")]
+    sizes = [size for size in sizes if type(size) is int and size > 0]
+    return ModelCapabilities(reasoning=True, tools=True, context=min(sizes) if sizes else None)
 
 
 def _http_get_json(port: int, path: str, timeout: float) -> tuple[int, object]:
@@ -93,11 +125,8 @@ def _wait_ready(
                 m_status, models = _http_get_json(port, "/v1/models", min(2.0, max(0.2, deadline - time.monotonic())))
                 if child.poll() is not None:
                     continue
-                ids = (
-                    [m["id"] for m in models["data"] if isinstance(m, dict) and isinstance(m.get("id"), str)]
-                    if m_status == 200 and isinstance(models, dict) and isinstance(models.get("data"), list)
-                    else None
-                )
+                served = _served_models(models) if m_status == 200 else None
+                ids = [m["id"] for m in served if isinstance(m.get("id"), str)] if served is not None else None
                 if ids != [alias]:
                     raise RavenError("A different server responded on the selected local port")
                 return
@@ -109,6 +138,8 @@ def _wait_ready(
 
 def _confirm_idle(port: int, child: subprocess.Popen, timeout: float | None = None) -> None:
     deadline = time.monotonic() + (_CANCEL_CONFIRM_SECONDS if timeout is None else timeout)
+    if port in _KAPITSA:
+        return _kapitsa_idle(port, child, deadline)
     while (left := deadline - time.monotonic()) > 0:
         if child.poll() is not None:
             raise RavenError("The model server exited while cancelling the request")
@@ -126,3 +157,20 @@ def _confirm_idle(port: int, child: subprocess.Popen, timeout: float | None = No
             pass
         time.sleep(0.05)
     raise RavenError("The model server did not release the cancelled request")
+
+
+def _kapitsa_idle(port: int, child: subprocess.Popen, deadline: float) -> None:
+    """Kapitsa reports no slot state, and every request that waits for its one slot replaces the
+    slot's cached conversation. It stops a request when its client disconnects and queues the next
+    behind it, so a live, answering server suffices and the next turn keeps the cache."""
+    while (left := deadline - time.monotonic()) > 0:
+        if child.poll() is not None:
+            raise RavenError("The model server exited while cancelling the request")
+        try:
+            status, doc = _http_get_json(port, "/health", min(0.5, left))
+            if status == 200 and isinstance(doc, dict) and doc.get("status") == "ok":
+                return
+        except (OSError, HTTPException, TimeoutError, ValueError):
+            pass
+        time.sleep(0.05)
+    raise RavenError("The model server did not answer after cancelling the request")

@@ -83,6 +83,35 @@ OPTIMIZED_ASSETS: dict[tuple[str, str], tuple[str, str, int]] = {
 }
 
 
+# Kapitsa (nace-ai/kapitsa, Apache-2.0) runs the Default model on Apple Silicon with macOS 14 or later
+# (raven/engine/kapitsa.py). `kapitsa pull 4b` fetches its pinned model: nace-ai/Qwen3.5-4B-MLX at 9f7d327,
+# the MTP head from Qwen/Qwen3.5-4B at 851bf6e, and a DFlash drafter that Raven does not use.
+KAPITSA_VERSION = "0.2.45"
+KAPITSA_ASSET = (f"kapitsa-{KAPITSA_VERSION}-darwin-arm64.tar.gz",
+                 "ed5dc8906ec430cf79f9710ba1df143581aaa930082365c015ecd543bcfaa836", 6_676_487)
+KAPITSA_URL = f"https://github.com/nace-ai/kapitsa/releases/download/v{KAPITSA_VERSION}/{KAPITSA_ASSET[0]}"
+KAPITSA_DIR = Path(f"bin/kapitsa-{KAPITSA_VERSION}")
+KAPITSA_STORE = Path("models/kapitsa")    # KAPITSA_HOME for `pull`: the weights
+KAPITSA_STATE = Path(".raven/kapitsa")    # KAPITSA_HOME for `serve`: calibration, plans and its lock
+KAPITSA_MODEL = "4b"
+KAPITSA_MODEL_DIR = KAPITSA_STORE / "models" / "qwen3.5-4b-4bit"
+KAPITSA_DOWNLOAD_SIZE = 4_571_194_744     # the files below plus the 1.27 GB drafter
+KAPITSA_FILES: dict[str, tuple[str, int]] = {  # checked before every launch
+    "chat_template.jinja": ("a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715", 7_756),
+    "config.json": ("7220bc4e513705556f128303892a5e2974b54670e5468080936657fb2c4cb52b", 2_864),
+    "model.safetensors": ("7918aaa709154deabab9d92cac5012bb96c01ef5d94370dcb4bf58b29655532a", 3_034_301_160),
+    "model.safetensors.index.json": ("b6eaa003f69401041bb970160e603b8ec548a31823b155c77d963784625f0e1f", 97_048),
+    "mtp.safetensors": ("4f491dd27975520ec9c9bfa970ca215cc7f12a0328761d3656ab7b9f388e472a", 241_200_816),
+    "preprocessor_config.json": ("27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516", 390),
+    "processor_config.json": ("45fc17c8dd2474af6b493b52483c26c0584b0082d368c480f9fa611e73070040", 991),
+    "README.md": ("44be8b06019c292873580eb8b99b2bdda52b43a9e5a1516130228d88632f2b3a", 1_762),
+    "tokenizer_config.json": ("fa71760892f5c601d345e626ebd602055825a50beed7ee160709c95fffa475f0", 9_187),
+    "tokenizer.json": ("06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523", 19_989_325),
+    "video_preprocessor_config.json": ("7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13", 385),
+    "vocab.json": ("ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003", 6_722_759),
+}
+
+
 def release_url(tag: str, asset_name: str) -> str:
     return f"https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{asset_name}"
 
