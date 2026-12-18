@@ -112,6 +112,7 @@ def run_agent_turn(
     recovery_current: Callable[[], bool] | None = None,
     on_notice: Callable[[str], None] | None = None,
     compact: Callable | None = None,
+    admit: Callable | None = None,
     evidence: str = "",
     stop_on_denial: bool = False,
     text_tools: bool = False,
@@ -126,7 +127,8 @@ def run_agent_turn(
             max_tokens=max_tokens, on_text=on_text, on_status=on_status,
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
-            context_size=context_size, recovery_current=recovery_current, on_notice=on_notice, compact=compact, evidence=evidence,
+            context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,
+            compact=compact, evidence=evidence, admit=admit,
         )
 
     capacity = context.context_size if context else context_size
@@ -135,7 +137,8 @@ def run_agent_turn(
     budget = TurnBudget(port, capacity, cancel_event, step_timeout, total=total_budget)
     fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
-                          on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt, evidence=evidence)
+                          on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt,
+                          evidence=evidence, admit=admit)
     fitted = _offer_results(budget, fitted, agent)
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)

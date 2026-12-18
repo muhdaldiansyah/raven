@@ -91,6 +91,11 @@ def _attributed_prefix(state, tools) -> int:
     return min(8, len(state.turns))
 
 
+def _query_checkpoint(payload):
+    """Stop at the archived user query, before the reply and next question or placeholder."""
+    return dict(payload, messages=payload["messages"][:-2], max_tokens=1)
+
+
 def next_prefix_payload(port: int, alias: str, state: SessionState, max_tokens: int, *,
                         timeout: float = 10.0, tools: ToolPrompt | None = None, cancel_event=None,
                         query_checkpoint: bool = False) -> dict | None:
@@ -105,7 +110,7 @@ def next_prefix_payload(port: int, alias: str, state: SessionState, max_tokens: 
     if query_checkpoint and state.turns:
         # Attribution or temporary references changed the last query. End at its archived
         # form so the checkpoint falls inside the next prompt's common prefix.
-        del prefix["messages"][-2:]  # latest reply and placeholder, only in this disposable request
+        return _query_checkpoint(prefix)
     return prefix
 
 
@@ -208,7 +213,7 @@ class PreparedTurn:
 
 def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cache_prompt,
                  recovery_current, on_notice, on_status,
-                 compact=None, tools: ToolPrompt | None = None, evidence="") -> PreparedTurn:
+                 compact=None, tools: ToolPrompt | None = None, evidence="", admit=None) -> PreparedTurn:
     """Fit once. Only changed inputs (compaction, evidence or tool steps) need new counts."""
     capacity, cancel_event = budget.capacity, budget.cancel_event
     check_current(cancel_event, recovery_current)
@@ -232,7 +237,14 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
         if compact is None:
             raise
         fitted = None
-    if compact and (fitted is None or fitted.compaction_due):
+    compacting = compact is not None and (fitted is None or fitted.compaction_due)
+    if admit is not None:
+        # Recovery and tool references affect only the suffix after the archived
+        # query. Compaction needs the slot for a different request first.
+        check_current(cancel_event, recovery_current)
+        checkpoint = _query_checkpoint(fitted.payload) if not compacting and context and context.turns else None
+        admit(checkpoint, budget.deadline)
+    if compacting:
         check_current(cancel_event, recovery_current)
         if on_status is not None:
             on_status("Compacting context...")
@@ -307,12 +319,12 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 context_size: int | None = None,
                 recovery_current: Callable[[], bool] | None = None,
                 on_notice: Callable[[str], None] | None = None,
-                compact: Callable | None = None, evidence="") -> Reply:
+                compact: Callable | None = None, evidence="", admit=None) -> Reply:
     capacity = context.context_size if context else context_size
     budget = TurnBudget(port, capacity, cancel_event, timeout_seconds)
     fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
-                          on_notice=on_notice, on_status=on_status, compact=compact, evidence=evidence)
+                          on_notice=on_notice, on_status=on_status, compact=compact, evidence=evidence, admit=admit)
     remaining = budget.deadline - time.monotonic()
     if remaining <= 0:
         raise RavenError("The request timed out")

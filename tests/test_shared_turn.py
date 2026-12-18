@@ -114,6 +114,53 @@ class SharedTurnTests(unittest.TestCase):
             mgr.prepare(session, 64)
             warm.assert_not_called()
 
+    def test_kapitsa_waits_only_for_a_matching_fitted_checkpoint_and_cancel_still_drains(self):
+        from raven.agent.registry import Evidence
+        from raven.engine.server import KAPITSA_IDENTITY
+
+        self.agent.remember(Evidence("48", label="6 * 8"))
+        for case in ("match", "tools changed", "compact", "cancel"):
+            with self.subTest(case=case), patch("raven.models.manager.Warmup") as start, \
+                    patch("raven.agent.loop._stream_completion", return_value=_StreamOutcome("OK", "stop")) as send:
+                mgr, _, _ = fixture(self, turns=9, words=1600 if case == "compact" else 2)
+                mgr.identity = KAPITSA_IDENTITY
+                session = mgr.session
+                session.commit(session.begin(), "Ready?", "Ready", finish="stop", query_augmented=True)
+                before = session.state.turns
+                mgr.prepare(session, 64, tools=self.agent.prompt)
+                worker = mgr.last_warmup
+                worker.done = False
+                prefix = start.call_args.args[1]
+                worker.matches.side_effect = lambda payload: payload == prefix
+                mgr.prepare(session, 64, tools=self.agent.prompt)
+                start.assert_called_once()
+                worker.cancel.side_effect = lambda: setattr(worker, "done", True)
+                agent = None if case == "tools changed" else self.agent
+                turn = Foreground(mgr, session, agent, "Continue.", 64, True)
+
+                def finish_chunk(timeout):
+                    if case == "cancel":
+                        turn.cancel()
+                    else:
+                        worker.done = True
+
+                worker.join.side_effect = finish_chunk
+                if case == "cancel":
+                    with self.assertRaises(KeyboardInterrupt):
+                        run(turn)
+                    send.assert_not_called()
+                    self.assertFalse(turn.finish())
+                    self.assertIs(session.state.turns, before)
+                else:
+                    self.assertTrue(turn.finish(run(turn)))
+                    if agent:
+                        self.assertIn("E1: 6 * 8", str(send.call_args.args[2]))
+                self.assertEqual(session.state.summary is not None, case == "compact")
+                self.assertEqual(worker.join.call_count, int(case in ("match", "cancel")))
+                worker.cancel.assert_called_once()
+                self.assertIsNone(mgr._warmup)
+                self.assertIsNone(mgr._operations.active)
+
     def test_changed_tool_schemas_invalidate_checked_compaction_before_publication(self):
         mgr, summarize, _ = fixture(self)
         original = mgr.session.state.turns
