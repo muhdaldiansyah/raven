@@ -45,11 +45,11 @@ def compact_turn_messages(
     """Deterministically compact older intra-turn tool-call/result bodies while preserving protocol validity.
 
     Never mutates system prompt, original conversation history, or the latest `keep_recent_pairs`
-    assistant(tool_calls)+tool exchanges. Returns (new_messages, compacted_count).
+    assistant+tool exchanges. The assistant call is `tool_calls`, or its reply text when the runtime
+    cannot parse the template's calls. Returns (new_messages, compacted_count).
     """
     results = [i for i in range(1, len(messages))
-               if messages[i].get("role") == "tool" and messages[i - 1].get("role") == "assistant"
-               and messages[i - 1].get("tool_calls")]
+               if messages[i].get("role") == "tool" and messages[i - 1].get("role") == "assistant"]
     out = list(messages)
     if len(results) <= keep_recent_pairs:
         return out, 0
@@ -61,7 +61,7 @@ def compact_turn_messages(
     compacted = 0
     for i in results[:len(results) - keep_recent_pairs]:
         assistant, result = messages[i - 1], messages[i]
-        call = _compact_file_call(assistant["tool_calls"], max_body_chars)
+        call = _compact_file_call(assistant.get("tool_calls"), max_body_chars)
         if call is not None:
             out[i - 1] = dict(assistant, tool_calls=[call])
             compacted += 1

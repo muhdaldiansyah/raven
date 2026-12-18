@@ -100,8 +100,12 @@ def run_agent_turn(
     compact: Callable | None = None,
     evidence: str = "",
     stop_on_denial: bool = False,
+    text_tools: bool = False,
 ) -> Reply:
-    """Execute one unified conversational turn, using tools only when the model requests them."""
+    """Execute one unified conversational turn, using tools only when the model requests them.
+
+    text_tools: the runtime cannot parse this template's tool calls, so they are read from the reply text.
+    """
     if agent is None:
         return stream_chat(
             port, alias, prompt,
@@ -140,7 +144,7 @@ def run_agent_turn(
             return turn.timeout(on_text)
         try:
             outcome = _stream_completion(
-                port, alias, payload, allow_tool_calls=allow_tools,
+                port, alias, payload, allow_tool_calls=allow_tools, text_tools=text_tools,
                 on_text=None if buffer_final else on_text, child_poll=child_poll,
                 timeout_seconds=min(step_timeout, remaining), cancel_event=cancel_event,
                 request_bytes=budget.request_bytes,
@@ -503,10 +507,12 @@ class _ToolTurn:
                 self.observations.append(observation[:512])
 
         call_id = call.id or f"call_{len(self.effects)}"
-        arguments = neutralize(call.arguments) if self.correcting_read else call.arguments
+        clean = neutralize if self.correcting_read else str
+        # Templates without tool-call support can drop `tool_calls`; the call's own text keeps it visible.
         self.messages.extend((
+            {"role": "assistant", "content": clean(call.text)} if call.text else
             {"role": "assistant", "content": "", "tool_calls": [
-                {"id": call_id, "type": "function", "function": {"name": call.name, "arguments": arguments}},
+                {"id": call_id, "type": "function", "function": {"name": call.name, "arguments": clean(call.arguments)}},
             ]},
             {"role": "tool", "tool_call_id": call_id,
              "content": _format_tool_message(result, read=call.name == "read_file", ids=ids)},

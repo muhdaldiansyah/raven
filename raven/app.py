@@ -83,7 +83,7 @@ def _stateless(args, agent) -> int:
         port, alias, child, _ = server.connection
         profile = server.profile
         capabilities = _runtime_capabilities(port)
-        if agent and capabilities.tools is False:
+        if agent and capabilities.tools_unsupported:
             raise RavenError(UNSUPPORTED_TOOLS)
         capacity = profiles.active_capacity(profile, capabilities.context)
         if type(capacity) is not int or capacity < 2:

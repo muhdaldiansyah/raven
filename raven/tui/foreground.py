@@ -5,6 +5,7 @@ from raven.agent import ActionClass, build_agent_session, format_committed_reply
 from raven.chat.session import ConversationSession
 from raven.chat.compaction_runtime import compact_context
 from raven.chat.turn import check_current, make_request
+from raven.engine.control import _runtime_capabilities
 from raven.engine.stream import _CHAT_SECONDS
 from raven.errors import RavenError
 from raven.owner.console import Owner
@@ -57,7 +58,7 @@ class InteractiveSession:
         if command == "/workspace":
             return self.tools_status()
         if command.startswith("/workspace "):
-            if self.manager and self.manager.runtime and self.manager.capabilities.tools is False:
+            if self.manager and self.manager.runtime and self.manager.capabilities.tools_unsupported:
                 return UNSUPPORTED_TOOLS
             if self.owner.store:
                 return "Disable memory before granting standing reads. Use /memory off."
@@ -74,7 +75,7 @@ class InteractiveSession:
         if self.agent is None:
             return ("Tools: none. Chat answers come from the model alone. "
                     "/workspace DIR enables file tools, calculate and query_csv.")
-        if self.manager and self.manager.runtime and self.manager.capabilities.tools is False:
+        if self.manager and self.manager.runtime and self.manager.capabilities.tools_unsupported:
             return f"{self.agent.scope}\nTools unavailable. {UNSUPPORTED_TOOLS}"
         names = ", ".join(schema["function"]["name"] for schema in self.agent.registry.schemas())
         return f"{self.agent.scope}\nTools: {names}"
@@ -176,8 +177,12 @@ class Foreground:
             if on_text:
                 on_text(reply.text)
             return reply
-        if self.agent and self.manager and self.manager.capabilities.tools is False:
-            raise RavenError(UNSUPPORTED_TOOLS)
+        text_tools = False
+        if self.agent:
+            caps = self.manager.capabilities if self.manager else _runtime_capabilities(port)
+            if caps.tools_unsupported:
+                raise RavenError(UNSUPPORTED_TOOLS)
+            text_tools = caps.tool_text
         managed = self.manager is not None and self.context is not None
         evidence = ""
         if managed and self.owner and (not self.agent or self.agent.registry.confirm_reads):
@@ -194,7 +199,7 @@ class Foreground:
             cache_prompt=self.cache_prompt, timeout_seconds=timeout or _CHAT_SECONDS,
             context_size=context_size, on_notice=on_notice,
             recovery_current=self.current if managed else None,
-            evidence=evidence, stop_on_denial=True,
+            evidence=evidence, stop_on_denial=True, text_tools=text_tools,
             compact=(lambda request, fitted: self._compact(request, fitted, on_owner))
                     if managed else None,
         )

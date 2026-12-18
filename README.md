@@ -110,7 +110,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 **Three limitations.**
 
 1. **The model can be wrong.** It can pick the wrong operation, operands or rows, and Raven cannot judge intent. Read the operation line and Raven's report before relying on a result.
-2. **One tested computer.** Full live gates cover Qwen on one Apple Silicon Mac. [Three other chat models](docs/BENCHMARKS.md#alternative-chat-models) passed basic chat checks there. Their templates reported no tool-call support. Windows and Linux still need live qualification.
+2. **One tested computer.** Full live gates cover Qwen on one Apple Silicon Mac. [Three other chat models](docs/BENCHMARKS.md#alternative-chat-models) passed basic chat checks there. Their templates reported no tool-call support. Raven now reads tool calls from the reply text when a template shows tools that llama.cpp cannot parse, so SmolLM3 can use workspace tools ([details](docs/USAGE.md#workspace-and-files)). Windows and Linux still need live qualification.
 3. **Your account is trusted.** Approved commands run as you, the local server does not authenticate other local processes, and local data is plaintext. See [Security](docs/SECURITY.md).
 
 ## Commands

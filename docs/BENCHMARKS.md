@@ -82,6 +82,8 @@ We switched in table order. Each answered Paris, recalled 4739 after another tur
 
 All three templates reported a system role and `supports_tool_calls=false`. Separate lower-level requests for a read and a calculation produced raw unparseable calls or prose without execution. In the foreground, all six workspace requests now stop with guidance before generation. Each previous process exited on switch. A deliberately incomplete GGUF failed to start, the previous chat model was restored and the code was recalled. Switching to Qwen preserved recall. Switching to the d1 negative control and back to SmolLM3 left chat usable.
 
+This table predates reading tool calls from reply text. SmolLM3 and Granite report `supports_tools=true`, so their workspace requests now run, while SmolLM2 reports `false` and stays blocked. A later probe on `b13041` and the same weights found that SmolLM3 calls `read_file`, `calculate` and `edit_file` this way. Under Raven's instructions, Granite answered without tools. No new record was published for that probe.
+
 ## Preservation comparison
 
 ### Alpha candidate

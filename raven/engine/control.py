@@ -17,8 +17,16 @@ _REPLY_BYTES = 131_072
 @dataclass(frozen=True)
 class ModelCapabilities:
     reasoning: bool | None = None
-    tools: bool | None = None
+    tools: bool | None = None   # the runtime parses the template's tool calls
     context: int | None = None  # n_ctx the server actually allocated
+    # The template shows tools to the model, but the runtime cannot parse its calls.
+    # Raven reads them from the reply text instead (raven/engine/stream.py).
+    tool_text: bool = False
+
+    @property
+    def tools_unsupported(self) -> bool:
+        """The template neither parses nor shows tools, so workspace tools cannot work."""
+        return self.tools is False and not self.tool_text
 
 
 def _runtime_capabilities(port: int) -> ModelCapabilities:
@@ -38,10 +46,12 @@ def _runtime_capabilities(port: int) -> ModelCapabilities:
                 if type(caps.get(key)) is bool:
                     return caps[key]
             return None
+        tools = flag("supports_tool_calls")
         return ModelCapabilities(
             reasoning=flag("supports_enable_thinking", "supports_thinking", "supports_reasoning"),
-            tools=flag("supports_tool_calls"),
+            tools=tools,
             context=context,
+            tool_text=tools is False and flag("supports_tools") is True,
         )
     except (OSError, HTTPException, ValueError, RavenError):
         return ModelCapabilities()

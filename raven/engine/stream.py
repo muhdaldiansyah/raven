@@ -1,7 +1,7 @@
 """Streaming chat completion transport with cancellation and bounded output."""
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from http.client import HTTPConnection, HTTPException
 import json
 import queue
@@ -13,7 +13,8 @@ import time
 from raven.engine import encode_request
 from raven.errors import RavenError, StreamCleanupError
 from .control import _HOST, _REPLY_BYTES
-from .sse import _TOOL_STREAM_BYTES, _iter_sse_events, _parse_sse_chunk, _accumulate_tool_deltas, _update_metrics
+from .sse import (_TOOL_ARGS_BYTES, _TOOL_STREAM_BYTES, _iter_sse_events, _parse_sse_chunk,
+                  _accumulate_tool_deltas, _update_metrics)
 
 _CHAT_SECONDS = 180
 _REQUEST_BYTES = 65_536
@@ -47,6 +48,7 @@ class ToolCall:
     id: str
     name: str
     arguments: str
+    text: str = ""  # the reply text when Raven, not the runtime, parsed the call
 
 
 @dataclass(frozen=True)
@@ -60,13 +62,19 @@ class _StreamOutcome:
     tool_calls: tuple[ToolCall, ...] = ()
 
 
+_TAG = "<tool_call>"
+_END_TAG = "</tool_call>"
+
+
 class _ToolTextGuard:
-    """Buffer a possible raw <tool_call> prefix before displaying prose."""
+    """Buffer a possible raw <tool_call> prefix before displaying prose.
 
-    _TAG = "<tool_call>"
+    With text_tools, a reply that may be a whole tool call is held until it is complete.
+    """
 
-    def __init__(self, sink: Callable[[str], None] | None) -> None:
+    def __init__(self, sink: Callable[[str], None] | None, text_tools: bool = False) -> None:
         self._sink = sink
+        self._text_tools = text_tools
         self._held = ""
         self._flushed = False
         self._suppressed = False
@@ -89,9 +97,11 @@ class _ToolTextGuard:
                 self._flush()
             return
         lower = stripped.lower()
-        if len(lower) < len(self._TAG) and self._TAG.startswith(lower):
+        if len(lower) < len(_TAG) and _TAG.startswith(lower):
             return
-        if lower.startswith(self._TAG):
+        if self._text_tools and (lower.startswith(_TAG) or lower[0] in "{["):
+            return
+        if lower.startswith(_TAG):
             self._suppressed = True
             self._held = ""
             raise RavenError("Unsupported raw tool-call output from model server")
@@ -106,6 +116,47 @@ class _ToolTextGuard:
         if self._held and self._sink is not None:
             self._sink(self._held)
         self._held = ""
+
+
+def _text_tool_call(text: str, finish: str) -> ToolCall | None:
+    """One tool call written as reply text, for templates whose calls the runtime cannot parse.
+
+    Accepts exactly `<tool_call>{"name": ..., "arguments": {...}}</tool_call>` or the same object,
+    alone or as a one-item list. Anything else is an answer, except a malformed tagged call.
+    """
+    body = text.strip()
+    tagged = body[:len(_TAG)].lower() == _TAG
+    if tagged:
+        body, _, rest = body[len(_TAG):].partition(_END_TAG)
+        if rest.strip():
+            raise RavenError("Unsupported multiple tool calls from model server"
+                             if rest.strip().lower().startswith(_TAG) else
+                             "Unsupported raw tool-call output from model server")
+    elif body[:1] not in ("{", "["):
+        return None
+    try:
+        call = json.loads(body)
+    except ValueError:
+        if not tagged:
+            return None
+        if finish == "length":
+            return ToolCall("", "", "", text)  # cut off: the agent loop reports a truncated call
+        raise RavenError("Unsupported raw tool-call output from model server") from None
+    if isinstance(call, list) and len(call) > 1 and all(isinstance(c, dict) and "name" in c for c in call):
+        raise RavenError("Unsupported multiple tool calls from model server")
+    if isinstance(call, list) and len(call) == 1:
+        call = call[0]
+    if (not isinstance(call, dict) or set(call) != {"name", "arguments"} or not isinstance(call["name"], str)
+            or not 0 < len(call["name"]) <= 128 or not isinstance(call["arguments"], (dict, str))):
+        if tagged:
+            raise RavenError("Unsupported raw tool-call output from model server")
+        return None
+    arguments = call["arguments"]
+    if isinstance(arguments, dict):
+        arguments = json.dumps(arguments, ensure_ascii=False)
+    if len(arguments.encode("utf-8")) > _TOOL_ARGS_BYTES:
+        raise RavenError("Tool-call arguments exceeded byte limit")
+    return ToolCall("", call["name"], arguments, text)
 
 
 def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _StreamOutcome | None:
@@ -185,6 +236,7 @@ def _stream_completion(
     payload: dict[str, object],
     *,
     allow_tool_calls: bool = False,
+    text_tools: bool = False,
     on_text: Callable[[str], None] | None = None,
     child_poll: Callable[[], int | None] | None = None,
     timeout_seconds: float = _CHAT_SECONDS,
@@ -258,7 +310,8 @@ def _stream_completion(
             conn.close()
 
     worker = threading.Thread(target=_worker, daemon=True)
-    guard = _ToolTextGuard(on_text) if allow_tool_calls else None
+    text_tools = text_tools and allow_tool_calls
+    guard = _ToolTextGuard(on_text, text_tools) if allow_tool_calls else None
     try:
         worker.start()
         while True:
@@ -284,6 +337,8 @@ def _stream_completion(
                 elif on_text is not None:
                     on_text(value)
             elif kind == "done":
+                if text_tools and not value.tool_calls and (call := _text_tool_call(value.text, value.finish)):
+                    return replace(value, text="", tool_calls=(call,))
                 if guard is not None:
                     guard.finish()
                 return value
