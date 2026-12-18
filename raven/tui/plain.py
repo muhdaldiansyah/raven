@@ -24,7 +24,7 @@ from raven.engine import kapitsa, speculative
 from raven.errors import RavenError, StreamCleanupError
 from raven.models.manager import ModelManager
 from raven.models import performance
-from raven.models.registry import ModelSettings, RUNTIMES, _REASONING_MODES
+from raven.models.registry import ModelSettings, RUNTIMES
 from raven.text import _sanitize
 from .layout import _tui_style_dict
 from .render import _format_footer, _format_operation, _format_verdict
@@ -272,7 +272,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             print(WEB_USAGE)
             continue
         if command == "/help":
-            print("/model selects a local model and reasoning mode. Chat has no tools. "
+            print("/model selects a local model, runtime and mode. Chat has no tools. "
                   "/workspace DIR enables file tools, calculate and query_csv. "
                   "/chat disables tools and keeps the conversation. "
                   "/reset starts a new conversation. /status shows context and active tools. "
@@ -378,20 +378,23 @@ def _select_model(manager: ModelManager) -> None:
     if not re.fullmatch(r"[0-9]{1,6}", choice) or not 1 <= int(choice) <= len(choices):
         return
     name = choices[int(choice)-1].name
-    modes = (*_REASONING_MODES, speculative.CHOICE) if speculative.offered(name) else _REASONING_MODES
-    current = speculative.choice_of(manager.settings) if manager.settings and name == manager.settings.model else "off"
-    hint = "dflash = reasoning off + opt-in DFlash" if speculative.CHOICE in modes else ""
-    mode = input(f"Reasoning [{'/'.join(modes)}, empty = {current}]{' (' + hint + ')' if hint else ''}: "
-                 ).strip().lower() or current
-    if mode not in modes:
-        print("Invalid reasoning mode.")
-        return
+    active = manager.settings if manager.settings and name == manager.settings.model else None
     engine = "auto"
     if kapitsa.offered(name):
-        current = manager.settings.runtime if manager.settings and name == manager.settings.model else "auto"
+        current = active.runtime if active else "auto"
         engine = input(f"Runtime [{'/'.join(RUNTIMES)}, empty = {current}]: ").strip().lower() or current
         if engine not in RUNTIMES:
             print("Invalid runtime.")
             return
-    ok, message = manager.switch(speculative.settings_for(name, mode, engine))
+    modes = speculative.modes(name, engine, manager.capabilities.reasoning if active else None)
+    names = {speculative.MODES[m][0].lower(): m for m in modes}
+    for label, m in names.items():
+        print(f"  {label:<10} {speculative.MODES[m][1]}")
+    current = speculative.choice_of(active) if active else "off"
+    current = speculative.MODES[current if current in modes else "off"][0].lower()
+    mode = input(f"Mode [{'/'.join(names)}, empty = {current}]: ").strip().lower() or current
+    if mode not in names:
+        print("Invalid mode.")
+        return
+    ok, message = manager.switch(speculative.settings_for(name, names[mode], engine))
     print(_sanitize(message))

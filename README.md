@@ -84,7 +84,7 @@ Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the column
 
 - **Skills, goals and reminders.** Tested one-line text transformations, checklists, and reminders that run while the terminal is open.
 - **Web lookups.** `/web` fetches one public excerpt or a PyPI or GitHub release after you approve the request.
-- [**DFlash**](docs/USAGE.md#dflash) speculative decoding for the recommended model on Apple Silicon. For faster code and JSON on the MLX model, select **Kapitsa** and **Off + DFlash** in `/model`.
+- [**DFlash**](docs/USAGE.md#dflash) speculative decoding for the recommended model on Apple Silicon. For faster code and JSON on the MLX model, select **Kapitsa** and the **Coding** mode in `/model`.
 - **Peer networking.** Pairing and messaging between Ravens over Iroh. Development is frozen. [Networking](docs/NETWORKING.md) starts offline.
 
 ## How it works
@@ -118,8 +118,8 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | Command | What it does |
 | --- | --- |
 | `/help` | Commands and keyboard shortcuts |
-| `/model` | Install or choose a model and reasoning mode |
-| `/status` | Model, runtime, checkpoint and decoding, context use, limits and active tools |
+| `/model` | Install or choose a model, runtime and mode (General, Coding, Reasoning or Automatic) |
+| `/status` | Model, runtime, mode, checkpoint, decoding and reasoning, context use, limits and active tools |
 | `/workspace DIR` | Grant file tools in `DIR`; `/workspace` alone shows tools and scope |
 | `/chat` | Turn workspace tools off and keep the conversation |
 | `/reset` | Start a new conversation |

@@ -181,12 +181,17 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaisesRegex(errors.RavenError, "speculative"):
             registry.ModelSettings("a.gguf", "off", "mtp")
 
-    def test_selector_choice_maps_to_settings(self):
-        s = speculative.settings_for("a.gguf", speculative.CHOICE)
-        self.assertEqual(s, registry.ModelSettings("a.gguf", "off", "dflash"))
-        self.assertEqual(speculative.choice_of(s), "dflash")
-        self.assertEqual(speculative.settings_for("a.gguf", "auto"), registry.ModelSettings("a.gguf", "auto"))
-        self.assertEqual(speculative.choice_of(registry.ModelSettings("a.gguf", "on")), "on")
+    def test_each_mode_is_one_existing_combination_of_settings(self):
+        expected = {"General": registry.ModelSettings("a.gguf", "off"),
+                    "Coding": registry.ModelSettings("a.gguf", "off", "dflash"),
+                    "Reasoning": registry.ModelSettings("a.gguf", "on"),
+                    "Automatic": registry.ModelSettings("a.gguf", "auto")}
+        self.assertEqual([label for label, _ in speculative.MODES.values()], list(expected))  # menu order
+        for choice, (label, _) in speculative.MODES.items():
+            with self.subTest(label):
+                settings = speculative.settings_for("a.gguf", choice, "kapitsa")
+                self.assertEqual(settings, registry.ModelSettings(**{**vars(expected[label]), "runtime": "kapitsa"}))
+                self.assertEqual(speculative.choice_of(settings), choice)  # saved settings read back as their mode
 
 
 class ConfigTests(Workspace):
@@ -214,6 +219,32 @@ class EligibilityTests(Workspace):
         self.assertIsNone(speculative.unavailable(self.dflash))
         self.assertTrue(speculative.offered(registry.DEFAULT_MODEL))
         self.assertFalse(speculative.offered(self.other.name))
+
+    def test_modes_offer_only_combinations_the_runtime_can_start(self):
+        default, kapitsa_draft = registry.DEFAULT_MODEL, self.root / assets.KAPITSA_DRAFT_DIR / "model.safetensors"
+        self.assertEqual(speculative.modes(default), ("off", "dflash", "on", "auto"))
+        self.assertEqual(speculative.modes(default, "llama.cpp", reasoning=False), ("off", "dflash", "auto"))
+        self.assertEqual(speculative.modes(self.other.name), ("off", "on", "auto"))
+        self.assertEqual(speculative.modes(default, "kapitsa"), ("off", "on"))  # no Automatic, no Kapitsa draft yet
+        kapitsa_draft.parent.mkdir(parents=True)
+        kapitsa_draft.write_bytes(b"draft")
+        self.draft.unlink()
+        self.assertEqual(speculative.modes(default, "kapitsa"), ("off", "dflash", "on"))
+        self.assertEqual(speculative.modes(default, "auto"), ("off", "on", "auto"))  # Auto codes on llama.cpp's draft
+
+    def test_picker_drops_a_mode_the_new_runtime_cannot_start(self):
+        from raven.tui.selector import ModelPicker
+        manager = Mock(settings=registry.ModelSettings(registry.DEFAULT_MODEL, "auto"),
+                       capabilities=control.ModelCapabilities(reasoning=True))
+        picker = ModelPicker(manager)
+        picker.choices = (self.target,)
+        picker.move(0)
+        self.assertEqual((picker.mode, picker.runtime), ("auto", "auto"))
+        with patch("raven.engine.kapitsa.offered", return_value=True):
+            picker.change_runtime(1)
+        self.assertEqual(picker.settings(), registry.ModelSettings(registry.DEFAULT_MODEL, "off", runtime="kapitsa"))
+        picker.change_mode(-1)  # wraps past the end without offering Automatic or Coding on Kapitsa
+        self.assertEqual(picker.mode, "on")
 
     def test_each_unqualified_condition_falls_back(self):
         self.assertIn("not selected", speculative.unavailable(registry.ModelSettings(registry.DEFAULT_MODEL)))
