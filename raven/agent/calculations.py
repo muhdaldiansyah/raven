@@ -12,6 +12,8 @@ from .workspace import READ_FLAGS, Workspace, WorkspaceError
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
+CALCULATION_STEPS = ("For multi-step arithmetic, first call calculate for the intermediate result "
+                     "without parentheses. Then use its result ID in the next call.")
 # Lex decimal tokens, including precision beyond the input limit. Skip IDs and list markers.
 _ANSWER_NUMBER = re.compile(
     r"(?m)^[ \t]*\d+[.)][ \t]+|(?<!\w)([+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
@@ -42,16 +44,18 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
     numbers = parts[::2]
     references = [n for n in numbers if re.fullmatch(_REFERENCE, n)]
     literals = [n for n in numbers if not re.fullmatch(_REFERENCE, n)]
+    guidance = CALCULATION_STEPS if "(" in expression else ""
     if not references and len(operands) < 2:
-        ids = " or IDs like E1 of Raven's exact results" if evidence else ""
-        return ToolResult(False, "", f"Calculation requires at least two numbers in the current request{ids}.",
-                          effect_status="error", code="INAPPLICABLE")
+        reason = ("Use result IDs like " + ", ".join(evidence) + " instead of copying tool values."
+                  if evidence else "Calculation requires at least two numbers in the current request.")
+        return ToolResult(False, "", reason, effect_status="error", code="INAPPLICABLE",
+                          guidance=guidance if evidence else "")
     grounded = (Counter(literals) <= Counter(operands) if references
                 else sorted(literals) == sorted(operands))
     if (not 2 <= len(numbers) <= 12 or not grounded
             or any(not re.fullmatch(_LITERAL, n) for n in literals)):
-        raise RavenError("Use numbers from the current question exactly once, IDs like E1 of Raven's exact "
-                         "results, and only +, - or *. For CSV values use query_csv with an aggregate view.")
+        raise RavenError("Combine 2 to 12 operands with +, - or * only. Use numbers from the current question "
+                         "once each or result IDs like E1. " + (guidance or "Report a single result directly."))
     known = evidence or {}
     if unknown := sorted({r for r in references if r not in known}):
         raise RavenError(f"Unknown result ID {', '.join(unknown)}. Run the query again for a current ID.")
@@ -107,18 +111,20 @@ def query_csv(workspace: Workspace, args, cancel, question):
     view = args.get("view", "").strip()
     source = workspace.rel(target)
     schema = f"{table.schema}, {len(table.rows)} rows"
+    totals = "For separate totals use query_csv with SELECT key, SUM(column) FROM data GROUP BY key."
+    guidance = ("For a calculation call query_csv with both path and view. Use only the listed columns. "
+                f"{totals} If unsupported, say so instead of guessing.")
     if not view:
         return ToolResult(
             True, schema, target_path=source, summary=f"{source} {schema}", code="CSV_SCHEMA",
-            guidance=("These are columns only. For a calculation call query_csv with both path and view. "
-                      "Use SELECT ... FROM data. If unsupported, say so instead of guessing."),
+            guidance="These are columns only. " + guidance,
         )
     try:
         view = conversational_view(table, path, view)
         # Numbers left for later arithmetic are accounted for at the end of the request.
         answer = project(table, question, view, calculate=None, defer=True)
     except RavenError as exc:
-        raise RavenError(f"{schema}. {exc}") from exc
+        return ToolResult(False, "", f"{schema}. {exc}", effect_status="error", guidance=guidance)
     summary = f"{source} · {view} · {answer.matched}/{len(table.rows)} rows before grouping"
     output = summary + "\n" + answer.json()
     if len(output.encode()) > MAX_TOOL_OUTPUT_BYTES:
@@ -133,5 +139,7 @@ def query_csv(workspace: Workspace, args, cancel, question):
     spare = sorted(mentions(question) - answer.grounded)
     guidance = (f"This view did not use {', '.join(spare)} from the request. If it is a filter, threshold or "
                 "limit, query again with it. Otherwise use it in calculate with the result IDs.") if spare else ""
+    if row and set(answer.records[0]).issubset(table.names):
+        guidance = f"These are individual rows. {totals} {guidance}".rstrip()
     return ToolResult(True, output, target_path=source, summary=summary, evidence=evidence,
                       consumed=answer.grounded, guidance=guidance)

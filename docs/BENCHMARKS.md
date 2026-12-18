@@ -176,6 +176,23 @@ The tested M2 ran some code and JSON faster with DFlash and some prose and Indon
 
 ## Kapitsa
 
+### Workspace tool calls on 19 December 2026
+
+One five-task Plain session on `cda2b41` and one with the tool changes used the same disposable workspace path, fixtures and one-second input pauses. Both ran Qwen3.5-4B MLX 4-bit on the M2 with Kapitsa 0.2.45, MTP depth 4, reasoning off, temperature 0 and seed 271828. [Prompts, proposals, results and source hashes](../benchmarks/results/2026-12-19-tools-kapitsa-m2.json) include the unsuccessful cases. Times cover submission through the next prompt, including processing after approval and excluding typing pauses. Counts cover foreground generations only.
+
+| Task | Seconds before → after | Generations | Failed calls |
+| --- | ---: | ---: | ---: |
+| Grouped CSV totals | 4.14 → 2.75 | 4 → 3 | 1 → 0 |
+| Declined creation | 1.27 → 1.00 | 1 → 1 | 0 → 0 |
+| Approved edit | 2.78 → 2.84 | 3 → 3 | 0 → 0 |
+| Group, combine and multiply | 13.14 → 11.11 | 7 → 5 | 4 → 2 |
+| Explicit sum | 7.93 → 8.07 | 2 → 2 | 0 → 0 |
+| **Total** | **29.26 → 25.77** | **17 → 14** | **5 → 2** |
+
+Both reached four expected outcomes, with seven successful calls and one expected denial each. The denied file stayed absent and the reopened edit matched. Neither reproduced the earlier path errors. Exact duplicate calls fell from one to zero. The grouped totals were correct in both runs. Only the first run followed them with a failed single-operand calculation, leaving completion unverified.
+
+The multi-step task stayed unverified. The revised run obtained both group totals, then copied values instead of using their IDs. Neither run completed the multiplication. These development cases establish neither a general speedup nor a higher first-call success rate.
+
 ### Decode and follow-ups on 19 December 2026
 
 On an 8-core GPU M2 with 16 GiB, Kapitsa 0.2.45 used the same Qwen3.5-4B MLX 4-bit target, precise profile, one 32,768-token slot, reasoning off, temperature 0 and seed 271828. Only the drafter changed. Each column is the mean of two runs in MTP, DFlash, DFlash, MTP order. Each run started a new server, warmed Raven's chat system prompt and streamed 224 tokens per case. [Prompts, timings, hashes and verification cycles](../benchmarks/results/2026-12-19-kapitsa-m2.json).

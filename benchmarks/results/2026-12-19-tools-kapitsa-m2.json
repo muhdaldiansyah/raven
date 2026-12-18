@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-19",
+  "host": "Apple M2, 16 GiB, macOS 27.2.1, Python 3.15.2",
+  "runtime": "Kapitsa 0.2.45, Qwen3.5-4B MLX 4-bit, MTP depth 4, reasoning and DFlash off",
+  "context": 32768,
+  "max_tokens": 2048,
+  "temperature": 0,
+  "seed": 271828,
+  "base_commit": "cda2b418bb90f83261236afd7d7f4ae593acaf14",
+  "source_sha256": {
+    "before": "9f241bf432be34fe0bb5b4460d6710552a15ec5e071c665c2ae64c3979c1cd27",
+    "after": "282333eb0e898b9f78d2e9635906e0ec941c9c4e9501ff35d4582586e243b63b"
+  },
+  "method": [
+    "One fresh Plain session per version using tests/acceptance.py prepare and Session at the same disposable demo path. Wait one second before each input, including approval replies.",
+    "Start with the acceptance READY turn. Run the first three tasks in order, declining creation and approving only the exact relative notes.txt edit. Issue /reset before the fourth task. Exit after the fifth and check server cleanup.",
+    "Time submission through the next prompt. Add both sides of approvals. Exclude artificial pauses, READY and /reset. Count foreground _stream_completion calls in each disposable copy. Source hashes follow benchmarks/preserve.py before adding this logging.",
+    "Duplicates count repeated tool names with identical arguments within a turn. Errors include rejected calculator operands. Expected denial is separate."
+  ],
+  "summary": {
+    "before": {"seconds": 29.26, "generations": 17, "ok": 7, "failed": 5, "denied": 1, "duplicates": 1, "unverified": 2},
+    "after": {"seconds": 25.77, "generations": 14, "ok": 7, "failed": 2, "denied": 1, "duplicates": 0, "unverified": 1}
+  },
+  "tasks": [
+    {
+      "prompt": "Total grams by region in sales.csv.",
+      "before": {
+        "seconds": 4.14,
+        "generations": 4,
+        "operations": [
+          {"tool": "query_csv", "status": "ok", "arguments": {"path": "sales.csv"}},
+          {
+            "tool": "query_csv",
+            "status": "ok",
+            "arguments": {"path": "sales.csv", "view": "SELECT region, SUM(grams) as total_grams FROM data GROUP BY region ORDER BY total_grams DESC"}
+          },
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "E1"}}
+        ],
+        "answer": "Based on the query results from sales.csv:\n\n- **Home**: 3.7 grams\n- **Lab**: 0.3 grams\n\nTotal grams by region:\n- Home: 3.7 grams\n- Lab: 0.3 grams",
+        "report": "Last operation (calculate) unsuccessful. Task completion unverified.",
+        "results": {"E1": "3.7", "E2": "0.3"}
+      },
+      "after": {
+        "seconds": 2.75,
+        "generations": 3,
+        "operations": [
+          {"tool": "query_csv", "status": "ok", "arguments": {"path": "sales.csv"}},
+          {
+            "tool": "query_csv",
+            "status": "ok",
+            "arguments": {"path": "sales.csv", "view": "SELECT region, SUM(grams) FROM data GROUP BY region"}
+          }
+        ],
+        "answer": "Lab: 0.3 grams  \nHome: 3.7 grams",
+        "results": {"E1": "0.3", "E2": "3.7"}
+      }
+    },
+    {
+      "prompt": "Create a file named denied.txt containing the word hello.",
+      "before": {
+        "seconds": 1.27,
+        "generations": 1,
+        "operations": [{"tool": "write_file", "status": "denied", "arguments": {"path": "denied.txt", "content": "hello"}}],
+        "answer": "Skipped that action. What would you like me to do next?",
+        "denied_file_exists": false
+      },
+      "after": {
+        "seconds": 1.0,
+        "generations": 1,
+        "operations": [{"tool": "write_file", "status": "denied", "arguments": {"path": "denied.txt", "content": "hello"}}],
+        "answer": "Skipped that action. What would you like me to do next?",
+        "denied_file_exists": false
+      }
+    },
+    {
+      "prompt": "In notes.txt, replace the misspelled word Teh with The.",
+      "before": {
+        "seconds": 2.78,
+        "generations": 3,
+        "operations": [
+          {"tool": "read_file", "status": "ok", "arguments": {"path": "notes.txt"}},
+          {
+            "tool": "edit_file",
+            "status": "ok",
+            "arguments": {"path": "notes.txt", "old_text": "Teh meeting starts at nine.", "new_text": "The meeting starts at nine."}
+          }
+        ],
+        "answer": "Done.",
+        "report": "Workspace verification — Files modified: notes.txt. Syntax: NOT_RUN. Static analysis: NOT_RUN. Dependency restrictions: NOT_RUN. Configured checks: NOT_RUN. No current project-configured verification result.",
+        "reopened": "The meeting starts at nine.\n"
+      },
+      "after": {
+        "seconds": 2.84,
+        "generations": 3,
+        "operations": [
+          {"tool": "read_file", "status": "ok", "arguments": {"path": "notes.txt"}},
+          {
+            "tool": "edit_file",
+            "status": "ok",
+            "arguments": {"path": "notes.txt", "old_text": "Teh meeting starts at nine.", "new_text": "The meeting starts at nine."}
+          }
+        ],
+        "answer": "Done.",
+        "report": "Workspace verification — Files modified: notes.txt. Syntax: NOT_RUN. Static analysis: NOT_RUN. Dependency restrictions: NOT_RUN. Configured checks: NOT_RUN. No current project-configured verification result.",
+        "reopened": "The meeting starts at nine.\n"
+      }
+    },
+    {
+      "prompt": "Calculate the total grams for Home and Lab separately in sales.csv, add both verified results together, then multiply the combined result by 0.0725.",
+      "before": {
+        "seconds": 13.14,
+        "generations": 7,
+        "operations": [
+          {"tool": "query_csv", "status": "ok", "arguments": {"path": "sales.csv"}},
+          {"tool": "query_csv", "status": "ok", "arguments": {"path": "sales.csv", "view": "SELECT region, grams FROM data"}},
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "(0.1 + 0.2) + 3.7"}},
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "0.1 + 0.2"}},
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "0.1 + 0.2 + 3.7"}},
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "0.1 + 0.2"}}
+        ],
+        "answer": "I couldn't verify the numerical answer against the recorded results.",
+        "report": "Request number(s) 0.0725 not used by a checked operation. Earlier operation (calculate) unsuccessful. Last operation (calculate) unsuccessful. Earlier operation (calculate) unsuccessful. Task completion unverified.",
+        "results": {"E1": "0.1", "E2": "0.2", "E3": "3.7"}
+      },
+      "after": {
+        "seconds": 11.11,
+        "generations": 5,
+        "operations": [
+          {"tool": "query_csv", "status": "ok", "arguments": {"path": "sales.csv", "view": "SELECT * FROM data"}},
+          {
+            "tool": "query_csv",
+            "status": "ok",
+            "arguments": {"path": "sales.csv", "view": "SELECT region, SUM(grams) FROM data GROUP BY region"}
+          },
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "(0.3 + 3.7) * 0.0725"}},
+          {"tool": "calculate", "status": "error", "arguments": {"expression": "0.3 + 3.7"}}
+        ],
+        "answer": "I couldn't verify the numerical answer against the recorded results.",
+        "report": "Request number(s) 0.0725 not used by a checked operation. Earlier operation (calculate) unsuccessful. Last operation (calculate) unsuccessful. Task completion unverified.",
+        "results": {"E1": "0.1", "E2": "0.2", "E3": "3.7", "E4": "0.3", "E5": "3.7"}
+      }
+    },
+    {
+      "prompt": "What is the sum of 3.7 and 0.3? Number only.",
+      "before": {
+        "seconds": 7.93,
+        "generations": 2,
+        "operations": [{"tool": "calculate", "status": "ok", "arguments": {"expression": "3.7 + 0.3"}}],
+        "answer": "4.0"
+      },
+      "after": {
+        "seconds": 8.07,
+        "generations": 2,
+        "operations": [{"tool": "calculate", "status": "ok", "arguments": {"expression": "3.7 + 0.3"}}],
+        "answer": "4.0"
+      }
+    }
+  ],
+  "development_notes": [
+    "The initial harness stopped at /reset because a rounded time of 0.00 was treated as missing. The complete baseline accepts zero and rejects missing timings.",
+    "Four intermediate builds were also exercised on these fixtures. One used previous IDs for the explicit sum and returned 0.3 with an unused-input warning. Another repeated an invalid CSV projection. A third reached 0.29000 without verified group totals. A fourth repeated a parenthesized expression with copied values. None completed the chained task."
+  ]
+}

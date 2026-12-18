@@ -332,6 +332,19 @@ class VerifiedFeedbackTests(unittest.TestCase):
         self.assertIn("Task incomplete", format_committed_reply(reply))
         self.assertNotIn("Everything passed.", reply.text + "".join(displayed))
 
+    def test_passing_project_checks_cannot_verify_an_unused_csv_threshold(self):
+        self.configure()
+        (self.root / "items.csv").write_text("amount\n3\n6\n")
+        outcomes = [tool("query_csv", path="items.csv", view="SELECT SUM(amount) FROM data"),
+                    tool("edit_file", path="app.txt", old_text="1", new_text="9"),
+                    _StreamOutcome("Updated to 9.", "stop")]
+        with patch("raven.agent.loop._stream_completion", side_effect=outcomes):
+            reply = run_agent_turn(0, "mock", "Set the value in app.txt to the sum of amounts above 5 "
+                                   "in items.csv", agent=self.agent, on_authorize=self.approve)
+        self.assertIn("Configured checks: PASS", reply.verification_status)
+        self.assertIn("5 not used", reply.verification_status)
+        self.assertEqual(reply.check_outcome, "unverified")
+
     def test_concurrent_change_invalidates_final_evidence(self):
         self.configure()
         turn = self.turn()

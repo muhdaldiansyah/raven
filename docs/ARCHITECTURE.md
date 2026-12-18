@@ -63,6 +63,8 @@ Exact numbers returned by `query_csv` and `calculate` become session results wit
 
 The turn tracks failed operations by tool and submitted arguments. An identical successful retry clears that failure from the outstanding set. The ledger keeps both attempts. Unresolved mutations, denials and missing requested reads take precedence over unrelated successes. Mixed read-only evidence or an inapplicable calculation can leave completion unverified. The model cannot clear a failure by saying it succeeded. The terminal buffers the next reply while failures are outstanding. Ordinary chat bypasses the tool loop.
 
+In conversational CSV queries, Raven expands `SELECT *` to the validated column names before applying the usual eight-field limit and checking the whole view. Calculations with too few current operands and no result IDs share a retry limit even when the proposed numbers change. At a forced stop, Raven skips generating a report when the evidence already requires a fixed failure message. Unused request numbers still leave completion unverified even if project checks pass.
+
 Memory records, web results and peer messages enter the model only as data. They cannot authorize an action, and generated text is never dispatched as a command.
 
 ## Conversation context
