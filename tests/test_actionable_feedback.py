@@ -185,8 +185,7 @@ class ActionableFeedbackTests(unittest.TestCase):
         change = tool("edit_file", path="app.py", old_text="1", new_text=BAD)
         read = tool("read_file", path="app.py")
         denied = tool("write_file", path="app.py", content="try this")
-        outcomes = iter([read, change, read, denied, change, read, change, read, change,
-                         _StreamOutcome("Still working", "stop", None, None, None)])
+        outcomes = iter([read, change, read, denied, change, read, change, read, change])
         calls = []
         events = []
 
@@ -197,7 +196,8 @@ class ActionableFeedbackTests(unittest.TestCase):
         with patch("raven.agent.loop._stream_completion", side_effect=complete):
             reply = run_agent_turn(0, "mock", "Repair", agent=self.agent, on_authorize=self.authorize,
                                    on_event=events.append)
-        self.assertEqual(calls[-1]["tool_choice"], "none")
+        self.assertEqual(len(calls), 9)  # no generation for a report that verification would discard
+        self.assertEqual(reply.check_outcome, "incomplete")
         self.assertTrue(any("different diagnostic approach" in msg["content"]
                             for msg in calls[-1]["messages"]))
         self.assertIn("Task incomplete", reply.verification_status)

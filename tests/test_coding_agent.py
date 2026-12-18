@@ -409,9 +409,9 @@ class AgentLoopAndContextV2Tests(unittest.TestCase):
                            tool_calls=(ToolCall("c1", "read_file", '{"path": "missing.py"}'),)),
             _StreamOutcome("", "tool_calls", 250, 10, 40.0,
                            tool_calls=(ToolCall("c2", "read_file", '{"path": "missing.py"}'),)),
-            _StreamOutcome("missing.py does not exist.", "stop", 300, 10, 40.0),
         ])
         seen_allow_tools: list[bool] = []
+        displayed = []
 
         def fake_stream(*args, **kwargs):
             seen_allow_tools.append(kwargs.get("allow_tool_calls", False))
@@ -419,10 +419,14 @@ class AgentLoopAndContextV2Tests(unittest.TestCase):
 
         with patch("raven.chat.turn._count_context_tokens", return_value=200), \
              patch("raven.agent.loop._stream_completion", side_effect=fake_stream):
-            reply = run_agent_turn(1234, "alias", "Read missing.py", agent=self.agent, context_size=8192)
+            reply = run_agent_turn(1234, "alias", "Read missing.py", agent=self.agent, context_size=8192,
+                                   on_text=displayed.append)
 
         self.assertEqual(reply.tool_steps, 2)
-        self.assertEqual(seen_allow_tools, [True, True, False])
+        self.assertEqual(seen_allow_tools, [True, True])
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertEqual(displayed, [reply.text])
+        self.assertEqual(reply.output_tokens, 20)
         self.assertIn("missing.py", reply.text)
 
     def test_cancellation_after_write_preserves_effect_ledger(self) -> None:

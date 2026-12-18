@@ -177,7 +177,7 @@ def _combine_sums(field: str) -> str:
 
 
 def conversational_view(table: Table, path: str, view: str) -> str:
-    """Normalize source, linear sums, aggregate aliases and implicit ascending order.
+    """Normalize source, column selection, linear sums, aggregate aliases and implicit ascending order.
 
     Never rewrite quoted values or accept arbitrary SQL. project still validates
     the entire normalized expression and all values against the actual question.
@@ -187,7 +187,7 @@ def conversational_view(table: Table, path: str, view: str) -> str:
     if not source or source not in {"data", Path(path).stem, Path(path).name} or not fields.startswith("SELECT "):
         raise RavenError("Use SELECT fields FROM data")
     selected, aliases = [], {}
-    for field in fields[7:].split(", "):
+    for field in (table.names if fields == "SELECT *" else fields[7:].split(", ")):
         field = _combine_sums(field)
         if match := re.fullmatch(rf"({_AGG}) (?i:as) ({_NAME})", field):
             field, alias = match.groups()

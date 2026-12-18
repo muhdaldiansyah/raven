@@ -161,6 +161,21 @@ class ResultChainingTests(unittest.TestCase):
         self.assertIn("IDs like E1", self.tool_messages()[1])
         self.assertEqual(reply.check_outcome, "unverified")
 
+    def test_changing_copied_operands_does_not_renew_retries(self):
+        query = call("query_csv", path="jan.csv", view=TOTAL)
+        with patch("raven.agent.loop._stream_completion", side_effect=[
+                query, call("calculate", expression="(1234.56 + 2871.09)"),
+                call("calculate", expression="1234.56 + 4410.37"), _StreamOutcome("18437.29", "stop")
+        ]) as generate:
+            reply = run_agent_turn(1, "local", "Total amount in jan.csv", agent=self.agent)
+        self.assertEqual([c.kwargs["allow_tool_calls"] for c in generate.call_args_list], [True, True, True, False])
+        messages = generate.call_args.args[2]["messages"]
+        error = next(m["content"] for m in messages if m["role"] == "tool" and "[Tool error" in m["content"])
+        self.assertIn("without parentheses", error)
+        self.assertIn("IDs like E1", error)
+        self.assertEqual([e.status for e in reply.effects], ["ok", "error", "error"])
+        self.assertEqual((reply.text, reply.check_outcome), ("18437.29", "unverified"))
+
     def test_changed_source_makes_a_result_stale(self):
         def change():
             (self.root / "jan.csv").write_text(JAN + "j6,1.00\n")

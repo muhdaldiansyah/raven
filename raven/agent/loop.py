@@ -16,7 +16,7 @@ from raven.chat.turn import (Reply, TurnBudget, check_current,
 from raven.engine import encode_request
 from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
-from .calculations import unsupported_numbers
+from .calculations import CALCULATION_STEPS, unsupported_numbers
 from .read_validation import requested_reads
 from .registry import ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord, ToolResult
 from .harness import StagnationTracker, compact_turn_messages
@@ -64,7 +64,7 @@ def format_committed_reply(reply: Reply) -> str:
 def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
     guidance = result.guidance or (next_action(result.code) if result.code == "NO_CHANGE" else "")
     # Runtime-assigned, so it stays outside the untrusted output and survives compaction as the first line.
-    prefix = f"[Raven exact results] {', '.join(ids)}. Pass these IDs to calculate; never retype the values.\n" if ids else ""
+    prefix = f"[Raven exact results] {', '.join(ids)}.\n" if ids else ""
     prefix += f"[Raven next action]\n{guidance}\n" if guidance else ""
     if result.ok:
         if read:
@@ -170,11 +170,14 @@ def run_agent_turn(
         if outcome.tool_calls:
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
-            if turn.handle_call(outcome, payload["max_tokens"], on_status):
+            continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
+            if continuing and not turn.force_final:
                 continue
-            # Refusal, ambiguity or exhausted correction budget ends the turn.
+            # A refusal or clarification has its own reply. At a forced stop,
+            # generate a report only if the evidence allows us to display it.
+            check_current(cancel_event, recovery_current)
             status, _, incomplete = turn.verification_status()
-            text = turn.stop_message
+            text = None if continuing else turn.stop_message
             finish, buffer_final = "stop", True
         else:
             validate_answer(outcome)
@@ -194,14 +197,13 @@ def run_agent_turn(
                 else:
                     values = ", ".join(map(str, sorted(missing)[:3]))
                     turn.instruct(f"Your draft includes unverified values: {values}. "
-                                  "Follow the original request in order. For multi-step arithmetic, first call "
-                                  "calculate to get the intermediate result. Then call calculate using that result "
-                                  "ID for the next operation. Report only results returned by the tools.")
+                                  f"Follow the original request in order. {CALCULATION_STEPS} "
+                                  "Report only results returned by the tools.")
                 continue
             text, finish = outcome.text, outcome.finish
 
         status, check_outcome = turn.final_evidence(status, incomplete)
-        if not outcome.tool_calls and check_outcome == "incomplete":
+        if check_outcome == "incomplete" and (not outcome.tool_calls or text is None):
             if turn.pending_reads:
                 text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "."
                         if turn.unresolved else "I couldn't complete the requested file read.")
@@ -214,6 +216,8 @@ def run_agent_turn(
             if check_outcome != "unverified":
                 status = (status + " Task completion unverified.").strip()
                 check_outcome = "unverified"
+        if text is None:
+            continue
         # Raven's status is reported beside the answer by the terminal, never as model text.
         if on_text and buffer_final:
             on_text(text)
@@ -237,7 +241,7 @@ def _offer_results(budget, fitted, agent):
     if not agent.results or not isinstance(messages[-1].get("content"), str):
         return fitted
     listed = "; ".join(f"{key}: {result.label}" for key, result in agent.results.items())
-    note = f"\n\n[Raven exact results from earlier requests, usable as calculate IDs] {neutralize(listed)}"
+    note = f"\n\n[Raven exact results from earlier requests, only if the user refers to them] {neutralize(listed)}"
     payload = dict(fitted.payload, messages=[*messages[:-1], dict(messages[-1], content=messages[-1]["content"] + note)])
     if budget.capacity is None:
         return replace(fitted, payload=payload)
@@ -354,9 +358,9 @@ class _ToolTurn:
         unused = sorted(self.requested - {n.lstrip("-") for n in self.consumed}) if self.consumed is not None else []
         if unused:
             status = (status + f" Request number(s) {', '.join(unused)} not used by a checked operation.").strip()
-            if not check_outcome:
+            if check_outcome != "incomplete":
                 check_outcome = "unverified"
-                if not self.unresolved and not incomplete:
+                if not self.unresolved:
                     status += " Task completion unverified."
         # A later, unrelated success cannot clear a failed action. A proposal
         # outside a tool's input domain says nothing about the user's goal.
@@ -537,6 +541,9 @@ class _ToolTurn:
                 if self.verification is not None:
                     self.verification.stopped_on_repetition = True
                 self.emit("status", "[verification] stopped after persistent rejected-candidate repetition")
+        elif result.code == "INAPPLICABLE":
+            # Changing copied literals cannot supply missing request operands or result IDs.
+            self.failure((call.name, result.code), "Repeated calculations without eligible operands.")
         else:
             # Equivalent encodings and alternating failures cannot renew the retry budget.
             try:

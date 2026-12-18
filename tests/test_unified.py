@@ -185,6 +185,19 @@ class ConversationTests(unittest.TestCase):
         for path in ("../sheet.csv", ".env.csv", "log.txt"):
             self.assertFalse(self.send("query_csv", path=path).ok)
 
+    def test_csv_star_expands_only_the_projection_with_the_same_limits(self):
+        source = self.root / "items.csv"
+        source.write_text("Name,Unit Price\n*,9\nB,4\n")
+        query = "SELECT * FROM data"
+        result = self.send("query_csv", path=source.name, view=query + " WHERE name = '*'", question="Find *")
+        self.assertTrue(result.ok, result.error)
+        self.assertIn("SELECT name, unit_price FROM data WHERE name = '*'", result.summary)
+        self.assertEqual([e.value for e in result.evidence], ["9"])
+        for view in (query + " WHERE unit_price > 5", "SELECT * FROM other", query + "; DELETE"):
+            self.assertFalse(self.send("query_csv", path=source.name, view=view).ok)
+        source.write_text("a,b,c,d,e,f,g,h,i\n1,2,3,4,5,6,7,8,9\n")
+        self.assertFalse(self.send("query_csv", path=source.name, view=query).ok)
+
     def test_secret_and_escape_stay_blocked_even_on_approval(self):
         with TemporaryDirectory() as outside:
             source = Path(outside) / "separate.csv"
