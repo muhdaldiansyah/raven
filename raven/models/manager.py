@@ -13,8 +13,8 @@ from raven.chat.lifecycle import OperationGate, OperationLease
 from raven.paths import _executable_path, _install_hint, local_path, workspace_lock
 from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capabilities
 from raven.engine.context import _count_text_tokens
-from raven.engine import profiles, runtime, speculative
-from raven.engine.server import _managed_server_locked, automatic_settings
+from raven.engine import kapitsa, profiles, runtime, speculative
+from raven.engine.server import Identity, _managed_server_locked, automatic_settings
 from raven.engine.warmup import Warmup
 from raven.chat.session import ConversationSession
 from raven.chat.context_projection import ToolPrompt
@@ -63,7 +63,8 @@ class ModelManager:
         self._generation = 0  # changes whenever the server stops: preparations for it are void
         self.speculative_active = False  # DFlash flags passed to the running server
         self.notice: str | None = None   # why a selected DFlash profile fell back, for the user
-        self._runtime_notice: str | None = None  # why Kapitsa did not start, when it applied
+        self._runtime_notice: str | None = None  # why Kapitsa did not start, when Auto would have used it
+        self.identity: Identity | None = None  # what actually serves, for /status
 
     @property
     def session(self) -> ConversationSession | None:
@@ -123,7 +124,8 @@ class ModelManager:
     @property
     def idle_label(self):
         if self.settings:
-            return f"{self.settings.model} selected"
+            choice = "" if self.settings.runtime == "auto" else f" ({self.settings.runtime})"
+            return f"{self.settings.model} selected{choice}"
         return self.notice or "No local AI model installed. Use /model for setup."
 
     @property
@@ -189,8 +191,10 @@ class ModelManager:
                 if saved is not None and saved != selected:
                     return  # Do not automatically load a replacement for a missing selection.
                 started = time.monotonic()
-                if selected.model == DEFAULT_MODEL and not runtime.verified_default(
-                        find_artifact(DEFAULT_MODEL).files[0]):
+                # Hash the GGUF only when llama.cpp will load it: Kapitsa verifies its own MLX files (about 1.8 s
+                # saved); a fallback from Kapitsa checks the GGUF first (raven/engine/server.py).
+                if (selected.model == DEFAULT_MODEL and kapitsa.unavailable(selected) is not None
+                        and not runtime.verified_default(find_artifact(DEFAULT_MODEL).files[0])):
                     raise RavenError("The Default model failed verification. Check /model.")
                 self._ensure_local(self._startup_cancel)
                 self._startup_load_seconds = time.monotonic() - started
@@ -257,10 +261,24 @@ class ModelManager:
 
     @property
     def running_settings(self) -> ModelSettings | None:
-        """The settings the server actually runs (DFlash off after a fallback), for measurements."""
-        if self.settings is None or self.speculative_active or self.settings.speculative == "off":
-            return self.settings
-        return replace(self.settings, speculative="off")
+        """The settings the server actually runs (DFlash off after a fallback, the runtime that started),
+        so measurements are never filed under a runtime that did not serve them."""
+        settings = self.settings
+        if settings is not None and settings.speculative != "off" and not self.speculative_active:
+            settings = replace(settings, speculative="off")
+        if settings is not None and self.runtime is not None and self.identity is not None:
+            settings = replace(settings, runtime=self.identity.engine)
+        return settings
+
+    def status_lines(self) -> list[tuple[str, str]]:
+        """/status: the selected model and what actually serves it."""
+        identity, settings = self.identity, self.settings
+        if self.runtime is None or identity is None or settings is None:
+            return []
+        runtime = identity.runtime + ("" if settings.runtime == "auto" else " (selected)")
+        return [("Model", identity.model), ("Runtime", runtime), ("Checkpoint", identity.checkpoint),
+                ("Decoding", identity.decoding), ("Context", str(self.capabilities.context or self.profile.context)),
+                ("Reasoning", settings.reasoning.title())]
 
     def _launch(self, settings: ModelSettings, *, spinner: bool, quiet: bool,
                 cancel_event: threading.Event | None, warm: bool) -> None:
@@ -283,6 +301,7 @@ class ModelManager:
         self.settings = settings
         self.capabilities = caps
         self.profile = profile
+        self.identity = running.identity
         self._context_runtime_identity = uuid4().hex
         self._bind_session(cancel_event)
         if warm:
@@ -533,6 +552,7 @@ class ModelManager:
             self._operations.close_admission()
         self._generation += 1
         self._context_runtime_identity = None
+        self.identity = None
         if self._session is not None:
             self._session.unbind_runtime()
         try:
@@ -588,7 +608,8 @@ class ModelManager:
                 raise RavenError(f"Model change failed and rollback failed: {rollback}") from error
             return False, f"Model change failed; previous model restored. {str(error) or 'Cancelled.'}"
         mode = ", DFlash" if self.speculative_active else ""
-        message = f"Model changed to {self.runtime[3]} (reasoning: {settings.reasoning}{mode})."
+        served = f" on {self.identity.runtime}" if self.identity else ""
+        message = f"Model changed to {self.runtime[3]}{served} (reasoning: {settings.reasoning}{mode})."
         return True, f"{message} {self.notice}" if self.notice else message
 
 

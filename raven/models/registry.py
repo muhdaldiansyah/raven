@@ -28,6 +28,8 @@ _PREFERENCE = (DEFAULT_MODEL, ADVANCED_MODEL)  # listing order
 _SPLIT = re.compile(r"^(?P<stem>.+)-(?P<index>\d{5})-of-(?P<count>\d{5})\.gguf$", re.IGNORECASE)
 _REASONING_MODES = ("off", "auto", "on")
 _SPECULATIVE_MODES = ("off", "dflash")  # dflash: opt-in, see raven/engine/speculative.py
+# auto: Kapitsa where it applies, else llama.cpp; an explicit runtime never falls back (raven/engine/server.py)
+RUNTIMES = ("auto", "kapitsa", "llama.cpp")
 _MODEL_CONFIG = Path(".raven/config.json")
 
 
@@ -36,6 +38,7 @@ class ModelSettings:
     model: str
     reasoning: str = "off"
     speculative: str = "off"
+    runtime: str = "auto"
 
     def __post_init__(self):
         if (not isinstance(self.model, str) or not self.model
@@ -49,6 +52,8 @@ class ModelSettings:
             raise RavenError("Invalid speculative mode; use off or dflash.")
         if self.speculative != "off" and self.reasoning != "off":
             raise RavenError("DFlash speculative decoding requires reasoning off.")
+        if self.runtime not in RUNTIMES:
+            raise RavenError("Invalid runtime; use auto, kapitsa or llama.cpp.")
 
 
 @dataclass(frozen=True)
@@ -146,7 +151,8 @@ def _saved_settings(root: Path | None = None) -> ModelSettings | None:
     data = json.loads(raw)
     if not isinstance(data, dict):
         raise ValueError("invalid configuration")
-    return ModelSettings(data.get("model"), data.get("reasoning", "off"), data.get("speculative", "off"))
+    return ModelSettings(data.get("model"), data.get("reasoning", "off"), data.get("speculative", "off"),
+                         data.get("runtime", "auto"))
 
 
 def _load_model_settings(root: Path | None = None) -> ModelSettings | None:
@@ -182,4 +188,6 @@ def _save_model_settings(settings: ModelSettings, root: Path | None = None) -> N
     data = {"model": settings.model, "reasoning": settings.reasoning}
     if settings.speculative != "off":
         data["speculative"] = settings.speculative
+    if settings.runtime != "auto":  # older Raven ignores it and uses auto
+        data["runtime"] = settings.runtime
     write_local_state(_MODEL_CONFIG, (json.dumps(data, indent=2) + "\n").encode(), root)

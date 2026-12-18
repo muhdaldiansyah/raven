@@ -153,7 +153,9 @@ def bindings(ui):
 
     @keys.add("tab")
     def complete(event):
-        if matches := ui.menu():
+        if ui.picker and ui.picker.choices:
+            ui.picker.change_runtime(1)
+        elif matches := ui.menu():
             composer.select(matches[composer.menu_index % len(matches)][0])
 
     @keys.add("up")

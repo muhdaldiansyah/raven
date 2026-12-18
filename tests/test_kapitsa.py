@@ -98,6 +98,92 @@ class KapitsaWorkspace(Workspace):
                 self.assertIn("draft-dflash", spawn.call_args.args[4])
         self.assertEqual(control._KAPITSA, {})
 
+    def launch(self, settings, fail=()):
+        """Start through the real launcher with _start stubbed; `fail` maps a server name to what it raises."""
+        starts = []
+
+        def start(stack, lock, port, alias, command, env, label, profile, name, **_):
+            starts.append(name)
+            if name in fail:
+                raise fail[name]
+            return Mock()
+
+        with patch.object(server, "_start", side_effect=start):
+            with server._managed_server_locked(Mock(), settings=settings, quiet=True) as running:
+                return running, starts
+
+    def test_runtime_choice_is_saved_compatibly_and_an_explicit_choice_never_falls_back(self):
+        config = paths.local_path(registry._MODEL_CONFIG)
+        registry._save_model_settings(self.default)
+        self.assertNotIn("runtime", json.loads(config.read_text()))  # older Raven reads it unchanged
+        self.assertEqual(registry._saved_settings().runtime, "auto")
+        on_kapitsa = registry.ModelSettings(registry.DEFAULT_MODEL, runtime="kapitsa")
+        on_llama = registry.ModelSettings(registry.DEFAULT_MODEL, runtime="llama.cpp")
+        registry._save_model_settings(on_llama)
+        self.assertEqual(registry._saved_settings(), on_llama)
+        with self.assertRaises(errors.RavenError):
+            registry.ModelSettings(registry.DEFAULT_MODEL, runtime="mlx")
+
+        running, starts = self.launch(on_llama)
+        self.assertEqual((starts, running.notice, running.identity.engine), (["llama-server"], None, "llama.cpp"))
+        self.assertEqual(running.identity.checkpoint, f"GGUF {registry.DEFAULT_MODEL}")
+        running, starts = self.launch(on_kapitsa)
+        self.assertEqual((starts, running.identity), (["Kapitsa"], server.KAPITSA_IDENTITY))
+        with self.assertRaisesRegex(errors.RavenError, r"selected but failed to start \(exited with code 1\)"):
+            self.launch(on_kapitsa, {"Kapitsa": errors.RavenError("exited with code 1\nlog tail")})
+        (self.exe.parent / ".installed.json").unlink()
+        with patch.object(server, "_start") as spawn, self.assertRaisesRegex(errors.RavenError, "not installed"):
+            self.launch(on_kapitsa)
+        spawn.assert_not_called()
+        self.assertEqual(control._KAPITSA, {})
+
+    def test_auto_falls_back_once_for_each_startup_failure_and_a_cancel_is_not_one(self):
+        for failure in (OSError(13, "Permission denied"), FileNotFoundError(2, "No such file"),
+                        errors.RavenError("did not become ready within 120 s"),
+                        errors.RavenError("serves another model")):
+            with self.subTest(failure=failure):
+                running, starts = self.launch(self.default, {"Kapitsa": failure})
+                self.assertEqual(starts, ["Kapitsa", "llama-server"])
+                self.assertTrue(running.notice.startswith("Kapitsa failed to start ("), running.notice)
+                self.assertEqual(running.identity.engine, "llama.cpp")
+        with self.assertRaisesRegex(errors.RavenError, "Kapitsa failed to start .* llama.cpp failed too"):
+            self.launch(self.default, {"Kapitsa": OSError("spawn failed"), "llama-server": OSError("also")})
+        with self.assertRaises(KeyboardInterrupt):
+            self.launch(self.default, {"Kapitsa": KeyboardInterrupt()})
+        self.assertEqual(control._KAPITSA, {})
+
+    def test_status_and_measurements_name_the_runtime_that_serves_after_a_fallback(self):
+        from raven.models.manager import ModelManager
+        manager = ModelManager(Mock())
+        running, _ = self.launch(self.default, {"Kapitsa": OSError("spawn failed")})
+        manager.settings, manager.identity, manager.runtime = self.default, running.identity, (1, "a", Mock(), "m")
+        manager.capabilities, manager.profile = control.ModelCapabilities(context=32768), running.profile
+        lines = dict(manager.status_lines())
+        self.assertTrue(lines["Runtime"].startswith("llama.cpp "), lines)
+        self.assertEqual((lines["Checkpoint"], lines["Decoding"], lines["Context"]),
+                         (f"GGUF {registry.DEFAULT_MODEL}", "conventional", "32768"))
+        self.assertEqual(manager.running_settings.runtime, "llama.cpp")
+        self.assertNotIn("kapitsa", performance._identity(manager.running_settings)["runtime"])
+        manager.runtime = manager.identity = None
+        self.assertEqual(manager.status_lines(), [])
+
+    def test_the_gguf_is_hashed_only_when_llama_cpp_loads_it(self):
+        from raven.models.manager import ModelManager
+        manager = ModelManager(Mock())
+        with patch.object(manager, "_ensure_local"), patch("raven.models.manager._saved_settings", return_value=None):
+            for settings, hashed in ((self.default, False), (registry.ModelSettings(registry.DEFAULT_MODEL,
+                                                                                    runtime="llama.cpp"), True)):
+                with self.subTest(runtime=settings.runtime):
+                    manager.settings, manager._startup_error = settings, None
+                    manager._startup_cancel.clear(), manager._startup_done.clear()
+                    with patch.object(server.runtime, "verified_default", return_value=False) as verified:
+                        manager._prepare_startup(settings)
+                    self.assertEqual(verified.called, hashed)
+                    self.assertEqual("failed verification" in (manager._startup_error or ""), hashed)
+        with patch.object(server.runtime, "verified_default", return_value=False), \
+                self.assertRaisesRegex(errors.RavenError, r"Kapitsa failed to start \(boom\)\. The Default model failed"):
+            self.launch(self.default, {"Kapitsa": OSError("boom")})
+
 
 class _FakeKapitsa(BaseHTTPRequestHandler):
     alias = "raven-k"

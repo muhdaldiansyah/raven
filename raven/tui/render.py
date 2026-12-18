@@ -339,13 +339,15 @@ def _format_model_block(
     total_out: int,
     glyphs: _Glyphs,
     context_size: int = 8192,
+    serving: list[tuple[str, str]] | None = None,
 ) -> list[tuple[str, str]]:
+    """serving: the model and what actually serves it (ModelManager.status_lines), when known."""
     clean_label = _sanitize(label).replace("\n", " ").replace("\t", " ")
+    rows = serving or [("Model", clean_label), ("Context", str(context_size))]
     lines: list[list[tuple[str, str]]] = [
         [],
         [("class:brand", f"{glyphs.assistant} "), ("class:md.h3", "Session")],
-        [("", "  "), ("class:muted", f"{'Model':<11}"), ("", clean_label)],
-        [("", "  "), ("class:muted", f"{'Runtime':<11}"), ("", f"llama-server (127.0.0.1, ctx {context_size})")],
+        *([("", "  "), ("class:muted", f"{key:<11}"), ("", _sanitize(value))] for key, value in rows),
         [("", "  "), ("class:muted", f"{'Output cap':<11}"), ("", f"{max_tokens} tokens")],
         [("", "  "), ("class:muted", f"{'Usage':<11}"), ("", f"{turns} {'turn' if turns == 1 else 'turns'} {glyphs.dot} {total_in} in {glyphs.dot} {total_out} out")],
         [],

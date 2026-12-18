@@ -3,9 +3,10 @@ from pathlib import Path
 
 from raven.glyphs import _Glyphs
 from raven.text import _sanitize
+from raven.engine import kapitsa
 from raven.engine.speculative import CHOICE, choice_of, offered, settings_for
 from raven.models import performance
-from raven.models.registry import _REASONING_MODES, find_artifact
+from raven.models.registry import _REASONING_MODES, RUNTIMES, find_artifact
 from raven.errors import RavenError
 from .catalog import CATEGORIES, DESCRIPTIONS, incomplete, local_choices, unavailable
 from .layout import _display_width, _truncate_width, _join_visual_lines
@@ -20,7 +21,8 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
                            model_choices: tuple[Path, ...], model_index: int,
                            current_model: str, reasoning_choice: str,
                            reasoning_supported: bool | None,
-                           notes: tuple[str, ...] = ()) -> list[tuple[str, str]]:
+                           notes: tuple[str, ...] = (), runtime_choice: str | None = None) -> list[tuple[str, str]]:
+    """runtime_choice: None when the selected model has no runtime choice on this host."""
     lines = [[("class:md.h3", "Select model")]]
     visible = max(1, rows - 10)
     first = min(max(0, model_index - visible + 1), max(0, len(model_choices) - visible))
@@ -40,13 +42,22 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
     support = "reported supported" if cap is True else ("reported unsupported" if cap is False else "unverified")
     for note in notes:
         lines.append([("class:menu.desc", _truncate_width(_sanitize(note), max(8, cols - 1), glyphs.ellipsis))])
+    name = model_choices[model_index].name
     lines.extend([
-        [("class:menu.desc", performance.summary(settings_for(model_choices[model_index].name, reasoning_choice)))],
+        [("class:menu.desc", performance.summary(settings_for(name, reasoning_choice, runtime_choice or "auto")))],
         [("class:menu.desc", "Reasoning: < Off + DFlash >  (opt-in; faster on code/JSON, slower on prose)"
                              if reasoning_choice == CHOICE else f"Reasoning: < {reasoning_choice.title()} >  ({support})")],
-        [("class:menu.desc", "Up/Down model | Left/Right reasoning | Enter save | Esc cancel")],
     ])
+    if runtime_choice is not None:
+        lines.append([("class:menu.desc", f"Runtime: < {_RUNTIME_LABELS[runtime_choice]} >")])
+    lines.append([("class:menu.desc", "Up/Down model | Left/Right reasoning"
+                   + (" | Tab runtime" if runtime_choice is not None else "") + " | Enter save | Esc cancel")])
     return _join_visual_lines(lines, trailing_newline=False)
+
+
+_RUNTIME_LABELS = {"auto": "Auto  (Kapitsa MTP here, llama.cpp if it cannot start)",
+                   "kapitsa": "Kapitsa  (MLX weights, MTP; no fallback)",
+                   "llama.cpp": "llama.cpp  (GGUF weights)"}
 
 
 def category_fragments(cols, glyphs, index):
@@ -70,6 +81,7 @@ class ModelPicker:
         self.choices = ()
         self.index = 0
         self.reasoning = "off"
+        self.runtime = "auto"
         self.notes = ()
 
     @property
@@ -94,7 +106,9 @@ class ModelPicker:
         if self.choices:
             self.index = (self.index + direction) % len(self.choices)
             active = self.manager.settings
-            self.reasoning = choice_of(active) if self.selected.name == self.current_model else "off"
+            current = self.selected.name == self.current_model
+            self.reasoning = choice_of(active) if current else "off"
+            self.runtime = active.runtime if current else "auto"
         else:
             self.category = (self.category + direction) % len(CATEGORIES)
 
@@ -107,12 +121,17 @@ class ModelPicker:
         index = modes.index(self.reasoning) if self.reasoning in modes else 0
         self.reasoning = modes[(index + direction) % len(modes)]
 
+    def change_runtime(self, direction):
+        if kapitsa.offered(self.selected.name):
+            self.runtime = RUNTIMES[(RUNTIMES.index(self.runtime) + direction) % len(RUNTIMES)]
+
     def settings(self):
-        return settings_for(self.selected.name, self.reasoning)
+        return settings_for(self.selected.name, self.reasoning, self.runtime)
 
     def render(self, cols, rows, glyphs):
         if not self.choices:
             return category_fragments(cols, glyphs, self.category)
         return model_picker_fragments(cols, rows, glyphs, model_choices=self.choices, model_index=self.index,
                                       current_model=self.current_model, reasoning_choice=self.reasoning,
-                                      reasoning_supported=self.manager.capabilities.reasoning, notes=self.notes)
+                                      reasoning_supported=self.manager.capabilities.reasoning, notes=self.notes,
+                                      runtime_choice=self.runtime if kapitsa.offered(self.selected.name) else None)

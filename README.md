@@ -119,7 +119,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | --- | --- |
 | `/help` | Commands and keyboard shortcuts |
 | `/model` | Install or choose a model and reasoning mode |
-| `/status` | Model, context use, limits and active tools |
+| `/status` | Model, runtime, checkpoint and decoding, context use, limits and active tools |
 | `/workspace DIR` | Grant file tools in `DIR`; `/workspace` alone shows tools and scope |
 | `/chat` | Turn workspace tools off and keep the conversation |
 | `/reset` | Start a new conversation |
@@ -137,7 +137,7 @@ Command-line options: `--workspace DIR`, `--setup`, `--messaging-only`, `--csv`,
 | **Recommended** | Qwen3.5-4B Q4_K_M (about 3 GB), downloaded on request and verified by SHA-256, with a 32,768-token context. This is the configuration tested live on the reference Mac. |
 | **Installed** | Every complete GGUF in `models/`, listed by file name. Your own models get basic file and header checks and an 8,192-token context. Without a valid selection Raven prefers the starter, then the first eligible local model. |
 
-Raven runs one inference server at a time on `127.0.0.1`. [llama.cpp](https://github.com/ggml-org/llama.cpp) build `b13041` runs everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon. Where it is installed on Apple Silicon with macOS 14 or later, [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 runs the recommended model instead, and Raven falls back to llama.cpp if Kapitsa fails to start. A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
+Raven runs one inference server at a time on `127.0.0.1`. [llama.cpp](https://github.com/ggml-org/llama.cpp) build `b13041` runs everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon. Where it is installed on Apple Silicon with macOS 14 or later, [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 runs the recommended model instead. Raven falls back to llama.cpp if Kapitsa fails to start, unless you selected Kapitsa or llama.cpp explicitly as the runtime in `/model` ([Usage](docs/USAGE.md#kapitsa)). A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
 
 You need about 3 GB of disk for the recommended model and runtime, plus 3.1 GB for Kapitsa. Raven and the server used about 4.3 GiB of memory with it loaded on the reference Mac.
 

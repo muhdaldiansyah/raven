@@ -20,11 +20,11 @@ from raven.chat import DEFAULT_MAX_TOKENS
 from .foreground import STANDING_READS, Foreground, InteractiveSession
 from .commands import WEB_USAGE
 from raven.engine.control import _confirm_idle
-from raven.engine import speculative
+from raven.engine import kapitsa, speculative
 from raven.errors import RavenError, StreamCleanupError
 from raven.models.manager import ModelManager
 from raven.models import performance
-from raven.models.registry import ModelSettings, _REASONING_MODES
+from raven.models.registry import ModelSettings, RUNTIMES, _REASONING_MODES
 from raven.text import _sanitize
 from .layout import _tui_style_dict
 from .render import _format_footer, _format_operation, _format_verdict
@@ -307,6 +307,8 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
                 if manager.starting or manager.runtime is None:
                     print(_sanitize(startup or manager.idle_label))
                 else:
+                    for key, value in manager.status_lines():
+                        print(_sanitize(f"{key:<11} {value}"))
                     if startup:
                         print(_sanitize(startup))
                     if state := manager.speculative_status():
@@ -384,5 +386,12 @@ def _select_model(manager: ModelManager) -> None:
     if mode not in modes:
         print("Invalid reasoning mode.")
         return
-    ok, message = manager.switch(speculative.settings_for(name, mode))
+    engine = "auto"
+    if kapitsa.offered(name):
+        current = manager.settings.runtime if manager.settings and name == manager.settings.model else "auto"
+        engine = input(f"Runtime [{'/'.join(RUNTIMES)}, empty = {current}]: ").strip().lower() or current
+        if engine not in RUNTIMES:
+            print("Invalid runtime.")
+            return
+    ok, message = manager.switch(speculative.settings_for(name, mode, engine))
     print(_sanitize(message))

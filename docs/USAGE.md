@@ -176,7 +176,17 @@ Raven stops the old server before a model switch and saves the choice after read
 
 ### Kapitsa
 
-On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it: the same Qwen3.5-4B, quantized to MLX 4-bit, with multi-token-prediction drafting. On the M2 it decoded 1.3–2.7 times as fast as llama.cpp and answered the first question, including the model load, in about half the time ([Benchmarks](BENCHMARKS.md#kapitsa), which also records the open questions). Reasoning Off and On run there. Auto, Off + DFlash, other models and other hosts use llama.cpp. If Kapitsa is missing, damaged or fails to start, Raven says so and uses llama.cpp. Its files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. To return to llama.cpp, delete them and decline the offer at the next start.
+On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it: the same Qwen3.5-4B, quantized to MLX 4-bit, with multi-token-prediction drafting. On the M2 it decoded 1.3–2.7 times as fast as llama.cpp and answered the first question, including the model load, in about half the time ([Benchmarks](BENCHMARKS.md#kapitsa), which also records the open questions). Reasoning Off and On run there. Reasoning Auto, Off + DFlash, other models and other hosts use llama.cpp. Its files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`.
+
+Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
+
+- **Auto** (default) runs Kapitsa and, if it is missing, fails verification or fails to start, says why and starts llama.cpp instead.
+- **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model.
+- **llama.cpp** runs the GGUF weights.
+
+The choice is saved with the model in `.raven/config.json`; a configuration without it uses Auto. `/status` shows the runtime that actually serves, its checkpoint (MLX 4-bit or the GGUF file) and its decoding (MTP depth 4, DFlash or conventional).
+
+After a cancel, Kapitsa's next answer starts about 1–2 s later than llama.cpp's; see [Benchmarks](BENCHMARKS.md#kapitsa).
 
 ### DFlash
 
