@@ -334,30 +334,38 @@ class ModelManager:
         self._prepare_max_tokens, self._prepare_tools = max_tokens, tools
         if tools and (self.capabilities.tools_unsupported or (tools.optional and self.capabilities.tools is not True)):
             tools = None
-        self._drain_preparation()
-        if self.runtime is None or not self.profile.prompt_reuse:
+        if self.runtime is None or not self.profile.prompt_reuse or (session is not None and not session.can_admit()):
+            self._drain_preparation()
             return
         port, alias = self.runtime[:2]
         generation = self._generation
-        if session is None:
-            payload = warmup_payload(alias, tools=tools)
-        else:
-            if not session.can_admit():
-                return
-            state = session.state
-            try:
-                kapitsa_active = self.identity is not None and self.identity.engine == "kapitsa"
-                payload = next_prefix_payload(port, alias, state, max_tokens, tools=tools,
-                                              cancel_event=cancel_event, query_checkpoint=kapitsa_active)
-                if payload is None:
-                    return
-            except (RavenError, OSError, ValueError):
-                return  # best effort only
+        kapitsa_active = self.identity is not None and self.identity.engine == "kapitsa"
+        if not kapitsa_active or self._preparation_idle_pending:
+            self._drain_preparation()
+        state = session.state if session is not None else None
 
         def stale():
-            return self._generation != generation or (session is not None and session.state is not state)
+            return (self._generation != generation or (session is not None and session.state is not state)
+                    or (cancel_event is not None and cancel_event.is_set()))
 
-        if stale() or (cancel_event is not None and cancel_event.is_set()):
+        # Kapitsa counts on the CPU without taking the inference slot. Keep an
+        # identical request only while we still own it, with no intervening turn.
+        try:
+            if state is None:
+                payload = warmup_payload(alias, tools=tools)
+            else:
+                payload = next_prefix_payload(port, alias, state, max_tokens, tools=tools,
+                                              cancel_event=cancel_event, query_checkpoint=kapitsa_active)
+        except (RavenError, OSError, ValueError):
+            payload = None  # best effort only
+        except KeyboardInterrupt:
+            self._drain_preparation()
+            raise
+        if self._warmup is not None:
+            if payload is not None and not stale() and self._warmup.matches(payload):
+                return
+            self._drain_preparation()
+        if payload is None or stale():
             return
         warmup = Warmup(port, payload, self.profile.turn_seconds)
         self._warmup = warmup
@@ -395,8 +403,14 @@ class ModelManager:
                 lease.runtime_generation != self._generation or self.runtime is None):
             raise RavenError("Foreground operation no longer owns this runtime")
 
+    @property
+    def preparing_checkpoint(self) -> bool:
+        warmup = self._warmup
+        return (self.identity is not None and self.identity.engine == "kapitsa"
+                and warmup is not None and warmup is not self._startup_warmup and not warmup.done)
+
     @_serialized
-    def admit_foreground(self, lease: OperationLease, *, use_startup_prefix=True) -> None:
+    def admit_foreground(self, lease: OperationLease, checkpoint=None, deadline=None, *, use_startup_prefix=True) -> None:
         """Drain any preparation before dispatch; required compaction shares this lease."""
         self._require_foreground(lease)
         try:
@@ -404,6 +418,14 @@ class ModelManager:
             if lease.kind == "user" and use_startup_prefix and warmup is not None and warmup is self._startup_warmup:
                 while not warmup.done and not lease.cancel_event.wait(0.05):
                     pass
+            elif (lease.kind == "user" and checkpoint is not None and deadline is not None
+                  and self.preparing_checkpoint and warmup.matches(checkpoint)):
+                # Cancelling mid-prefill discards whole chunks the user needs.
+                while not warmup.done and not lease.cancel_event.is_set():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    warmup.join(min(0.05, remaining))
             # Even a successful preparation can finish its HTTP stream just
             # before the server marks its slot idle. Require positive proof.
             self.confirm_idle()

@@ -72,9 +72,11 @@ class WarmupTests(unittest.TestCase):
             while not _SlowHandler.bodies and time.monotonic() < deadline:
                 time.sleep(0.01)
             self.assertTrue(_SlowHandler.bodies[0]["stream"])
+            self.assertTrue(w.matches({"messages": []}))
             started = time.monotonic()
             w.cancel()
             self.assertTrue(w.done)
+            self.assertFalse(w.matches({"messages": []}))
             self.assertLess(time.monotonic() - started, 2.0)
             self.assertTrue(_SlowHandler.closed.wait(3))
         finally:
@@ -108,6 +110,9 @@ class WarmupTests(unittest.TestCase):
             w = warmup.Warmup(server.server_address[1], {"messages": []}, timeout=5)
             w.start()
             w.join(5)
+            self.assertTrue(w.matches({"messages": []}))
+            with patch.object(warmup, "request_fields", return_value={"chat_template_kwargs": {"enable_thinking": True}}):
+                self.assertFalse(w.matches({"messages": []}))
             w.cancel()
             self.assertEqual(w.outcome, "done")
             self.assertEqual(w.snapshot()[0], "done")
@@ -231,6 +236,29 @@ class ManagerTests(unittest.TestCase):
             self.assertEqual([m["content"] for m in prefix["messages"][1:]],
                              ['Prior user statement: "Remember LIME"', "OK", 'Prior user statement: "What color?"'])
             self.assertIs(session.state, before)
+
+    def test_kapitsa_deduplicates_owned_preparation_only_until_failure_or_replacement(self):
+        from raven.chat.context_projection import ToolPrompt
+        from raven.engine.server import KAPITSA_IDENTITY
+
+        manager = self._manager(model_manager.kapitsa.PROFILE)
+        manager.identity = KAPITSA_IDENTITY
+        session = ConversationSession()
+        start = self.enterContext(patch.object(warmup.Warmup, "_run", autospec=True))
+        idle = self.enterContext(patch.object(model_manager, "_confirm_idle"))
+        self.enterContext(patch.object(turn, "_count_context_tokens", return_value=50))
+        outcomes = iter(("failed", "done", "done"))
+
+        def respond(worker, body):
+            worker.outcome = next(outcomes)
+
+        start.side_effect = respond
+        for tools, expected in ((None, 1), (None, 2), (None, 2), (ToolPrompt("tools", []), 3)):
+            manager.prepare(session, 64, tools=tools)
+            manager.last_warmup.join(2)
+            self.assertEqual(start.call_count, expected)
+        self.assertEqual(idle.call_count, 2)
+        manager.close()
 
     def test_full_archive_skips_next_prefill(self):
         from raven.chat import session as cv

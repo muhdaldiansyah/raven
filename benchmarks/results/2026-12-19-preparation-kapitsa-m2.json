@@ -1,0 +1,48 @@
+{
+  "baseline": "21eb6ed80b46a310020debf26e5b586facb7609a",
+  "candidate": "Finish an in-flight Kapitsa checkpoint matching the fitted prefix. The preliminary run preceded duplicate suppression and sharing the query slicing helper. The after run includes both changes.",
+  "fixture": "2026-12-19-context-kapitsa-m2.json, temporary_labels, same host, settings, workspace and prompts. Each arm started its own managed server, one at a time. No tool calls. Startup excluded.",
+  "protocol": "After the first commit, start preparation and pause 650 ms without joining it. After the second, join preparation then pause 650 ms. Join the final preparation even though it is unused. One run per arm. All foreground usage counts matched the fitted requests.",
+  "timing": "Milliseconds from Foreground construction. Sum elapsed_ms to exclude both input pauses and count overlap once. The second foreground includes waiting for the first preparation to release the slot. Worker times overlap these intervals and must not be added again.",
+  "foreground_columns": ["answer", "input", "cached", "prefill_ms", "first_text_ms", "commit_ms", "elapsed_ms"],
+  "preparation_columns": ["outcome", "input", "cached", "processed", "server_prefill_ms", "worker_ms"],
+  "cancelled": "Kapitsa logged cancellation at 3847 of 4246 tokens after 4884 ms. The 1799-token system checkpoint was still available. The interrupted chunk accounts for 3847 - 1799 = 2048 processed tokens. No final usage event was received.",
+  "baseline_wait_control": "In a separate 21eb6ed run waiting after each commit, the first worker took 6627.2 ms, 4246 input, 1799 cached, 6542.6 ms server prefill.",
+  "before": {
+    "foreground": [
+      ["READY", 4271, 1799, 7145.8, 7199.52, 7349.32, 7351.80],
+      ["KESTREL", 4294, 1799, 6611.7, 10843.82, 10987.65, 17640.93],
+      ["BLUE", 4314, 4262, 354.1, 385.23, 459.26, 676.57]
+    ],
+    "preparation": [
+      ["cancelled", 4246, 1799, 2048, 4884, 655.6],
+      ["done", 4269, 1799, 2470, 6559.3, 6649.6],
+      ["done", 4289, 4262, 27, 186.4, 204.7]
+    ]
+  },
+  "duplicate_check": "The timing harness releases ownership with confirm_idle(). An extra prepare after the timed run therefore started a new worker. A separate one-pair check called prepare three times before release (initial, in flight, completed). The server logged one post-startup request, 1825 input, 1799 cached, 174.5 ms prefill.",
+  "after": {
+    "foreground": [
+      ["READY", 4271, 1799, 6512.2, 6549.06, 6692.32, 6694.82],
+      ["KESTREL", 4294, 4239, 352.3, 6202.63, 6277.14, 6495.07],
+      ["BLUE", 4314, 4262, 359.7, 383.10, 455.54, 670.40]
+    ],
+    "preparation": [
+      ["done", 4246, 1799, 2447, 6398.1, 6482.5],
+      ["done", 4269, 4239, 30, 190.6, 209.2],
+      ["done", 4289, 4262, 27, 186.8, 205.8]
+    ]
+  },
+  "preliminary": {
+    "foreground": [
+      ["READY", 4271, 1799, 7063.2, 7102.06, 7250.65, 7253.35],
+      ["KESTREL", 4294, 4239, 366.9, 6717.22, 6795.29, 7020.03],
+      ["BLUE", 4314, 4262, 412.3, 434.99, 516.52, 741.61]
+    ],
+    "preparation": [
+      ["done", 4246, 1799, 2447, 6895.6, 6981.9],
+      ["done", 4269, 4239, 30, 196.6, 214.6],
+      ["done", 4289, 4262, 27, 200.8, 218.1]
+    ]
+  }
+}

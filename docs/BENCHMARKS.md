@@ -190,6 +190,20 @@ In the result-label case the first clean checkpoint took 6.72 s in the backgroun
 
 For 100 repetitive exchanges, planning alone used 13 → 11 tokenizer requests. The summarizer input fell from 2,073 to 1,636 tokens for the same 71 exchanges. A separate live `tests/measure_turns.py --pressure` run recalled KESTREL and preserved all 100 originals in 37.39 s.
 
+### Follow-up during checkpoint preparation
+
+On `21eb6ed`, waiting for the first clean checkpoint in the same 40-exchange case took 6.63 s. In a [matched interruption run](../benchmarks/results/2026-12-19-preparation-kapitsa-m2.json), the second question arrived 650 ms into preparation. The baseline client disconnected, but Kapitsa finished a 2,048-token chunk and discarded it. The follow-up and the next warmup each reread the history. With [prefix matching](ARCHITECTURE.md#inference-runtime), the first checkpoint finished once and served both requests.
+
+| Three turns, one M2 run per version | `21eb6ed` | Reuse matching work |
+| --- | ---: | ---: |
+| Background requests after commits | 3 (1 cancelled) | 3 |
+| Foreground / background tokens processed | 5,019 / 4,545 | 2,579 / 2,504 |
+| First text on turns 2 and 3 | 10.84 s / 385 ms | 6.20 s / 383 ms |
+| Total time through commits, including foreground waits | 18.80 s | 13.43 s |
+| Elapsed through final preparation, excluding input pauses | 25.67 s | 13.86 s |
+
+All three replies matched. Elapsed time counts overlapping work once and includes the unused final warmup (205 → 206 ms). A session ending after the first turn can still pay for the whole first checkpoint. Timings varied even before the interruption. A preliminary run with the same processed token counts took 15.01 s. These runs do not establish average latency, memory or energy savings.
+
 ### Workspace tool calls on 19 December 2026
 
 One five-task Plain session on `cda2b41` and one with the tool changes used the same disposable workspace path, fixtures and one-second input pauses. Both ran Qwen3.5-4B MLX 4-bit on the M2 with Kapitsa 0.2.45, MTP depth 4, reasoning off, temperature 0 and seed 271828. [Prompts, proposals, results and source hashes](../benchmarks/results/2026-12-19-tools-kapitsa-m2.json) include the unsuccessful cases. Times cover submission through the next prompt, including processing after approval and excluding typing pauses. Counts cover foreground generations only.

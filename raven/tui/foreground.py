@@ -1,4 +1,5 @@
 """One turn transaction shared by the synchronous and threaded interfaces."""
+from functools import partial
 import threading
 
 from raven.agent import ActionClass, build_agent_session, format_committed_reply, run_agent_turn
@@ -153,7 +154,11 @@ class Foreground:
 
     def generate(self, port, alias, child, *, on_text, on_event, on_authorize, on_notice,
                  on_status=None, on_owner=lambda action: action(), timeout=None, context_size=None):
-        if self.manager:
+        admit = None
+        if self.manager and self.context and self.manager.preparing_checkpoint:
+            # Kapitsa can count the actual prompt while its single slot is busy.
+            admit = partial(self.manager.admit_foreground, self.lease)
+        elif self.manager:
             self.manager.admit_foreground(self.lease, use_startup_prefix=not (self.web or self.drafting))
         if self.drafting:
             from raven.owner.drafts import generate
@@ -199,7 +204,7 @@ class Foreground:
             cache_prompt=self.cache_prompt, timeout_seconds=timeout or _CHAT_SECONDS,
             context_size=context_size, on_notice=on_notice,
             recovery_current=self.current if managed else None,
-            evidence=evidence, stop_on_denial=True, text_tools=text_tools,
+            evidence=evidence, stop_on_denial=True, text_tools=text_tools, admit=admit,
             compact=(lambda request, fitted: self._compact(request, fitted, on_owner))
                     if managed else None,
         )

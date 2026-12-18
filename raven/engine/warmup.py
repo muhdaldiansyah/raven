@@ -9,6 +9,7 @@ client disconnecting, while a non-streamed one runs its prefill to the end (meas
 A real request sent meanwhile simply waits for the single slot.
 """
 from contextlib import suppress
+from hashlib import sha256
 from http.client import HTTPConnection, HTTPException
 import json
 import socket
@@ -28,8 +29,9 @@ class Warmup:
     computation separately from foreground requests."""
 
     def __init__(self, port: int, payload: dict, timeout: float) -> None:
-        body = encode_request({**request_fields(port), **payload, "stream": True})
         self._port, self._timeout = port, timeout
+        body = self._encode(payload)
+        self._digest = sha256(body).digest()
         self._lock = threading.Lock()
         self._sock: socket.socket | None = None
         self._started = False
@@ -40,6 +42,16 @@ class Warmup:
         self.ended: float | None = None
         # The manager retains timings after the thread exits. Let the worker release the transcript.
         self._thread = threading.Thread(target=self._run, args=(body,), name="raven-warmup", daemon=True)
+
+    def _encode(self, payload):
+        return encode_request({**request_fields(self._port), **payload, "stream": True})
+
+    def matches(self, payload: dict) -> bool:
+        """Compare a running or successful request without retaining its text."""
+        if sha256(self._encode(payload)).digest() != self._digest:
+            return False
+        with self._lock:
+            return self._started and not self._cancelled and self.outcome in (None, "done")
 
     def start(self) -> None:
         """Start the background request thread once; safe under interruption or prior cancel."""
