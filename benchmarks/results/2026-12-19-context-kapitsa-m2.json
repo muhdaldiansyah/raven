@@ -1,0 +1,62 @@
+{
+  "baseline": "5d5db47ec6045169385a67dc4756c3cc5d1770fd",
+  "candidate": "Workspace prefix and temporary reference changes. Timed before the final shared pressure fallback and warmup body lifetime refactor.",
+  "host": "Apple M2, Python 3.15.2",
+  "runtime": "Kapitsa 0.2.45, Qwen3.5-4B MLX 4-bit, MTP depth 4, precise, one slot, disk cache off",
+  "settings": {"capacity": 32768, "reasoning": "off", "temperature": 0, "seed": 271828, "max_tokens": 64},
+  "protocol": "One managed server per version. Same workspace (1799 tokens cached after startup), tool execution blocked. One run per case in order, reset session between cases. Seed original pairs before Foreground.generate. Wait for each requested preparation, then pause 650 ms between turns. No tool calls. Server usage matched fitted input on each turn.",
+  "seed": "Pair 0 is 'Remember the project label is KESTREL.' / 'The project label is KESTREL.'. For 1 <= i < pairs, use 'Show example {i}.' / 'Example {i}: ' followed by 'blue green ' repeated words/2 times.",
+  "prompts": {
+    "ok": "Reply only OK.",
+    "long": "Concatenate 'Here are some notes: ', 70 copies of 'red blue ' and ' Reply only OK.'",
+    "label": "What is the project label? Reply with just the label.",
+    "blue": "Reply with only the word BLUE.",
+    "ready": "Reply with only the word READY."
+  },
+  "columns": ["prompt", "answer", "input", "cached", "prefill_ms", "first_text_ms", "commit_ms", "through_preparation_ms", "warm_input", "warm_cached", "warm_prefill_ms"],
+  "timing": "Elapsed from foreground construction, excluding seed preparation and pauses. The last three columns are present only for an additional one-token background request after commit.",
+  "boundary": {
+    "pairs": 8, "words": 200, "prepare_seed": true,
+    "before": [
+      ["ok", "OK", 3415, 3190, 1145.7, 1149.58, 1248.19, 1248.24],
+      ["label", "KESTREL", 3398, 1799, 3632.2, 3648.27, 3711.64, 3711.68],
+      ["blue", "BLUE", 3418, 3398, 153.6, 170.89, 234.27, 234.49]
+    ],
+    "after": [
+      ["ok", "OK", 3415, 3190, 1266.4, 1270.82, 1382.47, 1382.52],
+      ["label", "KESTREL", 3438, 3413, 196.8, 211.80, 285.45, 285.57],
+      ["blue", "BLUE", 3458, 3438, 154.8, 168.61, 243.18, 243.22]
+    ]
+  },
+  "long_query": {
+    "pairs": 2, "words": 400, "prepare_seed": true,
+    "before": [
+      ["long", "OK", 2417, 1846, 2024.8, 2028.26, 2085.79, 2085.84],
+      ["label", "KESTREL", 2454, 1799, 2302.3, 2320.55, 2378.51, 2378.56]
+    ],
+    "after": [
+      ["long", "OK", 2417, 1846, 2107.4, 2113.27, 2180.64, 2180.69],
+      ["label", "KESTREL", 2464, 2415, 365.3, 378.04, 447.15, 650.57, 2440, 2410, 192.0]
+    ]
+  },
+  "temporary_labels": {
+    "pairs": 40, "words": 40, "prepare_seed": false,
+    "fixture": "One session result E1 with value 48 and label '6 * 8' before the first prompt.",
+    "before": [
+      ["ready", "READY", 4231, 1799, 6654.4, 6701.23, 6845.91, 6845.99],
+      ["label", "KESTREL", 4254, 1799, 6615.7, 6639.13, 6788.21, 6788.28],
+      ["blue", "BLUE", 4274, 1799, 7065.8, 7080.04, 7234.08, 7234.21]
+    ],
+    "after": [
+      ["ready", "READY", 4271, 1799, 6786.0, 6827.09, 6976.70, 13702.68, 4246, 1799, 6631.6],
+      ["label", "KESTREL", 4294, 4239, 373.1, 400.01, 477.00, 688.56, 4269, 4239, 196.7],
+      ["blue", "BLUE", 4314, 4262, 373.2, 401.98, 476.53, 682.92, 4289, 4262, 191.8]
+    ]
+  },
+  "compaction_planning": {
+    "protocol": "Time _plan only with real tokenizer and 4096 output reserve. Pair i is 'Item {i} ' plus words copies of 'blue ', and words copies of 'green '. Current request 'What is the project label? Reply with only that word.' No generation.",
+    "columns": ["pairs", "words", "count_calls", "sum_counted_tokens", "plan_ms", "covered", "summarizer_input_tokens"],
+    "before": [[18, 740, 19, 327685, 111.7, 13, 2075], [100, 130, 13, 168156, 46.7, 71, 2073]],
+    "after": [[18, 740, 17, 289519, 59.9, 13, 1986], [100, 130, 11, 128310, 34.9, 71, 1636]]
+  }
+}

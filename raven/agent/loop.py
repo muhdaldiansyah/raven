@@ -242,6 +242,7 @@ def run_agent_turn(
             output_reservation=min(fitted.payload["max_tokens"], payload["max_tokens"]) if context else None,
             tool_steps=len(turn.effects), effects=tuple(turn.effects), verification_status=status,
             observations=tuple(turn.observations), check_outcome=check_outcome,
+            query_augmented=fitted.query_augmented,
         )
     raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
 
@@ -265,7 +266,7 @@ def _offer_results(budget, fitted, agent):
     tokens = budget.count(payload)
     if tokens + payload["max_tokens"] + CONTEXT_MARGIN > budget.capacity:
         return fitted
-    return replace(fitted, payload=payload, tokens=tokens)
+    return replace(fitted, payload=payload, tokens=tokens, query_augmented=True)
 
 
 class _ToolTurn:

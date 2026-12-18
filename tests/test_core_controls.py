@@ -331,3 +331,49 @@ class Controls(TestCase):
         self.assertIn("NEW", ref)
         self.assertNotIn("OLD", ref)
         self.assertNotIn("generated text", ref)
+
+    def test_workspace_prefix_survives_the_ninth_turn_and_a_long_query(self):
+        from raven.chat import turn
+        from raven.models.registry import DEFAULT_MODEL
+        self.chat.bind_runtime("runtime", DEFAULT_MODEL, 32768)
+        tools = build_agent_session(self.root).prompt
+
+        def fit(prompt):
+            return turn.prepare_turn(turn.TurnBudget(1, 32768, None, 10), "m", prompt, 64,
+                                     context=self.chat.state, cache_prompt=True, recovery_current=lambda: True,
+                                     on_status=None, on_notice=None, tools=tools)
+
+        for size, query in ((8, "Reply OK."), (2, "x" * 513)):
+            with self.subTest(size=size), patch.object(turn, "_count_context_tokens", return_value=250) as count:
+                self.chat.reset()
+                self.chat.resume((f'Item "{i}"', "Saved.") for i in range(size))
+                before = fit(query).payload["messages"]
+                self.assertTrue(before[1]["content"].startswith("Prior user statement: "))
+                self.chat.commit(self.chat.begin(), query, "OK", finish="stop")
+                self.assertIsNone(turn.next_prefix_payload(1, "m", self.chat.state, 64, tools=tools,
+                                                           query_checkpoint=True))
+                after = fit("Continue.")
+                self.assertEqual(count.call_count, 2)
+                self.assertEqual(after.payload["messages"][:-2], before)
+                self.assertEqual(after.retained, size + 1)
+                self.assertEqual(self.chat.state.turns[-1].user, query)
+
+    def test_workspace_labels_cannot_force_compaction_or_displace_history(self):
+        from raven.chat import turn
+        from raven.models.registry import DEFAULT_MODEL
+        self.chat.bind_runtime("runtime", DEFAULT_MODEL, 32768)
+        self.chat.resume((f"Item {i}", "Saved.") for i in range(9))
+        tools = build_agent_session(self.root).prompt
+        for labeled in (27852, 33000):
+            def measure(port, payload, **kwargs):
+                return labeled if "Prior user statement:" in payload["messages"][1]["content"] else 27800
+            compact = Mock(side_effect=AssertionError("raw history fits"))
+            with self.subTest(labeled=labeled), patch.object(turn, "_count_context_tokens", side_effect=measure):
+                fit = turn.prepare_turn(turn.TurnBudget(1, 32768, None, 10), "m", "Continue.", 64,
+                                        context=self.chat.state, cache_prompt=True, recovery_current=lambda: True,
+                                        on_status=None, on_notice=None, tools=tools, compact=compact)
+                self.assertEqual((fit.tokens, fit.retained, fit.covered_end), (27800, 9, 0))
+                self.assertEqual(fit.payload["messages"][1:-1],
+                                 [m for t in self.chat.state.turns for m in t.messages()])
+                prefix = turn.next_prefix_payload(1, "m", self.chat.state, 64, tools=tools)
+                self.assertEqual(prefix["messages"][:-1], fit.payload["messages"][:-1])

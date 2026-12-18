@@ -176,6 +176,20 @@ The tested M2 ran some code and JSON faster with DFlash and some prose and Indon
 
 ## Kapitsa
 
+### Workspace context on 19 December 2026
+
+One paired M2 run compared `5d5db47` with the [prefix changes](ARCHITECTURE.md#inference-runtime) using Qwen3.5-4B, Kapitsa 0.2.45, MTP depth 4, 32,768 tokens, reasoning off, temperature 0 and seed 271828. All eight replies matched. The table shows three recall turns after preparation. [Synthetic histories, other turns and background costs](../benchmarks/results/2026-12-19-context-kapitsa-m2.json) include the slower cases.
+
+| Recall after | Uncached prompt tokens | First text, ms | Through commit, ms |
+| --- | ---: | ---: | ---: |
+| Ninth exchange | 1,599 → 25 | 3,648 → 212 | 3,712 → 285 |
+| Query over 512 characters | 655 → 49 | 2,321 → 378 | 2,379 → 447 |
+| Prior result label in a seeded 40-exchange session | 2,455 → 55 | 6,639 → 400 | 6,788 → 477 |
+
+In the result-label case the first clean checkpoint took 6.72 s in the background. Across all three requests in that session, including three added one-token warmups, uncached tokens fell from 7,362 to 5,083 and elapsed time from 20.87 to 15.07 s. Short sessions may pay the preparation cost without benefiting. These measurements do not establish faster prefill per token.
+
+For 100 repetitive exchanges, planning alone used 13 → 11 tokenizer requests. The summarizer input fell from 2,073 to 1,636 tokens for the same 71 exchanges. A separate live `tests/measure_turns.py --pressure` run recalled KESTREL and preserved all 100 originals in 37.39 s.
+
 ### Workspace tool calls on 19 December 2026
 
 One five-task Plain session on `cda2b41` and one with the tool changes used the same disposable workspace path, fixtures and one-second input pauses. Both ran Qwen3.5-4B MLX 4-bit on the M2 with Kapitsa 0.2.45, MTP depth 4, reasoning off, temperature 0 and seed 271828. [Prompts, proposals, results and source hashes](../benchmarks/results/2026-12-19-tools-kapitsa-m2.json) include the unsuccessful cases. Times cover submission through the next prompt, including processing after approval and excluding typing pauses. Counts cover foreground generations only.

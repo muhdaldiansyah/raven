@@ -213,7 +213,8 @@ class Foreground:
                 self.owner.draft = self.proposal
             if reply is not None and context is not None:
                 session.commit(context, self.prompt, format_committed_reply(reply), finish=reply.finish,
-                               usage=reply.context_usage, output_reservation=reply.output_reservation)
+                               usage=reply.context_usage, output_reservation=reply.output_reservation,
+                               query_augmented=reply.query_augmented)
 
         try:
             if not fatal:
