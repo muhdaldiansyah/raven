@@ -88,10 +88,10 @@ QWEN4_SSD = RuntimeProfile(
 _BY_ARCHITECTURE = {"qwen4exp": QWEN4_SSD}
 
 
-def resolve(artifact: ModelArtifact) -> RuntimeProfile:
-    if runtime.optimized_unavailable(artifact.files[0]) is None:
+def resolve(artifact: ModelArtifact, *, cancel_event=None) -> RuntimeProfile:
+    if runtime.optimized_unavailable(artifact.files[0], cancel_event=cancel_event) is None:
         return DEFAULT_METAL
-    if runtime.verified_default(artifact.files[0]):
+    if runtime.verified_default(artifact.files[0], cancel_event=cancel_event):
         return DEFAULT_BASE
     return _BY_ARCHITECTURE.get(architecture(artifact.files[0]) or "", GENERIC)
 

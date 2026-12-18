@@ -7,6 +7,7 @@ libraries (loaded via @loader_path) and its own .installed.json, so the two buil
 from dataclasses import dataclass
 import os
 from pathlib import Path
+from stat import S_ISREG
 
 from raven.paths import _LLAMA_DIR, _OPTIMIZED_DIR, _executable_path, _install_hint, local_path
 from raven.setup.archive import _llama_installed
@@ -68,30 +69,41 @@ OPTIMIZED_LIBS = {
 _digests: dict[tuple, str] = {}  # Same filename and mtime can survive an atomic replacement.
 
 
-def matches(path: Path, sha256: str, size: int | None = None) -> bool:
+def _file_key(path: Path, size: int | None):
+    stat = path.lstat()
+    if S_ISREG(stat.st_mode) and (size is None or stat.st_size == size):
+        return (str(path), stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def matches(path: Path, sha256: str, size: int | None = None, *, cancel_event=None) -> bool:
+    if cancel_event is not None and cancel_event.is_set():
+        raise KeyboardInterrupt
     try:
-        stat = path.stat()
-        if not path.is_file() or path.is_symlink() or (size is not None and stat.st_size != size):
+        key = _file_key(path, size)
+        if key is None:
             return False
-        key = (str(path), stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
         if key not in _digests:
-            _digests[key] = _sha256_file(path)
+            digest = _sha256_file(path, cancel_event=cancel_event)
+            if _file_key(path, size) != key:
+                return False  # changed during verification
+            _digests[key] = digest
         return _digests[key] == sha256
     except (OSError, RuntimeError):
         return False
 
 
-def verified_default(weights: Path | None) -> bool:
+def verified_default(weights: Path | None, *, cancel_event=None) -> bool:
     """Pinned Default identity, independent of platform or runtime installation."""
-    return weights is not None and weights.name == MODEL_FILE and matches(weights, MODEL_SHA256, MODEL_SIZE)
+    return (weights is not None and weights.name == MODEL_FILE
+            and matches(weights, MODEL_SHA256, MODEL_SIZE, cancel_event=cancel_event))
 
 
-def optimized_unavailable(weights: Path | None, root: Path | None = None) -> str | None:
+def optimized_unavailable(weights: Path | None, root: Path | None = None, *, cancel_event=None) -> str | None:
     """None when these weights start on the optimized runtime, else why they do not."""
     runtime = optimized()
     if runtime is None:
         return "The optimized runtime is qualified only on Apple Silicon macOS."
-    if not verified_default(weights):
+    if not verified_default(weights, cancel_event=cancel_event):
         return "The optimized runtime is qualified only for the verified Default model (Qwen3.5-4B Q4_K_M)."
     try:
         directory = local_path(runtime.directory, root)
@@ -99,6 +111,6 @@ def optimized_unavailable(weights: Path | None, root: Path | None = None) -> str
         return f"The optimized llama.cpp {OPTIMIZED_TAG} runtime is unavailable."
     executable = directory / _executable_path().name
     if (not installed(runtime, root) or not os.access(executable, os.X_OK)
-            or not all(matches(directory / n, s) for n, s in OPTIMIZED_LIBS.items())):
+            or not all(matches(directory / n, s, cancel_event=cancel_event) for n, s in OPTIMIZED_LIBS.items())):
         return f"The optimized llama.cpp {OPTIMIZED_TAG} runtime is not installed or failed verification; run `{_install_hint()}`."
     return None

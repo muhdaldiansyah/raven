@@ -1,6 +1,6 @@
 """Kapitsa runs the Default model on Apple Silicon (M1 or later, macOS 14 or later).
 
-Raven uses MTP depth 4 by default or a verified DFlash drafter when explicitly selected, with the same
+Raven uses MTP depth 4 by default or a verified DFlash drafter in Coding mode, with the same
 pinned MLX 4-bit target, one slot, 32,768 tokens and no SSD cache. With the runtime on Auto, every other model,
 platform and setting, and every failed check or failed start, uses llama.cpp; a runtime selected
 explicitly never falls back (raven/engine/server.py). Measurements are in docs/BENCHMARKS.md.
@@ -14,6 +14,7 @@ Kapitsa has no /props, /slots, /tokenize or /apply-template (checked on 0.2.45).
 Its engine view (/engine/status, /engine/events) reports slots and per-request timings, but needs a key
 from a Unix socket registration that fails when the folder path is long, so Raven does not depend on it.
 """
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import json
 import os
@@ -43,6 +44,7 @@ RUNTIME = f"Kapitsa {KAPITSA_VERSION}"
 CHECKPOINT = "MLX 4-bit (affine, group 64)"
 DECODING = f"MTP depth {SPEC_DEPTH}"
 UNVERIFIED = "The Kapitsa model files are missing or failed SHA-256 verification."
+DRAFT_UNVERIFIED = f"Kapitsa's DFlash draft is missing or failed SHA-256 verification. Run `{_install_hint()} --dflash`."
 
 
 def supported_host(system: str | None = None, machine: str | None = None, release: str | None = None) -> bool:
@@ -67,20 +69,28 @@ def model_present(root: Path | None = None) -> bool:
         return False
 
 
-def model_verified(root: Path | None = None) -> bool:
+def model_verified(root: Path | None = None, *, cancel_event=None) -> bool:
     directory = local_path(KAPITSA_MODEL_DIR, root)
-    return all(runtime.matches(directory / name, sha256, size) for name, (sha256, size) in KAPITSA_FILES.items())
+    return all(runtime.matches(directory / name, sha256, size, cancel_event=cancel_event)
+               for name, (sha256, size) in KAPITSA_FILES.items())
 
 
-def draft_verified(root: Path | None = None) -> bool:
+def _draft_directory(root: Path | None) -> Path | None:
     # Kapitsa opens every safetensors file in this directory. Refuse extra shards and links.
     directory = local_path(KAPITSA_MODEL_DIR, root) / KAPITSA_DRAFT_DIR.name
     try:
-        return (not directory.is_symlink() and {p.name for p in directory.iterdir()} == KAPITSA_DRAFT_FILES.keys()
-                and all(runtime.matches(directory / name, digest, size)
-                        for name, (digest, size) in KAPITSA_DRAFT_FILES.items()))
+        if not directory.is_symlink() and {p.name for p in directory.iterdir()} == KAPITSA_DRAFT_FILES.keys():
+            return directory
     except OSError:
-        return False
+        return None
+    return None
+
+
+def draft_verified(root: Path | None = None, *, cancel_event=None) -> bool:
+    directory = _draft_directory(root)
+    return directory is not None and all(
+        runtime.matches(directory / name, digest, size, cancel_event=cancel_event)
+        for name, (digest, size) in KAPITSA_DRAFT_FILES.items())
 
 
 def offered(model_name: str) -> bool:
@@ -88,25 +98,33 @@ def offered(model_name: str) -> bool:
     return model_name == MODEL_FILE and supported_host() and installed() and model_present()
 
 
-def unavailable(settings: ModelSettings | None, root: Path | None = None) -> str | None:
+def unavailable(settings: ModelSettings | None, root: Path | None = None, *, cancel_event=None) -> str | None:
     """None when these settings start on Kapitsa, else why they use llama.cpp."""
     if settings is None or settings.model != MODEL_FILE:
         return "Kapitsa runs only the Default model."
     if settings.runtime == "llama.cpp":
         return "llama.cpp is selected."
-    if settings.speculative == "dflash" and settings.runtime == "auto":
-        return "Auto uses llama.cpp for DFlash."
     if settings.reasoning not in ("off", "on"):
         return "Kapitsa does not run Automatic mode (reasoning auto)."
     if not supported_host():
         return "Kapitsa requires Apple Silicon and macOS 14 or later."
     if not installed(root):
         return f"Kapitsa {KAPITSA_VERSION} is not installed or its executable is missing."
-    if not model_verified(root):
-        return UNVERIFIED
-    if settings.speculative == "dflash" and not draft_verified(root):
-        return f"Kapitsa's DFlash draft is missing or failed SHA-256 verification. Run `{_install_hint()} --dflash`."
-    return None
+    if settings.speculative == "dflash" and cancel_event is not None:
+        # Overlap the independent hashes. A missing draft needs no target read.
+        if _draft_directory(root) is None:
+            return DRAFT_UNVERIFIED
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            draft = pool.submit(draft_verified, root, cancel_event=cancel_event)
+            verified = model_verified(root, cancel_event=cancel_event)
+            if not draft.result():
+                return DRAFT_UNVERIFIED
+            if not verified:
+                return UNVERIFIED
+        # Recheck file identities and the exact draft set after both reads.
+    if settings.speculative == "dflash" and not draft_verified(root, cancel_event=cancel_event):
+        return DRAFT_UNVERIFIED
+    return None if model_verified(root, cancel_event=cancel_event) else UNVERIFIED
 
 
 def request_fields(settings: ModelSettings) -> dict:

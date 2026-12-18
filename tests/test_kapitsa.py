@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from raven import errors, paths
-from raven.engine import context, control, kapitsa, server, stream
+from raven.engine import context, control, kapitsa, server, speculative, stream
 from raven.models import performance, registry
 from raven.setup import assets, readiness
 
@@ -69,41 +69,97 @@ class KapitsaWorkspace(Workspace):
         self.assertEqual(kapitsa.request_fields(self.default), {"chat_template_kwargs": {"enable_thinking": False}})
         self.assertTrue(performance._identity(self.default)["runtime"].startswith("kapitsa "))
 
-    def test_explicit_dflash_uses_only_the_verified_kapitsa_draft(self):
-        from raven.models.manager import ModelManager
-        settings = registry.ModelSettings(registry.DEFAULT_MODEL, speculative="dflash", runtime="kapitsa")
+    def install_draft(self):
         draft = self.root / assets.KAPITSA_DRAFT_DIR
         draft.mkdir()
+        self.enterContext(patch.dict(assets.KAPITSA_DRAFT_FILES, assets.KAPITSA_FILES, clear=True))
+        for name in assets.KAPITSA_DRAFT_FILES:
+            (draft / name).write_bytes(name.encode())
+        return draft
+
+    def test_auto_and_explicit_kapitsa_can_code_without_a_gguf_draft(self):
+        from raven.models.manager import ModelManager
+        settings = registry.ModelSettings(registry.DEFAULT_MODEL, speculative="dflash", runtime="kapitsa")
+        draft = self.install_draft()
         self.draft.unlink()  # the llama.cpp draft is unrelated
-        with patch.dict(assets.KAPITSA_DRAFT_FILES, assets.KAPITSA_FILES, clear=True):
-            for name in assets.KAPITSA_DRAFT_FILES:
-                (draft / name).write_bytes(name.encode())
-            manager = ModelManager(Mock())
-            with patch.object(server, "_start", return_value=Mock()) as start, \
-                    patch("raven.models.manager._runtime_capabilities",
-                          return_value=control.ModelCapabilities(context=32768)):
-                try:
-                    manager.start(settings, warm=False)
-                    command, env = start.call_args.args[4:6]
-                    self.assertEqual(command[command.index("--dflash") + 1], str(draft))
-                    self.assertEqual(command[command.index("--profile") + 1], "precise")
-                    self.assertEqual(env["NI_NO_MTP"], "1")
-                    self.assertNotIn("--spec", command)
-                    self.assertEqual(manager.running_settings, settings)
-                    self.assertEqual(manager.identity.decoding, "DFlash tree")
-                    self.assertEqual(performance._identity(settings)["runtime"], kapitsa.DFLASH_PROFILE.name)
-                    self.assertIsNotNone(kapitsa.unavailable(self.dflash))  # Auto keeps llama.cpp
-                finally:
-                    manager.close()
-            extra = draft / "extra.safetensors"
-            extra.touch()
-            self.assertFalse(kapitsa.draft_verified())
-            extra.unlink()
-            (draft / "config.json").write_bytes(b"CONFIG.JSON")
-            with patch.object(server, "_start") as start, self.assertRaisesRegex(errors.RavenError, "SHA-256"):
+        manager = ModelManager(Mock())
+        with patch.object(server, "_start", return_value=Mock()) as start, \
+                patch("raven.models.manager._runtime_capabilities",
+                      return_value=control.ModelCapabilities(context=32768)):
+            try:
                 manager.start(settings, warm=False)
-            start.assert_not_called()
-            self.assertIsNone(kapitsa.unavailable(self.default))
+                command, env = start.call_args.args[4:6]
+                self.assertEqual(command[command.index("--dflash") + 1], str(draft))
+                self.assertEqual(command[command.index("--profile") + 1], "precise")
+                self.assertEqual(env["NI_NO_MTP"], "1")
+                self.assertNotIn("--spec", command)
+                self.assertEqual(manager.running_settings, settings)
+                self.assertEqual(manager.identity.decoding, "DFlash tree")
+                self.assertEqual(performance._identity(settings)["runtime"], kapitsa.DFLASH_PROFILE.name)
+                self.assertEqual(speculative.modes(settings.model, "kapitsa"), ("off", "dflash", "on"))
+                self.assertIn("dflash", speculative.modes(settings.model))
+                self.assertNotIn("dflash", speculative.modes(settings.model, "llama.cpp"))
+                manager.close()
+                manager.start(self.dflash, warm=False)
+                self.assertEqual(manager.running_settings, settings)
+                self.assertEqual(manager.settings, self.dflash)
+                self.assertEqual(dict(manager.status_lines())["Decoding"], "DFlash tree")
+            finally:
+                manager.close()
+        extra = draft / "extra.safetensors"
+        extra.touch()
+        self.assertFalse(kapitsa.draft_verified())
+        extra.unlink()
+        (draft / "config.json").write_bytes(b"CONFIG.JSON")
+        self.assertNotIn("dflash", speculative.modes(settings.model))
+        with patch.object(server, "_start") as start, self.assertRaisesRegex(errors.RavenError, "SHA-256"):
+            manager.start(settings, warm=False)
+        start.assert_not_called()
+        self.assertIsNone(kapitsa.unavailable(self.default))
+
+    def test_auto_coding_tries_tree_first_and_verifies_the_llama_fallback(self):
+        self.install_draft()
+        with patch.object(speculative, "unavailable", side_effect=AssertionError("unused GGUF draft")):
+            running, starts = self.launch(self.dflash)
+            self.assertEqual((running.identity, starts), (server.KAPITSA_DFLASH, ["Kapitsa"]))
+        llama = registry.ModelSettings(self.default.model, speculative="dflash", runtime="llama.cpp")
+        self.assertEqual(self.launch(llama)[1], ["llama-server"])
+        running, starts = self.launch(self.dflash, {"Kapitsa": OSError("failed")})
+        self.assertEqual(starts, ["Kapitsa", "llama-server"])
+        self.assertIn("DFlash draft", running.identity.decoding)
+        self.assertIn("Using llama.cpp", running.notice)
+        with self.assertRaises(KeyboardInterrupt):
+            self.launch(self.dflash, {"Kapitsa": KeyboardInterrupt()})
+        self.assertEqual(control._KAPITSA, {})
+
+    def test_damaged_drafts_change_modes_and_serving_status_but_keep_the_selection(self):
+        from raven.models.manager import ModelManager
+        draft = self.install_draft()
+        (draft / "config.json").write_bytes(b"CONFIG.JSON")
+        self.assertIn("dflash", speculative.modes(self.default.model))
+        self.assertNotIn("dflash", speculative.modes(self.default.model, "kapitsa"))
+        manager = ModelManager(Mock())
+        self.addCleanup(manager.close)
+        with patch.object(server, "_start", return_value=Mock()) as spawn, \
+                patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(context=32768)):
+            manager.start(self.dflash, warm=False)
+            self.assertEqual(manager.running_settings.runtime, "llama.cpp")
+            self.assertEqual(dict(manager.status_lines())["Mode"], "Coding")
+            self.assertIn("SHA-256", manager.speculative_status())
+            manager.close()
+            self.draft.write_bytes(b"invalid")
+            self.assertNotIn("dflash", speculative.modes(self.default.model))
+            manager.start(self.dflash, warm=False)
+            self.assertEqual(spawn.call_count, 2)
+            self.assertEqual(manager.settings, self.dflash)
+            self.assertEqual(manager.identity, server.KAPITSA_IDENTITY)
+            self.assertEqual(dict(manager.status_lines())["Mode"], "General")
+            self.assertIn("Using General", manager.notice)
+            manager.close()
+            manager.start(registry.ModelSettings(self.default.model, speculative="dflash", runtime="llama.cpp"),
+                          warm=False)
+            self.assertEqual(manager.running_settings.runtime, "llama.cpp")
+            self.assertEqual(manager.identity.decoding, "conventional")
 
     def test_a_failed_start_falls_back_to_llama_cpp_on_a_new_port(self):
         starts = []
@@ -205,20 +261,56 @@ class KapitsaWorkspace(Workspace):
 
     def test_the_gguf_is_hashed_only_when_llama_cpp_loads_it(self):
         from raven.models.manager import ModelManager
-        manager = ModelManager(Mock())
-        with patch.object(manager, "_ensure_local"), patch("raven.models.manager._saved_settings", return_value=None):
-            for settings, hashed in ((self.default, False), (registry.ModelSettings(registry.DEFAULT_MODEL,
-                                                                                    runtime="llama.cpp"), True)):
-                with self.subTest(runtime=settings.runtime):
-                    manager.settings, manager._startup_error = settings, None
-                    manager._startup_cancel.clear(), manager._startup_done.clear()
-                    with patch.object(server.runtime, "verified_default", return_value=False) as verified:
-                        manager._prepare_startup(settings)
+        llama = registry.ModelSettings(registry.DEFAULT_MODEL, runtime="llama.cpp")
+        for settings, hashed in ((self.default, False), (llama, True)):
+            manager = ModelManager(Mock(), background=True)
+            manager.settings = settings
+            with (self.subTest(runtime=settings.runtime), patch.object(manager, "prepare"),
+                  patch("raven.models.manager._runtime_capabilities", return_value=control.ModelCapabilities(context=32768)),
+                  patch.object(server, "_start", return_value=Mock()) as start,
+                  patch.object(server.runtime, "verified_default", return_value=False) as verified):
+                try:
+                    self.assertTrue(manager.begin_startup())
+                    self.assertTrue(manager._startup_done.wait(2))
                     self.assertEqual(verified.called, hashed)
-                    self.assertEqual("failed verification" in (manager._startup_error or ""), hashed)
+                    self.assertEqual("failed verification" in manager._startup_error, hashed)
+                    self.assertEqual(start.called, not hashed)
+                finally:
+                    manager.stop_startup()
+                    manager.close()
         with patch.object(server.runtime, "verified_default", return_value=False), \
                 self.assertRaisesRegex(errors.RavenError, r"Kapitsa failed to start \(boom\)\. The Default model failed"):
             self.launch(self.default, {"Kapitsa": OSError("boom")})
+
+    def test_cancel_during_dflash_verification_joins_both_reads_without_fallback(self):
+        from raven.models.manager import ModelManager
+        draft = self.install_draft()
+        manager = ModelManager(Mock(), background=True)
+        manager.settings = self.dflash
+        reading = threading.Barrier(3, timeout=3)
+        workers = []
+        digest = server.runtime._sha256_file
+
+        def verify(path, *, cancel_event):
+            if path.name == "model.safetensors":
+                workers.append(threading.current_thread())
+                reading.wait()
+                cancel_event.wait(3)
+            return digest(path, cancel_event=cancel_event)
+
+        with patch.object(server.runtime, "_sha256_file", verify), patch.object(server, "_start") as start:
+            try:
+                self.assertTrue(manager.begin_startup())
+                reading.wait()
+            finally:
+                manager.stop_startup()
+                manager.close()
+            start.assert_not_called()
+        self.assertFalse(any(worker.is_alive() for worker in workers))
+        self.assertIn("cancelled", manager.startup_status())
+        self.assertFalse(any(key[0].endswith("model.safetensors") for key in server.runtime._digests))
+        (draft / "model.safetensors").write_bytes(b"MODEL.SAFETENSORS")
+        self.assertEqual(kapitsa.unavailable(self.dflash, cancel_event=threading.Event()), kapitsa.DRAFT_UNVERIFIED)
 
 
 class _FakeKapitsa(BaseHTTPRequestHandler):

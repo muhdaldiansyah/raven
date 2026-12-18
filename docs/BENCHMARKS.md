@@ -170,11 +170,37 @@ The prepared run spent 5.97 s on background prefill. The first request reused 1,
 
 **Runtime note.** These measurements used `b13171`. The current optimized runtime for the Default on Apple Silicon is `b13368`; a smoke check on the M2 found byte-identical replies and unchanged decode speed versus `b13171`, but the table above has not been repeated on `b13368`.
 
+### Startup verification and cancellation on 19 December 2026
+
+One M2 comparison used the working tree at `6666359` with Auto Coding enabled, before and after the verification and cancellation changes. Each launch used a fresh Python process, Qwen3.5-4B, DFlash, reasoning off, no tools and a 64-token limit. Timings start at background launch. The first prompt asked Raven to remember LIME and reply only OK. All first replies were OK.
+
+| Launch | Model ready, before → after | First visible text, before → after |
+| --- | ---: | ---: |
+| llama.cpp b13368, immediate input | 7.77 → 7.64 s | 9.05 → 8.92 s |
+| Kapitsa 0.2.45 after llama.cpp, waiting for prefill | 9.41 → 9.22 s | 11.22 → 11.04 s |
+| Kapitsa repeat launch, waiting for prefill | 4.00 → 3.74 s | 5.83 → 5.58 s |
+
+The OS file cache was uncontrolled. Kapitsa took 1.36–6.70 s from spawn to ready. A separate warm-file check with an empty process digest cache verified the same 14 MLX files in 2.25 s serially and 1.45 s with target and draft reads overlapping. Both finish before spawn. Cancelling 50 ms into verification took 2.25 s to join the startup worker before and 3 ms after. The revised launch never spawned a server in that check.
+
+In a separate Kapitsa chat, cancellation 35 ms after sending a long prompt released the foreground turn in 161 → 11 ms. The immediately submitted recall request returned `4739` with 236 of 265 tokens cached in both runs. Cancellation through first recall text took 3.18 → 3.19 s. The server can finish a prefill chunk after disconnect. Smaller chunks improved that wait but slowed an uninterrupted 1,638-token prefill from 3.09 s to 3.96 s at 1,024 and 5.45 s at 512. Raven keeps the default. These single observations do not establish a consistent end-to-end speedup.
+
 ## DFlash
 
 The tested M2 ran some code and JSON faster with DFlash and some prose and Indonesian/Malay slower. Under `b13368`, DFlash output equivalence beyond a smoke check is not qualified; see the known limitation in [Architecture](ARCHITECTURE.md#inference-runtime). These observations come from an earlier private study (InferLab EXP-002) whose raw records are not public; treat them as background until a public rerun exists. DFlash stays off by default.
 
 ## Kapitsa
+
+### Coding runtime comparison
+
+On 19 December 2026, one Apple M2 ran three independent Raven Plain turns per runtime at `6666359`, llama.cpp first. Both used Qwen3.5-4B, reasoning off, 32,768 context tokens, temperature 0, seed 271828 and a 320-token output limit. Each turn started with empty history and a warmed system prompt, without tools. Times cover submission through the complete streamed reply. The Python checks were by inspection and the parsed JSON was compared with the expected array.
+
+| Task | Kapitsa 0.2.45 DFlash tree (MLX 4-bit) | llama.cpp b13368 DFlash (GGUF Q4_K_M) |
+| --- | ---: | ---: |
+| Merge unsorted closed intervals without merging adjacent integers | 3.425 s, pass | 2.337 s, merged adjacent integers |
+| Binary search for the first occurrence, or −1 | 1.160 s, pass | 1.860 s, pass |
+| JSON totals and distinct IDs by region | 1.009 s, wrong count | 1.529 s, wrong count |
+
+Both reported three distinct IDs for the west region instead of two. Kapitsa wrote more comments in the interval answer (279 output tokens versus 117). Its total foreground time was 5.594 s versus 5.726 s, with a longer separate startup (9.84 s versus 7.85 s). Auto prefers Kapitsa for Coding based on the extra correct answer and lower latency on the two matching replies. Different quantizations and one run per task limit the comparison. It cannot establish general accuracy, reliability or a consistent speedup.
 
 ### Workspace context on 19 December 2026
 

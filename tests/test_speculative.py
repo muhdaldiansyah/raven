@@ -71,6 +71,21 @@ class Workspace(unittest.TestCase):
 
 
 class RuntimeSelectionTests(Workspace):
+    def test_replacement_during_hash_cannot_authorize_or_cache_the_replacement(self):
+        digest = runtime._sha256_file
+
+        def replace_after_read(path, **kwargs):
+            result = digest(path, **kwargs)
+            replacement = path.with_suffix(".replacement")
+            replacement.write_bytes(b"x" * path.stat().st_size)
+            replacement.replace(path)
+            return result
+
+        with patch.object(runtime, "_sha256_file", replace_after_read):
+            self.assertFalse(runtime.verified_default(self.target))
+        self.assertFalse(runtime._digests)
+        self.assertFalse(runtime.verified_default(self.target))
+
     def test_digest_cache_rechecks_replacement_with_same_size_and_mtime(self):
         import os
         previous = self.target.stat()
@@ -229,8 +244,9 @@ class EligibilityTests(Workspace):
         kapitsa_draft.parent.mkdir(parents=True)
         kapitsa_draft.write_bytes(b"draft")
         self.draft.unlink()
-        self.assertEqual(speculative.modes(default, "kapitsa"), ("off", "dflash", "on"))
-        self.assertEqual(speculative.modes(default, "auto"), ("off", "on", "auto"))  # Auto codes on llama.cpp's draft
+        # A lone weights file without a runtime and verified draft package cannot serve Coding.
+        self.assertEqual(speculative.modes(default, "kapitsa"), ("off", "on"))
+        self.assertEqual(speculative.modes(default), ("off", "on", "auto"))
 
     def test_picker_drops_a_mode_the_new_runtime_cannot_start(self):
         from raven.tui.selector import ModelPicker
@@ -267,6 +283,7 @@ class EligibilityTests(Workspace):
                 damage()
                 runtime._digests.clear()
                 self.assertIn(reason, speculative.unavailable(self.dflash))
+                self.assertNotIn("dflash", speculative.modes(registry.DEFAULT_MODEL))
                 for p, data in saved.items():
                     p.write_bytes(data)
                 runtime._digests.clear()
@@ -285,21 +302,13 @@ class EligibilityTests(Workspace):
         # One-shot runs decide once, before launch: an ineligible selection never reaches the server.
         registry._save_model_settings(self.dflash)
         self.draft.unlink()
-        launched = []
-
-        @contextmanager
-        def launch(lock, *, settings, **kwargs):
-            launched.append(settings)
-            yield RunningServer((1, "a", Mock(), "label"), profiles.for_settings(settings))
-
         err = io.StringIO()
-        with patch("raven.engine.server._managed_server_locked", side_effect=launch), \
-                patch("raven.engine.server.workspace_lock") as lock, patch("sys.stderr", new=err):
-            lock.return_value.__enter__.return_value = Mock()
+        with patch.object(server, "_start", return_value=Mock()) as spawn, patch("sys.stderr", new=err):
             with server.managed_server():
                 pass
-        self.assertEqual([s.speculative for s in launched], ["off"])
-        self.assertIn("Using conventional inference", err.getvalue())
+        spawn.assert_called_once()
+        self.assertNotIn("--spec-type", spawn.call_args.args[4])
+        self.assertIn("Using General mode", err.getvalue())
 
     def test_performance_identity_separates_dflash(self):
         conventional = performance._identity(registry.ModelSettings(registry.DEFAULT_MODEL))
@@ -318,6 +327,7 @@ class ManagerTests(Workspace):
         @contextmanager
         def launch(lock, *, settings, **kwargs):
             self.assertEqual(live, [], "Never load two models simultaneously")
+            server._server_command(1, "alias", settings=settings)
             events.append(("start", settings))
             if settings.speculative == "dflash" and interrupt_dflash:
                 raise KeyboardInterrupt

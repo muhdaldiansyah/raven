@@ -45,6 +45,29 @@ class SlotIdleTests(unittest.TestCase):
 
 
 class StreamStartupTests(unittest.TestCase):
+    def test_cancel_during_connect_never_posts_the_prompt(self):
+        cancel = threading.Event()
+        with patch.object(stream, "HTTPConnection") as connection:
+            conn = connection.return_value
+            conn.connect.side_effect = cancel.set
+            with self.assertRaises(KeyboardInterrupt):
+                stream._stream_completion(1234, "alias", {}, cancel_event=cancel)
+            conn.request.assert_not_called()
+            conn.close.assert_called_once()
+
+    def test_cancel_during_queue_wait_discards_the_arriving_fragment(self):
+        cancel, display = threading.Event(), Mock()
+
+        def receive(timeout):
+            cancel.set()
+            return "text", "late"
+
+        with (patch.object(stream.queue.Queue, "get", side_effect=receive),
+              patch.object(stream.threading, "Thread", return_value=Mock(ident=None))):
+            with self.assertRaises(KeyboardInterrupt):
+                stream._stream_completion(1234, "alias", {}, cancel_event=cancel, on_text=display)
+        display.assert_not_called()
+
     def test_interrupted_start_invalidates_late_bootstrap(self):
         for ident in (None, 123):
             with self.subTest(ident=ident):

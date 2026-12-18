@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 from raven.chat import turn
 from raven.chat.session import ConversationSession
 from raven.engine.server import RunningServer
-from raven.engine import profiles, warmup
+from raven.engine import kapitsa, profiles, warmup
 from raven.models import manager as model_manager
 
 
@@ -217,7 +217,7 @@ class ManagerTests(unittest.TestCase):
         from raven.models.registry import DEFAULT_MODEL
         session = ConversationSession()
         session.bind_runtime("runtime", DEFAULT_MODEL, 32768)
-        manager = self._manager(model_manager.kapitsa.PROFILE)
+        manager = self._manager(kapitsa.PROFILE)
         manager.identity = KAPITSA_IDENTITY
         with patch.object(model_manager, "Warmup") as worker, \
                 patch.object(model_manager, "_confirm_idle"), \
@@ -241,7 +241,7 @@ class ManagerTests(unittest.TestCase):
         from raven.chat.context_projection import ToolPrompt
         from raven.engine.server import KAPITSA_IDENTITY
 
-        manager = self._manager(model_manager.kapitsa.PROFILE)
+        manager = self._manager(kapitsa.PROFILE)
         manager.identity = KAPITSA_IDENTITY
         session = ConversationSession()
         start = self.enterContext(patch.object(warmup.Warmup, "_run", autospec=True))

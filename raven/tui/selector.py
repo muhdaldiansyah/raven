@@ -42,11 +42,15 @@ def model_picker_fragments(cols: int, rows: int, glyphs: _Glyphs, *,
     for note in notes:
         lines.append([("class:menu.desc", _truncate_width(_sanitize(note), max(8, cols - 1), glyphs.ellipsis))])
     name = model_choices[model_index].name
-    lines.append([("class:menu.desc", performance.summary(settings_for(name, mode, runtime_choice or "auto")))])
+    settings = settings_for(name, mode, runtime_choice or "auto")
+    lines.append([("class:menu.desc", performance.summary(settings))])
     if runtime_choice is not None:
         label, description = _RUNTIMES[runtime_choice]
-        if runtime_choice == "auto" and mode in (CHOICE, "auto"):  # Kapitsa runs neither under Auto
-            description = f"llama.cpp for {MODES[mode][0]}"
+        if runtime_choice == "auto":
+            if kapitsa.unavailable(settings) is not None:
+                description = f"llama.cpp for {MODES[mode][0]}"
+            elif mode == CHOICE:
+                description = "Kapitsa DFlash tree"
         lines.append([("class:menu.desc", _field("Runtime", label, description, cols, glyphs))])
     label, description = MODES[mode]
     if mode == "on" and cap is not True:  # only the loaded model reports its template's thinking support
@@ -115,6 +119,8 @@ class ModelPicker:
             current = self.selected.name == self.current_model
             self.mode = choice_of(active) if current else "off"
             self.runtime = active.runtime if current else "auto"
+            if self.mode == CHOICE and self.mode not in self.available_modes():
+                self.mode = "off"
         else:
             self.category = (self.category + direction) % len(CATEGORIES)
 
