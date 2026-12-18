@@ -127,6 +127,7 @@ def run_agent_turn(
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     output_tokens = 0
     decode_tps = None
+    decoded = decode_ms = 0.0  # over every step: tool time and prefill are not decoding
     prompted_to_repair = False
     for iteration in range(MAX_ITERATIONS + 1):
         check_current(cancel_event, recovery_current)
@@ -161,6 +162,9 @@ def run_agent_turn(
         output_tokens += outcome.output_tokens or 0
         if outcome.decode_tps is not None:
             decode_tps = outcome.decode_tps
+            if outcome.predicted_ms:
+                decoded += outcome.decode_tps * outcome.predicted_ms
+                decode_ms += outcome.predicted_ms
 
         missing = None
         if outcome.tool_calls:
@@ -215,7 +219,7 @@ def run_agent_turn(
             on_text(text)
         return Reply(
             text, finish, outcome.input_tokens if outcome.input_tokens is not None else input_tokens,
-            output_tokens or outcome.output_tokens, decode_tps,
+            output_tokens or outcome.output_tokens, decoded / decode_ms if decode_ms else decode_tps,
             context_usage=(input_tokens, fitted.retained, fitted.covered_end) if context else None,
             output_reservation=min(fitted.payload["max_tokens"], payload["max_tokens"]) if context else None,
             tool_steps=len(turn.effects), effects=tuple(turn.effects), verification_status=status,

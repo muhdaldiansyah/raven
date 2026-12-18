@@ -8,6 +8,9 @@ from .control import _REPLY_BYTES
 _STREAM_BYTES = 1_048_576
 _TOOL_STREAM_BYTES = 8_388_608
 _TOOL_ARGS_BYTES = 65_536
+# A measured decode rate needs this many tokens after the first: MTP delivers up to five per verify
+# cycle, so fewer would be dominated by one cycle's timing.
+MIN_DECODE_TOKENS = 16
 
 
 def _iter_sse_events(response, *, max_bytes: int | None = None):
@@ -41,6 +44,24 @@ def _update_metrics(chunk: dict, finish: str | None,
         if type(ms) in (int, float) and math.isfinite(ms) and ms > 0:
             pred_ms = float(ms)
     return in_tok, out_tok, tps, pred_ms
+
+
+def measured_decode(output_tokens: int | None, first: float | None,
+                    last: float | None) -> tuple[float, float] | None:
+    """(tokens per second, decode ms) from the arrival of generated tokens, for runtimes that report no
+    decode timing (Kapitsa). The first token ends prefill, so the rate is the remaining tokens over the
+    time from the first to the last; None when too few tokens make it meaningless."""
+    if output_tokens is None or first is None or last is None or output_tokens - 1 < MIN_DECODE_TOKENS:
+        return None
+    span = last - first
+    return ((output_tokens - 1) / span, span * 1000) if span > 0 else None
+
+
+def generated(chunk: dict) -> bool:
+    """The event carries generated tokens: text, reasoning or tool-call arguments (not a role or usage)."""
+    choices = chunk.get("choices")
+    delta = choices[0].get("delta") if choices and isinstance(choices[0], dict) else None
+    return isinstance(delta, dict) and any(delta.get(k) for k in ("content", "reasoning_content", "tool_calls"))
 
 
 def _parse_sse_chunk(raw_event: bytes, alias: str, finish: str | None, *,

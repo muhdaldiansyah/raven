@@ -14,7 +14,7 @@ from raven.engine import encode_request
 from raven.errors import RavenError, StreamCleanupError
 from .control import _HOST, _REPLY_BYTES, request_fields
 from .sse import (_TOOL_ARGS_BYTES, _TOOL_STREAM_BYTES, _iter_sse_events, _parse_sse_chunk,
-                  _accumulate_tool_deltas, _update_metrics)
+                  _accumulate_tool_deltas, _update_metrics, generated, measured_decode)
 
 _CHAT_SECONDS = 180
 _REQUEST_BYTES = 65_536
@@ -57,8 +57,8 @@ class _StreamOutcome:
     finish: str
     input_tokens: int | None = None
     output_tokens: int | None = None
-    decode_tps: float | None = None
-    predicted_ms: float | None = None
+    decode_tps: float | None = None     # the runtime's own figure, else measured_decode (raven/engine/sse.py)
+    predicted_ms: float | None = None   # decode time behind decode_tps
     tool_calls: tuple[ToolCall, ...] = ()
 
 
@@ -187,6 +187,7 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
     tool_args_bytes = 0
     finish: str | None = None
     metrics: tuple[int | None, int | None, float | None, float | None] = (None, None, None, None)
+    first = last = None  # arrival of the first and last generated tokens
 
     stream_limit = _TOOL_STREAM_BYTES if allow_tool_calls else None
     for raw_event in _iter_sse_events(response, max_bytes=stream_limit):
@@ -195,6 +196,8 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
         if raw_event == b"[DONE]":
             if finish is None:
                 break
+            if metrics[2] is None and (measured := measured_decode(metrics[1], first, last)):
+                metrics = (*metrics[:2], *measured)
             if tool_slots:
                 if finish not in ("tool_calls", "length"):
                     raise RavenError("Unsupported tool-call output from model server")
@@ -212,6 +215,9 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
         content, tc_deltas, finish, chunk = _parse_sse_chunk(
             raw_event, alias, finish, allow_tool_calls=allow_tool_calls
         )
+        if generated(chunk):
+            last = time.monotonic()
+            first = first or last
         if tc_deltas:
             if not tool_slots:
                 emit(("tool_seen", None))
