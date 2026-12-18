@@ -277,9 +277,10 @@ class ModelManager:
         if self.runtime is None or identity is None or settings is None:
             return []
         runtime = identity.runtime + ("" if settings.runtime == "auto" else " (selected)")
-        return [("Model", identity.model), ("Runtime", runtime), ("Checkpoint", identity.checkpoint),
-                ("Decoding", identity.decoding), ("Context", str(self.capabilities.context or self.profile.context)),
-                ("Reasoning", settings.reasoning.title())]
+        return [("Model", identity.model), ("Runtime", runtime),
+                ("Mode", speculative.MODES[speculative.choice_of(settings)][0]), ("Checkpoint", identity.checkpoint),
+                ("Decoding", identity.decoding), ("Reasoning", settings.reasoning.title()),
+                ("Context", str(self.capabilities.context or self.profile.context))]
 
     def _launch(self, settings: ModelSettings, *, spinner: bool, quiet: bool,
                 cancel_event: threading.Event | None, warm: bool) -> None:
@@ -612,9 +613,9 @@ class ModelManager:
             except (RavenError, OSError) as rollback:
                 raise RavenError(f"Model change failed and rollback failed: {rollback}") from error
             return False, f"Model change failed; previous model restored. {str(error) or 'Cancelled.'}"
-        mode = ", DFlash" if self.speculative_active else ""
         served = f" on {self.identity.runtime}" if self.identity else ""
-        message = f"Model changed to {self.runtime[3]}{served} (reasoning: {settings.reasoning}{mode})."
+        mode = speculative.MODES[speculative.choice_of(settings)][0]
+        message = f"Model changed to {self.runtime[3]}{served} ({mode} mode{', DFlash' if self.speculative_active else ''})."
         return True, f"{message} {self.notice}" if self.notice else message
 
 

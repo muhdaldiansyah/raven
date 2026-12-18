@@ -18,11 +18,13 @@ from . import runtime
 CHOICE = "dflash"
 DRAFT_MAX = 7  # qualified --spec-draft-n-max
 
-def offered(model_name: str, *, system: str | None = None, machine: str | None = None) -> bool:
-    """Cheap check for menus: platform, model and an installed draft (verified at start)."""
+def offered(model_name: str, runtime: str = "auto", *, system: str | None = None, machine: str | None = None) -> bool:
+    """Cheap check for menus: platform, model and the draft that runtime would load (verified at start).
+    Auto and llama.cpp load the GGUF draft; explicit Kapitsa loads its own."""
+    draft = KAPITSA_DRAFT_DIR / "model.safetensors" if runtime == "kapitsa" else DRAFT_PATH
     try:
         return (_normalize_platform(system, machine) == ("darwin", "arm64") and model_name == MODEL_FILE
-                and (local_path(DRAFT_PATH).is_file() or local_path(KAPITSA_DRAFT_DIR / "model.safetensors").is_file()))
+                and local_path(draft).is_file())
     except RavenError:
         return False
 
@@ -72,8 +74,23 @@ def args() -> tuple[str, ...]:
     return ("--spec-type", "draft-dflash", "-md", str(local_path(DRAFT_PATH)), "--spec-draft-n-max", str(DRAFT_MAX))
 
 
-# The /model selector offers DFlash as one more position on the reasoning axis ("Off + DFlash"),
-# which keeps it explicit and makes "reasoning on + DFlash" unselectable.
+# /model offers modes. Each is one existing combination of settings, never a stored field of its own:
+# choice_of reads the mode back from saved settings, so every earlier configuration keeps working.
+# Coding is DFlash decoding of the same model, not a different model or better coding accuracy.
+MODES = {"off": ("General", "Reasoning off. Fast everyday chat and general tasks"),
+         CHOICE: ("Coding", "Reasoning off + DFlash. Faster code/JSON, can slow prose"),
+         "on": ("Reasoning", "Reasoning on. Slower, for complex problem solving"),
+         "auto": ("Automatic", "Reasoning auto. Follows the model's default behavior")}
+
+
+def modes(model: str, runtime: str = "auto", reasoning: bool | None = None) -> tuple[str, ...]:
+    """The modes this model and runtime can start, in menu order. reasoning: the loaded model's
+    reported thinking support (False hides Reasoning). Kapitsa runs reasoning off or on only."""
+    return tuple(mode for mode in MODES if not ((mode == CHOICE and not offered(model, runtime))
+                                                or (mode == "on" and reasoning is False)
+                                                or (mode == "auto" and runtime == "kapitsa")))
+
+
 def choice_of(settings: ModelSettings) -> str:
     return CHOICE if settings.speculative == "dflash" else settings.reasoning
 

@@ -97,7 +97,7 @@ def unavailable(settings: ModelSettings | None, root: Path | None = None) -> str
     if settings.speculative == "dflash" and settings.runtime == "auto":
         return "Auto uses llama.cpp for DFlash."
     if settings.reasoning not in ("off", "on"):
-        return "Kapitsa supports reasoning Off or On."
+        return "Kapitsa does not run Automatic mode (reasoning auto)."
     if not supported_host():
         return "Kapitsa requires Apple Silicon and macOS 14 or later."
     if not installed(root):

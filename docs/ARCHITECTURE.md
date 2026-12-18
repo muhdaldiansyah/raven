@@ -79,7 +79,7 @@ Completed turns stay in memory across a model switch and are revalidated with th
 
 | Model and host | Runtime | DFlash |
 | --- | --- | --- |
-| Verified Default on Apple Silicon with macOS 14 or later, reasoning Off or On, runtime Auto or Kapitsa, and Kapitsa with its verified model installed | Kapitsa 0.2.45 with MTP depth 4 by default. Auto can fall back to llama.cpp. | Off + DFlash uses the MLX target with explicit Kapitsa, or llama.cpp with Auto |
+| Verified Default on Apple Silicon with macOS 14 or later, reasoning Off or On, runtime Auto or Kapitsa, and Kapitsa with its verified model installed | Kapitsa 0.2.45 with MTP depth 4 by default. Auto can fall back to llama.cpp. | Coding (reasoning off + DFlash) uses the MLX target with explicit Kapitsa, or llama.cpp with Auto |
 | Verified Default on Apple Silicon with the verified optimized runtime | `b13368` (llama.cpp v1.2.0) with Metal Flash Attention | Optional with reasoning Off and a verified draft |
 | Verified Default when the optimized runtime is unavailable or on other hosts | `b13041` | Unavailable |
 | Other models, including `qwen4exp` | `b13041` | Unavailable |

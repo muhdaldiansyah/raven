@@ -15,7 +15,7 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/memory", "Type ‘open my memory’ then ‘Raven, ’ for personal requests"),
     ("/plan", "Draft a checklist from a short goal"),
     ("/tasks", "Plan tasks and set initiative after /memory on"),
-    ("/model", "Select local model and reasoning mode"),
+    ("/model", "Select local model, runtime and mode"),
     ("/status", "Show active model, limits, and session stats"),
     ("/workspace", "Show tools and scope, or enable file tools with /workspace DIR"),
     ("/web", "Check a public question or release with approval"),

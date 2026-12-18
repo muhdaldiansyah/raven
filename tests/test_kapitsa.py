@@ -196,8 +196,8 @@ class KapitsaWorkspace(Workspace):
         manager.capabilities, manager.profile = control.ModelCapabilities(context=32768), running.profile
         lines = dict(manager.status_lines())
         self.assertTrue(lines["Runtime"].startswith("llama.cpp "), lines)
-        self.assertEqual((lines["Checkpoint"], lines["Decoding"], lines["Context"]),
-                         (f"GGUF {registry.DEFAULT_MODEL}", "conventional", "32768"))
+        self.assertEqual((lines["Mode"], lines["Checkpoint"], lines["Decoding"], lines["Reasoning"], lines["Context"]),
+                         ("General", f"GGUF {registry.DEFAULT_MODEL}", "conventional", "Off", "32768"))
         self.assertEqual(manager.running_settings.runtime, "llama.cpp")
         self.assertNotIn("kapitsa", performance._identity(manager.running_settings)["runtime"])
         manager.runtime = manager.identity = None

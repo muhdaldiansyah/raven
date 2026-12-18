@@ -187,8 +187,8 @@ def bindings(ui):
 
     @keys.add("left", filter=selecting)
     @keys.add("right", filter=selecting)
-    def reason(event):
-        ui.picker.change_reasoning(-1 if event.key_sequence[-1].key == "left" else 1)
+    def mode(event):
+        ui.picker.change_mode(-1 if event.key_sequence[-1].key == "left" else 1)
 
     @keys.add("escape")
     def escape(event):

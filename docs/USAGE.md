@@ -5,7 +5,7 @@ The complete user guide: setup, every command, and the details behind each capab
 - [Setup and maintenance](#setup-and-maintenance)
 - [The terminal](#the-terminal)
 - [Command reference](#command-reference)
-- [Models and reasoning](#models-and-reasoning)
+- [Models and modes](#models-and-modes)
 - [Workspace and files](#workspace-and-files)
 - [Documents](#documents)
 - [Data analysis and piped modes](#data-analysis-and-piped-modes)
@@ -113,7 +113,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | --- | --- |
 | `/help` | Commands and keyboard shortcuts |
 | `/status` | Active model, context, limits, active tools, preparation progress and session statistics |
-| `/model` (alias `/models`) | Select a local model and reasoning mode; install the runtime or the recommended model if missing |
+| `/model` (alias `/models`) | Select a local model, runtime and mode; install the runtime or the recommended model if missing |
 | `/clear` | Clear the screen and keep the conversation |
 | `/reset` | Start a new conversation |
 | `/copy` | Copy the last response to the clipboard (full UI) |
@@ -164,11 +164,20 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `/leave` | Return to personal Raven (Plain) |
 | `@raven QUESTION`, `@ravens QUESTION` | Ask a friend's Raven, or have your Raven ask it |
 
-## Models and reasoning
+## Models and modes
 
 Use `/model` to choose from **Recommended**, the Qwen3.5-4B Q4_K_M starter verified on the reference Mac, or **Installed**, every complete GGUF in `models/` listed by file name. Earlier versions grouped models as Default, Advanced and Custom; saved selections are stored by file name and keep working. Place compatible GGUF files in `models/`. Keep every shard of a split model together and select it by its first shard. Raven verifies the Default model by size and SHA-256. User-supplied models get basic file and header checks, so source them from a trusted provider.
 
-Choose Off, Auto, or On reasoning where supported. Auto follows the runtime template and On requests thinking. Raven uses explicit runtime metadata to report support and labels missing capability information as unverified. Raven keeps valid saved selections in `.raven/config.json`. With no valid selection, it prefers the recommended Default and otherwise picks the first complete other model in deterministic order. The large Qwen4-35B-A3B Ora 2.6bpw model (`qwen4exp` profile) requires explicit selection and is never downloaded automatically.
+Choose a mode for what you want to do. Each mode is a fixed combination of existing settings; Raven does not classify your requests or run extra inference to pick one.
+
+| Mode | Settings | Use |
+| --- | --- | --- |
+| **General** (default) | Reasoning off | Fast everyday conversation and general tasks |
+| **Coding** | Reasoning off + [DFlash](#dflash) | Code and structured output. A faster decoding method for the same model, not a different model or better coding accuracy |
+| **Reasoning** | Reasoning on | Complex reasoning and problem solving; slower |
+| **Automatic** | Reasoning auto | The model's own default reasoning behavior, from its chat template |
+
+Press Left/Right to change the mode (the Plain terminal asks). `/model` offers only the modes the selected model and runtime can start: Coding needs the Default on Apple Silicon and the draft for that runtime, Reasoning is hidden when the loaded model reports no thinking support, and Kapitsa does not run Automatic. Raven uses explicit runtime metadata to report thinking support and labels missing capability information as unverified. Raven keeps valid saved selections in `.raven/config.json`; the mode is not stored separately, so earlier selections open as the matching mode. With no valid selection, it prefers the recommended Default and otherwise picks the first complete other model in deterministic order. The large Qwen4-35B-A3B Ora 2.6bpw model (`qwen4exp` profile) requires explicit selection and is never downloaded automatically.
 
 The Default runs with a 32,768-token context; other models run with 8,192 tokens. The `qwen4exp` profile for the Qwen4 Ora model uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
 
@@ -176,21 +185,21 @@ Raven stops the old server before a model switch and saves the choice after read
 
 ### Kapitsa
 
-On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for reasoning Off and On. Reasoning Auto, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
+On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for General and Reasoning. Automatic, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
 
 Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
 
-- **Auto** (default) tries Kapitsa for reasoning Off and On. If Kapitsa is missing, fails verification or fails to start, Raven says why and starts llama.cpp. Auto uses llama.cpp for DFlash.
-- **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model.
+- **Auto** (default) tries Kapitsa for General and Reasoning. If Kapitsa is missing, fails verification or fails to start, Raven says why and starts llama.cpp. Auto uses llama.cpp for Coding and Automatic.
+- **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model. Selecting it switches Automatic to General.
 - **llama.cpp** runs the GGUF weights.
 
-The choice is saved with the model in `.raven/config.json`; a configuration without it uses Auto. `/status` shows the runtime that actually serves, its checkpoint (MLX 4-bit or the GGUF file) and its decoding (MTP depth 4, DFlash or conventional).
+The choice is saved with the model in `.raven/config.json`; a configuration without it uses Auto. `/status` shows the runtime that actually serves, the mode, its checkpoint (MLX 4-bit or the GGUF file), its decoding (MTP depth 4, DFlash or conventional) and the reasoning setting.
 
 ### DFlash
 
-For code and structured output, install the drafts with the [maintenance installer](#maintenance-installer). In `/model`, choose the Default model and **Off + DFlash** (`dflash` in Plain). Reasoning stays off.
+For code and structured output, install the drafts with the [maintenance installer](#maintenance-installer). In `/model`, choose the Default model and the **Coding** mode. Reasoning stays off.
 
-- Select **Kapitsa** with Tab to keep the same MLX target and use DFlash tree drafting. A missing or damaged draft stops the switch. For general chat, choose **Off** to return to MTP. On the [reference M2](BENCHMARKS.md#kapitsa), DFlash sped up Python and JSON but slowed Indonesian prose.
+- Select **Kapitsa** with Tab to keep the same MLX target and use DFlash tree drafting. A missing or damaged draft stops the switch. For general chat, choose **General** to return to MTP. On the [reference M2](BENCHMARKS.md#kapitsa), DFlash sped up Python and JSON but slowed Indonesian prose.
 - **Auto** and **llama.cpp** keep the existing GGUF DFlash path. If that draft fails to start, Raven reports the fallback and keeps the saved preference. See the [llama.cpp warning](ARCHITECTURE.md#inference-runtime).
 
 ## Workspace and files

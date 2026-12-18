@@ -413,7 +413,7 @@ class ModelManagementTests(unittest.TestCase):
                     pipe.send_bytes(b"\x1b[A")  # Recommended wraps to Installed.
                     pipe.send_text("\r")
                     self.assertTrue(picker.wait(3))
-                    pipe.send_bytes(b"\x1b[B\x1b[C")
+                    pipe.send_bytes(b"\x1b[B\x1b[D")  # Left from General wraps to Automatic.
                     pipe.send_text("\r")
                     self.assertTrue(loading.wait(3), "loading should show the candidate")
                     allow_switch.set()
