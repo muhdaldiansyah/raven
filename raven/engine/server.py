@@ -71,14 +71,14 @@ def _require_base() -> None:
         raise RavenError(f"The llama-server executable is unavailable ({base}). {_setup_hint()}")
 
 
-def _server_command(port: int, alias: str, *, settings: ModelSettings | None = None
+def _server_command(port: int, alias: str, *, settings: ModelSettings | None = None, cancel_event=None
                     ) -> tuple[list[str], dict[str, str], str, RuntimeProfile]:
     _require_base()
     settings = settings or automatic_settings()
     artifact = find_artifact(settings.model)
     weights = artifact.files[0]
     validate_artifact(artifact)
-    profile = resolve(artifact)  # also selects the runtime directory for this model
+    profile = resolve(artifact, cancel_event=cancel_event)
     executable = local_path(profile.runtime_dir / _executable_path().name)
     if not executable.is_file() or not os.access(executable, os.X_OK):
         raise RavenError(f"The llama-server executable is unavailable ({executable}). {_setup_hint()}")
@@ -92,8 +92,9 @@ def _server_command(port: int, alias: str, *, settings: ModelSettings | None = N
         *profile.args,
     ]
     if settings.speculative == speculative.CHOICE:
-        # Callers decide eligibility once (ModelManager.start, managed_server) and pass dflash only then,
-        # so the reported mode always matches these arguments.
+        # Check the GGUF draft only on the llama.cpp path, including after a failed Kapitsa start.
+        if reason := speculative.unavailable(settings, cancel_event=cancel_event):
+            raise RavenError(reason)
         command.extend(speculative.args())
     # DYLD_* could load another build's libraries; each runtime resolves its own via @loader_path.
     env = {key: value for key, value in os.environ.items() if not key.startswith(("LLAMA_", "GGML_", "DYLD_"))}
@@ -164,6 +165,8 @@ def _start(stack: ExitStack, lock, port: int, alias: str, command: list[str], en
         if os.name == "nt"
         else {"start_new_session": True, "pass_fds": (lock.fileno(),)}
     )
+    if cancel_event is not None and cancel_event.is_set():
+        raise KeyboardInterrupt
     child = subprocess.Popen(
         command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
         env=env, **popen_kwargs,
@@ -172,17 +175,8 @@ def _start(stack: ExitStack, lock, port: int, alias: str, command: list[str], en
     stack.callback(_stop_server, child, job)
     job[0] = _attach_windows_job(child)
     try:
-        limit = profile.startup_seconds
-        if use_spinner:
-            _wait_ready(child, port, alias, on_tick=_draw_spinner, timeout=limit)
-        else:
-            def check_cancel(_tick):
-                if cancel_event is not None and cancel_event.is_set():
-                    raise KeyboardInterrupt
-            if cancel_event is None:
-                _wait_ready(child, port, alias, timeout=limit)
-            else:
-                _wait_ready(child, port, alias, on_tick=check_cancel, timeout=limit)
+        _wait_ready(child, port, alias, on_tick=_draw_spinner if use_spinner else None,
+                    timeout=profile.startup_seconds, cancel_event=cancel_event)
     except RavenError as error:
         detail = _read_tail(log)
         raise RavenError(f"{error}\n{detail}" if detail else str(error)) from error
@@ -200,7 +194,7 @@ def _first_line(error: BaseException) -> str:
 
 @contextmanager
 def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettings | None = None,
-                           quiet: bool = False, cancel_event: threading.Event | None = None):
+                           quiet: bool = False, cancel_event: threading.Event | None = None, verify_default=False):
     """Start the runtime that settings.runtime selects (raven/engine/kapitsa.py).
 
     Auto tries Kapitsa where it applies. If Kapitsa cannot be built, spawned or made ready (exit, timeout,
@@ -210,7 +204,7 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
     if settings is None or settings.runtime != "kapitsa":
         _require_base()  # also Auto's fallback for Kapitsa
     settings = settings or automatic_settings()
-    reason = kapitsa.unavailable(settings)
+    reason = kapitsa.unavailable(settings, cancel_event=cancel_event)
     cause = None  # why Auto is not on Kapitsa, when the user should know
     if settings.runtime == "kapitsa":
         if reason is not None:
@@ -220,22 +214,32 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
         builders = [kapitsa.server_command, _server_command]
     else:
         builders = [_server_command]
-        if reason == kapitsa.UNVERIFIED and settings.runtime == "auto":
+        if settings.runtime == "auto" and reason in (kapitsa.UNVERIFIED, kapitsa.DRAFT_UNVERIFIED):
             cause = reason  # installed but damaged: say so, never silently
     alias = "raven-" + secrets.token_hex(12)
     for build in builders:
         on_kapitsa = build is kapitsa.server_command
+        # Only llama.cpp loads the GGUF. Enforce its pin on background startup
+        # and on fallback, after the failed Kapitsa child has been reaped.
+        if not on_kapitsa and verify_default and settings.model == MODEL_FILE:
+            if not runtime.verified_default(find_artifact(MODEL_FILE).files[0], cancel_event=cancel_event):
+                detail = "The Default model failed verification. Check /model."
+                raise RavenError(f"{cause} {detail}" if cause else detail)
         port = _free_port()
         with ExitStack() as stack:
             try:
-                command, env, label, profile = build(port, alias, settings=settings)
                 if on_kapitsa:
+                    command, env, label, profile = build(port, alias, settings=settings)
                     _KAPITSA[port] = (alias, kapitsa.request_fields(settings))
                     stack.callback(_KAPITSA.pop, port, None)
+                else:
+                    command, env, label, profile = build(port, alias, settings=settings, cancel_event=cancel_event)
                 child = _start(stack, lock, port, alias, command, env, label, profile,
                                "Kapitsa" if on_kapitsa else "llama-server",
                                spinner=spinner, quiet=quiet, cancel_event=cancel_event)
             except (RavenError, OSError) as error:  # never a cancel: KeyboardInterrupt propagates
+                if cancel_event is not None and cancel_event.is_set():
+                    raise KeyboardInterrupt from error
                 if build is builders[-1]:
                     if cause is not None:
                         raise RavenError(f"{cause} llama.cpp failed too: {error}") from error
@@ -244,9 +248,7 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
                                          "Select Auto or llama.cpp in /model.") from error
                     raise
                 cause = f"Kapitsa failed to start ({_first_line(error)})."
-                # Startup skipped the GGUF hash for Kapitsa (raven/models/manager.py); check it before loading it.
-                if settings.model == MODEL_FILE and not runtime.verified_default(find_artifact(MODEL_FILE).files[0]):
-                    raise RavenError(f"{cause} The Default model failed verification. Check /model.") from error
+                verify_default = True
                 continue
             if on_kapitsa:
                 identity = KAPITSA_DFLASH if profile is kapitsa.DFLASH_PROFILE else KAPITSA_IDENTITY

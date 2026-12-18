@@ -261,8 +261,11 @@ def _stream_completion(
     sock_lock = threading.Lock()
     active_sock: socket.socket | None = None
 
+    def stopping() -> bool:
+        return cancelled.is_set() or (cancel_event is not None and cancel_event.is_set())
+
     def _put(item: tuple[str, object]) -> None:
-        while not cancelled.is_set():
+        while not stopping():
             try:
                 events.put(item, timeout=0.1)
                 return
@@ -280,14 +283,14 @@ def _stream_completion(
     def _worker() -> None:
         nonlocal active_sock
         # An interrupted Thread.start() may still bootstrap the worker later.
-        if cancelled.is_set():
+        if stopping():
             return
         conn = HTTPConnection(_HOST, port, timeout=min(_CONNECT_SECONDS, max(0.1, deadline - time.monotonic())))
         try:
             conn.connect()
             with sock_lock:
                 active_sock = conn.sock
-                if cancelled.is_set():
+                if stopping():
                     return
                 # The connect bound covers the period before the socket can
                 # be interrupted. Streaming keeps the original turn deadline.
@@ -295,7 +298,7 @@ def _stream_completion(
             conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
             if sys.platform == "win32":
                 with sock_lock:
-                    if cancelled.is_set():
+                    if stopping():
                         return
                     active_sock = conn.sock = _WindowsStreamSocket(conn.sock, cancelled, deadline)
             with conn.getresponse() as response:
@@ -318,10 +321,13 @@ def _stream_completion(
     worker = threading.Thread(target=_worker, daemon=True)
     text_tools = text_tools and allow_tool_calls
     guard = _ToolTextGuard(on_text, text_tools) if allow_tool_calls else None
+    # Prefill can be silent for seconds. Bound the delay before disconnecting
+    # when another thread signals cancellation.
+    poll_interval = 0.05 if cancel_event is not None else 0.2
     try:
         worker.start()
         while True:
-            if cancel_event is not None and cancel_event.is_set():
+            if stopping():
                 raise KeyboardInterrupt
             left = deadline - time.monotonic()
             if left <= 0:
@@ -329,11 +335,13 @@ def _stream_completion(
             if child_poll is not None and (code := child_poll()) is not None:
                 raise RavenError(f"The managed model server exited with code {code}")
             try:
-                kind, value = events.get(timeout=min(0.2, left))
+                kind, value = events.get(timeout=min(poll_interval, left))
             except queue.Empty:
-                if not worker.is_alive() and events.empty():
+                if not worker.is_alive() and events.empty() and not stopping():
                     raise RavenError("The response stream worker stopped unexpectedly")
                 continue
+            if stopping():
+                raise KeyboardInterrupt
             if kind == "tool_seen":
                 if guard is not None:
                     guard.suppress()

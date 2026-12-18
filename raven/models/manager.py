@@ -13,7 +13,7 @@ from raven.chat.lifecycle import OperationGate, OperationLease
 from raven.paths import _executable_path, _install_hint, local_path, workspace_lock
 from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capabilities
 from raven.engine.context import _count_text_tokens
-from raven.engine import kapitsa, profiles, runtime, speculative
+from raven.engine import profiles, speculative
 from raven.engine.server import Identity, _managed_server_locked, automatic_settings
 from raven.engine.warmup import Warmup
 from raven.chat.session import ConversationSession
@@ -117,7 +117,7 @@ class ModelManager:
             self._launch(selected, spinner=spinner, quiet=quiet, cancel_event=cancel_event, warm=warm)
 
         _, notice = speculative.start_with_fallback(settings, launch, self.close)
-        self.notice = notice or self._runtime_notice
+        self.notice = " ".join(filter(None, (notice, self._runtime_notice))) or None
         self.speculative_active = self.settings.speculative == speculative.CHOICE
         self.settings = settings
 
@@ -191,12 +191,6 @@ class ModelManager:
                 if saved is not None and saved != selected:
                     return  # Do not automatically load a replacement for a missing selection.
                 started = time.monotonic()
-                # Hash the GGUF only when llama.cpp will load it: Kapitsa verifies its own MLX files (about 1.8 s
-                # saved); a fallback from Kapitsa checks the GGUF first (raven/engine/server.py).
-                if (selected.model == DEFAULT_MODEL and selected.runtime != "kapitsa"
-                        and kapitsa.unavailable(selected) is not None
-                        and not runtime.verified_default(find_artifact(DEFAULT_MODEL).files[0])):
-                    raise RavenError("The Default model failed verification. Check /model.")
                 self._ensure_local(self._startup_cancel)
                 self._startup_load_seconds = time.monotonic() - started
                 if not (self._startup_requested.is_set() or self._startup_cancel.is_set()):
@@ -254,10 +248,10 @@ class ModelManager:
 
     def speculative_status(self) -> str | None:
         """For /status: None when DFlash is neither selected nor reported."""
-        if self.speculative_active:
-            return "DFlash active"
         if self.notice:
             return self.notice
+        if self.speculative_active:
+            return "DFlash active"
         return "off" if self.settings is not None and self.settings.speculative != "off" else None
 
     @property
@@ -277,14 +271,14 @@ class ModelManager:
         if self.runtime is None or identity is None or settings is None:
             return []
         runtime = identity.runtime + ("" if settings.runtime == "auto" else " (selected)")
-        return [("Model", identity.model), ("Runtime", runtime),
-                ("Mode", speculative.MODES[speculative.choice_of(settings)][0]), ("Checkpoint", identity.checkpoint),
+        mode = speculative.MODES[speculative.choice_of(self.running_settings)][0]
+        return [("Model", identity.model), ("Runtime", runtime), ("Mode", mode), ("Checkpoint", identity.checkpoint),
                 ("Decoding", identity.decoding), ("Reasoning", settings.reasoning.title()),
                 ("Context", str(self.capabilities.context or self.profile.context))]
 
     def _launch(self, settings: ModelSettings, *, spinner: bool, quiet: bool,
                 cancel_event: threading.Event | None, warm: bool) -> None:
-        server = _managed_server_locked(self.lock, spinner=spinner, settings=settings,
+        server = _managed_server_locked(self.lock, spinner=spinner, settings=settings, verify_default=self.starting,
                                         quiet=quiet, cancel_event=cancel_event)
         running = server.__enter__()
         try:
@@ -636,7 +630,7 @@ class ModelManager:
                 raise RavenError(f"Model change failed and rollback failed: {rollback}") from error
             return False, f"Model change failed; previous model restored. {str(error) or 'Cancelled.'}"
         served = f" on {self.identity.runtime}" if self.identity else ""
-        mode = speculative.MODES[speculative.choice_of(settings)][0]
+        mode = speculative.MODES[speculative.choice_of(self.running_settings)][0]
         message = f"Model changed to {self.runtime[3]}{served} ({mode} mode{', DFlash' if self.speculative_active else ''})."
         return True, f"{message} {self.notice}" if self.notice else message
 

@@ -109,11 +109,14 @@ def _wait_ready(
     *,
     on_tick: Callable[[int], None] | None = None,
     timeout: float | None = None,
+    cancel_event=None,
 ) -> None:
     limit = _STARTUP_SECONDS if timeout is None else timeout
     deadline = time.monotonic() + limit
     tick = 0
     while (left := deadline - time.monotonic()) > 0:
+        if cancel_event is not None and cancel_event.is_set():
+            raise KeyboardInterrupt
         if on_tick is not None:
             on_tick(tick)
             tick += 1
@@ -132,7 +135,10 @@ def _wait_ready(
                 return
         except (OSError, HTTPException, TimeoutError, ValueError):
             pass
-        time.sleep(0.1)
+        if cancel_event is None:
+            time.sleep(0.1)
+        elif cancel_event.wait(0.1):
+            raise KeyboardInterrupt
     raise RavenError(f"The model did not become ready within {limit:g} seconds")
 
 

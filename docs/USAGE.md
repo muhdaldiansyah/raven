@@ -189,7 +189,7 @@ On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapi
 
 Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
 
-- **Auto** (default) tries Kapitsa for General and Reasoning. If Kapitsa is missing, fails verification or fails to start, Raven says why and starts llama.cpp. Auto uses llama.cpp for Coding and Automatic.
+- **Auto** (default) prefers Kapitsa MTP for General and Reasoning and Kapitsa DFlash tree for Coding. It uses llama.cpp when Kapitsa is unavailable or fails to start. Automatic follows the model's reasoning default and always uses llama.cpp.
 - **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model. Selecting it switches Automatic to General.
 - **llama.cpp** runs the GGUF weights.
 
@@ -199,8 +199,9 @@ The choice is saved with the model in `.raven/config.json`; a configuration with
 
 For code and structured output, install the drafts with the [maintenance installer](#maintenance-installer). In `/model`, choose the Default model and the **Coding** mode. Reasoning stays off.
 
-- Select **Kapitsa** with Tab to keep the same MLX target and use DFlash tree drafting. A missing or damaged draft stops the switch. For general chat, choose **General** to return to MTP. On the [reference M2](BENCHMARKS.md#kapitsa), DFlash sped up Python and JSON but slowed Indonesian prose.
-- **Auto** and **llama.cpp** keep the existing GGUF DFlash path. If that draft fails to start, Raven reports the fallback and keeps the saved preference. See the [llama.cpp warning](ARCHITECTURE.md#inference-runtime).
+- **Auto** offers Coding if either runtime and its draft pass verification. It tries [Kapitsa DFlash tree](BENCHMARKS.md#coding-runtime-comparison) first, then llama.cpp DFlash. Either draft works on its own. If neither can start, Raven reports the fallback to General and keeps the Coding preference.
+- **Kapitsa** requires its own verified MLX draft. A missing or damaged draft stops the switch.
+- **llama.cpp** requires the optimized build and GGUF draft for Coding. If DFlash fails, it stays on llama.cpp with conventional decoding. See the [llama.cpp warning](ARCHITECTURE.md#inference-runtime).
 
 ## Workspace and files
 
