@@ -1166,6 +1166,7 @@ class TerminalInterfaceTests(unittest.TestCase):
         manager.profile.turn_seconds = 60
         manager.profile.prompt_reuse = True
         manager.speculative_status.return_value = "DFlash active"
+        manager.status_lines.return_value = [("Runtime", "llama.cpp b13368"), ("Decoding", "conventional")]
         manager.prepare.side_effect = KeyboardInterrupt
         # This mock represents the owner invoking an accepted publication callback.
         manager.finish_foreground.side_effect = lambda lease, publication=None: publication() if publication else None
@@ -1182,6 +1183,7 @@ class TerminalInterfaceTests(unittest.TestCase):
         manager.prepare.assert_called_once()
         self.assertIn("1 stored turns", out.getvalue())
         self.assertIn("Speculative: DFlash active", out.getvalue())  # plain /status matches the TUI
+        self.assertIn("Runtime     llama.cpp b13368", out.getvalue())  # what actually serves
 
         for inputs_case in (["/quit"], [EOFError()]):
             with patch("builtins.input", side_effect=inputs_case), redirect_stdout(io.StringIO()):

@@ -77,5 +77,6 @@ def choice_of(settings: ModelSettings) -> str:
     return CHOICE if settings.speculative == "dflash" else settings.reasoning
 
 
-def settings_for(model: str, choice: str) -> ModelSettings:
-    return ModelSettings(model, "off", "dflash") if choice == CHOICE else ModelSettings(model, choice)
+def settings_for(model: str, choice: str, runtime: str = "auto") -> ModelSettings:
+    return (ModelSettings(model, "off", "dflash", runtime) if choice == CHOICE
+            else ModelSettings(model, choice, runtime=runtime))

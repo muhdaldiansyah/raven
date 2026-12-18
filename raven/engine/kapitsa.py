@@ -1,15 +1,18 @@
 """Kapitsa runs the Default model on Apple Silicon (M1 or later, macOS 14 or later).
 
-Raven starts it with MTP speculative decoding (depth 4) on its own pinned MLX 4-bit weights, one slot,
-the 32,768-token context and no SSD cache. Every other model, platform and setting, and every failed
-check or failed start, uses llama.cpp. Measurements are in docs/BENCHMARKS.md.
+Raven starts it with MTP speculative decoding (depth 4) on its own pinned MLX 4-bit weights (not the
+GGUF), one slot, the 32,768-token context and no SSD cache. With the runtime on Auto, every other model,
+platform and setting, and every failed check or failed start, uses llama.cpp; a runtime selected
+explicitly never falls back (raven/engine/server.py). Measurements are in docs/BENCHMARKS.md.
 
 Kapitsa has no /props, /slots, /tokenize or /apply-template (checked on 0.2.45). Raven uses:
 - readiness and capacity: the active /v1/models entry (it also lists Kapitsa's catalog);
 - exact counts: /v1/messages/count_tokens, which matched usage.prompt_tokens for system, multi-turn
   and tool round-trip payloads, with thinking off and on;
 - thinking: chat_template_kwargs on every request, because Kapitsa defaults to thinking on;
-- idle after a cancel: with one slot, a finished one-token request proves the slot is free.
+- idle after a cancel: /health only (raven/engine/control.py).
+Its engine view (/engine/status, /engine/events) reports slots and per-request timings, but needs a key
+from a Unix socket registration that fails when the folder path is long, so Raven does not depend on it.
 """
 import json
 import os
@@ -33,6 +36,11 @@ STAMP = {"tag": f"v{KAPITSA_VERSION}", "asset": KAPITSA_ASSET[0], "sha256": KAPI
 PROFILE = RuntimeProfile(f"kapitsa {KAPITSA_VERSION} mtp{SPEC_DEPTH}", DEFAULT_CONTEXT_SIZE,
                          turn_seconds=600, prompt_reuse=True, runtime_dir=KAPITSA_DIR)
 LABEL = "Qwen3.5-4B (Kapitsa MTP)"
+# What /status reports: the pinned files' own config.json says 4-bit affine, group size 64.
+RUNTIME = f"Kapitsa {KAPITSA_VERSION}"
+CHECKPOINT = "MLX 4-bit (affine, group 64)"
+DECODING = f"MTP depth {SPEC_DEPTH}"
+UNVERIFIED = "The Kapitsa model files are missing or failed SHA-256 verification."
 
 
 def supported_host(system: str | None = None, machine: str | None = None, release: str | None = None) -> bool:
@@ -62,10 +70,17 @@ def model_verified(root: Path | None = None) -> bool:
     return all(runtime.matches(directory / name, sha256, size) for name, (sha256, size) in KAPITSA_FILES.items())
 
 
+def offered(model_name: str) -> bool:
+    """Cheap check for menus: a runtime choice exists (the Default on a supported, installed host)."""
+    return model_name == MODEL_FILE and supported_host() and installed() and model_present()
+
+
 def unavailable(settings: ModelSettings | None, root: Path | None = None) -> str | None:
     """None when these settings start on Kapitsa, else why they use llama.cpp."""
     if settings is None or settings.model != MODEL_FILE:
         return "Kapitsa runs only the Default model."
+    if settings.runtime == "llama.cpp":
+        return "llama.cpp is selected."
     if settings.speculative != "off":
         return "DFlash runs on llama.cpp."
     if settings.reasoning not in ("off", "on"):
@@ -73,9 +88,9 @@ def unavailable(settings: ModelSettings | None, root: Path | None = None) -> str
     if not supported_host():
         return "Kapitsa requires Apple Silicon and macOS 14 or later."
     if not installed(root):
-        return f"Kapitsa {KAPITSA_VERSION} is not installed."
+        return f"Kapitsa {KAPITSA_VERSION} is not installed or its executable is missing."
     if not model_verified(root):
-        return "The Kapitsa model files are missing or failed SHA-256 verification."
+        return UNVERIFIED
     return None
 
 

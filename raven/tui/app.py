@@ -480,7 +480,8 @@ class Terminal:
             limit = min(self.chat.max_tokens, session.context_size // 2)
             label = manager.runtime[3] if manager else self.label
             fragments = _format_model_block(label, limit, self.turns, self.input_tokens,
-                                            self.output_tokens, self.glyphs, session.context_size)
+                                            self.output_tokens, self.glyphs, session.context_size,
+                                            manager.status_lines() if manager else None)
             fragments.append(("class:muted", "  Context: " + session.status() + "\n\n"))
             fragments.append(("class:muted", "  " + _sanitize(self.chat.owner.status()) + "\n"))
             for line in self.chat.tools_status().splitlines():
@@ -488,7 +489,6 @@ class Terminal:
             if manager:
                 if details := manager.startup_status():
                     fragments.append(("class:muted", "  " + _sanitize(details) + "\n"))
-                fragments.append(("class:muted", f"  Reasoning: {manager.settings.reasoning}\n"))
                 if state := manager.speculative_status():
                     fragments.append(("class:muted", "  Speculative: " + _sanitize(state) + "\n"))
                 fragments.append(("class:muted", "  " + performance.summary(manager.running_settings) + "\n\n"))
