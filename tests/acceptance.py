@@ -7,11 +7,18 @@ reasoning and DFlash off, and drives Plain Raven in a pseudo-terminal through th
   cold start, ordinary chat, a checked CSV answer, a denied write, an approved edit,
   cancellation during a reply, the next turn, and a clean exit with no server left running.
 
+--runtime selects auto (the default), kapitsa or llama.cpp in the disposable configuration. --pace N waits
+N seconds before each request, as a person typing would, so Raven's background preparation can finish. With Kapitsa,
+its own per-request report (cached tokens, prefill and decode time, MTP cycles) is read from its engine
+view while Raven runs and added to each gate; Raven itself is not changed for this.
+
 It downloads nothing and leaves your own folder, settings and memory untouched. Prints a JSON
 record; --record FILE also writes it. Model wording varies, so checks look only at facts
 Raven reports deterministically (tool lines, file contents, exit status) plus one-word answers.
 """
 import argparse
+from contextlib import suppress
+from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
@@ -23,6 +30,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = Path.cwd()
@@ -49,7 +57,7 @@ def clone(source: Path, target: Path) -> None:
         shutil.copy2(source, target)
 
 
-def prepare(folder: Path, model_name: str = DEFAULT_MODEL) -> Path:
+def prepare(folder: Path, model_name: str = DEFAULT_MODEL, runtime: str = "auto") -> Path:
     # Tracked and new, unignored files: the working tree as it stands, without local data.
     files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                            cwd=ROOT, check=True, capture_output=True).stdout
@@ -61,15 +69,16 @@ def prepare(folder: Path, model_name: str = DEFAULT_MODEL) -> Path:
     if Path(model_name).name != model_name or model.is_symlink() or not model.is_file():
         raise SystemExit(f"Install the model first: {model} is missing.")
     clone(model, folder / "models" / model_name)
-    for runtime in (*(ROOT / "bin").glob("llama*"), *(ROOT / "bin").glob("kapitsa*")):
-        clone(runtime, folder / "bin" / runtime.name)
+    for binary in (*(ROOT / "bin").glob("llama*"), *(ROOT / "bin").glob("kapitsa*")):
+        clone(binary, folder / "bin" / binary.name)
     (folder / ".raven").mkdir()
     if (ROOT / "models/kapitsa").is_dir():  # Kapitsa runs the Default model where it applies
         clone(ROOT / "models/kapitsa", folder / "models/kapitsa")
     else:  # without it, never stop at the one-time offer
         (folder / ".raven/kapitsa-declined").write_text("declined\n")
     (folder / ".raven/config.json").write_text(json.dumps(
-        {"model": model_name, "reasoning": "off", "speculative": "off"}))
+        {"model": model_name, "reasoning": "off", "speculative": "off",
+         **({"runtime": runtime} if runtime != "auto" else {})}))
     demo = folder / "demo"
     demo.mkdir()
     shutil.copy2(ROOT / "examples/sales.csv", demo / "sales.csv")
@@ -78,8 +87,9 @@ def prepare(folder: Path, model_name: str = DEFAULT_MODEL) -> Path:
 
 
 class Session:
-    def __init__(self, folder: Path, demo: Path):
+    def __init__(self, folder: Path, demo: Path, pace: float = 0.0):
         import pty
+        self.pace = pace
         self.started = time.monotonic()
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
@@ -117,6 +127,7 @@ class Session:
         return time.monotonic()
 
     def turn(self, line: str, limit: float = 300) -> dict:
+        self.read_until(lambda _t: False, self.pace)  # typing time; keep reading the terminal
         sent = self.send(line)
         text, ended = self.read_until(self.at_prompt, limit)
         return {"input": line, "output": text.split("\n", 1)[-1].strip(),
@@ -128,28 +139,75 @@ def server_processes(folder: Path) -> list[str]:
     return [line for line in found.splitlines() if "llama-server" in line or "kapitsa serve" in line]
 
 
-def runtime_tag(folder: Path, model_name: str) -> str:
+class KapitsaObserver:
+    """Kapitsa's own report of every request it finishes, from its engine view (/engine/events).
+
+    The port is in the server's command line and the view's key in its run folder; Raven is not involved."""
+
+    def __init__(self, folder: Path):
+        self.folder, self.requests, self.errors = folder, [], []
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        while True:
+            port = next((int(m[1]) for line in server_processes(self.folder)
+                         if "kapitsa" in line and (m := re.search(r"--port (\d+)", line))), None)
+            key = self.folder / ".raven/kapitsa/run/default.token"
+            if port is not None and key.is_file():
+                try:
+                    self._follow(port, {"Authorization": "Bearer " + key.read_text().strip()})
+                except (OSError, ValueError, HTTPException) as error:
+                    self.errors.append(repr(error)[:200])
+            time.sleep(0.1)
+
+    def _follow(self, port, headers):
+        conn = HTTPConnection("127.0.0.1", port, timeout=None)
+        conn.request("GET", "/engine/events", headers=headers)
+        response, kind = conn.getresponse(), None
+        if response.status != 200:
+            raise ValueError(f"engine view answered HTTP {response.status}")
+        while line := response.readline():
+            line = line.rstrip(b"\r\n")
+            if line.startswith(b"event:"):
+                kind = line[6:].strip()
+            elif line.startswith(b"data:") and kind == b"request_finished":
+                self.requests.append({**json.loads(line[5:]), "at": time.monotonic()})
+
+    def since(self, start: float) -> list[dict]:
+        keep = ("prompt_tokens", "cached_tokens", "queue_ms", "prefill_ms", "decode_ms", "completion_tokens",
+                "tokens_per_second", "finish_reason")
+        return [{k: row.get(k) for k in keep} for row in self.requests if row["at"] > start]
+
+
+def runtime_tag(folder: Path, model_name: str, selected: str) -> str:
+    """The runtime this selection starts; an explicit one never falls back (Auto's fallback is in its output)."""
     from raven.engine import kapitsa, runtime
     from raven.models.registry import ModelSettings
     from raven.setup.assets import LLAMA_TAG
-    if kapitsa.unavailable(ModelSettings(model_name), folder) is None:
+    if kapitsa.unavailable(ModelSettings(model_name, runtime=selected), folder) is None:
         return kapitsa.PROFILE.name
     reason = runtime.optimized_unavailable(folder / "models" / model_name, folder)
     return runtime.optimized().tag if reason is None else LLAMA_TAG
 
 
-def run(record: Path | None, keep: bool, model_name: str = DEFAULT_MODEL) -> int:
-    folder = Path(tempfile.mkdtemp(prefix="raven-acceptance-")).resolve()
-    demo = prepare(folder, model_name)
+def run(record: Path | None, keep: bool, model_name: str = DEFAULT_MODEL, runtime: str = "auto",
+        pace: float = 0.0) -> int:
+    # A short path: Kapitsa registers its engine view through a Unix socket in the folder (at most 104 bytes).
+    folder = Path(tempfile.mkdtemp(prefix="raven-acceptance-", dir="/tmp" if os.path.isdir("/tmp") else None)).resolve()
+    demo = prepare(folder, model_name, runtime)
     revision = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
                               text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                                 capture_output=True, text=True).stdout.strip())
-    session = Session(folder, demo)
-    gates = []
+    session = Session(folder, demo, pace)
+    observer = KapitsaObserver(folder)
+    gates, last = [], [session.started]
 
     def gate(name, passed, detail):
-        gates.append({"gate": name, "passed": bool(passed), **detail})
+        # Requests Kapitsa finished since the previous gate: this gate's turn and any preparation before it.
+        served = {"runtime_requests": observer.since(last[0])} if observer.requests else {}
+        gates.append({"gate": name, "passed": bool(passed), **detail, **served})
+        last[0] = time.monotonic()
 
     text, ready = session.read_until(session.at_prompt, 60)
     gate("cold start to prompt", ready, {"seconds": round(ready - session.started, 2) if ready else None,
@@ -182,6 +240,7 @@ def run(record: Path | None, keep: bool, model_name: str = DEFAULT_MODEL) -> int
     gate("approved edit", operation(edit["output"], "ok", "edit_file") and "Task incomplete" not in edit["output"]
          and content == "The meeting starts at nine.\n", {**edit, "file": content})
 
+    session.read_until(lambda _t: False, session.pace)
     sent = session.send("Write a 500-word story about a lighthouse keeper.")
     _, streaming = session.read_until(lambda t: "◆ ".encode() in t or b"* " in t, 120)
     try:
@@ -216,9 +275,13 @@ def run(record: Path | None, keep: bool, model_name: str = DEFAULT_MODEL) -> int
         "date": time.strftime("%Y-%m-%d"),
         "os": f"macOS {platform.mac_ver()[0]}" if sys.platform == "darwin" else f"{platform.system()} {platform.release()}",
         "machine": platform.machine(), "python": platform.python_version(),
-        "model": model_name, "runtime": runtime_tag(folder, model_name), "reasoning": "off", "dflash": "off",
+        "model": model_name, "selected_runtime": runtime,
+        "runtime": runtime_tag(folder, model_name, runtime), "reasoning": "off", "dflash": "off",
+        "pace_seconds": pace,
         "passed": sum(g["passed"] for g in gates), "total": len(gates), "gates": gates,
     }
+    if observer.errors and not observer.requests:
+        result["observer_errors"] = sorted(set(observer.errors))[:5]
     # Publishable record: no local paths, terminal carriage returns or user names.
     text = json.dumps(result, indent=2, ensure_ascii=False).replace(str(folder), "<folder>").replace("\\r", "")
     text = text.replace(str(Path.home()), "~")
@@ -237,5 +300,9 @@ if __name__ == "__main__":
     parser.add_argument("--record", type=Path, help="also write the JSON record to this file")
     parser.add_argument("--keep", action="store_true", help="keep the disposable folder for inspection")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="GGUF file in models/ (default: the Default)")
+    parser.add_argument("--runtime", default="auto", choices=("auto", "kapitsa", "llama.cpp"),
+                        help="runtime selection saved in the disposable configuration (default: auto)")
+    parser.add_argument("--pace", type=float, default=0.0, metavar="N",
+                        help="seconds to wait before each request, like a person typing (default: 0)")
     options = parser.parse_args()
-    raise SystemExit(run(options.record, options.keep, options.model))
+    raise SystemExit(run(options.record, options.keep, options.model, options.runtime, options.pace))
