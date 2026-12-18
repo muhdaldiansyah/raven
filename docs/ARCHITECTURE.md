@@ -13,14 +13,14 @@ How Raven is put together, and the contracts that hold it together.
 
 ## Overview
 
-Raven is a Python application with no required third-party Python packages. One process owns the terminal, the conversation and at most one local inference server: a llama.cpp `llama-server` bound to `127.0.0.1` with its web UI disabled. Everything Raven can do beyond generating text runs as ordinary Python code that the model can only *propose*; Raven validates, authorizes, executes and verifies each proposal itself.
+Raven is a Python application with no required third-party Python packages. One process owns the terminal, the conversation and at most one local inference server bound to `127.0.0.1`: a llama.cpp `llama-server` with its web UI disabled, or Kapitsa for the Default on Apple Silicon. Everything Raven can do beyond generating text runs as ordinary Python code that the model can only *propose*; Raven validates, authorizes, executes and verifies each proposal itself.
 
 ```mermaid
 flowchart LR
     U([You]) --> T[Terminal<br/>full UI or Plain]
     T --> C[Conversation context<br/>fit · compact · recover]
     M[(Opt-in memory<br/>local SQLite)] -. records .-> C
-    C --> L[Local model<br/>one llama-server on 127.0.0.1]
+    C --> L[Local model<br/>one llama-server or Kapitsa on 127.0.0.1]
     L -- reply --> T
     L -- tool proposal --> V[Validate<br/>arguments · target · workspace]
     V --> A{Authorize<br/>grant or y/n}
@@ -79,6 +79,7 @@ Completed turns stay in memory across a model switch and are revalidated with th
 
 | Model and host | Runtime | DFlash |
 | --- | --- | --- |
+| Verified Default on Apple Silicon with macOS 14 or later, reasoning Off or On, and Kapitsa with its verified model installed | Kapitsa 0.2.45 with MTP drafting (depth 4); the rows below if it fails to start | Off + DFlash runs on llama.cpp |
 | Verified Default on Apple Silicon with the verified optimized runtime | `b13368` (llama.cpp v1.2.0) with Metal Flash Attention | Optional with reasoning Off and a verified draft |
 | Verified Default when the optimized runtime is unavailable or on other hosts | `b13041` | Unavailable |
 | Other models, including `qwen4exp` | `b13041` | Unavailable |
@@ -86,6 +87,8 @@ Completed turns stay in memory across a model switch and are revalidated with th
 Every other platform, including Windows, stays on `b13041`: llama.cpp v1.2.0 publishes no macOS x86_64 build, and Ora's replies changed under a newer runtime. Friends messaging between a Mac and a Windows PC does not depend on matching llama.cpp builds. Distributed RPC inference is retired; if it is ever restored from history, both ends must run the same build, which is `b13041` on Windows.
 
 Raven uses the loaded GGUF's chat template. It reads the effective context and explicit capability flags from llama.cpp `/props`. Missing flags remain unknown. When `supports_tool_calls` is false but `supports_tools` is true, the template shows the tools to the model and llama.cpp cannot parse its calls. Raven then reads one call from the reply text: exactly `<tool_call>{"name": ..., "arguments": {...}}</tool_call>`, or that object alone or in a one-item list. Such a call is kept in the step history as the model's own text, because such a template can drop an assistant message's `tool_calls` (SmolLM3's does). A template that reports neither blocks interactive and one-shot workspace generation. Advertising tool support cannot establish that a model chooses valid calls. Raven validates every call before dispatch, whether llama.cpp or Raven parsed it.
+
+**Kapitsa.** Raven starts `kapitsa serve` on its pinned model folder (`models/kapitsa/`) with one slot, 32,768 tokens, no SSD cache, no update checks and its own `KAPITSA_HOME` in `.raven/kapitsa/`. Kapitsa has no `/props`, `/slots`, `/tokenize` or `/apply-template`. Raven reads the served model and the context Kapitsa fitted from `/v1/models` and ignores the catalog's inactive entries. It counts tokens with `/v1/messages/count_tokens`, which matched chat `usage.prompt_tokens` in 6 of 6 checks with and without thinking and tool round-trips. Every request carries `chat_template_kwargs.enable_thinking`. After a cancel Raven checks only `/health`: Kapitsa stops a request when its client disconnects and queues the next one behind it, while any request that waits for the slot would replace its cached conversation. A Kapitsa failure after readiness is handled like any server failure; Raven does not switch runtimes during a session. The response footer shows no decode speed on Kapitsa yet.
 
 Raven manages one loopback server per installation and cleans it up on exit. It stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. The `qwen4exp` profile uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure.
 

@@ -10,9 +10,14 @@ Raven does not redistribute the components below. Setup downloads them from the 
 |---|---|---|---|
 | llama.cpp (base `b13041` and optional `b13368` for the verified Default on Apple Silicon) | local inference server | https://github.com/ggml-org/llama.cpp (tag `b13368` = `v1.2.0` @ `7b923e60af99239b876f33c192b736623ab573cf`) | MIT. [MIT license text](#llamacpp-mit-license), "Copyright (c) 2023-2026 The ggml authors" |
 | Qwen3.5-4B Q4_K_M GGUF (Default model) | chat model | `ggml-org/Qwen3.5-4B-GGUF` @ `8d43d974efc48399cb58957ad49c8b26bf5a109c`, from `Qwen/Qwen3.5-4B` (Qwen team, Alibaba Cloud) | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
+| Kapitsa 0.2.45 (optional, Apple Silicon with macOS 14 or later) | local inference server for the Default | https://github.com/nace-ai/kapitsa release `v0.2.45`, asset `kapitsa-0.2.45-darwin-arm64.tar.gz` (SHA-256 `ed5dc8906ec430cf79f9710ba1df143581aaa930082365c015ecd543bcfaa836`) | Apache-2.0, "Copyright 2026 Nace AI". The archive carries its LICENSE and its own THIRD_PARTY_NOTICES |
+| Qwen3.5-4B MLX 4-bit KQuant (with Kapitsa) | chat model | `nace-ai/Qwen3.5-4B-MLX` @ `9f7d3278cdab59ea0d8c23c25f89987b36e8cd89` (Nace AI's quantization of `Qwen/Qwen3.5-4B`), fetched by `kapitsa pull 4b` | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
+| Qwen3.5-4B MTP head (with Kapitsa) | speculative drafting | the `mtp.*` weights of `Qwen/Qwen3.5-4B` @ `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`, extracted by `kapitsa pull` | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
 | Qwen3.5-4B DFlash draft, Q4_K_M GGUF (optional, `python3 -m raven.setup.installer --dflash`) | speculative decoding draft | `Anbeeld/Qwen3.5-4B-DFlash-GGUF` @ `a79bafa7f383f8627f925250f547fe1ebbc43ff6` (a GGUF quantization by Anbeeld of `z-lab/Qwen3.5-4B-DFlash` @ `9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf`, by z-lab; DFlash, arXiv:2602.06036; derived from `Qwen/Qwen3.5-4B`) | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
 
-The GGUF files are modified forms (converted and quantized) of the original models. None of the
+`kapitsa pull` also fetches `z-lab/Qwen3.5-4B-DFlash` @ `9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf`; Raven deletes it unused.
+
+The GGUF and MLX files are modified forms (converted and quantized) of the original models. None of the
 upstream repositories ships a NOTICE file. The Apache-2.0 text below is the text as
 published in `Qwen/Qwen3.5-4B` @ `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`.
 

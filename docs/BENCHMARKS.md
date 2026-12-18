@@ -10,6 +10,7 @@ Unless stated otherwise, live measurements come from one MacBook Air M2 with 16 
 - [Qualification status](#qualification-status)
 - [Startup and response latency](#startup-and-response-latency)
 - [DFlash](#dflash)
+- [Kapitsa](#kapitsa)
 - [Documents](#documents)
 - [Peer networking](#peer-networking)
 - [Web lookups](#web-lookups)
@@ -172,6 +173,37 @@ The prepared run spent 5.97 s on background prefill. The first request reused 1,
 ## DFlash
 
 The tested M2 ran some code and JSON faster with DFlash and some prose and Indonesian/Malay slower. Under `b13368`, DFlash output equivalence beyond a smoke check is not qualified; see the known limitation in [Architecture](ARCHITECTURE.md#inference-runtime). These observations come from an earlier private study (InferLab EXP-002) whose raw records are not public; treat them as background until a public rerun exists. DFlash stays off by default.
+
+## Kapitsa
+
+Kapitsa 0.2.45 runs the Default on Apple Silicon ([Architecture](ARCHITECTURE.md#inference-runtime)). Both runs below used the M2, macOS 27.2.1, Python 3.15.2, revision `100e56a`, reasoning off and a 32,768-token context: [Kapitsa with MTP drafting](../benchmarks/results/2026-12-18-acceptance-qwen3.5-4b-kapitsa-m2.json) and [llama.cpp `b13368`](../benchmarks/results/2026-12-18-acceptance-qwen3.5-4b-llama-m2.json), the latter with the Kapitsa model moved aside (its only local change is the untracked Kapitsa record). One run each.
+
+| Gate | Kapitsa | llama.cpp |
+| --- | ---: | ---: |
+| Startup | 0.21 s | 0.23 s |
+| First question, including model load | 10.87 s | 20.90 s |
+| CSV | 6.42 s | 8.41 s |
+| Declined write | 1.40 s | 10.50 s |
+| Approved edit | 4.48 s | 5.37 s |
+| First text before the cancel | 1.85 s | 9.34 s |
+| Recovery after the cancel | 2.10 s | 0.54 s |
+| Gates passed | 8/8 | 8/8 |
+
+**Open: tool-use detours.** Both runtimes reached the correct results. In Kapitsa's CSV and edit turns the model first guessed `demo/…` paths and misused `calculate`, with four and two failed operations ending in *Task completion unverified*; llama.cpp's same turns had none. A second Kapitsa run on the same code repeated them exactly, and an earlier one had a single failed `calculate`. The chat templates are byte-identical, so the difference comes from the weights (MLX 4-bit KQuant against GGUF Q4_K_M) and decoding numerics. Two turns cannot rank the two quantizations; a larger tool-use comparison is still to be run.
+
+**Open: recovery after a cancel** took 2.10 s against 0.54 s. Kapitsa reports no slot state, so Raven checks only `/health` instead of sending a request that would replace the cached conversation (5.67 s with such a request); the remaining cost is not yet explained.
+
+An earlier runtime evaluation on 18 December 2026 compared the two on the same M2, one run per case, starting each case on a cool chip:
+
+| Measure | llama.cpp Q4_K_M | Kapitsa MTP |
+| --- | ---: | ---: |
+| Decode, Indonesian / prose / code (tok/s) | 24.6 / 24.3 / 24.5 | 31.9 / 42.3 / 65.8 |
+| Decode after about 3 minutes of sustained load (tok/s) | 13–16, throttled at a die temperature of 88 °C | about 20 Indonesian, 30 prose, 41–48 code |
+| Prefill of an 8K-token prompt | 26.1 s | 13.2–14.3 s |
+| Raven's quality cases (`benchmarks/cases.json`) | 22/24 (17 December record) | 22/24, tools 20/20 |
+| GPU allocation | 4.1 GB | 3.6 GB |
+
+Kapitsa's DFlash drafter decoded code and JSON faster than MTP but Indonesian slower (23.4 tok/s), so Raven runs MTP only. Not measured: medians, other Macs, Kapitsa without drafting under load. The evaluation's raw records are kept outside this repository and are not published.
 
 ## Documents
 

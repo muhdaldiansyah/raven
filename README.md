@@ -32,7 +32,7 @@ python3 run.py
 ```
 
 - **Python 3.12 or later** and Git are all you need to start. On Windows, use `python run.py`.
-- A fresh installation opens offline without a model. Enter **`/model`** to install one. Raven lists the llama.cpp runtime and the recommended Qwen3.5-4B model (about 3 GB), asks before downloading, and verifies the runtime and model downloads by size and SHA-256. To use your own model, put a trusted chat GGUF file in `models/`.
+- A fresh installation opens offline without a model. Enter **`/model`** to install one. Raven lists the llama.cpp runtime and the recommended Qwen3.5-4B model (about 3 GB), asks before downloading, and verifies the runtime and model downloads by size and SHA-256. On Apple Silicon with macOS 14 or later it also lists [Kapitsa](docs/USAGE.md#kapitsa), an optional faster runtime for that model (about 4.6 GB to download, 3.1 GB kept). To use your own model, put a trusted chat GGUF file in `models/`.
 - The **full-screen terminal UI** and the optional document and code-check packages come from `python3 run.py --setup`. Raven uses the Plain terminal when they are missing. Running `--setup` again offers any optional package that is still missing, for example after an interrupted install. Everything installs inside the Raven folder.
 
 ## Your first task
@@ -137,9 +137,9 @@ Command-line options: `--workspace DIR`, `--setup`, `--messaging-only`, `--csv`,
 | **Recommended** | Qwen3.5-4B Q4_K_M (about 3 GB), downloaded on request and verified by SHA-256, with a 32,768-token context. This is the configuration tested live on the reference Mac. |
 | **Installed** | Every complete GGUF in `models/`, listed by file name. Your own models get basic file and header checks and an 8,192-token context. Without a valid selection Raven prefers the starter, then the first eligible local model. |
 
-Raven runs one [llama.cpp](https://github.com/ggml-org/llama.cpp) server at a time on `127.0.0.1`. It uses build `b13041` everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon. A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
+Raven runs one inference server at a time on `127.0.0.1`. [llama.cpp](https://github.com/ggml-org/llama.cpp) build `b13041` runs everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon. Where it is installed on Apple Silicon with macOS 14 or later, [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 runs the recommended model instead, and Raven falls back to llama.cpp if Kapitsa fails to start. A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
 
-You need about 3 GB of disk for the recommended model and runtime. Raven and the server used about 4.3 GiB of memory with it loaded on the reference Mac.
+You need about 3 GB of disk for the recommended model and runtime, plus 3.1 GB for Kapitsa. Raven and the server used about 4.3 GiB of memory with it loaded on the reference Mac.
 
 ## Contribute
 
@@ -164,4 +164,4 @@ On macOS or Linux, run `python3 -B -m unittest discover -s tests` without a mode
 
 ## License
 
-Raven is licensed under the [Apache License 2.0](LICENSE). It downloads llama.cpp (MIT), the Qwen3.5-4B model (Apache-2.0) and optional Python packages from pinned upstream sources and does not redistribute them. Each keeps its own license. Sources, attributions and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Raven is licensed under the [Apache License 2.0](LICENSE). It downloads llama.cpp (MIT), Kapitsa (Apache-2.0) on Apple Silicon, the Qwen3.5-4B model (Apache-2.0) and optional Python packages from pinned upstream sources and does not redistribute them. Each keeps its own license. Sources, attributions and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

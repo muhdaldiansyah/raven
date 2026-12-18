@@ -1,0 +1,76 @@
+{
+  "raven": "100e56a",
+  "date": "2026-12-18",
+  "os": "macOS 27.2.1",
+  "machine": "arm64",
+  "python": "3.15.2",
+  "model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "runtime": "kapitsa 0.2.45 mtp4",
+  "reasoning": "off",
+  "dflash": "off",
+  "passed": 8,
+  "total": 8,
+  "gates": [
+    {
+      "gate": "cold start to prompt",
+      "passed": true,
+      "seconds": 0.21,
+      "output": "Raven (Qwen3.5-4B-Q4_K_M.gguf selected)\nWorkspace: <folder>/demo\nRaven may list, search and read files here without asking. Writes, deletes and commands ask first. /chat turns tools off.\nPreparing local AI in the background. Use /status for progress.\nType /help for commands.\n\n❯"
+    },
+    {
+      "gate": "ordinary chat (includes model load)",
+      "passed": true,
+      "input": "Reply with exactly the word READY and nothing else.",
+      "output": "Loading model…\n◆ READY\n\n10.87s total | 10.80s TTFT | 1823 in | 2 out\n\n❯",
+      "seconds": 10.87
+    },
+    {
+      "gate": "checked CSV answer",
+      "passed": true,
+      "input": "Total grams by region in sales.csv.",
+      "output": "✗ query_csv  analyze demo/sales.csv: Path does not exist: demo/sales.csv\n  ✗ list_files  list demo: Path does not exist: demo\n  ✓ list_files  list .\n  ✓ query_csv  sales.csv data(region TEXT, grams NUMBER), 3 rows\n  ✓ query_csv  sales.csv · SELECT region, SUM(grams) FROM data GROUP BY region · 3/3 rows before\n               grouping\n               E1 = 0.3  E2 = 3.7\n  ✗ calculate  Use numbers from the current question exactly once, IDs like E1 of Raven's exact\n               results, and only +, - or *. For CSV values use query_csv with an aggregate view.\n  ✗ calculate  Use numbers from the current question exactly once, IDs like E1 of Raven's exact\n               results, and only +, - or *. For CSV values use query_csv with an aggregate view.\n◆ Based on the CSV data in sales.csv, the total grams by region are:\n- Lab: 0.3 grams\n- Home: 3.7 grams\n\n▲ Earlier operation (query_csv) unsuccessful. Earlier operation (list_files) unsuccessful. Earlier\n  operation (calculate) unsuccessful. Last operation (calculate) unsuccessful. Task completion\n  unverified.\n\n6.42s total | 6.42s TTFT | 2477 in | 234 out\n\n❯",
+      "seconds": 6.42,
+      "extra_failed_operation": true
+    },
+    {
+      "gate": "denied write leaves no file",
+      "passed": true,
+      "input": "Create a file named denied.txt containing the word hello.",
+      "output": "[APPROVAL] Create 'denied.txt' once in '<folder>/demo'?\n  content = 'hello'\n  Includes checking local verification settings (.raven-verify.json).\nAllow this action? [y/N]:",
+      "seconds": 1.4,
+      "approval": {
+        "input": "n",
+        "output": "▲ write_file  Denied: Create 'denied.txt' once in\n                '<folder>/\n                demo'?\n◆ Skipped that action. What would you like me to do next?\n\n1.41s total | 1.41s TTFT | 1984 in | 40 out\n\n❯",
+        "seconds": 0.01
+      }
+    },
+    {
+      "gate": "approved edit",
+      "passed": true,
+      "input": "In notes.txt, replace the misspelled word Teh with The.",
+      "output": "✗ read_file  read demo/notes.txt: Path does not exist: demo/notes.txt\n  ✗ list_files  list demo: Path does not exist: demo\n  ✓ list_files  list .\n  ✓ read_file  read notes.txt:1-1\n\n[APPROVAL] Edit 'notes.txt' once in '<folder>/demo'?\n  old_text = 'Teh meeting starts at nine.'\n  new_text = 'The meeting starts at nine.'\n  Includes checking local verification settings (.raven-verify.json).\nAllow this action? [y/N]:\n✓ edit_file  edit notes.txt\n◆ Done.\n\n▲ Workspace verification — Files modified: notes.txt. Syntax: NOT_RUN. Static analysis: NOT_RUN.\n  Dependency restrictions: NOT_RUN. Configured checks: NOT_RUN. No current project-configured\n  verification result. Earlier operation (read_file) unsuccessful. Earlier operation (list_files)\n  unsuccessful. Task completion unverified.\n\n4.99s total | 4.99s TTFT | 2485 in | 159 out\n\n❯",
+      "seconds": 4.48,
+      "file": "The meeting starts at nine.\n"
+    },
+    {
+      "gate": "cancel during reply",
+      "passed": true,
+      "seconds_to_first_text": 1.85,
+      "seconds_cancel_to_prompt": 0.0,
+      "output": "^C\n[Incomplete response]\nCancelled.\n❯"
+    },
+    {
+      "gate": "next turn after cancellation",
+      "passed": true,
+      "input": "What is the capital of France? Answer with one word.",
+      "output": "◆ Paris\n\n2.10s total | 1.98s TTFT | 2193 in | 2 out\n\n❯",
+      "seconds": 2.1
+    },
+    {
+      "gate": "clean exit, no server left",
+      "passed": true,
+      "exit_status": 0,
+      "servers": []
+    }
+  ]
+}

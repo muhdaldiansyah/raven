@@ -43,9 +43,9 @@ Raven starts in Plain when the optional full terminal UI (`prompt_toolkit` 3.0.5
 | --- | --- |
 | `python3 run.py --setup` | What `/model` would install, plus the full terminal UI, Pyflakes and the document packages in `.raven/`. Running it again offers each optional package that is still missing; declining optional packages still starts Raven. |
 | `/online` (alias: `/talk`) | Iroh 1.2.0 from PyPI into `.raven/`, using pip and pinned wheel hashes. An existing compatible installation or the previous `.raven/peers-env` can be reused without activation. |
-| `/model` | Missing llama.cpp runtime, optional Apple Silicon optimization in `bin/llama-b13368/` and, if needed, the Default Qwen3.5-4B Q4_K_M in `models/` (about 3 GB). A damaged Default may be offered for repair. |
+| `/model` | Missing llama.cpp runtime, optional Apple Silicon optimization in `bin/llama-b13368/` and, if needed, the Default Qwen3.5-4B Q4_K_M in `models/` (about 3 GB). With the Default on Apple Silicon with macOS 14 or later, also the optional [Kapitsa](#kapitsa) runtime and its copy of the model (about 4.6 GB to download, 3.1 GB kept). A damaged Default may be offered for repair. |
 
-Raven checks sizes and pinned SHA-256 values on runtime and model downloads. Verified files replace staged copies atomically. Cancel with Ctrl+C or Esc in the full UI. A blocked download can take until the current read times out. Retry the command to resume a partial runtime or model download. A declined or failed setup leaves peer controls available. For missing pip, install it with your Python distribution. Raven never installs drivers, system packages or global Python packages.
+An installation that already has the Default is asked once at start whether to add Kapitsa; `python3 run.py --setup` asks again. Raven checks sizes and pinned SHA-256 values on runtime and model downloads. Verified files replace staged copies atomically. Cancel with Ctrl+C or Esc in the full UI. A blocked download can take until the current read times out. Retry the command to resume a partial runtime or model download. A declined or failed setup leaves peer controls available. For missing pip, install it with your Python distribution. Raven never installs drivers, system packages or global Python packages.
 
 A saved selection is kept. Fix missing or unreadable custom files in `models/` or choose another model with `/model`. Office and PDF tools load installed packages on demand. Missing Pyflakes checks report `NOT_RUN`. Pipes, `--csv`, `--csv-calc`, `--edit` and prompt arguments never ask or download. They report incomplete setup on stderr.
 
@@ -66,6 +66,7 @@ python3 -m raven.setup.installer --dflash
 - `--dry-run` shows the resolved downloads, checksums, and installation paths without writing files.
 - `--force` reinstalls the pinned runtime and refreshes the installed Default weights, for example after a SHA-256 mismatch.
 - `--dflash` installs the optional 381 MB draft on Apple Silicon. See [DFlash](#dflash).
+- `--no-kapitsa` skips [Kapitsa](#kapitsa) when the installer sets up the Default on Apple Silicon.
 - `--run` launches Raven after setup.
 
 Without options it verifies the pinned runtimes and the Default by SHA-256, downloads the Default (about 3 GB) when no eligible local model is present, and installs the terminal UI, Pyflakes and the document packages in `.raven/`.
@@ -172,6 +173,10 @@ Choose Off, Auto, or On reasoning where supported. Auto follows the runtime temp
 The Default runs with a 32,768-token context; other models run with 8,192 tokens. The `qwen4exp` profile for the Qwen4 Ora model uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
 
 Raven stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. If a selected model fails to load, use `/model` to choose an alternative. Full setup can offer Default for that session.
+
+### Kapitsa
+
+On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it: the same Qwen3.5-4B, quantized to MLX 4-bit, with multi-token-prediction drafting. On the M2 it decoded 1.3–2.7 times as fast as llama.cpp and answered the first question, including the model load, in about half the time ([Benchmarks](BENCHMARKS.md#kapitsa), which also records the open questions). Reasoning Off and On run there. Auto, Off + DFlash, other models and other hosts use llama.cpp. If Kapitsa is missing, damaged or fails to start, Raven says so and uses llama.cpp. Its files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. To return to llama.cpp, delete them and decline the offer at the next start.
 
 ### DFlash
 
