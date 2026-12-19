@@ -59,6 +59,18 @@ python3 -B benchmarks/document_understanding/run.py --runtime llama.cpp --projec
 
 For an initial live smoke, add `--document ecma404` and use a fresh run name. For paired memory measurements, use separate process launches over the same document with `--arms A` and `--arms C`, passing the projector only to the llama.cpp C run. Repeat in reverse order. Use the regular A–D comparison to compare quality with one loaded checkpoint. Add `--split held-out` and fetch with the same split only after freezing thresholds and method configuration. The probe is development-only.
 
+### Linux functional checks
+
+Raven's installer provisions the pinned Linux llama.cpp build and Qwen3.5-4B Q4_K_M. With the pinned projector available locally, the same harness checks answer generation, image handling and context accounting on Linux. Use the Linux runs for functional checks and keep their measurements separate from MacBook and Kapitsa qualification.
+
+```sh
+python3 -B -m raven.setup.installer --no-kapitsa
+python3 -B benchmarks/document_understanding/audit.py fetch
+python3 -B benchmarks/document_understanding/run.py --runtime llama.cpp --threads 4 \
+  --projector /path/to/mmproj-Qwen3.5-4B-Q8_0.gguf \
+  --document ecma404 --case JS1 --out benchmarks/document_understanding/runs/linux-smoke
+```
+
 | Arm | Input |
 | --- | --- |
 | A | Raven's existing authorized chat agent. The policy auto-approves only reads of the designated PDF, and Raven chooses the range and whether to read again. All generation requests are captured after context fitting. |

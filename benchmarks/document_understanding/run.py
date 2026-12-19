@@ -1,4 +1,4 @@
-"""Run the Raven PDF experiment against one installed Qwen3.5-4B on Apple Silicon."""
+"""Run the Raven PDF experiment against one installed Qwen3.5-4B."""
 import argparse
 from contextlib import contextmanager, nullcontext
 import csv
@@ -165,16 +165,20 @@ def read_policy(name):
 
 
 @contextmanager
-def runtime_for(engine, projector):
+def runtime_for(engine, projector, threads):
     settings = ModelSettings(MODEL_FILE, reasoning="off", speculative="off", runtime=engine)
     original = server._server_command
 
     def build(*args, **kwargs):
         command, env, label, profile = original(*args, **kwargs)
-        return command + ["--mmproj", str(projector)], env, label, profile
+        if projector:
+            command.extend(("--mmproj", str(projector)))
+        if threads:
+            command.extend(("--threads", str(threads), "--threads-batch", str(threads)))
+        return command, env, label, profile
 
     with workspace_lock() as lock:
-        module = patch.object(server, "_server_command", build) if projector else nullcontext()
+        module = patch.object(server, "_server_command", build) if projector or threads else nullcontext()
         with module, server._managed_server_locked(lock, settings=settings, verify_default=True) as running:
             yield running
 
@@ -188,6 +192,13 @@ def peak_rss(pid, stopped, reading):
 
 
 def memory_status():
+    if platform.system() == "Linux":
+        report = {}
+        for file in (Path("/proc/meminfo"), Path("/proc/pressure/memory"),
+                     Path("/sys/fs/cgroup/memory.current"), Path("/sys/fs/cgroup/memory.max")):
+            if file.is_file():
+                report[str(file)] = file.read_text().strip()
+        return report
     readings = {}
     for key, command in {"swap": ["/usr/sbin/sysctl", "-n", "vm.swapusage"],
                          "pressure": ["/usr/bin/memory_pressure", "-Q"]}.items():
@@ -351,23 +362,30 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", choices=("llama.cpp", "kapitsa"), required=True)
     parser.add_argument("--projector", type=Path, help="Local matching llama.cpp Qwen3.5-4B projector GGUF")
+    parser.add_argument("--threads", type=int, help="Optional llama.cpp decode and batch thread count")
     parser.add_argument("--corpus", type=Path, default=HERE / "corpus")
     parser.add_argument("--out", type=Path, required=True, help="Fresh directory under benchmarks/document_understanding/runs")
     parser.add_argument("--split", choices=("development", "held-out"), default="development")
     parser.add_argument("--arms", default=ARMS)
     parser.add_argument("--document", help="One benchmark document ID for a smoke run")
+    parser.add_argument("--case", help="One question ID from the selected development document for a smoke run")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
         parser.error("--arms must contain unique letters A, B, C, or D")
     if args.probe and (args.split != "development" or not any(arm in args.arms for arm in "CD")):
         parser.error("--probe requires development and a visual arm")
+    if args.case and (not args.document or args.split != "development"):
+        parser.error("--case requires --document and the development split")
     if args.runtime == "kapitsa" and args.projector:
         parser.error("--projector applies to llama.cpp")
+    if args.threads is not None and (args.runtime != "llama.cpp" or args.threads < 1):
+        parser.error("--threads requires a positive count and llama.cpp")
     if args.runtime == "llama.cpp" and any(arm in args.arms for arm in "CD") and not args.projector:
         parser.error("llama.cpp image arms require --projector")
-    if platform.system() != "Darwin" or platform.machine() != "arm64":
-        parser.error("Live inference is local to the Apple Silicon target. Use audit.py to check extraction on Linux.")
+    mac = platform.system() == "Darwin" and platform.machine() == "arm64"
+    if not mac and not (platform.system() == "Linux" and args.runtime == "llama.cpp"):
+        parser.error("Use llama.cpp on Linux or llama.cpp/Kapitsa on Apple Silicon")
     args.out = args.out.resolve()
     if not args.out.is_relative_to(HERE / "runs"):
         parser.error("--out must be under the ignored runs directory")
@@ -386,20 +404,25 @@ def main():
     with cases.open(newline="") as source:
         questions = {doc["id"]: [] for doc in docs}
         for row in csv.DictReader(source, delimiter="\t"):
-            if row["document"] in questions:
+            if row["document"] in questions and args.case in (None, row["id"]):
                 questions[row["document"]].append({key: row[key] for key in ("id", "question")})
+    if any(not cases for cases in questions.values()):
+        parser.error("--case does not match the selected development document")
     if any(arm in args.arms for arm in "CD") and not shutil.which("pdftoppm"):
         parser.error("Install Poppler to run image arms; pdftoppm was not found")
     args.out.mkdir(parents=True)
     metadata = {"split": args.split, "arms": args.arms, "documents": [doc["id"] for doc in docs],
+                "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
                 "manifest_sha256": digest(HERE / "manifest.json"), "cases_sha256": digest(cases),
-                "platform": platform.platform(), "python": platform.python_version(), "max_output": MAX_OUTPUT,
+                "platform": platform.platform(), "machine": platform.machine(), "python": platform.python_version(),
+                "host_class": "apple_silicon" if mac else "linux_functional",
+                "threads": args.threads, "max_output": MAX_OUTPUT,
                 "temperature": 0, "seed": 271828, "cache_prompt_requested": False,
                 "checkpoint_sha256": MODEL_SHA256 if args.runtime == "llama.cpp" else KAPITSA_FILES["model.safetensors"][0],
                 "projector_sha256": projector_hash, "memory_before": memory_status()}
-    with runtime_for(args.runtime, args.projector) as running, (args.out / "rows.jsonl").open("w") as output:
+    with runtime_for(args.runtime, args.projector, args.threads) as running, (args.out / "rows.jsonl").open("w") as output:
         port, _, child, _ = running.connection
         metadata.update(identity=asdict(running.identity), profile=asdict(running.profile),
                         effective_context=control._runtime_capabilities(port).context,
