@@ -1,0 +1,8 @@
+# Frozen source selection
+
+Selected before any generation. The European Central Bank's consolidated weekly financial statement as at 14 December 2001 is a public document from a different publisher. The complete Assets panel on physical page 3 supplies a same-table pair. Asset item 5.1 has a nonzero negative weekly difference and an independently verifiable balance. Item 2.2 names an external-loans component but gives no standalone figure. The input excludes the liabilities panel, the narrative and the prior-week PDF in both conditions.
+
+- Primary source https://www.ecb.europa.eu/press/pdf/wfs/2001/fs011214en.pdf, SHA-256 `c1f82fe987d920758a20663200778585bb1e90cc27d11ac2db63b4aa5033da26`.
+- Independent prior-week check https://www.ecb.europa.eu/press/pdf/wfs/2001/fs011207en.pdf, SHA-256 `cd1977ed8f616a32aa6cec376fe804fcb8a05e4d9c7a91757f15673f667d2ea2`.
+- Both physical third pages were rendered and checked visually. The unit is EUR millions. The December 14 table shows 134,001 and −5,000 for main refinancing operations. The December 7 table confirms 139,001. December 14 minus December 7 is −5,000 for this row. Item 2.2 reports 232,490 as the pooled December 14 balance and −1,908 as its change. The named components share those two cells. No standalone external-loans value appears in item 2.2.
+- The C-repeat text preserves the Assets panel's ordering, row numbers, unlabeled subtotals, headings, all signed cells and the rounding note. Original headers repeat at every numeric cell in both conditions. The suffix repeats only the two existing item 5.1 cells and their labels. The prior-week check and answer key never enter the requests.

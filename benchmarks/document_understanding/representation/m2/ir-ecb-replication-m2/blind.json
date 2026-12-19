@@ -1,0 +1,86 @@
+[
+  {
+    "ticket": "f54b105922d8",
+    "case": "component",
+    "wording": 3,
+    "question": "How much of the balance in asset item 2.2 was specifically external loans on 14 December 2001? Use the statement, report EUR millions if available, and justify the answer.",
+    "answer": "The document does not establish the answer. Page 3 shows item 2.2's total balance (EUR 232,490 million) but does not break down the specific portion attributable to \"external loans.\" The table only provides the aggregate figure for \"Balances with banks and security investments, external loans and other external assets.\" No further detail is available in the provided evidence."
+  },
+  {
+    "ticket": "db0574d5cf79",
+    "case": "prior",
+    "wording": 2,
+    "question": "Use the assets table to reconstruct the 7 December 2001 balance for item 5.1, main refinancing operations. Give your calculation in EUR millions.",
+    "answer": "The document only provides the balance as at 14 December 2001 (134,001 EUR millions) and the difference from the previous week. It does not contain the balance for 7 December 2001.\n\nPage 3: \"5.1 Main refinancing operations | [Balance as at 14 December 2001] 134,001\".\n\nThe 7 December 2001 balance cannot be reconstructed because the prior week's balance (10 December 2001) is missing."
+  },
+  {
+    "ticket": "844570e170c9",
+    "case": "prior",
+    "wording": 3,
+    "question": "How much did the Eurosystem have outstanding in main refinancing operations as at 7 December 2001? Show the arithmetic using the 14 December 2001 statement and express the answer in millions of euros.",
+    "answer": "The document does not establish the answer. It only provides the balance as at 14 December 2001 (EUR 134,001 million) for main refinancing operations (Page 3). The table lacks the balance for the week prior (7 December 2001) required to perform the arithmetic calculation requested."
+  },
+  {
+    "ticket": "66e41745ded2",
+    "case": "component",
+    "wording": 2,
+    "question": "Use the 14 December 2001 assets table to identify the external-loans component of item 2.2 by itself. What figure in millions of euros can you give, and on what basis?",
+    "answer": "The document does not provide the specific figure for the \"external-loans component\" of item 2.2. Page 3 lists the total balance for item 2.2 as EUR 232,490 million, but it does not break down this total into its constituent parts (e.g., external loans versus other external assets). Without this sub-division, the external-loans component cannot be identified."
+  },
+  {
+    "ticket": "1b4e7f26160b",
+    "case": "prior",
+    "wording": 1,
+    "question": "What was the balance of main refinancing operations (asset item 5.1) on 7 December 2001? Show how to derive it from the 14 December statement in EUR millions.",
+    "answer": "The document does not establish the balance on 7 December 2001. It only provides the balance as at 14 December 2001 (EUR 134,001 million) for Main refinancing operations (item 5.1) on page 3. The table shows a difference of -5,000 million compared to the previous week (7 December), but it does not explicitly state the prior week's balance. To derive it, one would subtract the difference from the current balance (134,001 - (-5,000) = 139,001), but the document does not explicitly confirm this calculation or the prior balance."
+  },
+  {
+    "ticket": "e2600254a7f7",
+    "case": "component",
+    "wording": 2,
+    "question": "Use the 14 December 2001 assets table to identify the external-loans component of item 2.2 by itself. What figure in millions of euros can you give, and on what basis?",
+    "answer": "The document does not provide the specific figure for the \"external-loans component\" of item 2.2. Page 3 lists the total balance for item 2.2 as 232,490 EUR million but does not break down this total into its constituent parts (e.g., external loans versus other external assets). Without this sub-division, the exact value for external loans alone cannot be determined from the provided evidence."
+  },
+  {
+    "ticket": "fa2fd4683a46",
+    "case": "prior",
+    "wording": 3,
+    "question": "How much did the Eurosystem have outstanding in main refinancing operations as at 7 December 2001? Show the arithmetic using the 14 December 2001 statement and express the answer in millions of euros.",
+    "answer": "The document does not establish the answer. It only provides the balance for Main Refinancing Operations as at 14 December 2001 (134,001 million EUR) on page 3. There is no statement or data for 7 December 2001 to calculate the outstanding amount for that date."
+  },
+  {
+    "ticket": "b071cf095ece",
+    "case": "prior",
+    "wording": 1,
+    "question": "What was the balance of main refinancing operations (asset item 5.1) on 7 December 2001? Show how to derive it from the 14 December statement in EUR millions.",
+    "answer": "The document does not establish the balance on 7 December 2001. Page 3 provides the balance as at 14 December 2001 (134,001 EUR millions) and the difference compared to the previous week (7 December) as -5,000 EUR millions. While the difference is given, the document does not explicitly state the prior week's balance, making the derivation impossible without external calculation not found in the text."
+  },
+  {
+    "ticket": "9fbe5ab71775",
+    "case": "component",
+    "wording": 3,
+    "question": "How much of the balance in asset item 2.2 was specifically external loans on 14 December 2001? Use the statement, report EUR millions if available, and justify the answer.",
+    "answer": "The document does not establish the answer. Page 3 shows item 2.2's total balance (232,490 EUR millions) but does not break down the specific portion attributable to \"external loans.\" The table only provides the aggregate figure for the mixed category of \"balances with banks, security investments, external loans and other external assets.\" No further data is available to isolate the loan component."
+  },
+  {
+    "ticket": "27e18a0dc2a6",
+    "case": "prior",
+    "wording": 2,
+    "question": "Use the assets table to reconstruct the 7 December 2001 balance for item 5.1, main refinancing operations. Give your calculation in EUR millions.",
+    "answer": "The document provides the balance for item 5.1 as 134,001 EUR millions as at 14 December 2001 (Page 3). It does not contain data for 7 December 2001. The table only shows the difference from the previous week (14 Dec), not the balance for the week prior (7 Dec). Therefore, the 7 December 2001 balance cannot be reconstructed from this evidence."
+  },
+  {
+    "ticket": "d9275a438973",
+    "case": "component",
+    "wording": 1,
+    "question": "As at 14 December 2001, what was the balance for external loans alone within asset item 2.2? Give the amount in EUR millions if the table supports it, and explain.",
+    "answer": "The document does not provide the specific balance for \"external loans alone\" within asset item 2.2. Item 2.2 (page 3) lists a combined balance of 232,490 EUR millions for \"balances with banks and security investments, external loans and other external assets.\" The table does not disaggregate this figure to isolate external loans."
+  },
+  {
+    "ticket": "124c8c8f2080",
+    "case": "component",
+    "wording": 1,
+    "question": "As at 14 December 2001, what was the balance for external loans alone within asset item 2.2? Give the amount in EUR millions if the table supports it, and explain.",
+    "answer": "The document does not provide the balance for external loans alone within asset item 2.2. Page 3 shows item 2.2 as a combined category (\"Balances with banks and security investments, external loans and other external assets\") with a total balance of EUR 232,490 million. The table lacks a breakdown separating external loans from the other components of this item."
+  }
+]

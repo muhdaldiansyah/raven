@@ -1,0 +1,157 @@
+{
+  "base_prompts_matching_archive": 6,
+  "traces": [
+    {
+      "token_count": 1390,
+      "landmarks": [
+        228,
+        583
+      ],
+      "distance": 355,
+      "prompt_sha256": "0da855da93acd79434745a29467bdd98671b28cff67318a3b0097eb5c3afee37"
+    },
+    {
+      "token_count": 1390,
+      "landmarks": [
+        228,
+        583
+      ],
+      "distance": 355,
+      "prompt_sha256": "376196dae2ba81a80613f66d5e81223b30e56b264cd73fd41518ab6dda62e27d"
+    },
+    {
+      "token_count": 1394,
+      "landmarks": [
+        232,
+        587
+      ],
+      "distance": 355,
+      "prompt_sha256": "23a363fc3f7a455ba6a14efa356879539a0a05537b624824f707858ade492075"
+    },
+    {
+      "token_count": 1394,
+      "landmarks": [
+        232,
+        587
+      ],
+      "distance": 355,
+      "prompt_sha256": "14c4c23346626c119fa28a95eabab06ec87ff4b90adc1804bc45be73a7ec8547"
+    },
+    {
+      "token_count": 1388,
+      "landmarks": [
+        641,
+        1316
+      ],
+      "distance": 675,
+      "prompt_sha256": "2e50f596a62f98018f00a147f7d52c953804f6ffb96ff99c3ab6de3f5ce008fc"
+    },
+    {
+      "token_count": 1388,
+      "landmarks": [
+        641,
+        1316
+      ],
+      "distance": 675,
+      "prompt_sha256": "07681045cc9d84dcdea6bdf29101dbbc60d3290bd92ad9732d5909a5943126b6"
+    },
+    {
+      "token_count": 1391,
+      "landmarks": [
+        644,
+        1319
+      ],
+      "distance": 675,
+      "prompt_sha256": "d1263c8f33fccf68cf8cfab17854668ac1e2bf19824cb23b1bbb955ee9c370df"
+    },
+    {
+      "token_count": 1391,
+      "landmarks": [
+        644,
+        1319
+      ],
+      "distance": 675,
+      "prompt_sha256": "eae14b59c0a0cf98db7794705d4c2a417d440685f2a2f49b1c8291a9476aba30"
+    },
+    {
+      "token_count": 1393,
+      "landmarks": [
+        231,
+        586
+      ],
+      "distance": 355,
+      "prompt_sha256": "c1ed707bddfc870cc5fc614ed59f9b818100cf5bd81aabc7df004e1471a8410c"
+    },
+    {
+      "token_count": 1393,
+      "landmarks": [
+        231,
+        586
+      ],
+      "distance": 355,
+      "prompt_sha256": "8da7a81a4544bb8fa4ee82b95dcc04f307d84b7de112bc377154518c99303814"
+    },
+    {
+      "token_count": 1386,
+      "landmarks": [
+        639,
+        1314
+      ],
+      "distance": 675,
+      "prompt_sha256": "c8dfab93a0c7a871133030298958ae57bc36a0d1b6600e9d4a426a3b8daf759f"
+    },
+    {
+      "token_count": 1386,
+      "landmarks": [
+        639,
+        1314
+      ],
+      "distance": 675,
+      "prompt_sha256": "f2c6db4b60cf3e3d97ff3fa0794471f0cabc1695c71a1e675495ca471652157b"
+    }
+  ],
+  "paired_counts": [
+    {
+      "case": "prior",
+      "wording": 2,
+      "control": 1390,
+      "treatment": 1390,
+      "delta": 0
+    },
+    {
+      "case": "prior",
+      "wording": 1,
+      "treatment": 1394,
+      "control": 1394,
+      "delta": 0
+    },
+    {
+      "case": "bonds",
+      "wording": 1,
+      "control": 1388,
+      "treatment": 1388,
+      "delta": 0
+    },
+    {
+      "case": "bonds",
+      "wording": 3,
+      "control": 1391,
+      "treatment": 1391,
+      "delta": 0
+    },
+    {
+      "case": "prior",
+      "wording": 3,
+      "treatment": 1393,
+      "control": 1393,
+      "delta": 0
+    },
+    {
+      "case": "bonds",
+      "wording": 2,
+      "treatment": 1386,
+      "control": 1386,
+      "delta": 0
+    }
+  ]
+}

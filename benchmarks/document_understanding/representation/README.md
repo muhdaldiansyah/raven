@@ -4,6 +4,8 @@
 
 There were **45 local generations** across four development PDFs. The first 36 compared whitespace layouts under a [frozen scoring protocol](protocol.md). The [nine additional generations](followup/plan.md) tested two separate changes prompted by repeated failures. The same four-bit model ran throughout. An inference call here means one generation. Preflight and offline tokenization generated no answers.
 
+The [Apple M2 follow-ups](m2/README.md) add 30 distinct generations. A two-cell quote produced two strict wins on Federal Reserve Table 1A, and the same intervention produced zero wins on the ECB replication table. The archived prompts and reviews can be checked offline. The deterministic computation audit is planned.
+
 [Reproduce the primary comparison](reproduce.md) · [Reproduce the follow-up](followup/reproduce.md) · [Inspect the source ledger](sources.md) · [Read the questions](questions.json)
 
 ## Experiment 1 · same evidence, different whitespace
@@ -101,6 +103,8 @@ The repeated table cost **648 extra input tokens per call**, or 91.4% more over 
 ## Interpretation and smallest next experiment
 
 Use verified plain text as the experimental control. There is no evidence here to adopt padding, a new default clause order or wholesale header replication. The clearest remaining question is whether explicit relationships can help Qwen distinguish a value that can be derived from one that is genuinely unknown.
+
+This section records the proposal from the initial Linux study. The subsequent [M2 record](m2/README.md) tested the explicit relationship on the same C-repeat table before testing two-cell quotes on two sources.
 
 A minimal next test would keep the original compact table and expand the **two existing change headings once**, in place, to show the signed relationship “week ended Dec 18 minus week ended [comparison date]”. Preserve all rows, original dates, units, signs and other headers. This is a separate semantic normalization hypothesis. Verify the sign convention independently before use. It would add an explicit reading of the relationship, so it must be reported separately from formatting. Never supply the inverse calculation or its result. Reuse the six A answers for prior and bonds and freeze six new requests. Require correct operands, correct signed result and a consistent conclusion on at least two phrasings, all three correct refusals on bonds, no new unsupported claims and at most 10% extra input. A gain would motivate replication on a different document, not deployment.
 

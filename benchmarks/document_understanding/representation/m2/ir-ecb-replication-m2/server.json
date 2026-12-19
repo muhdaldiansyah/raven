@@ -1,0 +1,9 @@
+{
+  "identity": {
+    "model": "Qwen3.5-4B",
+    "runtime": "llama.cpp b13041",
+    "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+    "decoding": "conventional"
+  },
+  "pid": 7113
+}

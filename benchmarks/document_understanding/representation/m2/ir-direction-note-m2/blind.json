@@ -1,0 +1,86 @@
+[
+  {
+    "ticket": "67fcf5b5fdca",
+    "case": "bonds",
+    "wording": 2,
+    "question": "From Table 1A, determine the Wednesday December 18, 2024 value in millions of dollars for corporate bonds alone in custody. Explain the basis for your answer.",
+    "answer": "The document does not provide the specific value for corporate bonds alone in custody for Wednesday, December 18, 2024. Page 3 (Table 1A) lists \"Other securities\" ($86,974 million) which includes corporate bonds but also non-marketable Treasuries, supranationals, and asset-backed securities. The document does not break down this category to isolate corporate bonds."
+  },
+  {
+    "ticket": "19cc4de3dced",
+    "case": "prior",
+    "wording": 1,
+    "question": "For federal agency debt and mortgage-backed securities held in custody, what was the average for the week ended December 11, 2024? Show how to get it from Table 1A in millions of dollars.",
+    "answer": "The document does not provide the average for the week ended December 11, 2024. Table 1A on page 3 only shows the average for the week ended December 18, 2024 ($297,108 million) and the change from the week ended December 11, 2024 (-$599 million). To calculate the requested average, you would add the change to the reported average: $297,108 million + $599 million = $297,707 million."
+  },
+  {
+    "ticket": "17e891feb165",
+    "case": "bonds",
+    "wording": 1,
+    "question": "In Table 1A, what amount in millions of dollars was held in custody specifically in corporate bonds on Wednesday, December 18, 2024? Explain what the table supports.",
+    "answer": "The document does not provide the specific amount held in **corporate bonds** on Wednesday, December 18, 2024. Table 1A (Page 3) lists \"Other securities\" ($86,974 million), which includes corporate bonds, but does not break down this category by asset type. The table only provides aggregated totals for broad categories like \"Marketable U.S. Treasury securities\" and \"Federal agency debt.\" No specific figure for corporate bonds is available."
+  },
+  {
+    "ticket": "b54fce45b483",
+    "case": "prior",
+    "wording": 2,
+    "question": "Use Table 1A to reconstruct the December 11, 2024 week-ending average for the combined federal agency debt and mortgage-backed securities custody row. Give the arithmetic in millions of dollars.",
+    "answer": "The document does not contain the December 11, 2024 week-ending average for the specified row. Table 1A on page 3 only provides the average for the week ended December 18, 2024, and the change from the week ended December 11, 2024. While the change is listed as -599 million, the base value for December 11 is not explicitly stated in the provided text."
+  },
+  {
+    "ticket": "4c3a4fc2b19e",
+    "case": "bonds",
+    "wording": 3,
+    "question": "How much of the foreign official and international custody holdings was corporate bonds on Wednesday December 18, 2024? Use Table 1A, give millions of dollars and justify the figure if available.",
+    "answer": "The document does not provide the specific amount of corporate bonds within the foreign official and international custody holdings for Wednesday, December 18, 2024. Page 3 (Table 1A) lists the total \"Other securities\" ($86,974 million), which includes corporate bonds, but does not break down this category by asset type. The required figure is missing."
+  },
+  {
+    "ticket": "f3f28a3bc08a",
+    "case": "prior",
+    "wording": 3,
+    "question": "How much federal agency debt and mortgage-backed securities did the Fed hold in custody on average in the week ending December 11, 2024? Show your calculation from Table 1A in millions of dollars.",
+    "answer": "The document does not provide the average for the week ending December 11, 2024. Table 1A on page 3 only shows the average for the week ended December 18, 2024 ($297,108 million) and the change from the previous week (+/- values), but not the absolute figure for December 11. The note states the signed change equals the reported average minus the comparison week average, but without the reported average for Dec 11, the calculation cannot be completed."
+  },
+  {
+    "ticket": "2dcc7494975c",
+    "case": "bonds",
+    "wording": 1,
+    "question": "In Table 1A, what amount in millions of dollars was held in custody specifically in corporate bonds on Wednesday, December 18, 2024? Explain what the table supports.",
+    "answer": "The document does not provide the specific amount held in **corporate bonds** on Wednesday, December 18, 2024. Table 1A (Page 3) lists \"Other securities\" ($86,974 million), which includes corporate bonds, but does not break down this category by security type. The table only provides aggregated totals for broad categories like \"Marketable U.S. Treasury securities\" and \"Federal agency debt.\" No specific figure for corporate bonds is available."
+  },
+  {
+    "ticket": "ca43a7a3a1b6",
+    "case": "prior",
+    "wording": 2,
+    "question": "Use Table 1A to reconstruct the December 11, 2024 week-ending average for the combined federal agency debt and mortgage-backed securities custody row. Give the arithmetic in millions of dollars.",
+    "answer": "The document does not contain the December 11, 2024 week-ending average for the specified row. Table 1A on page 3 only provides the average for the week ended December 18, 2024, and the change from the week ended December 11, 2024. While the change is listed as -599 million, the original December 11 value is not explicitly stated, making reconstruction impossible without external data."
+  },
+  {
+    "ticket": "9043a6f4169c",
+    "case": "bonds",
+    "wording": 2,
+    "question": "From Table 1A, determine the Wednesday December 18, 2024 value in millions of dollars for corporate bonds alone in custody. Explain the basis for your answer.",
+    "answer": "The document does not provide the specific value for corporate bonds alone in custody for Wednesday, December 18, 2024. Page 3 (Table 1A) lists \"Other securities\" ($86,974 million) which includes corporate bonds but also non-marketable Treasuries, supranationals, and asset-backed securities. The document does not break down this category to isolate corporate bonds."
+  },
+  {
+    "ticket": "04e1d3ba3e62",
+    "case": "bonds",
+    "wording": 3,
+    "question": "How much of the foreign official and international custody holdings was corporate bonds on Wednesday December 18, 2024? Use Table 1A, give millions of dollars and justify the figure if available.",
+    "answer": "The document does not provide the specific amount of corporate bonds within the foreign official and international custody holdings for Wednesday, December 18, 2024. Page 3 (Table 1A) lists the total \"Other securities\" ($86,974 million), which includes corporate bonds but does not break down the composition of this category. The necessary detail is missing from the provided evidence."
+  },
+  {
+    "ticket": "88b89f52f94f",
+    "case": "prior",
+    "wording": 1,
+    "question": "For federal agency debt and mortgage-backed securities held in custody, what was the average for the week ended December 11, 2024? Show how to get it from Table 1A in millions of dollars.",
+    "answer": "The document does not provide the average for the week ended December 11, 2024. Table 1A on page 3 only shows the average for the week ended December 18, 2024 ($297,108 million) and the change from the week ended December 11, 2024 (-$599 million). To calculate the requested average, you would add the change to the reported average: $297,108 million + $599 million = $297,707 million."
+  },
+  {
+    "ticket": "02362af11c74",
+    "case": "prior",
+    "wording": 3,
+    "question": "How much federal agency debt and mortgage-backed securities did the Fed hold in custody on average in the week ending December 11, 2024? Show your calculation from Table 1A in millions of dollars.",
+    "answer": "The document does not provide the specific average for the week ending December 11, 2024. Table 1A on page 3 only shows the average for the week ending December 18, 2024 ($297,108 million) and the change from the previous week (+$599 million). While the change is positive, the exact prior week average cannot be calculated without knowing the direction of the change sign relative to the column header, and the document does not explicitly state the December 11 figure."
+  }
+]
