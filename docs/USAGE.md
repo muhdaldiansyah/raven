@@ -126,6 +126,8 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `/workspace` | Show the active tools and workspace scope |
 | `/workspace DIR` | Set the working directory and grant standing reads |
 | `/workspace off` | Revoke standing reads and return to the launch directory without clearing history |
+| `/recipe save NAME` | After an answer Raven verified with read-only steps (no failed operation), keep those steps. Saved only if replaying them gives the same results. RAM only |
+| `/recipe NAME VALUES` | Rerun a recipe with the request's numbers and file names replaced, in order. Each step is validated and checked again; no model call. `/recipe` lists recipes |
 | `/web QUESTION` | Search for a public excerpt, with approval |
 | `/web pypi:PACKAGE`, `/web github:OWNER/REPO` | Look up the latest release, with approval |
 
