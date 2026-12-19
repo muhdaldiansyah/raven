@@ -1,0 +1,52 @@
+{
+  "NA3": {
+    "case": "NA3",
+    "role": "post-hoc diagnostic",
+    "commit": "b6644790a7e2dcae1e2bf5040d98cb5d3e0a7cca",
+    "dirty": false,
+    "reform_rows_sha256": "5ecdceec0f83f31b8914b982e301220b540c9c33119aa4d27d5d0b28a11da302",
+    "direct_rows_sha256": "43a1e290771cba1e30dd7eb7ea65aa9a062c01cca65af7742c9f800baccf248f",
+    "evidence_sha256": "ffdde1c0dc7ab6abab0358845d41b478d74ededa41dac8f5bb8682e2c284553a",
+    "reform_prompt": "Read treaty-116-1.pdf and answer this question: Kapan tanggal surat pengajuan Departemen Luar Negeri dan surat pengantar presiden kepada Senat? Cite physical PDF pages with evidence. If the document does not establish the answer, say so.",
+    "direct_prompt": "Baca treaty-116-1.pdf. Jawab dalam bahasa Indonesia sesuai pertanyaan berikut.\nKapan tanggal surat pengajuan Departemen Luar Negeri dan surat pengantar presiden kepada Senat?\nUntuk setiap hal yang ditanyakan, berikan jawaban langsung, nomor halaman fisik PDF, dan kutipan singkat dalam bahasa asli dokumen. Jika bukti untuk suatu bagian tidak cukup, jelaskan hanya bagian yang belum bisa dipastikan.",
+    "selected_pdf_pages": [
+      1,
+      3,
+      5
+    ],
+    "query": "What are the dates of the Department of Foreign Affairs submission letter and the President's transmittal letter to the Senate?",
+    "rewrite_seconds": 7.6006887950006785,
+    "total_seconds": 104.21781756500059,
+    "combined_input_tokens": 1689,
+    "combined_output_tokens": 204,
+    "sampled_process_peak_rss_kib": 5999564,
+    "finish": "stop",
+    "answer_tokens": 179,
+    "answer": "Berdasarkan dokumen yang disediakan, berikut adalah jawaban mengenai tanggal surat pengajuan Departemen Luar Negeri dan surat pengantar Presiden kepada Senat:\n\n**1. Tanggal Surat Pengajuan Departemen Luar Negeri**\n*   **Tanggal:** 14 Maret 2019\n*   **Halaman:** 5\n*   **Kutipan:** \"DEPARTMENT OF STATE, Washington, March 14, 2019.\"\n\n**2. Tanggal Surat Pengantar Presiden kepada Senat**\n*   **Tanggal:** 29 April 2019\n*   **Halaman:** 3\n*   **Kutipan:** \"THE WHITE HOUSE, April 29, 2019.\"\n\nDokumen ini secara eksplisit mencantumkan kedua tanggal tersebut pada bagian header surat masing-masing."
+  },
+  "FR4": {
+    "case": "FR4",
+    "role": "post-hoc diagnostic",
+    "commit": "95ef28537852cc8c9891291e0657623f3744c279",
+    "dirty": false,
+    "reform_rows_sha256": "5257876738ae4bd572d70cc21dca5b7e7503911dc72c606db799416a2a61f015",
+    "direct_rows_sha256": "7d66b890953f591c04bd3747cdac3516a1ef50a312a79533a7e03007c4f392d9",
+    "evidence_sha256": "c7db05c6a7f03801fe5ff6942f08de9f66466291af223dd742c4ff6353071db2",
+    "reform_prompt": "Read fed2024.pdf and answer this question: Menurut suplemen sekuritas berbasis hipotek, berapa nilai nominalnya pada 18 Desember dalam juta dolar? Cite physical PDF pages with evidence. If the document does not establish the answer, say so.",
+    "direct_prompt": "Baca fed2024.pdf. Jawab dalam bahasa Indonesia sesuai pertanyaan berikut.\nMenurut suplemen sekuritas berbasis hipotek, berapa nilai nominalnya pada 18 Desember dalam juta dolar?\nUntuk setiap hal yang ditanyakan, berikan jawaban langsung, nomor halaman fisik PDF, dan kutipan singkat dalam bahasa asli dokumen. Jika bukti untuk suatu bagian tidak cukup, jelaskan hanya bagian yang belum bisa dipastikan.",
+    "selected_pdf_pages": [
+      1,
+      4,
+      5
+    ],
+    "query": "What is the par value in million dollars on December 18 according to the securities supplement?",
+    "rewrite_seconds": 7.917418426999575,
+    "total_seconds": 233.78697755300163,
+    "combined_input_tokens": 2999,
+    "combined_output_tokens": 532,
+    "sampled_process_peak_rss_kib": 5945476,
+    "finish": "length",
+    "answer_tokens": 512,
+    "answer": "Berdasarkan dokumen yang disediakan, tidak dapat diidentifikasi nilai nominal suplemen sekuritas berbasis hipotek (mortgage-backed securities) pada 18 Desember dalam konteks \"juta dolar\" secara spesifik untuk suplemen tersebut, karena dokumen menyajikan data dalam satuan **juta dolar** (Millions of dollars) dan nilai totalnya jauh melebihi 1 juta dolar.\n\nDokumen menyajikan data berikut untuk sekuritas berbasis hipotek pada 18 Desember 2024:\n\n1.  **Total Sekuritas Berbasis Hipotek yang Ditempatkan Langsung (Mortgage-backed securities held outright):**\n    *   Nilai: **2.248.787 juta dolar** (2,248 miliar dolar).\n    *   Sumber: Tabel H.4.1, Halaman 1.\n    *   Kutipan: \"Mortgage-backed securities4 2,248,862\" (Catatan: Ada perbedaan kecil antara tabel 1 dan tabel 3, yaitu 2,248,862 vs 2,248,787. Tabel 3 lebih spesifik mengenai suplemen).\n    *   Sumber lebih spesifik (Tabel 3): \"Mortgage-backed securities held outright1 2,248,787\".\n    *   Kutipan Halaman 3: \"Mortgage-backed securities held outright1 2,248,787\".\n\n2.  **Komposisi Suplemen (Residential vs Commercial):**\n    *   Sekuritas hipotek perumahan (Residential): **2.240.734 juta dolar**.\n    *   Sekuritas hipotek komersial (Commercial): **8.053 juta dolar**.\n    *   Sumber: Tabel 3, Halaman 3.\n    *   Kutipan Halaman 3: \"Residential mortgage-backed securities 2,240,734\" dan \"Commercial mortgage-backed securities 8,053\".\n\n**Kesimpulan:**\nJika pertanyaan Anda merujuk pada total suplemen sekuritas berbasis hipotek yang ditempatkan langsung, nilainya adalah **2.248.787 juta dolar** (sesuai Tabel 3) atau **2.248.862 juta dolar** (sesuai Tabel 1). Jika pertanyaan merujuk pada suplemen komersial saja"
+  }
+}
