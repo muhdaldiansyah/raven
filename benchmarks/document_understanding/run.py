@@ -17,6 +17,7 @@ import time
 from unittest.mock import patch
 
 from audit import HERE, ROOT, checked_pdf, extract_pages, manifest
+import cross_language
 import evidence_selection
 
 from raven.agent import AuthorizationDecision, conversation_agent, loop
@@ -25,7 +26,7 @@ from raven.chat.history import neutralize
 from raven.chat.session import ConversationSession
 from raven.engine import control, encode_request, server
 from raven.engine.stream import _stream_completion
-from raven.errors import RavenError
+from raven.errors import RavenError, StreamCleanupError
 from raven.models.registry import ModelSettings
 from raven.paths import workspace_lock
 from raven.setup.assets import KAPITSA_FILES, MODEL_FILE, MODEL_SHA256
@@ -301,6 +302,46 @@ def document_token_probe(running, source):
         return {"document": source.name, "error": str(error)}
 
 
+def reformulate(running, pages, question):
+    """Use the same local model only for a query with weak lexical evidence."""
+    gate = cross_language.gate(pages, question)
+    trace = {"gate": gate, "decision": "skipped", "seconds": 0.0, "input_tokens": 0, "output_tokens": 0}
+    if gate != "weak overlap":
+        return question, trace
+    port, alias, child, _ = running.connection
+    started = time.monotonic()
+    payload = {"model": alias, "stream": True, "stream_options": {"include_usage": True},
+               "max_tokens": cross_language.MAX_OUTPUT, "temperature": 0, "seed": 271828, "n": 1,
+               "cache_prompt": False, "messages": [{"role": "system", "content": cross_language.SYSTEM},
+                                                 {"role": "user", "content": question}]}
+    trace["request"] = payload
+    try:
+        count = count_input(port, running.identity.engine, payload)
+        trace["preflight_input_tokens"] = count
+        capacity = control._runtime_capabilities(port).context
+        if not capacity or count + cross_language.MAX_OUTPUT + CONTEXT_MARGIN > capacity:
+            trace["decision"] = "insufficient context"
+            return question, trace
+        trace.update(input_tokens=None, output_tokens=None)
+        response = _stream_completion(port, alias, payload, child_poll=child.poll,
+                                      timeout_seconds=running.profile.turn_seconds)
+        candidate = response.text.strip()
+        trace.update(input_tokens=response.input_tokens, output_tokens=response.output_tokens,
+                     finish=response.finish, response=response.text)
+        if response.finish != "stop" or response.tool_calls or response.input_tokens != count:
+            trace["decision"] = "incomplete or mismatched usage"
+        else:
+            trace["decision"] = cross_language.prefer(pages, question, candidate, evidence_selection._rank)
+        return (candidate if trace["decision"] == "accepted" else question), trace
+    except StreamCleanupError:
+        raise
+    except (RavenError, OSError, ValueError, HTTPException) as error:
+        trace.update(decision="runtime failure", error=str(error))
+        return question, trace
+    finally:
+        trace["seconds"] = time.monotonic() - started
+
+
 def experiment(running, args, docs, questions, output):
     port, alias, child, _ = running.connection
     identity = running.identity
@@ -330,7 +371,7 @@ def experiment(running, args, docs, questions, output):
                     for index, case in enumerate(questions[info["id"]]):
                         prompt = document_prompt(source.name, case["question"])
                         steps, selected, first, reply = [], [], None, None
-                        error, measured, selection = None, None, None
+                        error, measured, selection, rewrite = None, None, None, None
                         started = time.monotonic()
 
                         def seen(fragment):
@@ -369,7 +410,12 @@ def experiment(running, args, docs, questions, output):
                                     if session.pending is not None:
                                         session.discard(state)
                             else:
-                                selected = document.select(case["question"])
+                                query = case["question"]
+                                selected = document.select(query)
+                                if args.reformulate:
+                                    query, rewrite = reformulate(running, document.pages, query)
+                                    if query != case["question"]:
+                                        selected = document.select(query)
                                 replacements = {}
                                 if args.pages:
                                     selected = args.pages
@@ -377,7 +423,7 @@ def experiment(running, args, docs, questions, output):
                                     number = selected[0]
                                     replacements[number] = poppler_page(document.snapshot, number)
                                 if args.adaptive_text:
-                                    selected, replacements, selection = document.adaptive_text(case["question"], selected)
+                                    selected, replacements, selection = document.adaptive_text(query, selected)
                                 content = document.parts(selected, arm, prompt, replacements=replacements)
                                 payload = {"model": alias, "stream": True, "stream_options": {"include_usage": True},
                                            "max_tokens": MAX_OUTPUT, "temperature": 0, "seed": 271828, "n": 1,
@@ -410,6 +456,8 @@ def experiment(running, args, docs, questions, output):
                                    output_tokens=reply.output_tokens if reply else None)
                         if measured is not None and row["input_tokens"] is not None:
                             row["input_count_matches_usage"] = measured == row["input_tokens"]
+                        if rewrite is not None:
+                            row["reformulation"] = rewrite
                         if selection:
                             row["selection"] = selection
                         if arm == "A" and reply:
@@ -440,6 +488,8 @@ def main():
                         help="Development B only, choose supporting pages and check detached modal verbs")
     parser.add_argument("--indonesian", action="store_true",
                         help="Use the frozen Indonesian question for a single development case")
+    parser.add_argument("--reformulate", action="store_true",
+                        help="Let the local model reformulate weak Indonesian queries for automatic text selection")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
@@ -448,6 +498,8 @@ def main():
         parser.error("--probe requires development and a visual arm")
     if args.case and (not args.document or args.split != "development"):
         parser.error("--case requires --document and the development split")
+    if args.reformulate and not (args.indonesian and args.adaptive_text):
+        parser.error("--reformulate requires --indonesian and --adaptive-text")
     if args.indonesian and not args.case:
         parser.error("--indonesian requires a development --case")
     if args.runtime == "kapitsa" and args.projector:
@@ -509,6 +561,7 @@ def main():
                 "diagnostic_pages": args.pages,
                 "diagnostic_poppler_layout": args.poppler_layout,
                 "adaptive_text": args.adaptive_text,
+                "reformulate": args.reformulate,
                 "indonesian_sha256": digest(HERE / "rewordings.tsv") if args.indonesian else None,
                 "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
