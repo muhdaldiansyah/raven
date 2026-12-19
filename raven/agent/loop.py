@@ -78,7 +78,7 @@ def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
         if result.references:
             # Reveal the substituted operands alongside the result of the checked calculation.
             body, _ = bound_tool_output(result.summary)
-    # Runtime-assigned, so it stays outside the untrusted output and survives compaction as the first line.
+    # Runtime-assigned headers stay outside the untrusted output and survive tool compaction.
     prefix = f"[Raven exact results] {', '.join(values)}.\n" if values else ""
     prefix += f"[Raven next action]\n{guidance}\n" if guidance else ""
     if result.ok:

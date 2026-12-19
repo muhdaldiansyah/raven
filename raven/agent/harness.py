@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+
+_GUIDANCE_HEADER = re.compile(r"^(?:\[Raven exact results\] [^\n]*\n)?\[Raven next action\]\n[^\n]+")
 
 
 class StagnationTracker:
@@ -67,10 +70,12 @@ def compact_turn_messages(
             compacted += 1
         content = str(result.get("content", ""))
         if i != latest_verification and len(content) > max_body_chars:
-            first_line = content[:160].splitlines()[0]
-            stub = f"{first_line}\n[Earlier tool output compacted ({len(content)} chars); re-read or re-run if needed.]"
-            out[i] = dict(result, content=stub)
-            compacted += 1
+            guidance = _GUIDANCE_HEADER.match(content)
+            header = guidance[0] if guidance else content[:160].splitlines()[0]
+            stub = f"{header}\n[Earlier tool output compacted ("
+            if not content.startswith(stub):
+                out[i] = dict(result, content=f"{stub}{len(content)} chars); re-read or re-run if needed.]")
+                compacted += 1
     return out, compacted
 
 

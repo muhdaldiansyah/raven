@@ -1,7 +1,6 @@
 """Development-only evidence availability checks. No inference or held-out data."""
 import argparse
 import csv
-from functools import lru_cache
 from io import BytesIO
 import json
 import re
@@ -10,8 +9,9 @@ import unicodedata
 
 import run
 from audit import HERE, checked_pdf, extract_pages, manifest
+from page_windows import page_lines
 from raven.agent import conversation_agent, documents
-from raven.agent.registry import bound_tool_output
+from raven.agent.registry import MAX_TOOL_OUTPUT_BYTES, bound_tool_output
 from raven.chat.history import neutralize
 
 # Frozen line anchors for pypdf 7.4. These identify specific passages, not every
@@ -45,30 +45,55 @@ def reference_pages(pages, question, original, *, disambiguate):
     return sorted(ranked[:run.PAGE_COUNT])
 
 
-def verified_windows(path, lines, verify_reads):
+def verify_cursor(path, pages):
+    """Compare actual authorized tool bodies with independent page/line pairs."""
     agent = conversation_agent(path.parent)
-
-    @lru_cache(maxsize=None)
-    def read(start):
-        expected, complete = window(path.name, lines, start)
-        if verify_reads or start == 1:
-            args = {"path": path.name}
-            if start != 1:
-                args.update(start_line=start, end_line=start + 199)
-            result, _ = agent.registry.dispatch(
-                "read_file", json.dumps(args), authorizer=run.read_policy(path.name),
-                question=f"Read {path.name}", workspace_root=str(path.parent))
-            if not result.ok:
-                raise RuntimeError(result.error)
-            if result.output != expected:
-                raise ValueError(f"Read differs from the line replay for {path.name} at {start}")
-        return complete
-
-    return read
+    expected = page_lines(pages)
+    args = {"path": path.name}
+    reads = largest = index = offset = 0
+    warned = set()
+    while True:
+        result, _ = agent.registry.dispatch(
+            "read_file", json.dumps(args), authorizer=run.read_policy(path.name),
+            question=f"Read {path.name}", workspace_root=str(path.parent))
+        if not result.ok:
+            raise RuntimeError(result.error)
+        reads += 1
+        largest = max(largest, len(result.output.encode()))
+        assert largest <= MAX_TOOL_OUTPUT_BYTES
+        header, *body = result.output.splitlines()
+        markers = []
+        first = index
+        for row in body:
+            if row.startswith("[Physical PDF page "):
+                continue
+            page, text = expected[index]
+            if not markers or markers[-1][0] != page:
+                markers.append((page, index + 1))
+            prefix = str(index + 1) + (f"+{offset}" if offset else "") + ": "
+            assert row.startswith(prefix), (path.name, index + 1)
+            part = row[len(prefix):]
+            assert text.startswith(part, offset) and (part or not text), (path.name, index + 1)
+            offset += len(part)
+            if offset == len(text):
+                index += 1
+                offset = 0
+        assert markers and tuple(markers) == result.pdf_pages
+        labels = re.findall(r"\[Physical PDF page (\d+) of (\d+)\]( \[Reading order uncertain\])?",
+                            result.output)
+        assert [(int(p), int(n)) for p, n, _ in labels] == [(p, len(pages)) for p, _ in markers]
+        warned.update(int(p) for p, _, warning in labels if warning)
+        assert index - first + bool(offset) <= 200
+        assert result.truncated == bool(result.next_cursor)
+        if not result.next_cursor:
+            assert " EOF " in header and index == len(expected) and not offset
+            return dict(reads=reads, verified_lines=index, max_output_bytes=largest, flagged_pages=sorted(warned))
+        assert f'next cursor="{result.next_cursor}"' in header
+        args["cursor"] = result.next_cursor
 
 
 def window(name, lines, start):
-    """Replay the numbered output from one already extracted snapshot."""
+    """Replay the pre-cursor tool to preserve the historical fixed-stride comparison."""
     end = min(start + 199, len(lines))
     header = f"File: {name} (lines {start}-{end} of {len(lines)})"
     numbered = [f"{i}: {lines[i - 1]}" for i in range(start, end + 1)]
@@ -123,7 +148,7 @@ def compare_order(path, pages):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-reads", action="store_true",
-                        help="Check every distinct window against authorized Raven read_file calls")
+                        help="Reconstruct all development documents through authorized read_file cursors")
     args = parser.parse_args()
     with (HERE / "development.tsv").open(newline="") as source:
         cases = list(csv.DictReader(source, delimiter="\t"))
@@ -136,7 +161,10 @@ def main():
         path = checked_pdf(HERE / "corpus", doc)
         pages = extract_pages(path.read_bytes())
         lines = "\n\n".join(text.rstrip() or "[No extractable text]" for text in pages).splitlines()
-        read = verified_windows(path, lines, args.verify_reads)
+
+        def read(start):
+            return window(path.name, lines, start)[1]
+
         available = read(1)
         if any(len(page.encode()) > run.PAGE_TEXT_BYTES for page in pages):
             raise ValueError("Page-level analysis requires checking text clipping for oversized pages")
@@ -144,6 +172,8 @@ def main():
                                                last_complete_line=max(available, default=0),
                                                fixed_stride=pagination(path.name, lines, read, resume=False),
                                                complete_lines=pagination(path.name, lines, read, resume=True))
+        if args.verify_reads:
+            report["documents"][doc["id"]]["production_cursor"] = verify_cursor(path, pages)
         if doc["id"] == "http3":
             report["rfc_reading_order"] = compare_order(path, pages)
         for case in cases:

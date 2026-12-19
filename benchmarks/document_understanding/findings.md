@@ -4,6 +4,26 @@
 
 Raven can report a longer line range than the model actually receives. Fixing that mismatch would prevent a reader from skipping evidence. A separate physical-page field would make citations verifiable. Both changes can be tested with existing authorization, snapshot limits and the same Qwen model. No production code has changed.
 
+**Production follow-up.** The measurements below describe the pre-cursor reader. Use revision `68e1ccc` to replay that implementation. On current code, `diagnose.py --verify-reads` retains the historical line simulation and adds `production_cursor` under each development document. The new check follows authorized continuations to EOF and reconstructs the sanitized lines and physical page boundaries. It verified 4,451 lines across 26 reads, including scan placeholders. This measures delivery of extracted text. It cannot verify the extraction against the rendered PDF or establish answer accuracy.
+
+The local Qwen3.5-4B Q4_K_M agent followed a cursor to line 201 and returned the correct receipt code at the end of a five-page test PDF. For a second request restricted to RFC 9114 lines 975–1005, it correctly said the identifier cannot increase, yet ignored the reading-order warning. Both requests explicitly asked for the physical page. Both answers omitted it. The operation record therefore displays the page range and any warning independently. These two probes do not establish improved reasoning or reliable citations.
+
+A repeated first read of RFC 9114 took 2.85 ms with the extraction cached, compared with 1,493 ms after a session reset. To reproduce the comparison, warm up once, then repeat three pairs of `agent.reset()` followed by two identical authorized default `read_file` calls for `http3.pdf`. Measure each dispatch with `perf_counter` and compare medians. The measurements cover local Linux tool execution with pypdf 7.4 and an automatic approval policy. They exclude model inference and human approval time.
+
+## PDF Reading Integrity verification on M2
+
+The review ran on Apple M2 with macOS 27.2.1, Python 3.15.2, pypdf 7.4.0 and Poppler 26.01.0. Four new regressions failed on `9ba9bde` and passed with the fixes. They cover an explicit range clipped at 12 KiB, a multi-fragment UTF-8 line at the range boundary, retention of the full reading-order warning for physical pages 2 and 4 after tool-message compaction, and audit hash stability across fresh snapshots. The focused run passed 110 tests. It checked fresh approval and bounded file reads on every long-line fragment, rejection after a changed file, and rejection of an edited cursor end line. The full suite ran 823 tests with 805 passed and 18 skipped.
+
+Two separate `audit.py inspect` processes produced identical JSON reports for the six pinned development PDFs, including four first reads with continuations. The hash retains the cursor's position and range while excluding its snapshot-specific check. `diagnose.py --verify-reads` reconstructed 4,451 lines and physical page boundaries over 26 authorized reads. The largest tool response was 12,212 bytes. This run checked tool behavior and extraction delivery without model inference or held-out PDFs.
+
+```sh
+python3 -B -m unittest discover -s tests -k test_pdf_read -k test_documents \
+  -k test_read_validation -k test_intra_turn_compaction -k test_verified_feedback \
+  -k test_actionable_feedback -k test_result_chaining
+python3 -B benchmarks/document_understanding/audit.py inspect
+python3 -B benchmarks/document_understanding/diagnose.py --verify-reads
+```
+
 ## What was measured
 
 The development split has six real PDFs with four questions each. This report uses deterministic extraction and page-selection checks across all 24, plus targeted Qwen runs on JS1, JK2, AT2 and H34. Manual page choices isolate what the model can do once it has the relevant page. They cannot establish automatic retrieval quality. The 16 held-out questions received no inference. These are exploratory diagnostics before acceptance thresholds, with no production selector or prompt change.

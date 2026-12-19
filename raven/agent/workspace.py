@@ -15,6 +15,7 @@ import tempfile
 import threading
 
 from . import documents
+from .pdf_read import PDFSnapshot
 from .registry import ActionClass, ToolResult
 
 MAX_READ_BYTES = 128 * 1024
@@ -121,9 +122,16 @@ class Workspace:
         self.root: Path = resolved
         self.identity: tuple[int, int] = (st.st_dev, st.st_ino)
         self._fingerprints: dict[Path, Fingerprint] = {}
+        self._pdf: tuple[Path, Fingerprint, PDFSnapshot] | None = None
 
     def forget_reads(self) -> None:
         self._fingerprints.clear()
+        self._pdf = None
+
+    def _forget_file(self, target: Path) -> None:
+        self._fingerprints.pop(target, None)
+        if self._pdf and self._pdf[0] == target:
+            self._pdf = None
 
     def verify_root(self) -> None:
         try:
@@ -287,7 +295,7 @@ class Workspace:
                     tmp_path.unlink()
                 except OSError:
                     pass
-        self._fingerprints.pop(target, None)
+        self._forget_file(target)
         try:
             if os.name == "nt":
                 # On Windows path stat and fstat can report different ctimes.
@@ -414,11 +422,33 @@ class Workspace:
         return ToolResult(ok=True, output="\n".join(matches) + suffix, truncated=truncated,
                           summary=f"search {query!r} ({len(matches)} matches)")
 
-    def read_file(self, path: str, start_line: int = 1, end_line: int = 200) -> ToolResult:
+    def read_file(self, path: str, start_line: int | None = None, end_line: int | None = None,
+                  *, cursor: str | None = None, cancel_event: threading.Event | None = None) -> ToolResult:
         try:
             target = self.resolve_path(path)
             data, st = self._read_bytes_safe(target, file_limit(target, MAX_READ_BYTES))
             suffix = target.suffix.lower()
+            if suffix == ".pdf":
+                # Only reuse parsing. Authorization and the checked, bounded
+                # snapshot (including the byte digest) are fresh for every call.
+                fingerprint = self._make_fingerprint(data, st)
+                cached = self._pdf
+                if cached and cached[:2] == (target, fingerprint):
+                    snapshot = cached[2]
+                else:
+                    if cached and cached[0] == target:
+                        self._pdf = None
+                    if cursor is not None:
+                        raise documents.DocumentError("PDF changed or cursor expired. Read again without cursor.")
+                    snapshot = PDFSnapshot.build(documents.pdf_pages(data, cancel_event))
+                result = snapshot.read(self.rel(target), start_line, end_line, cursor)
+                if cancel_event is not None and cancel_event.is_set():
+                    raise KeyboardInterrupt
+                self._pdf = (target, fingerprint, snapshot)
+                self._fingerprints[target] = fingerprint
+                return result
+            if cursor is not None:
+                raise WorkspaceError("Only PDF reads support cursor.")
             if suffix in documents.FORMATS:
                 text = documents.document(suffix, data)
             elif b"\0" in data:
@@ -430,8 +460,8 @@ class Workspace:
         self._fingerprints[target] = self._make_fingerprint(data, st)
         lines = text.splitlines()
         total = len(lines)
-        start = max(1, start_line)
-        end = min(total, max(start, end_line))
+        start = max(1, start_line or 1)
+        end = min(total, max(start, 200 if end_line is None else end_line))
         slice_lines = [f"{i}: {lines[i - 1]}" for i in range(start, end + 1)]
         header = f"File: {self.rel(target)} (lines {start}-{end} of {total})"
         truncated = end < total
@@ -551,6 +581,6 @@ class Workspace:
         except (WorkspaceError, OSError) as exc:
             return ToolResult(False, "", str(exc), ActionClass.DESTRUCTIVE, effect_status="error",
                               code="STALE_FILE" if isinstance(exc, StaleFile) else "INVALID_DELETE")
-        self._fingerprints.pop(target, None)
+        self._forget_file(target)
         return ToolResult(True, f"Deleted {name!r}.", action_class=ActionClass.DESTRUCTIVE,
                           target_path=name, summary=f"deleted {name!r}", source_changed=True)

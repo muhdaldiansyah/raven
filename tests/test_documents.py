@@ -1,5 +1,6 @@
 """Round trips through the real approval gate, filesystem, and local document wheels."""
 import csv
+from hashlib import sha256
 from io import BytesIO
 import json
 import os
@@ -58,6 +59,25 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(before.keys(), after.keys())
         for name in before:
             self.assertEqual(before[name], after[name], name)
+
+    @requires_documents
+    def test_pdf_audit_hash_is_stable_across_read_sessions(self):
+        from benchmarks.document_understanding.audit import inspect
+
+        path = self.root / "report.pdf"
+
+        def write_pdf(letter):
+            data = documents.document(".pdf", None, content=(letter * 78 + "\n") * 200)
+            path.write_bytes(data)
+            return dict(id=path.stem, bytes=len(data), sha256=sha256(data).hexdigest(), pages=5)
+
+        doc = write_pdf("a")
+        with patch("raven.agent.pdf_read.secrets.token_bytes", side_effect=[b"a" * 16, b"b" * 16]):
+            first = inspect(self.root, doc)
+            second = inspect(self.root, doc)
+        self.assertTrue(first["tool_output_truncated"])
+        self.assertEqual(first["tool_message_sha256"], second["tool_message_sha256"])
+        self.assertNotEqual(first["tool_message_sha256"], inspect(self.root, write_pdf("b"))["tool_message_sha256"])
 
     @requires_documents
     def test_all_seven_formats_through_approved_tools(self):
@@ -236,6 +256,12 @@ class DocumentTests(unittest.TestCase):
             before = path.read_bytes()
             self.perform("edit_file", path.name, old_text="", new_text=line)
             self.assertTrue(path.read_bytes().startswith(before))
+        first = self.ws.read_file(path.name, end_line=1)
+        self.assertIn("[Physical PDF page 1 of 3]", first.output)
+        self.assertIsNone(first.next_cursor)
+        tail = self.ws.read_file(path.name, start_line=2)
+        self.assertEqual(tail.pdf_pages, ((1, 2), (2, 3), (3, 5)))
+        self.assertIn("5: Approved", tail.output)
         reader = PdfReader(path, strict=True)
         self.assertEqual([p.extract_text().strip() for p in reader.pages], ["Café €4.50 (paid)", "Summary", "Approved"])
         before = path.read_bytes()

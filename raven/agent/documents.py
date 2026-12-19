@@ -1,6 +1,8 @@
 """Convert approved, bounded file snapshots in memory. No document code receives a user path."""
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import csv
 from decimal import Decimal
 from io import BytesIO, StringIO
@@ -8,6 +10,7 @@ import posixpath
 import re
 import sys
 import textwrap
+import threading
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from raven.paths import _DOCUMENTS_DIR, _install_hint, local_path
@@ -22,29 +25,22 @@ class DocumentError(ValueError):
     pass
 
 
-def document(suffix: str, data: bytes | None, *, content: str | None = None,
-             old_text: str | None = None) -> str | bytes:
-    """Read when content is absent, create when data is absent, otherwise edit."""
+@contextmanager
+def _support(suffix: str) -> Iterator[None]:
+    """Use the pinned libraries and the same parser limits on every read and write."""
     target = local_path(_DOCUMENTS_DIR)
     try:
         if not target.is_dir():
             raise ImportError
         if str(target) not in sys.path:
             sys.path.insert(0, str(target))
-        if content is not None and len(content.encode()) > 256 * 1024:
-            raise DocumentError("Document input exceeds 256 KiB.")
         if suffix == ".pdf":
             from pypdf import apply_configuration
-            if old_text:
-                raise DocumentError("PDF supports appending new pages only (old_text must be empty).")
             with apply_configuration(jbig2dec_binary=None, page_tree_maximum_entries=MAX_PAGES,
                                      stream_decoding_work_maximum_length=24 * 1024 * 1024):
-                result = _pdf(data, content)
+                yield
         else:
-            result = _office(suffix, data, content, old_text)
-        if isinstance(result, bytes) and len(result) > MAX_BYTES:
-            raise DocumentError("Result exceeds the 4 MiB document limit.")
-        return result
+            yield
     except ImportError as exc:
         raise DocumentError(f"Document support unavailable. Run `{_install_hint()}` in Raven's folder.") from exc
     except DocumentError:
@@ -54,7 +50,35 @@ def document(suffix: str, data: bytes | None, *, content: str | None = None,
         raise DocumentError(f"Invalid or unsupported {suffix} document: {exc}") from exc
 
 
-def _pages(reader) -> list[str]:
+def document(suffix: str, data: bytes | None, *, content: str | None = None,
+             old_text: str | None = None) -> str | bytes:
+    """Read when content is absent, create when data is absent, otherwise edit."""
+    with _support(suffix):
+        if content is not None and len(content.encode()) > 256 * 1024:
+            raise DocumentError("Document input exceeds 256 KiB.")
+        if suffix == ".pdf":
+            if old_text:
+                raise DocumentError("PDF supports appending new pages only (old_text must be empty).")
+            result = _pdf(data, content)
+        else:
+            result = _office(suffix, data, content, old_text)
+        if isinstance(result, bytes) and len(result) > MAX_BYTES:
+            raise DocumentError("Result exceeds the 4 MiB document limit.")
+        return result
+
+
+def pdf_pages(data: bytes, cancel_event: threading.Event | None = None) -> list[str]:
+    """Extract physical pages from an authorized snapshot, without adding labels."""
+    if len(data) > MAX_BYTES:
+        raise DocumentError("PDF exceeds the 4 MiB document limit.")
+    if cancel_event is not None and cancel_event.is_set():
+        raise KeyboardInterrupt
+    with _support(".pdf"):
+        from pypdf import PdfReader
+        return _pages(PdfReader(BytesIO(data), strict=True), cancel_event)
+
+
+def _pages(reader, cancel_event: threading.Event | None = None) -> list[str]:
     if reader.is_encrypted:
         raise DocumentError("Encrypted PDFs are unsupported.")
     if not 1 <= len(reader.pages) <= MAX_PAGES:
@@ -62,6 +86,8 @@ def _pages(reader) -> list[str]:
     pages = []
     size = 0
     for page in reader.pages:
+        if cancel_event is not None and cancel_event.is_set():
+            raise KeyboardInterrupt
         text = page.extract_text()
         size += len(text)
         if size > MAX_TEXT:
