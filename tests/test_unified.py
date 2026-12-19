@@ -249,8 +249,11 @@ class ConversationTests(unittest.TestCase):
                     probe, second, _StreamOutcome("Done", "stop")]) as send:
                 reply = run_agent_turn(1, "alias", "Total weight", agent=self.agent, on_authorize=approve)
             payload = send.call_args.args[2]
-            self.assertIn("both path and view", payload["messages"][-3]["content"])
-            self.assertEqual(payload["tool_choice"], "none" if second is probe else "auto")
+            tool = [m for m in payload["messages"] if m["role"] == "tool"][0]
+            self.assertIn("both path and view", tool["content"])
+            # A forced report keeps the cached tools prefix; the instruction stops further calls.
+            self.assertEqual(payload["tool_choice"], "auto")
+            self.assertEqual("Stop calling tools" in payload["messages"][-1]["content"], second is probe)
             if second is compute:
                 self.assertIn('"8"', reply.observations[-1])
             self.assertEqual(reply.tool_steps, 2)

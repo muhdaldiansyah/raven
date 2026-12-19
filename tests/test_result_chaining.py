@@ -77,12 +77,13 @@ class ResultChainingTests(unittest.TestCase):
         (self.root / "cost.csv").write_text("team,cost\nA,2.5\nB,2.5\n")
         query = call("query_csv", path="cost.csv", view="SELECT team, SUM(cost) FROM data GROUP BY team")
         prompt = "Add the team totals from cost.csv and multiply by 3."
-        reply = self.turn(prompt, query, call("calculate", expression="(2.5 + 2.5) * 3"), text="?")
-        self.assertEqual(([e.status for e in reply.effects], reply.check_outcome), (["ok", "error"], "unverified"))
-        self.assertEqual(list(self.agent.results), ["E1", "E2"])
-        reply = self.turn(prompt, query, call("calculate", expression="3*(E3+E4)"), text="15")
-        self.assertIn("(E3 + E4)", self.tool_messages()[0])
-        self.assertEqual((reply.check_outcome, self.agent.results["E6"].value), ("", "15.0"))
+        # Retyped equal totals bind to distinct current results, never to one result twice.
+        reply = self.turn(prompt, query, call("calculate", expression="(2.5 + 2.5) * 3"), text="15")
+        self.assertEqual(([e.status for e in reply.effects], reply.check_outcome), (["ok", "ok"], ""))
+        self.assertIn("(E2 + E1) * 3", reply.effects[1].summary)
+        reply = self.turn(prompt, query, call("calculate", expression="3*(E5+E6)"), text="15")
+        self.assertIn("(E5 + E6)", self.tool_messages()[0])
+        self.assertEqual((reply.check_outcome, self.agent.results["E8"].value), ("", "15.0"))
 
     def test_no_group_shortcut_for_numeric_keys_or_multiple_measures(self):
         (self.root / "cost.csv").write_text("team,year,cost\nA,2024,12\nB,2025,24\n")
@@ -209,13 +210,21 @@ class ResultChainingTests(unittest.TestCase):
         self.assertEqual((reply.verification_status, reply.check_outcome), ("", ""))
         self.assertTrue(self.tool_messages()[0].startswith("[Raven exact results] E1 = 13343.99."))
 
-    def test_retyped_tool_value_is_still_rejected(self):
+    def test_retyped_tool_value_binds_to_its_result_and_rounding_is_verified(self):
         reply = self.turn("Multiply the total amount in jan.csv by 0.0725.",
                           call("query_csv", path="jan.csv", view=TOTAL),
                           call("calculate", expression="18437.29 * 0.0725"), text="1336.70")
-        self.assertEqual([e.status for e in reply.effects], ["ok", "error"])
-        self.assertIn("IDs like E1", self.tool_messages()[1])
-        self.assertEqual(reply.check_outcome, "unverified")
+        self.assertEqual([e.status for e in reply.effects], ["ok", "ok"])
+        self.assertEqual(reply.effects[1].summary, "E1 * 0.0725 = 18437.29 * 0.0725 = 1336.703525")
+        self.assertEqual(reply.check_outcome, "")
+
+    def test_retyped_value_of_a_changed_file_is_not_bound(self):
+        def change():
+            (self.root / "jan.csv").write_text(JAN + "j6,1.00\n")
+        reply = self.turn("Multiply the total amount in jan.csv by 0.0725.",
+                          call("query_csv", path="jan.csv", view=TOTAL),
+                          call("calculate", expression="18437.29 * 0.0725"), text="?", between=(2, change))
+        self.assertEqual(reply.effects[1].status, "error")
 
     def test_changing_copied_operands_does_not_renew_retries(self):
         query = call("query_csv", path="jan.csv", view=TOTAL)
@@ -224,7 +233,7 @@ class ResultChainingTests(unittest.TestCase):
                 call("calculate", expression="1234.56 + 4410.37"), _StreamOutcome("18437.29", "stop")
         ]) as generate:
             reply = run_agent_turn(1, "local", "Total amount in jan.csv", agent=self.agent)
-        self.assertEqual([c.kwargs["allow_tool_calls"] for c in generate.call_args_list], [True, True, True, False])
+        self.assertEqual([c.kwargs["allow_tool_calls"] for c in generate.call_args_list], [True, True, True, True])
         messages = generate.call_args.args[2]["messages"]
         error = next(m["content"] for m in messages if m["role"] == "tool" and "[Tool error" in m["content"])
         self.assertIn("without parentheses", error)
@@ -255,10 +264,10 @@ class ResultChainingTests(unittest.TestCase):
         self.assertNotIn("18437.29", request["content"])
         self.assertEqual(reply.effects[0].summary, "E1 * 0.0725 = 18437.29 * 0.0725 = 1336.703525")
         self.assertEqual((reply.verification_status, reply.check_outcome), ("", ""))
-        # The listed value is not a typed number: retyping it is still rejected.
+        # A retyped copy of a current result binds to that result.
         reply = self.turn("Multiply that total by 0.0725.", call("calculate", expression="18437.29 * 0.0725"),
-                          text="?")
-        self.assertEqual(reply.effects[0].status, "error")
+                          text="1336.703525")
+        self.assertEqual(reply.effects[0].summary, "E1 * 0.0725 = 18437.29 * 0.0725 = 1336.703525")
 
         (self.root / "jan.csv").write_text(JAN + "j6,1.00\n")
         reply = self.turn("Multiply that total by 0.0725.", call("calculate", expression="E1 * 0.0725"), text="?")
@@ -304,9 +313,9 @@ class ResultChainingTests(unittest.TestCase):
         self.assertEqual(calculate({"expression": "E1 * 3"}, None, "times 3 and 4", known).consumed,
                          frozenset({"3"}))
         for bad, question in (("E1 * 3 * 3", "times 3"), ("E1 * 7", "times 3"), ("E9 + E1", ""),
-                              ("E1", ""), ("E1 / E2", ""), ("e1 + 2", "plus 2"), ("E1 + 2", "add 2.0"),
+                              ("E9", ""), ("E1 / 0", "over 0"), ("e1 + 2", "plus 2"), ("E1 + 2", "add 2.0"),
                               ("(E1 + E9) * 3", "times 3"), ("(E1 + E2) * 3 * 3", "times 3"),
-                              ("(E1 + 2.5) * 3", "times 3"), ("(E1+E2)3", "times 3"),
+                              ("(E1 + 2.6) * 3", "times 3"), ("(E1+E2)3", "times 3"),
                               ("((E1+E2))", ""), ("(E1+E2)*(E1+E2)", ""),
                               ("(" + "+".join(["E1"] * 12) + ")*3", "times 3")):
             with self.subTest(bad):
@@ -314,6 +323,12 @@ class ResultChainingTests(unittest.TestCase):
                     self.assertFalse(calculate({"expression": bad}, None, question, known).ok)
                 except RavenError:
                     pass
+        # One ID reports its value; division is exact or reported as a rounded quotient.
+        self.assertEqual(calculate({"expression": "E1"}, None, "", known).output, "2.5")
+        self.assertEqual(calculate({"expression": "E1 / E2"}, None, "", known).output, "-0.625")
+        third = calculate({"expression": "E1 / 7.5"}, None, "over 7.5", known)
+        self.assertEqual((third.output, "rounded" in third.summary), ("0.333333333333", True))
+        self.assertEqual(calculate({"expression": "E1 / E2 * 100"}, None, "as a percent", known).output, "-62.500")
         # Without results in this request, the old domain check still applies.
         self.assertEqual(calculate({"expression": "e1 + 2"}, None, "plus 2").code, "INAPPLICABLE")
         wide = {"E1": Evidence("1." + "3" * 79)}

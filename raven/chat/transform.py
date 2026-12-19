@@ -2,6 +2,7 @@
 import json
 import time
 
+from raven.engine.control import enforces_grammar
 from raven.engine.stream import _stream_completion
 from raven.errors import RavenError
 from raven.text import _sanitize
@@ -56,6 +57,16 @@ _EDIT_GRAMMAR = r'''root ::= "[]" | "[" pair (", " pair)* "]"
 pair ::= "[" string ", " string "]"
 string ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/nrt])* "\""
 '''
+# Where GBNF is ignored, a JSON schema constrains the same shape (Kapitsa enforces item counts and types).
+_EDIT_SCHEMA = {"type": "array", "maxItems": 16, "items": {
+    "type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}}
+
+
+def _sql_line(text):
+    """An unconstrained reply may wrap the view in a fence or a sentence. project still validates it."""
+    lines = [line.strip().strip("`").strip() for line in text.strip().splitlines()]
+    view = next((line for line in lines if line.upper().startswith("SELECT ")), None)
+    return view if view is not None else ("UNSUPPORTED" if "UNSUPPORTED" in text.upper() else text.strip())
 
 
 def _check_active(budget):
@@ -66,7 +77,8 @@ def _check_active(budget):
 
 
 def structured_reply(budget: TurnBudget, alias, system, content, grammar, max_tokens, child_poll,
-                     *, cache_prompt=False):
+                     *, cache_prompt=False, schema=None):
+    """Constrain by grammar where the runtime enforces it, else by schema; parsers validate either way."""
     _check_active(budget)
     capacity = budget.capacity
     _validate_template_control(content)
@@ -74,7 +86,11 @@ def structured_reply(budget: TurnBudget, alias, system, content, grammar, max_to
         raise RavenError("Invalid output or context limit")
     limit = min(max_tokens, capacity // 2)
     payload = normal_payload(alias, system, content, limit, cache_prompt=cache_prompt)
-    payload["grammar"] = grammar
+    if enforces_grammar(budget.port):
+        payload["grammar"] = grammar
+    elif schema is not None:
+        payload["response_format"] = {"type": "json_schema",
+                                      "json_schema": {"name": "reply", "strict": True, "schema": schema}}
     payload["chat_template_kwargs"] = {"enable_thinking": False}
     fitted = budget.fit(payload, None, limit)
     _check_active(budget)
@@ -99,8 +115,8 @@ def table_answer(port: int, alias: str, question: str, table: Table, *,
     budget = TurnBudget(port, capacity, cancel_event, timeout_seconds)
     system, rules = (_CALC_SYSTEM, _CALC_GRAMMAR) if calculate else (_TABLE_SYSTEM, _TABLE_GRAMMAR)
     grammar = rules + _LITERALS + " | ".join(f'"{name}"' for name in table.names) + "\n"
-    view = structured_reply(budget, alias, system, table.schema + "\n" + question, grammar,
-                     min(max_tokens, 128), child_poll).text
+    view = _sql_line(structured_reply(budget, alias, system, table.schema + "\n" + question, grammar,
+                                      min(max_tokens, 128), child_poll).text)
     answer = project(table, question, view, calculate=calculate)
     _check_active(budget)
     return answer
@@ -151,7 +167,7 @@ def edit_answer(port: int, alias: str, question: str, raw: bytes, *,
     content = "Source:\n" + source + "\n\nRequested edit: " + question
     budget = TurnBudget(port, capacity, cancel_event, timeout_seconds)
     edits = structured_reply(budget, alias, _EDIT_SYSTEM, content, _EDIT_GRAMMAR,
-                      min(max_tokens, 512), child_poll).text
+                             min(max_tokens, 512), child_poll, schema=_EDIT_SCHEMA).text
     result = replace_spans(source, edits)
     _check_active(budget)
     return result

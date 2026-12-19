@@ -5,6 +5,7 @@ from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 import json
+import os
 from pathlib import Path
 import threading
 from typing import TYPE_CHECKING
@@ -320,6 +321,17 @@ class ToolRegistry:
             if verdict is not ReadDecision.PASS:
                 return _record(*_read_stop(verdict, reason, args["path"], workspace_root))
 
+        # Bind a missing path to the one file it unambiguously names before approval, so the person
+        # approves the real target. Only where listing is already allowed, and never for writes.
+        resolved = ""
+        locating = (spec.workspace is not None and not self.confirm_reads and not external
+                    and isinstance(args.get("path"), str))
+        if locating and spec.action_class == ActionClass.READ_ONLY:
+            located, _ = spec.workspace.locate(args["path"], cancel_event)
+            if located is not None:
+                resolved = f"Raven resolved {args['path']!r} to the existing {located!r}. Use that path."
+                args["path"] = located
+
         if spec.describe_action is not None:
             summary, action_class, preview = spec.describe_action(args)
         else:
@@ -373,11 +385,31 @@ class ToolRegistry:
                              effect_status="error", summary=summary)
             return _record(res, EffectRecord(name, action_class, summary, "error", msg))
 
+        if resolved:
+            result = replace(result, guidance=f"{resolved} {result.guidance}".strip())
+        elif locating and not result.ok and result.error.startswith(("Path does not exist", "FILE_NOT_FOUND")):
+            result = replace(result, error=result.error.rstrip(".") + _alternatives(spec.workspace, args["path"], cancel_event))
         final = _bounded_result(result, action_class, summary)
         return _record(final, EffectRecord(
             name, final.action_class, final.summary, final.effect_status,
             final.error if not final.ok else "", final.target_path, final.exit_code,
         ))
+
+
+def _alternatives(workspace, path, cancel_event) -> str:
+    """Valid targets instead of a bare 'does not exist': the model can correct without listing."""
+    located, candidates = workspace.locate(path, cancel_event)
+    candidates = (located,) if located else candidates
+    if candidates:
+        return ". Existing similar paths: " + ", ".join(candidates)
+    try:
+        top = sorted(os.listdir(workspace.root))[:40]
+    except OSError:
+        return ""
+    from .workspace import _is_secret_path
+    shown = [n + ("/" if (workspace.root / n).is_dir() else "") for n in top
+             if not n.startswith(".") and not _is_secret_path(Path(n))][:12]
+    return (". No file with that name in the workspace. Top level: " + ", ".join(shown)) if shown else ""
 
 
 def _read_stop(verdict: ReadDecision, reason="", path="", root="") -> tuple[ToolResult, EffectRecord]:

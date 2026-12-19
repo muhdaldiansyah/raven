@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+import difflib
 from difflib import SequenceMatcher
 import fnmatch
 import hashlib
@@ -23,6 +24,7 @@ MAX_WRITE_BYTES = 256 * 1024
 MAX_SEARCH_FILE_BYTES = 256 * 1024
 MAX_SEARCH_MATCHES = 50
 MAX_LIST_ENTRIES = 200
+_LOCATE_FILES = 5000  # files examined to resolve one missing path
 _SKIP_DIRS = frozenset({".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"})
 _SECRET_EXACT = frozenset({".env", ".npmrc", ".netrc", "id_rsa", "id_ed25519", "id_ecdsa", "credentials.json"})
 _SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx")
@@ -222,6 +224,49 @@ class Workspace:
         if not allow_missing and not resolved.exists():
             raise WorkspaceError(f"Path does not exist: {raw}")
         return resolved
+
+    def locate(self, raw: str, cancel_event=None) -> tuple[str | None, tuple[str, ...]]:
+        """Name the one existing file a missing relative path unambiguously means, else the nearest names.
+
+        Only the workspace's own folder name repeated as a prefix (demo/x in .../demo) or the only file
+        with that name qualifies. Lexical and bounded; never outside the root or past the secret filter.
+        """
+        if self._external is not None or not isinstance(raw, str) or not raw.strip() or "\0" in raw:
+            return None, ()
+        wanted = Path(raw)
+        if wanted.is_absolute():
+            try:
+                wanted = wanted.relative_to(self.root)
+            except ValueError:
+                return None, ()
+        if not wanted.parts or ".." in wanted.parts:
+            return None, ()
+        try:
+            self.resolve_path(str(wanted))
+            return None, ()
+        except WorkspaceError as exc:
+            if not str(exc).startswith("Path does not exist"):
+                return None, ()
+        if wanted.parts[0] == self.root.name:
+            try:
+                return self.rel(self.resolve_path(str(Path(*wanted.parts[1:]) if len(wanted.parts) > 1 else "."))), ()
+            except WorkspaceError:
+                pass
+        exact, folded, names = [], [], {}
+        for path in islice(self._files(self.root, "", cancel_event), _LOCATE_FILES):
+            relative = path.relative_to(self.root)
+            names.setdefault(relative.name, str(relative))
+            if relative.name == wanted.name:
+                exact.append(str(relative))
+            elif relative.name.casefold() == wanted.name.casefold():
+                folded.append(str(relative))
+        found = exact or folded
+        if len(found) == 1:
+            return found[0], ()
+        if found:
+            return None, tuple(found[:5])
+        close = difflib.get_close_matches(wanted.name, sorted(names), n=3, cutoff=0.8)
+        return None, tuple(names[name] for name in close)
 
     def rel(self, path: Path) -> str:
         if self._external is not None:

@@ -1,6 +1,6 @@
 """Checked operations in a conversation. No shell, code evaluation or database."""
 from collections import Counter
-from decimal import Decimal, Inexact, localcontext
+from decimal import ROUND_HALF_UP, Decimal, Inexact, localcontext
 import os
 import re
 
@@ -11,7 +11,16 @@ from .workspace import READ_FLAGS, Workspace, WorkspaceError
 
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
-_GROUP = re.compile(rf"\( *({_REFERENCE}(?: *[+*-] *{_REFERENCE})+) *\)")
+_GROUP = re.compile(rf"\( *({_REFERENCE}(?: *[+*/-] *{_REFERENCE})+) *\)")
+_TOKEN = re.compile(r"(?<![\w.])[0-9]+(?:\.[0-9]+)?(?![\w.])")
+# Conversion constants a request implies without typing them: 100 for a percentage.
+_PERCENT = re.compile(r"%|\b(?:percent\w*|persen\w*|prosen\w*)", re.I)
+_ROUNDED_DIGITS = 12  # significant digits kept when a quotient does not terminate
+_CLAIM_NUMBER = r"[0-9]+(?:\.[0-9]+)?"
+_CLAIM_EXPRESSION = rf"{_CLAIM_NUMBER}(?:\s*(?:[-+*/×÷]| x )\s*{_CLAIM_NUMBER})+"
+_CLAIM = re.compile(
+    rf"(?<![\w.,])(?P<left>{_CLAIM_EXPRESSION})\s*=\s*(?P<right>{_CLAIM_NUMBER})(?![\w.,]*[0-9])\s*(?P<pct>%)?"
+    rf"|(?<![\w.,])(?P<outer>{_CLAIM_NUMBER})\s*(?P<pct2>%)?(?:\s*[^\W\d]+){{0,2}}\s*\(\s*(?P<inner>{_CLAIM_EXPRESSION})\s*\)")
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
 CALCULATION_STEPS = ("Only result IDs can go in one pair of parentheses. Otherwise calculate the intermediate "
                      "result without parentheses, then use its ID in the next call.")
@@ -29,21 +38,73 @@ def unsupported_numbers(text, results, consumed, workspace):
         return set()
     values = {Decimal(item.value) for item in results
               if all(_unchanged(workspace, path, stamp) for path, stamp in item.sources)}
+    values |= _stated_results(text, values | {Decimal(n) for n in consumed})
+    percent = "%" in text
+    supported = {n for n in numbers if any(_shows(n, v) or (percent and _shows(n, v * 100)) for v in values)}
     # Operands can appear alongside results, but cannot substitute for a result.
-    if numbers.isdisjoint(values):
+    if not supported:
         return numbers
-    return numbers - values - {Decimal(n) for n in consumed}
+    return numbers - supported - {Decimal(n) for n in consumed}
 
 
-def _evaluate(values: list[Decimal], operators: list[str]) -> Decimal:
+def _shows(shown: Decimal, value: Decimal) -> bool:
+    """Equal, or a displayed rounding that keeps at least three significant digits (33.33 for 33.3333)."""
+    if shown == value:
+        return True
+    places = max(0, -shown.as_tuple().exponent)
+    if -value.as_tuple().exponent <= places or len(shown.normalize().as_tuple().digits) < 3:
+        return False
+    return value.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP) == shown
+
+
+def _stated_results(text: str, known: set[Decimal]) -> set[Decimal]:
+    """Check the arithmetic a reply states ("2700 / 6250 = 43.2%", "0.3 (0.1 + 0.2)") over verified numbers."""
+    found = set()
+    for match in _CLAIM.finditer(text):
+        expression, result, percent = ((match["left"], match["right"], match["pct"]) if match["left"]
+                                       else (match["inner"], match["outer"], match["pct2"]))
+        parts = re.split(r"\s*([-+*/×÷])\s*", expression.replace(" x ", " × "))
+        try:
+            operands = [Decimal(n) for n in parts[::2]]
+            if not all(n in known or n in found for n in operands):
+                continue
+            with localcontext(prec=440):
+                value = _evaluate(operands, ["*" if o == "×" else "/" if o == "÷" else o for o in parts[1::2]], [])
+        except (ArithmeticError, RavenError, ValueError):
+            continue
+        stated = Decimal(result)
+        if _shows(stated, value) or (percent and _shows(stated, value * 100)):
+            found.add(stated)
+    return found
+
+
+def _evaluate(values: list[Decimal], operators: list[str], rounded: list[bool]) -> Decimal:
     total, term = Decimal(0), values[0]
     for op, n in zip(operators, values[1:], strict=True):
         if op == "*":
             term *= n
+        elif op == "/":
+            term = _divide(term, n, rounded)
         else:
             total += term
             term = n if op == "+" else -n
     return total + term
+
+
+def _divide(a: Decimal, b: Decimal, rounded: list[bool]) -> Decimal:
+    """Exact where the quotient terminates; otherwise rounded to 12 significant digits and reported."""
+    if b == 0:
+        raise RavenError("Division by zero")
+    with localcontext(prec=440) as context:
+        context.traps[Inexact] = False
+        context.clear_flags()
+        quotient = a / b
+        if not context.flags[Inexact]:
+            return quotient.normalize() if quotient == quotient.to_integral_value() else quotient
+    rounded.append(True)
+    with localcontext(prec=_ROUNDED_DIGITS) as context:
+        context.traps[Inexact] = False
+        return +quotient
 
 
 def calculate(args, cancel, question, evidence=None, workspace: Workspace | None = None):
@@ -52,9 +113,17 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
     if len(expression) > 512 or len(question.encode()) > 4096:
         raise RavenError("Arithmetic expression or request too long")
     operands = re.findall(r"[0-9]+(?:\.[0-9]+)?", question)
+    if _PERCENT.search(question):
+        operands.append("100")
+    known = evidence or {}
+    expression = _bind_values(expression, operands, known, workspace)
+    if re.fullmatch(_REFERENCE, expression) and expression in known:
+        # Naming one result is reporting it, not an error.
+        value = known[expression].value
+        return ToolResult(True, value, summary=f"{expression} = {value}", references=(expression,))
     # Validate all operands together. Spaces prevent adjacent tokens from merging into a valid ID.
     flat = _GROUP.sub(r" \1 ", expression, count=1).strip(" ")
-    parts = re.split(r" *([+*-]) *", flat)
+    parts = re.split(r" *([+*/-]) *", flat)
     numbers, operators = parts[::2], parts[1::2]
     references = [n for n in numbers if re.fullmatch(_REFERENCE, n)]
     literals = [n for n in numbers if not re.fullmatch(_REFERENCE, n)]
@@ -68,9 +137,11 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
                 else sorted(literals) == sorted(operands))
     if (not 2 <= len(numbers) <= _MAX_EVIDENCE or not grounded
             or any(not re.fullmatch(_LITERAL, n) for n in literals)):
-        raise RavenError("Combine 2 to 12 operands with +, - or * only. Use numbers from the current question "
-                         "once each or result IDs like E1. " + (guidance or "Report a single result directly."))
-    known = evidence or {}
+        listed = "; ".join(f"{k} = {v.value} ({v.label})" if v.label else f"{k} = {v.value}"
+                           for k, v in list(known.items())[-8:])
+        raise RavenError("Combine 2 to 12 operands with +, -, * or / only. Use numbers from the current question "
+                         "once each or result IDs. " + (f"Available: {listed}. " if listed else "")
+                         + (guidance or "Report a single result directly."))
     if unknown := sorted({r for r in references if r not in known}):
         raise RavenError(f"Unknown result ID {', '.join(unknown)}. Run the query again for a current ID.")
 
@@ -82,26 +153,64 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
         if workspace is None or not _unchanged(workspace, path, fingerprint):
             raise RavenError(f"{path} changed after it was measured. Query it again for a current value.")
     values = [Decimal(known[n].value if n in references else n) for n in numbers]
-    results = []
+    results, rounded = [], []
     # 440 digits hold 12 literals of 36 significant digits. Longer results are an error, never rounded.
     with localcontext(prec=440) as context:
         context.traps[Inexact] = True
         try:
             if (group := _GROUP.search(expression)) and group[0] != expression:
-                start = len(re.findall(r"[+*-]", expression[:group.start()]))
+                start = len(re.findall(r"[+*/-]", expression[:group.start()]))
                 end = start + len(re.findall(_REFERENCE, group[1]))
-                intermediate = _evaluate(values[start:end], operators[start:end-1])
+                intermediate = _evaluate(values[start:end], operators[start:end-1], rounded)
                 results.append(Evidence(format(intermediate, "f"), origins(numbers[start:end]), group[1]))
                 values[start:end] = [intermediate]
                 del operators[start:end-1]
-            value = format(_evaluate(values, operators), "f")
+            value = format(_evaluate(values, operators, rounded), "f")
         except Inexact:
             raise RavenError("The exact result needs more digits than the calculator keeps") from None
     shown = expression if not references else (
         f"{expression} = {re.sub(_REFERENCE, lambda m: known[m.group()].value, expression)}")
+    if rounded:
+        value = value.rstrip("0").rstrip(".") if "." in value else value
     results.append(Evidence(value, sources, expression))
-    return ToolResult(True, value, summary=f"{shown} = {value}", references=tuple(references),
+    summary = f"{shown} ≈ {value} (quotient rounded to {_ROUNDED_DIGITS} digits)" if rounded else f"{shown} = {value}"
+    return ToolResult(True, value, summary=summary, references=tuple(references),
                       evidence=tuple(results), consumed=frozenset(literals))
+
+
+def _bind_values(expression, operands, known, workspace):
+    """Bind a typed copy of a current verified result to its ID; numbers the person typed come first.
+
+    The value is identical, so nothing unverified enters the calculation. Ambiguity cannot change
+    the arithmetic: equal values are interchangeable. The latest fresh result supplies provenance.
+    """
+    if not known:
+        return expression
+    available = list(operands)
+    fresh, used = {}, set()
+    def lookup(value):
+        # Equal values are interchangeable; distinct IDs keep each copy's own provenance.
+        matches = []
+        for key in reversed(known):
+            item = known[key]
+            if Decimal(item.value) != value:
+                continue
+            if key not in fresh:
+                fresh[key] = not item.sources or (workspace is not None and all(
+                    _unchanged(workspace, path, stamp) for path, stamp in item.sources))
+            if fresh[key]:
+                matches.append(key)
+        key = next((k for k in matches if k not in used), matches[0] if matches else None)
+        used.add(key)
+        return key
+
+    def bind(match):
+        literal = match.group()
+        if literal in available:
+            available.remove(literal)
+            return literal
+        return lookup(Decimal(literal)) or literal
+    return _TOKEN.sub(bind, expression)
 
 
 def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:

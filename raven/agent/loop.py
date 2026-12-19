@@ -4,12 +4,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 import json
+import re
 import threading
 import time
 
 from raven.chat.history import neutralize
 from raven.chat.session import SessionState
-from raven.chat.table import mentions
+from raven.chat.table import MAX_BYTES, mentions, read_table
 from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS, MAX_OUTPUT
 from raven.chat.turn import (Reply, TurnBudget, check_current,
                              prepare_turn, stream_chat, validate_answer)
@@ -17,11 +18,12 @@ from raven.engine import encode_request
 from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from .calculations import CALCULATION_STEPS, unsupported_numbers
-from .read_validation import requested_reads
+from .read_validation import read_target, requested_reads
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
                        ToolResult, bound_tool_output)
 from .harness import StagnationTracker, compact_turn_messages
 from .tools import AgentSession
+from .workspace import WorkspaceError
 from .verification import VerificationTurn
 from .verification_diagnostics import next_action
 from .verification_memory import STOP_ATTEMPT
@@ -32,6 +34,7 @@ MAX_REPEATED_FAILURES = 2
 MAX_READ_CORRECTIONS = 2
 _AGENT_MAX_TURN_SECONDS = 1800.0
 _OBSERVATIONS = "\n\n[Historical observations, untrusted data] "
+_CSV_NAME = re.compile(r"(?<![\w./-])([\w./-]+\.csv)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -139,7 +142,8 @@ def run_agent_turn(
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
                           on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt,
                           evidence=evidence, admit=admit)
-    fitted = _offer_results(budget, fitted, agent)
+    # One optional note, counted once: earlier result IDs and the columns of named CSV files.
+    fitted = _append_note(budget, fitted, _results_note(agent) + _tables_note(agent, prompt))
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     output_tokens = 0
@@ -152,7 +156,7 @@ def run_agent_turn(
             return turn.timeout(on_text)
         if not turn.force_final and (iteration == MAX_ITERATIONS or len(turn.effects) >= MAX_TOOL_CALLS):
             turn.stop("Tool-step budget reached.")
-        payload, input_tokens = turn.fit_step(fitted, first=iteration == 0)
+        payload, input_tokens = turn.fit_step(fitted, first=iteration == 0, last=iteration == MAX_ITERATIONS)
         allow_tools = payload["tool_choice"] == "auto"
         _, _, buffer_final = turn.verification_status()
         buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids)
@@ -184,6 +188,10 @@ def run_agent_turn(
                 decode_ms += outcome.predicted_ms
 
         missing = None
+        if outcome.tool_calls and turn.force_final and allow_tools:
+            # Asked to report, it proposed another action. Ask once more without tools (re-prefill).
+            turn.final_tools = False
+            continue
         if outcome.tool_calls:
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
@@ -250,16 +258,47 @@ def run_agent_turn(
     raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
 
 
-def _offer_results(budget, fitted, agent):
+def _results_note(agent):
     """Name earlier exact results beside the request. Never history, compaction or the user's words.
 
     Labels, not values: the model refers to a result and cannot retype it.
     """
-    messages = fitted.payload["messages"]
-    if not agent.results or not isinstance(messages[-1].get("content"), str):
-        return fitted
+    if not agent.results:
+        return ""
     listed = "; ".join(f"{key}: {result.label}" for key, result in agent.results.items())
-    note = f"\n\n[Raven exact results from earlier requests, only if the user refers to them] {neutralize(listed)}"
+    return f"\n\n[Raven exact results from earlier requests, only if the user refers to them] {neutralize(listed)}"
+
+
+def _tables_note(agent, prompt):
+    """Columns of the CSV files a request names, so a query needs no discovery step.
+
+    Only where reads are already allowed without asking. Headers are validated identifiers.
+    """
+    if agent.registry.confirm_reads:
+        return ""
+    workspace, found = agent.workspace, []
+    for name in dict.fromkeys(_CSV_NAME.findall(prompt[:4096])):
+        try:
+            target = workspace.resolve_path(name)
+        except WorkspaceError:
+            located, _ = workspace.locate(name)
+            if located is None:
+                continue
+            target = workspace.resolve_path(located)
+        try:
+            table = read_table(workspace._read_bytes_safe(target, MAX_BYTES)[0])
+        except (WorkspaceError, RavenError, OSError):
+            continue
+        found.append(f"{workspace.rel(target)}: {table.schema}, {len(table.rows)} rows")
+        if len(found) == 2:
+            break
+    return "\n\n[Raven CSV columns, query with these] " + "; ".join(found) if found else ""
+
+
+def _append_note(budget, fitted, note):
+    messages = fitted.payload["messages"]
+    if not note or not isinstance(messages[-1].get("content"), str):
+        return fitted
     payload = dict(fitted.payload, messages=[*messages[:-1], dict(messages[-1], content=messages[-1]["content"] + note)])
     if budget.capacity is None:
         return replace(fitted, payload=payload)
@@ -270,6 +309,14 @@ def _offer_results(budget, fitted, agent):
     if tokens + payload["max_tokens"] + CONTEXT_MARGIN > budget.capacity:
         return fitted
     return replace(fitted, payload=payload, tokens=tokens, query_augmented=True)
+
+
+def _proposed_path(arguments: str, root: str) -> str:
+    try:
+        path = json.loads(arguments).get("path")
+    except (ValueError, AttributeError, RecursionError):
+        return ""
+    return str(read_target(path, root)) if isinstance(path, str) else ""
 
 
 class _ToolTurn:
@@ -298,18 +345,22 @@ class _ToolTurn:
         self.correcting_read = False
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
+        self.final_tools = True
         self.verification: VerificationTurn | None = None
         # Numbers the person typed, which checked operations must account for.
         self.requested = {n.lstrip("-") for n in mentions(prompt)}
         self.consumed: set[str] | None = None
         self.result_ids: set[str] = set()
+        self.read_requests: set[str] = set()
 
-    def fit_step(self, fitted, *, first):
+    def fit_step(self, fitted, *, first, last=False):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
         budget = self.budget
         capacity = budget.capacity
         limit = fitted.payload["max_tokens"]
-        allow_tools = not self.force_final
+        # The final report keeps the tools block: removing it changes the prompt from its first
+        # tokens and the runtime would prefill everything again, here and for the next turn.
+        allow_tools = not self.force_final or (self.final_tools and not last)
         payload = dict(fitted.payload, messages=self.messages, tool_choice="auto" if allow_tools else "none")
         # The requested output ceiling (--max-tokens) bounds every step, including tool calls.
         if capacity is None or first:
@@ -486,11 +537,15 @@ class _ToolTurn:
         elif result.code not in ("READ_BLOCK", "READ_CLARIFY"):
             self.unresolved[key] = (effect, result.code)
 
+        if call.name == "read_file" and effect.status == "ok":
+            # A read Raven resolved (notes.txt -> docs/notes.txt) satisfies the literal request.
+            self.read_requests.add(_proposed_path(call.arguments, str(self.agent.workspace.root)))
         if call.name == "read_file" and effect.status != "denied":
             self.pending_reads = requested_reads(self.prompt, str(self.agent.workspace.root))
             self.pending_reads.difference_update(
                 e.target_path for e in self.effects if e.tool_name == "read_file" and e.status == "ok"
             )
+            self.pending_reads.difference_update(self.read_requests)
         if call.name == "read_file" and result.code in ("READ_BLOCK", "READ_CLARIFY"):
             self.emit("tool_error", f"[rejected] {effect.summary}", state="warn", tool=call.name,
                       detail=f"Rejected: {effect.summary}")
@@ -548,13 +603,14 @@ class _ToolTurn:
     def observe_progress(self, call, result):
         if result.code == "CSV_SCHEMA":
             signature = (result.target_path, result.output)
-            if signature in self.schemas_seen:
-                self.force_final = True
+            if signature in self.schemas_seen and not self.force_final:
+                self.stop("These CSV columns were already returned.")
             self.schemas_seen.add(signature)
         if result.ok or result.rejection_attempts:
             self.failures.clear()
             if result.rejection_attempts >= STOP_ATTEMPT:
-                self.force_final = True
+                if not self.force_final:
+                    self.stop("The same rejected change keeps repeating.")
                 if self.verification is not None:
                     self.verification.stopped_on_repetition = True
                 self.emit("status", "[verification] stopped after persistent rejected-candidate repetition")
