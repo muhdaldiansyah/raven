@@ -1,0 +1,77 @@
+[
+  {
+    "case": "bonds",
+    "wording": 1,
+    "prompt_delta": 648
+  },
+  {
+    "case": "bonds",
+    "wording": 3,
+    "prompt_delta": 648
+  },
+  {
+    "case": "prior",
+    "wording": 3,
+    "prompt_delta": 648,
+    "original": {
+      "week_to_average": 159,
+      "date_to_change": 149,
+      "wednesday_to_spot": 140
+    },
+    "repeated": {
+      "week_to_average": 14,
+      "date_to_change": 12,
+      "wednesday_to_spot": 13
+    }
+  },
+  {
+    "case": "prior",
+    "wording": 2,
+    "prompt_delta": 648,
+    "original": {
+      "week_to_average": 159,
+      "date_to_change": 149,
+      "wednesday_to_spot": 140
+    },
+    "repeated": {
+      "week_to_average": 14,
+      "date_to_change": 12,
+      "wednesday_to_spot": 13
+    }
+  },
+  {
+    "case": "bonds",
+    "wording": 2,
+    "prompt_delta": 648
+  },
+  {
+    "case": "treaty",
+    "wording": 1,
+    "prompt_delta": 0
+  },
+  {
+    "case": "prior",
+    "wording": 1,
+    "prompt_delta": 648,
+    "original": {
+      "week_to_average": 159,
+      "date_to_change": 149,
+      "wednesday_to_spot": 140
+    },
+    "repeated": {
+      "week_to_average": 14,
+      "date_to_change": 12,
+      "wednesday_to_spot": 13
+    }
+  },
+  {
+    "case": "treaty",
+    "wording": 2,
+    "prompt_delta": 0
+  },
+  {
+    "case": "treaty",
+    "wording": 3,
+    "prompt_delta": 0
+  }
+]

@@ -26,3 +26,5 @@ python3 -B "$dir/score_followup.py" --folder "$trial" --grades "$trial/review.ts
 ```
 
 The raw trace reports a signed token distance from the first occurrence of each original landmark. After reordering, the sign can flip. After repetition the first occurrence still means the original header. It does not measure the distance to the closest copy.
+
+Run `python3 -B benchmarks/document_understanding/representation/positions.py --followup` to reproduce [the local distances](positions.json) without further generations. Supply `--folder` for a new follow-up run. This post-run diagnostic uses the nearest preceding matching date or heading in the same prompt. It measures token-index differences from the first letter after any opening bracket to the first byte of the number including its sign. The tokenizer replay checks the full prompt digest and token count first.
