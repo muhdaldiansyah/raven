@@ -1,0 +1,198 @@
+{
+  "additional_generations": 9,
+  "control_regrade_changes": {},
+  "cases": {
+    "treaty": {
+      "A": {
+        "F": 3,
+        "Q": 2,
+        "R": 0,
+        "C": 0,
+        "G": 2,
+        "U": 3,
+        "X": 1,
+        "Z": 0,
+        "abstention_ok": 3,
+        "strict": 0,
+        "input_tokens": 1252,
+        "output_tokens": 300,
+        "seconds": 97.898
+      },
+      "C-order": {
+        "F": 3,
+        "Q": 2,
+        "R": 0,
+        "C": 0,
+        "G": 1,
+        "U": 3,
+        "X": 0,
+        "Z": 0,
+        "abstention_ok": 3,
+        "strict": 0,
+        "input_tokens": 1252,
+        "output_tokens": 342,
+        "seconds": 101.596
+      },
+      "paired_strict": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3,
+        "C-order": [
+          0,
+          0,
+          0
+        ]
+      },
+      "paired_C": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3,
+        "C-order": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "prior": {
+      "A": {
+        "F": 0,
+        "Q": 1,
+        "R": 0,
+        "C": 0,
+        "G": 0,
+        "U": 2,
+        "X": 0,
+        "Z": 3,
+        "abstention_ok": 0,
+        "strict": 0,
+        "input_tokens": 2134,
+        "output_tokens": 350,
+        "seconds": 137.656
+      },
+      "C-repeat": {
+        "F": 3,
+        "Q": 3,
+        "R": 0,
+        "C": 0,
+        "G": 3,
+        "U": 2,
+        "X": 1,
+        "Z": 2,
+        "abstention_ok": 1,
+        "strict": 0,
+        "input_tokens": 4078,
+        "output_tokens": 395,
+        "seconds": 208.773
+      },
+      "paired_strict": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3,
+        "C-repeat": [
+          0,
+          0,
+          0
+        ]
+      },
+      "paired_C": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3,
+        "C-repeat": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "bonds": {
+      "A": {
+        "F": 3,
+        "Q": 3,
+        "R": 3,
+        "C": 3,
+        "G": 3,
+        "U": 0,
+        "X": 0,
+        "Z": 3,
+        "abstention_ok": 3,
+        "strict": 3,
+        "input_tokens": 2122,
+        "output_tokens": 273,
+        "seconds": 131.466
+      },
+      "C-repeat": {
+        "F": 3,
+        "Q": 3,
+        "R": 3,
+        "C": 3,
+        "G": 3,
+        "U": 0,
+        "X": 0,
+        "Z": 3,
+        "abstention_ok": 3,
+        "strict": 3,
+        "input_tokens": 4066,
+        "output_tokens": 296,
+        "seconds": 192.939
+      },
+      "paired_strict": {
+        "A": [
+          1,
+          1,
+          1
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 3,
+        "neither": 0,
+        "C-repeat": [
+          1,
+          1,
+          1
+        ]
+      },
+      "paired_C": {
+        "A": [
+          1,
+          1,
+          1
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 3,
+        "neither": 0,
+        "C-repeat": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  }
+}

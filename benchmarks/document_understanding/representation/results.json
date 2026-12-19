@@ -1,0 +1,529 @@
+{
+  "totals": {
+    "A": {
+      "F": 15,
+      "Q": 14,
+      "R": 11,
+      "C": 10,
+      "G": 14,
+      "U": 6,
+      "X": 1,
+      "Z": 6,
+      "abstention_ok": 15,
+      "strict": 10,
+      "input_tokens": 10951,
+      "output_tokens": 1656,
+      "seconds": 699.872,
+      "calls": 18,
+      "length_stops": 0,
+      "strict_cases": {
+        "all_pass": 2,
+        "all_fail": 2,
+        "mixed": 2
+      },
+      "C_cases": {
+        "all_pass": 2,
+        "all_fail": 2,
+        "mixed": 2
+      }
+    },
+    "B": {
+      "F": 15,
+      "Q": 13,
+      "R": 10,
+      "C": 9,
+      "G": 12,
+      "U": 8,
+      "X": 3,
+      "Z": 6,
+      "abstention_ok": 15,
+      "strict": 8,
+      "input_tokens": 11260,
+      "output_tokens": 1629,
+      "seconds": 707.163,
+      "calls": 18,
+      "length_stops": 0,
+      "strict_cases": {
+        "all_pass": 2,
+        "all_fail": 2,
+        "mixed": 2
+      },
+      "C_cases": {
+        "all_pass": 2,
+        "all_fail": 2,
+        "mixed": 2
+      }
+    }
+  },
+  "paired": {
+    "strict": {
+      "gain": 0,
+      "loss": 2,
+      "both": 8,
+      "neither": 8
+    },
+    "C": {
+      "gain": 0,
+      "loss": 1,
+      "both": 9,
+      "neither": 8
+    }
+  },
+  "cases": {
+    "order": {
+      "strict": {
+        "A": [
+          1,
+          1,
+          0
+        ],
+        "B": [
+          0,
+          1,
+          0
+        ],
+        "gain": 0,
+        "loss": 1,
+        "both": 1,
+        "neither": 1
+      },
+      "C": {
+        "A": [
+          1,
+          1,
+          0
+        ],
+        "B": [
+          0,
+          1,
+          0
+        ],
+        "gain": 0,
+        "loss": 1,
+        "both": 1,
+        "neither": 1
+      },
+      "A": {
+        "input_tokens": [
+          364,
+          356,
+          360
+        ],
+        "output_tokens": [
+          83,
+          78,
+          105
+        ],
+        "distance": [
+          49,
+          49,
+          49
+        ]
+      },
+      "B": {
+        "input_tokens": [
+          366,
+          358,
+          362
+        ],
+        "output_tokens": [
+          117,
+          78,
+          162
+        ],
+        "distance": [
+          50,
+          50,
+          50
+        ]
+      }
+    },
+    "codes": {
+      "strict": {
+        "A": [
+          1,
+          1,
+          0
+        ],
+        "B": [
+          1,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 1,
+        "both": 1,
+        "neither": 1
+      },
+      "C": {
+        "A": [
+          1,
+          1,
+          0
+        ],
+        "B": [
+          1,
+          1,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 2,
+        "neither": 1
+      },
+      "A": {
+        "input_tokens": [
+          786,
+          780,
+          780
+        ],
+        "output_tokens": [
+          95,
+          79,
+          81
+        ],
+        "distance": [
+          239,
+          239,
+          239
+        ]
+      },
+      "B": {
+        "input_tokens": [
+          794,
+          788,
+          788
+        ],
+        "output_tokens": [
+          96,
+          81,
+          81
+        ],
+        "distance": [
+          243,
+          243,
+          243
+        ]
+      }
+    },
+    "treaty": {
+      "strict": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3
+      },
+      "C": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3
+      },
+      "A": {
+        "input_tokens": [
+          417,
+          418,
+          417
+        ],
+        "output_tokens": [
+          78,
+          148,
+          74
+        ],
+        "distance": [
+          27,
+          27,
+          27
+        ]
+      },
+      "B": {
+        "input_tokens": [
+          420,
+          421,
+          420
+        ],
+        "output_tokens": [
+          84,
+          120,
+          71
+        ],
+        "distance": [
+          27,
+          27,
+          27
+        ]
+      }
+    },
+    "prior": {
+      "strict": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3
+      },
+      "C": {
+        "A": [
+          0,
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0,
+          0
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 0,
+        "neither": 3
+      },
+      "A": {
+        "input_tokens": [
+          713,
+          709,
+          712
+        ],
+        "output_tokens": [
+          97,
+          131,
+          122
+        ],
+        "distance": [
+          149,
+          149,
+          149
+        ]
+      },
+      "B": {
+        "input_tokens": [
+          747,
+          743,
+          746
+        ],
+        "output_tokens": [
+          93,
+          103,
+          87
+        ],
+        "distance": [
+          158,
+          158,
+          158
+        ]
+      }
+    },
+    "bonds": {
+      "strict": {
+        "A": [
+          1,
+          1,
+          1
+        ],
+        "B": [
+          1,
+          1,
+          1
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 3,
+        "neither": 0
+      },
+      "C": {
+        "A": [
+          1,
+          1,
+          1
+        ],
+        "B": [
+          1,
+          1,
+          1
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 3,
+        "neither": 0
+      },
+      "A": {
+        "input_tokens": [
+          707,
+          705,
+          710
+        ],
+        "output_tokens": [
+          103,
+          86,
+          84
+        ],
+        "distance": [
+          270,
+          270,
+          270
+        ]
+      },
+      "B": {
+        "input_tokens": [
+          741,
+          739,
+          744
+        ],
+        "output_tokens": [
+          93,
+          82,
+          74
+        ],
+        "distance": [
+          291,
+          291,
+          291
+        ]
+      }
+    },
+    "bleu": {
+      "strict": {
+        "A": [
+          1,
+          1,
+          1
+        ],
+        "B": [
+          1,
+          1,
+          1
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 3,
+        "neither": 0
+      },
+      "C": {
+        "A": [
+          1,
+          1,
+          1
+        ],
+        "B": [
+          1,
+          1,
+          1
+        ],
+        "gain": 0,
+        "loss": 0,
+        "both": 3,
+        "neither": 0
+      },
+      "A": {
+        "input_tokens": [
+          672,
+          677,
+          668
+        ],
+        "output_tokens": [
+          75,
+          68,
+          69
+        ],
+        "distance": [
+          171,
+          171,
+          171
+        ]
+      },
+      "B": {
+        "input_tokens": [
+          694,
+          699,
+          690
+        ],
+        "output_tokens": [
+          62,
+          72,
+          73
+        ],
+        "distance": [
+          174,
+          174,
+          174
+        ]
+      }
+    }
+  },
+  "literal_review_only": {
+    "644ac53bd30d": {
+      "missing_page_literals": [],
+      "missing_terms": [
+        "297108",
+        "599",
+        "297707"
+      ]
+    },
+    "a79b4fb6a59c": {
+      "missing_page_literals": [],
+      "missing_terms": [
+        "297108",
+        "297707"
+      ]
+    },
+    "cccf80cdfffb": {
+      "missing_page_literals": [],
+      "missing_terms": [
+        "297108",
+        "599",
+        "297707"
+      ]
+    },
+    "6da04d5aa5f8": {
+      "missing_page_literals": [],
+      "missing_terms": [
+        "297108",
+        "297707"
+      ]
+    },
+    "2e592343831e": {
+      "missing_page_literals": [],
+      "missing_terms": [
+        "297108",
+        "599",
+        "297707"
+      ]
+    },
+    "6b3d2c98b027": {
+      "missing_page_literals": [],
+      "missing_terms": [
+        "297108",
+        "297707"
+      ]
+    }
+  }
+}

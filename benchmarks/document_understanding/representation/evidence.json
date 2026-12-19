@@ -1,0 +1,100 @@
+{
+  "shutdown": {
+    "document": "http3",
+    "pages": {
+      "21": [
+        ["Servers SHOULD send a GOAWAY frame when the closing of a connection is known in advance, even if the advance notice is small, so that the remote peer can know whether or not a request has been partially processed.", "For example, if an HTTP client sends a POST at the same time that a server closes a QUIC connection, the client cannot know if the server started to process that POST request if the server does not send a GOAWAY frame to indicate what streams it might have acted on."],
+        ["An endpoint MAY send multiple GOAWAY frames indicating different identifiers, but the identifier in each frame MUST NOT be greater than the identifier in any previous frame, since clients might already have retried unprocessed requests on another HTTP connection.", "Receiving a GOAWAY containing a larger identifier than previously received MUST be treated as a connection error of type H3_ID_ERROR."]
+      ]
+    }
+  },
+  "streams": {
+    "document": "http3",
+    "pages": {
+      "24": [
+        ["A sender can close or reset a unidirectional stream unless otherwise specified.", "A receiver MUST tolerate unidirectional streams being closed or reset prior to the reception of the unidirectional stream header."],
+        "6.2.1. Control Streams",
+        ["A control stream is indicated by a stream type of 0x00.", "Data on this stream consists of HTTP/3 frames, as defined in Section 7.2."],
+        ["Each side MUST initiate a single control stream at the beginning of the connection and send its SETTINGS frame as the first frame on this stream.", "If the first frame of the control stream is any other frame type, this MUST be treated as a connection error of type H3_MISSING_SETTINGS.", "Only one control stream per peer is permitted; receipt of a second stream claiming to be a control stream MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR.", "The sender MUST NOT close the control stream, and the receiver MUST NOT request that the sender close the control stream.", "If either control stream is closed at any point, this MUST be treated as a connection error of type H3_CLOSED_CRITICAL_STREAM.", "Connection errors are described in Section 8."]
+      ],
+      "34": [
+        "8.1. HTTP/3 Error Codes",
+        ["The following error codes are defined for use when abruptly terminating streams, aborting reading of streams, or immediately closing HTTP/3 connections."],
+        ["H3_NO_ERROR (0x0100): No error.", "This is used when the connection or stream needs to be closed, but there is no error to signal."],
+        ["H3_GENERAL_PROTOCOL_ERROR (0x0101): Peer violated protocol requirements in a way that does not match a more specific error code or endpoint declines to use the more specific error code."],
+        ["H3_INTERNAL_ERROR (0x0102): An internal error has occurred in the HTTP stack."],
+        ["H3_STREAM_CREATION_ERROR (0x0103): The endpoint detected that its peer created a stream that it will not accept."],
+        ["H3_CLOSED_CRITICAL_STREAM (0x0104): A stream required by the HTTP/3 connection was closed or reset."],
+        ["H3_FRAME_UNEXPECTED (0x0105): A frame was received that was not permitted in the current state or on the current stream."],
+        ["H3_FRAME_ERROR (0x0106): A frame that fails to satisfy layout requirements or with an invalid size was received."],
+        ["H3_EXCESSIVE_LOAD (0x0107): The endpoint detected that its peer is exhibiting a behavior that might be generating excessive load."],
+        ["H3_ID_ERROR (0x0108): A stream ID or push ID was used incorrectly, such as exceeding a limit, reducing a limit, or being reused."],
+        ["H3_SETTINGS_ERROR (0x0109): An endpoint detected an error in the payload of a SETTINGS frame."]
+      ]
+    }
+  },
+  "accession": {
+    "document": "treaty-116-1",
+    "pages": {
+      "9": [
+        "Article I",
+        ["Upon the entry into force of this Protocol, the Secretary General of the North Atlantic Treaty Organisation shall, on behalf of all the Parties, communicate to the Government of the Republic of North Macedonia an invitation to accede to the North Atlantic Treaty.", "In accordance with Article 10 of the Treaty, the Republic of North Macedonia shall become a Party on the date when it deposits its instrument of accession with the Government of the United States of America."],
+        "Article II",
+        ["The present Protocol shall enter into force when each of the Parties to the North Atlantic Treaty has notified the Government of the United States of America of its acceptance thereof.", "The Government of the United States of America shall inform all the Parties to the North Atlantic Treaty of the date of receipt of each such notification and of the date of the entry into force of the present Protocol."],
+        "Article III",
+        ["The present Protocol, of which the English and French texts are equally authentic, shall be deposited in the Archives of the Government of the United States of America.", "Duly certified copies thereof shall be transmitted by that Government to the Governments of all the Parties to the North Atlantic Treaty."]
+      ]
+    }
+  },
+  "custody": {
+    "document": "fed2024",
+    "pages": {
+      "3": [
+        "H.4.1",
+        "1A. Memorandum Items",
+        "Millions of dollars",
+        {"rows": [
+          ["Memorandum item", "Averages of daily figures [Week ended Dec 18, 2024", "Change from week ended [Dec 11, 2024", "Dec 20, 2023]]", "Wednesday Dec 18, 2024"],
+          ["Securities held in custody for foreign official and international accounts", "3,303,037", "+6,608", "-83,989", "3,303,207"],
+          ["  Marketable U.S. Treasury securities¹", "2,919,116", "+7,013", "-39,334", "2,919,184"],
+          ["  Federal agency debt and mortgage-backed securities²", "297,108", "-599", "-48,138", "297,050"],
+          ["  Other securities³", "86,813", "+195", "+3,483", "86,974"],
+          ["Securities lent to dealers", "34,260", "+4,251", "+653", "27,553"],
+          ["  Overnight facility⁴", "34,260", "+4,251", "+653", "27,553"],
+          ["    U.S. Treasury securities", "34,260", "+4,251", "+653", "27,553"],
+          ["    Federal agency debt securities", "0", "0", "0", "0"]
+        ]},
+        ["Note: Components may not sum to totals because of rounding."],
+        ["1. Includes securities and U.S. Treasury STRIPS at face value, and inflation compensation on TIPS.", "Does not include securities pledged as collateral to foreign official and international account holders against reverse repurchase agreements with the Federal Reserve presented in tables 1, 5, and 6."],
+        ["2. Face value of federal agency securities and current face value of mortgage-backed securities, which is the remaining principal balance of the securities."],
+        ["3. Includes non-marketable U.S. Treasury securities, supranationals, corporate bonds, asset-backed securities, and commercial paper at face value."],
+        ["4. Face value.", "Fully collateralized by U.S. Treasury securities."]
+      ]
+    }
+  },
+  "translation": {
+    "document": "transformer",
+    "pages": {
+      "8": [
+        "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the English-to-German and English-to-French newstest2014 tests at a fraction of the training cost.",
+        {"rows": [
+          ["Model", "BLEU [EN-DE", "EN-FR]"],
+          ["ByteNet [18]", "23.75", ""],
+          ["Deep-Att + PosUnk [39]", "", "39.2"],
+          ["GNMT + RL [38]", "24.6", "39.92"],
+          ["ConvS2S [9]", "25.16", "40.46"],
+          ["MoE [32]", "26.03", "40.56"],
+          ["Deep-Att + PosUnk Ensemble [39]", "", "40.4"],
+          ["GNMT + RL Ensemble [38]", "26.30", "41.16"],
+          ["ConvS2S Ensemble [9]", "26.36", "41.29"],
+          ["Transformer (base model)", "27.3", "38.1"],
+          ["Transformer (big)", "28.4", "41.8"]
+        ]},
+        "6 Results",
+        "6.1 Machine Translation",
+        ["On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big) in Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0 BLEU, establishing a new state-of-the-art BLEU score of 28.4.", "The configuration of this model is listed in the bottom line of Table 3.", "Training took 3.5 days on 8 P100 GPUs.", "Even our base model surpasses all previously published models and ensembles, at a fraction of the training cost of any of the competitive models."],
+        ["On the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0, outperforming all of the previously published single models, at less than 1/4 the training cost of the previous state-of-the-art model.", "The Transformer (big) model trained for English-to-French used dropout rate P_drop = 0.1, instead of 0.3."]
+      ]
+    }
+  }
+}

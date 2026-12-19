@@ -1,0 +1,50 @@
+{
+  "order": {
+    "source": "shutdown",
+    "questions": [
+      "A peer sends successive GOAWAY identifiers 12, 8, 8, 12. Under the ordering rule, which frame first violates it, why, and how must the receiver handle it?",
+      "For GOAWAY values 12 then 8 then 8 then 12, locate the first ordering violation. Explain the comparison and give the mandatory receiver action.",
+      "Reading the GOAWAY sequence 12 → 8 → 8 → 12, where does it first go wrong under the identifier rule? Explain why and specify the required response."
+    ]
+  },
+  "codes": {
+    "source": "streams",
+    "questions": [
+      "Consider two independent incidents. A peer opens a second control stream. In the other incident an established control stream closes. For each, what must the receiver report? Give the error scope, name and hex code.",
+      "Classify these separate HTTP/3 events by error scope, symbolic name and hexadecimal value. One peer duplicates its control stream. In an unrelated connection a recognized control stream is closed.",
+      "What error is required when a peer creates a second control stream, and what error applies separately if an already identified control stream closes? Include scope, name and hex value for both."
+    ]
+  },
+  "treaty": {
+    "source": "accession",
+    "questions": [
+      "All existing Treaty parties have notified the US government of acceptance, but North Macedonia has not deposited its instrument. Is the Protocol in force? Is North Macedonia a Party yet? Explain what triggers each status.",
+      "Once every existing Party has notified the US government of acceptance and before North Macedonia deposits its instrument, which of these has taken effect, the Protocol or Treaty membership for North Macedonia? Give the condition for each.",
+      "Assume the US government has every existing Party's notice of acceptance but no instrument of accession from North Macedonia. Determine whether the Protocol is effective and whether the country has joined the Treaty, explaining both thresholds."
+    ]
+  },
+  "prior": {
+    "source": "custody",
+    "questions": [
+      "For federal agency debt and mortgage-backed securities held in custody, what was the average for the week ended December 11, 2024? Show how to get it from Table 1A in millions of dollars.",
+      "Use Table 1A to reconstruct the December 11, 2024 week-ending average for the combined federal agency debt and mortgage-backed securities custody row. Give the arithmetic in millions of dollars.",
+      "How much federal agency debt and mortgage-backed securities did the Fed hold in custody on average in the week ending December 11, 2024? Show your calculation from Table 1A in millions of dollars."
+    ]
+  },
+  "bonds": {
+    "source": "custody",
+    "questions": [
+      "In Table 1A, what amount in millions of dollars was held in custody specifically in corporate bonds on Wednesday, December 18, 2024? Explain what the table supports.",
+      "From Table 1A, determine the Wednesday December 18, 2024 value in millions of dollars for corporate bonds alone in custody. Explain the basis for your answer.",
+      "How much of the foreign official and international custody holdings was corporate bonds on Wednesday December 18, 2024? Use Table 1A, give millions of dollars and justify the figure if available."
+    ]
+  },
+  "bleu": {
+    "source": "translation",
+    "questions": [
+      "For the big Transformer on English-to-French, what BLEU score does Table 2 give and what does Section 6.1 report? Do the two agree?",
+      "Compare the reported English-to-French BLEU for Transformer (big) in Table 2 and the machine translation prose in Section 6.1. Give each value and say whether they match.",
+      "Is the big model's English-to-French BLEU consistent between Table 2 and Section 6.1? Identify the score from each source."
+    ]
+  }
+}

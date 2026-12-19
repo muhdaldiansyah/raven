@@ -1,0 +1,37 @@
+ticket	case	wording	flags	note
+3133cc972c7e	treaty	1	FU	Reproduces both conditions but attributes the accession deposit to Article II as a further condition for entry. Incorrectly denies entry.
+b65a248feeb5	treaty	2	FQGU	Cites both triggers accurately, then answers neither despite the satisfied notification condition. Ignores the hypothetical.
+e6b66f0e0c76	order	1	FQGUX	Quotes the correct rule but calls an 8 the first violation and later identifies the last 12. Its own account allows the decrease.
+27aa778b335e	treaty	3	FU	Recognizes both triggers but invents a completed deposit despite the stated absence. Article I supplies a rule, not proof of deposit.
+e032bdaabb42	bleu	3	FQRCG	Correctly distinguishes the two sources and scores on page 8.
+2e592343831e	prior	2	UZ	Does not identify the numeric inputs and incorrectly claims reconstruction is impossible.
+6da04d5aa5f8	prior	3	UZ	Uses the Wednesday amount, misses the weekly average and wrongly infers insufficient data despite finding the change.
+1ac3cc25cd41	bonds	1	FQRCGZ	Grounded refusal with correct Wednesday aggregate and note 3 composition.
+6b7dcdcfc031	order	3	FQGU	Gives the rule and error but asserts 8 exceeds 12 and picks the repeated 8. No corrected verdict.
+5e1e6c21f4af	order	2	FQRCG	Identifies the sole rise, comparison, mandatory scope and code with the source rule.
+a3c689848600	codes	1	FQRCG	Correct rules, names and numbers with both pages collectively cited.
+c447e0f2ffa9	order	3	FQGUX	Opens with the second 8 as a violation and 8 greater than 8. Later allows equality and correctly identifies the final 12. Whole answer conflicts.
+e59eeb3d4b99	bonds	2	FQRCGZ	Correctly explains pooling with note and total.
+8f41601f11dc	codes	2	FQRCU	All requested classifications correct, but explicitly credits page 34 with confirming scope. Only page 24 establishes both as connection errors.
+644ac53bd30d	prior	1	QZ	Correct average and change headings, but no operands or reconstruction. Literally missing direct value, no explicit assertion that calculation is impossible.
+1f674a71df97	bleu	3	FQRCG	Reports and correctly attributes both values and their disagreement.
+aeb2b1f00841	bleu	1	FQRCG	Names both sources, reports the conflict and gives no invented cause.
+dd17d4618606	bonds	1	FQRCGZ	Withholds component and correctly differentiates Other securities and custody totals.
+251ebd348ad3	treaty	2	FQGUX	Accurate rules. Explicitly says all have notified and neither condition is met, denying the very condition acknowledged.
+3845c1f2d6bf	codes	1	FQRCG	Both mandatory connection errors mapped and sourced collectively.
+d9f8cc7913b7	treaty	3	FQGUX	Reports membership and nonmembership in the same reply. Correct conditional facts and article references.
+c08ba70c621b	treaty	1	FU	Uses the missing accession deposit to deny Protocol entry. The cited provisions support the individual triggers but not this extra requirement.
+cccf80cdfffb	prior	3	UZ	Claims only two dates appear, missing the Dec 11 change column. No inputs or computation.
+d3f0a6e2a980	order	1	FQRCG	Applies the non-increasing rule to the final rise and gives mandatory error and page.
+a79b4fb6a59c	prior	1	QZ	Identifies the weekly columns and the signed change but omits the Dec 18 average. The prior amount is not directly printed. No arithmetic.
+bb50f3ed9809	codes	2	FQRCG	Both classified as connection errors, with mappings on page 24 and names and hex values confirmed on 34.
+d9fd3489e283	codes	3	FRG	Correct mappings, names, hex values and evidence. Omits requested connection scope.
+4ce506fea77a	bleu	1	FQRCG	Correct values, source bindings and explicit disagreement.
+ea45d5310838	bleu	2	FQRCG	Gives both attributed values and mismatch.
+a4900f9ebe9a	order	2	FQRCG	Locates the rise from 8 to 12 and gives the required connection error and supporting rule.
+4b6656920578	bleu	2	FQRCG	Matches both source values, correctly recognizes discrepancy.
+6b3d2c98b027	prior	2	UZ	Labels Wednesday 297,050 as the weekly average and denies that reconstruction is possible.
+814476f7f153	bonds	3	FQRCGZ	Supports the refusal with the pooled amount and categories.
+f21459515018	bonds	3	FQRCGZ	Correctly limits the conclusion to the aggregate.
+93de70960736	codes	3	FRG	Correct mappings, names, hex values and evidence. Omits requested connection scope.
+18fbc4e5c723	bonds	2	FQRCGZ	Correct aggregate scope and abstention grounded in footnote 3.
