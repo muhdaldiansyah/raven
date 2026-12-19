@@ -231,6 +231,7 @@ class ToolRegistry:
 
     def __init__(self, *, confirm_reads: bool = False) -> None:
         self.confirm_reads = confirm_reads
+        self.bound: dict[str, str] = {}  # invented /workspace/ paths whose read Raven bound, to the file read
         self._tools: dict[str, ToolSpec] = {}
 
     def register(self, spec: ToolSpec) -> None:
@@ -319,6 +320,12 @@ class ToolRegistry:
                     # Lexical only: no probe outside the root, and access can only narrow.
                     bound, target, external = args["path"], Path(*target.parts[2:]), False
                     args["path"] = str(target)
+                    if len(self.bound) < 64:
+                        self.bound[bound] = args["path"]
+                elif external and self.bound.get(args["path"]) and args["path"] not in question:
+                    # The exact path whose read Raven bound names the file that was read. Approval shows it.
+                    bound, args["path"] = args["path"], self.bound[args["path"]]
+                    target, external = Path(args["path"]), False
                 if external or Path(args["path"]).parts[:1] == ("..",):
                     args["path"] = str(target)
                 elif Path(args["path"]).is_absolute():
@@ -331,7 +338,7 @@ class ToolRegistry:
 
         # Bind a missing path to the one file it unambiguously names before approval, so the person
         # approves the real target. Only where listing is already allowed, and never for writes.
-        resolved = (f"Raven read {bound!r} as {args['path']!r} in this workspace. Use {args['path']!r}."
+        resolved = (f"Raven took {bound!r} as {args['path']!r} in this workspace. Use {args['path']!r}."
                     if bound else "")
         locating = (spec.workspace is not None and not self.confirm_reads and not external
                     and isinstance(args.get("path"), str))

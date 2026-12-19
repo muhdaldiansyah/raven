@@ -47,6 +47,7 @@ _REFERS = re.compile(
 _ARITHMETIC = re.compile(r"\b(?:add|subtract|multiply|divide|times|plus|minus|use|calculate|value|result|"
                          r"tambah\w*|kurang\w*|kali\w*|bagi\w*|hitung\w*|pakai|gunakan|nilai|hasil)\b", re.I)
 _SIMILAR = re.compile(r"Existing similar paths: ([^\n]+)")
+_ABSENT = re.compile(r"No file with that name in the workspace\. Top level: ([^\n]+)")
 _BAN = re.compile(r"\b(?:do not|don['’]t|never|without|except|jangan|jgn|tanpa|kecuali)\b", re.I)
 _CONTENT = re.compile(r"\b(?:read|open|baca\w*|buka|ringkas\w*|rangkum\w*|summari[sz]e\w*|isi\w*|contents?)\b", re.I)
 
@@ -430,6 +431,8 @@ class _ToolTurn:
             if effect.tool_name == "read_file" and (found := _SIMILAR.search(effect.detail or "")):
                 paths = found[1].rstrip(".")
                 return f" Existing similar paths: {paths}." + (" Which one do you mean?" if "," in paths else "")
+            if effect.tool_name == "read_file" and (found := _ABSENT.search(effect.detail or "")):
+                return f" No file with that name in the workspace. Top level: {found[1].rstrip('.')}."
         return ""
 
     def unread(self):

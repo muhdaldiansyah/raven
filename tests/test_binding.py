@@ -46,6 +46,16 @@ class PathBindingTests(unittest.TestCase):
         self.assertIn("Use 'sales.csv'", result.guidance)
         result, effect = self.dispatch("write_file", path="/workspace/new.txt", content="x")
         self.assertFalse((self.root / "new.txt").exists())
+        # Only the exact path whose read was bound carries over to a change, and approval names the file.
+        asked = []
+        for name, args in (("read_file", {"path": "/workspace/sales.csv"}),
+                           ("edit_file", {"path": "/workspace/sales.csv", "old_text": "Lab", "new_text": "Lab2"})):
+            result, _ = self.agent.registry.dispatch(
+                name, json.dumps(args), workspace_root=str(self.root), question="fix it", ledger=self.agent.ledger,
+                authorizer=lambda r: asked.append(r) or AuthorizationDecision(True))
+        self.assertTrue(result.ok, result.error)
+        self.assertIn("sales.csv", asked[0].summary)
+        self.assertNotIn("/workspace", asked[0].summary)
 
     def test_ambiguous_or_missing_paths_name_alternatives(self):
         result, _ = self.dispatch("read_file", path="dup.txt")
