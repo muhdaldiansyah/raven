@@ -17,7 +17,7 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/tasks", "Plan tasks and set initiative after /memory on"),
     ("/model", "Select local model, runtime and mode"),
     ("/status", "Show active model, limits, and session stats"),
-    ("/workspace", "Grant standing reads with /workspace DIR or revoke with /workspace off"),
+    ("/workspace", "Grant standing reads: /workspace DIR, or revoke: /workspace off"),
     ("/web", "Check a public question or release with approval"),
     *PEER_COMMANDS,
     ("/exit", "Close Raven"),
