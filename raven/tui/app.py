@@ -603,14 +603,16 @@ class Terminal:
             self.refresh()
 
     def stream_text(self, chunk):
-        fragments = self.stream.feed(chunk, *self.preview_size())
-        self.emit(fragments)
+        size = self.preview_size()
+        fragments = self.stream.feed(chunk, *size)
+        if fragments:
+            self.emit(fragments)
+        elif self.first_visible is None and self.stream.render_live(*size):
+            self.app._redraw()
+        else:
+            return  # The busy ticker already redraws the live preview every 100 ms.
         if self.first_visible is None:
-            if fragments:
-                self.first_visible = time.monotonic()
-            elif self.stream.render_live(*self.preview_size()):
-                self.app._redraw()
-                self.first_visible = time.monotonic()
+            self.first_visible = time.monotonic()
 
     def tool_event(self, event):
         if event.state:

@@ -627,6 +627,25 @@ class TerminalInterfaceTests(unittest.TestCase):
                 self.assertFalse(attrs.reverse, cls)
                 self.assertFalse(attrs.bold, cls)
 
+    def test_stream_paints_first_text_and_completed_blocks_between_ticks(self):
+        ui = Mock(first_visible=None, stream=stream._StreamBlockCommitter(terminal_glyphs._UNICODE_GLYPHS))
+        ui.preview_size.return_value = (80, 10)
+        feed = tui_app.Terminal.stream_text
+        feed(ui, "\n")
+        self.assertIsNone(ui.first_visible)
+        feed(ui, "First")
+        first = ui.first_visible
+        self.assertIsNotNone(first)
+        feed(ui, " partial")
+        feed(ui, " line")
+        ui.app._redraw.assert_called_once_with()
+        ui.app.invalidate.assert_not_called()
+        ui.emit.assert_not_called()
+        feed(ui, "\n\nNext")
+        ui.emit.assert_called_once()
+        self.assertIn("First partial line", "".join(t for _, t in ui.emit.call_args.args[0]))
+        self.assertEqual(ui.first_visible, first)
+
     def test_fixed_input_during_stream_cancel_and_next_turn(self):
         try:
             dependencies._load_tui()
@@ -666,7 +685,7 @@ class TerminalInterfaceTests(unittest.TestCase):
             ready.set()
             live = "\n".join(visible)
             emitted = "".join(output.written)
-            if ("streamed" in live or "streamed" in emitted) and "Generating" in live:
+            if ("streamed" in live or "streamed" in emitted) and "preview" in live and "Generating" in live:
                 streaming.set()
             if "[Cancelled]" in emitted and "Ready" in live:
                 cancelled.set()
@@ -683,6 +702,7 @@ class TerminalInterfaceTests(unittest.TestCase):
             seen.append(prompt)
             if len(seen) == 1:
                 on_text("streamed\n" * 50)
+                on_text("preview")
                 if not cancel_event.wait(4):
                     raise RuntimeError("Cancellation not received")
                 raise KeyboardInterrupt
