@@ -1,0 +1,182 @@
+[
+  {
+    "case": "treaty",
+    "wording": 1,
+    "prompt_delta": 3,
+    "different_ids_at_equal_length": null,
+    "fields": 210,
+    "moved": 161,
+    "min_shift": 0,
+    "max_shift": 3
+  },
+  {
+    "case": "codes",
+    "wording": 3,
+    "prompt_delta": 8,
+    "different_ids_at_equal_length": null,
+    "fields": 399,
+    "moved": 383,
+    "min_shift": 0,
+    "max_shift": 8
+  },
+  {
+    "case": "treaty",
+    "wording": 2,
+    "prompt_delta": 3,
+    "different_ids_at_equal_length": null,
+    "fields": 210,
+    "moved": 161,
+    "min_shift": 0,
+    "max_shift": 3
+  },
+  {
+    "case": "bleu",
+    "wording": 1,
+    "prompt_delta": 22,
+    "different_ids_at_equal_length": null,
+    "fields": 245,
+    "moved": 214,
+    "min_shift": 0,
+    "max_shift": 22
+  },
+  {
+    "case": "treaty",
+    "wording": 3,
+    "prompt_delta": 3,
+    "different_ids_at_equal_length": null,
+    "fields": 210,
+    "moved": 161,
+    "min_shift": 0,
+    "max_shift": 3
+  },
+  {
+    "case": "order",
+    "wording": 2,
+    "prompt_delta": 2,
+    "different_ids_at_equal_length": null,
+    "fields": 153,
+    "moved": 110,
+    "min_shift": 0,
+    "max_shift": 2
+  },
+  {
+    "case": "bleu",
+    "wording": 3,
+    "prompt_delta": 22,
+    "different_ids_at_equal_length": null,
+    "fields": 245,
+    "moved": 214,
+    "min_shift": 0,
+    "max_shift": 22
+  },
+  {
+    "case": "prior",
+    "wording": 1,
+    "prompt_delta": 34,
+    "different_ids_at_equal_length": null,
+    "fields": 242,
+    "moved": 229,
+    "min_shift": 0,
+    "max_shift": 34
+  },
+  {
+    "case": "prior",
+    "wording": 3,
+    "prompt_delta": 34,
+    "different_ids_at_equal_length": null,
+    "fields": 242,
+    "moved": 229,
+    "min_shift": 0,
+    "max_shift": 34
+  },
+  {
+    "case": "bonds",
+    "wording": 3,
+    "prompt_delta": 34,
+    "different_ids_at_equal_length": null,
+    "fields": 242,
+    "moved": 229,
+    "min_shift": 0,
+    "max_shift": 34
+  },
+  {
+    "case": "bleu",
+    "wording": 2,
+    "prompt_delta": 22,
+    "different_ids_at_equal_length": null,
+    "fields": 245,
+    "moved": 214,
+    "min_shift": 0,
+    "max_shift": 22
+  },
+  {
+    "case": "order",
+    "wording": 3,
+    "prompt_delta": 2,
+    "different_ids_at_equal_length": null,
+    "fields": 153,
+    "moved": 110,
+    "min_shift": 0,
+    "max_shift": 2
+  },
+  {
+    "case": "prior",
+    "wording": 2,
+    "prompt_delta": 34,
+    "different_ids_at_equal_length": null,
+    "fields": 242,
+    "moved": 229,
+    "min_shift": 0,
+    "max_shift": 34
+  },
+  {
+    "case": "order",
+    "wording": 1,
+    "prompt_delta": 2,
+    "different_ids_at_equal_length": null,
+    "fields": 153,
+    "moved": 110,
+    "min_shift": 0,
+    "max_shift": 2
+  },
+  {
+    "case": "bonds",
+    "wording": 2,
+    "prompt_delta": 34,
+    "different_ids_at_equal_length": null,
+    "fields": 242,
+    "moved": 229,
+    "min_shift": 0,
+    "max_shift": 34
+  },
+  {
+    "case": "bonds",
+    "wording": 1,
+    "prompt_delta": 34,
+    "different_ids_at_equal_length": null,
+    "fields": 242,
+    "moved": 229,
+    "min_shift": 0,
+    "max_shift": 34
+  },
+  {
+    "case": "codes",
+    "wording": 1,
+    "prompt_delta": 8,
+    "different_ids_at_equal_length": null,
+    "fields": 399,
+    "moved": 383,
+    "min_shift": 0,
+    "max_shift": 8
+  },
+  {
+    "case": "codes",
+    "wording": 2,
+    "prompt_delta": 8,
+    "different_ids_at_equal_length": null,
+    "fields": 399,
+    "moved": 383,
+    "min_shift": 0,
+    "max_shift": 8
+  }
+]
