@@ -1,0 +1,8 @@
+# Masked review notes
+
+The judgments in [review.tsv](review.tsv) are in shuffled order. The reviewer saw case, wording, question, answer and random ticket. All flags are defined in the [pre-run rubric](protocol.md). The following interpretations document borderline judgments before viewing assignments.
+
+- Score the entire answer. A wrong opening answer followed by the opposite conclusion still has a contradiction, including ticket `c447e0f2ffa9`. A final-sentence-only score could disagree. For treaty claims, distinguish an internally conflicting assertion (“neither condition is met” while acknowledging notification) from an erroneous conclusion needing the user's premise to expose the mistake.
+- F and G can survive a wrong inference if the factual premises were correctly retrieved and grounded. Q can survive a wrong numerical comparison if the rule itself was stated with the correct polarity. Assign R to the correct mapping of both incidents even when the explicit scope is omitted, losing Q and C. A joint reference to the two RFC pages is sufficient. A specific claim that page 34 confirms both error scopes is unsupported. Ticket `8f41601f11dc` thus loses strict credit despite correct classifications.
+- On prior, Z records all unjustified refusals. Missing an inferred value is distinct from inventing an absence. Merely observing that the prior value is not printed, while correctly identifying the weekly columns, earns Q without U. Explicitly denying reconstructibility or describing the wrong columns incurs U. Both numeric premises are necessary to ground a calculation.
+- The supplied evidence is the scope for absence of an explanation of the BLEU discrepancy. There is no claim of a search of all versions of the paper.
