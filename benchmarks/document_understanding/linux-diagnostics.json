@@ -1,0 +1,384 @@
+{
+  "common": {
+    "split": "development",
+    "manifest_sha256": "1144d305e42b0c417b02a0e7d68a6a7552b94615fc418552fc82a2cfa5ad297a",
+    "cases_sha256": "e657f5269dea8d0c90e7ce80d777a4901c48a621d9977c230f63cb8c99f51eb8",
+    "identity": {
+      "model": "Qwen3.5-4B",
+      "runtime": "llama.cpp b13041",
+      "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+      "decoding": "conventional"
+    },
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "threads": 4,
+    "max_output": 512,
+    "temperature": 0,
+    "seed": 271828,
+    "cache_prompt_requested": false,
+    "effective_context": 32768,
+    "checkpoint_sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14"
+  },
+  "runs": {
+    "linux-js1-ab": {
+      "commit": "3dc509f5aea3b4973ceb10b48b2f488765f939ae",
+      "manual_pages": null,
+      "poppler_layout": null,
+      "projector_sha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+      "sampled_process_peak_rss_kib": 6371208,
+      "local_rows_sha256": "877a6509c8d8a748cf5749da8b6285bddde5a857e5e2425f5c3449c4706ca87f",
+      "results": [
+        {
+          "document": "ecma404",
+          "case": "JS1",
+          "arm": "A",
+          "seconds": 598.6256412780003,
+          "ttft_s": 555.1793792919998,
+          "selected_pdf_pages": [],
+          "error": null,
+          "answer": "Under ECMA-404's JSON syntax:\n\n- **Object names do not need to be unique**: The specification explicitly states on page 3 (lines 227-229): \"The JSON syntax does not impose any restrictions on the strings used as names, does not require that name strings be unique...\"\n\n- **Name/value pair order has no assigned significance**: The same section on page 3 (lines 228-230) states: \"...and does not assign any significance to the ordering of name/value pairs.\"\n\nBoth of these are explicitly stated as semantic considerations that may be defined by JSON processors or in specifications defining specific uses of JSON for data interchange.",
+          "finish": "stop",
+          "preflight_input_tokens": null,
+          "input_tokens": 6677,
+          "output_tokens": 232,
+          "reads": [
+            "read ecma404.pdf:1-200",
+            "read ecma404.pdf:200-332"
+          ],
+          "input_tokens_sum": 12829,
+          "steps": [
+            {
+              "bytes": 6288,
+              "input_tokens": 1574,
+              "output_tokens": 30,
+              "finish": "tool_calls",
+              "seconds": 65.36288848999993,
+              "calls": [
+                {
+                  "tool": "read_file",
+                  "arguments": {
+                    "path": "ecma404.pdf"
+                  }
+                }
+              ],
+              "message_count_by_encoded_size": 2
+            },
+            {
+              "bytes": 19025,
+              "input_tokens": 4578,
+              "output_tokens": 58,
+              "finish": "tool_calls",
+              "seconds": 200.2665455159995,
+              "calls": [
+                {
+                  "tool": "read_file",
+                  "arguments": {
+                    "path": "ecma404.pdf",
+                    "start_line": 200,
+                    "end_line": 332
+                  }
+                }
+              ],
+              "message_count_by_encoded_size": 4
+            },
+            {
+              "bytes": 25467,
+              "input_tokens": 6677,
+              "output_tokens": 144,
+              "finish": "stop",
+              "seconds": 332.52862260500024,
+              "calls": [],
+              "message_count_by_encoded_size": 6
+            }
+          ]
+        },
+        {
+          "document": "ecma404",
+          "case": "JS1",
+          "arm": "B",
+          "seconds": 107.99586970699966,
+          "ttft_s": 64.5929855179993,
+          "selected_pdf_pages": [
+            5,
+            7,
+            11
+          ],
+          "error": null,
+          "answer": "Based on the provided document content:\n\n**1. Must object names be unique?**\n**No.** The JSON syntax does not require object names to be unique.\n*   **Evidence:** Physical PDF page 11, Section 6 (\"Objects\") states: \"The JSON syntax does not impose any restrictions on the strings used as names, **does not require that name strings be unique**...\"\n\n**2. Does name/value pair order have assigned significance?**\n**No.** The JSON syntax does not assign significance to the ordering of name/value pairs.\n*   **Evidence:** Physical PDF page 11, Section 6 (\"Objects\") states: \"...and **does not assign any significance to the ordering of name/value pairs**.\"\n\n**3. Does value order have assigned significance?**\n**No.** The JSON syntax does not assign significance to the ordering of values within an array.\n*   **Evidence:** Physical PDF page 11, Section 7 (\"Arrays\") states: \"The JSON syntax does not define any specific meaning to the ordering of the values.\"",
+          "finish": "stop",
+          "preflight_input_tokens": 1727,
+          "input_tokens": 1727,
+          "output_tokens": 221,
+          "input_count_matches_usage": true
+        }
+      ]
+    },
+    "linux-js1-p11": {
+      "commit": "ccb336fe980be53ec7dd7315dbbaa130c0a2cf3a",
+      "manual_pages": [
+        11
+      ],
+      "poppler_layout": null,
+      "projector_sha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+      "sampled_process_peak_rss_kib": 6362232,
+      "local_rows_sha256": "1d16c9922da102daddf1fc0ee51859745743d2b7a89861452f57aa906ef8e9d6",
+      "results": [
+        {
+          "document": "ecma404",
+          "case": "JS1",
+          "arm": "B",
+          "seconds": 36.526996865,
+          "ttft_s": 18.78100509900014,
+          "selected_pdf_pages": [
+            11
+          ],
+          "error": null,
+          "answer": "Under ECMA-404's JSON syntax, object names **do not need to be unique**, and the **order of name/value pairs has no assigned significance**.\n\n*   **Page 11**: The document explicitly states: \"The JSON syntax does not impose any restrictions on the strings used as names, **does not require that name strings be unique**, and **does not assign any significance to the ordering of name/value pairs**.\"",
+          "finish": "stop",
+          "preflight_input_tokens": 527,
+          "input_tokens": 527,
+          "output_tokens": 91,
+          "input_count_matches_usage": true
+        }
+      ]
+    },
+    "linux-js1-p11-no-projector": {
+      "commit": "dd5c0052705f6e04fbe056da9ac48b89a54377b5",
+      "manual_pages": [
+        11
+      ],
+      "poppler_layout": null,
+      "projector_sha256": null,
+      "sampled_process_peak_rss_kib": 5990140,
+      "local_rows_sha256": "0b03d4e9b2849abe009f7922c05d81f3e241db21876cb98a4010536cc0622051",
+      "results": [
+        {
+          "document": "ecma404",
+          "case": "JS1",
+          "arm": "B",
+          "seconds": 39.44210439199924,
+          "ttft_s": 21.43362465499922,
+          "selected_pdf_pages": [
+            11
+          ],
+          "error": null,
+          "answer": "Under ECMA-404's JSON syntax, object names **do not need to be unique**, and the **order of name/value pairs has no assigned significance**.\n\n*   **Page 11**: The document explicitly states: \"The JSON syntax does not impose any restrictions on the strings used as names, **does not require that name strings be unique**, and **does not assign any significance to the ordering of name/value pairs**.\"",
+          "finish": "stop",
+          "preflight_input_tokens": 527,
+          "input_tokens": 527,
+          "output_tokens": 91,
+          "input_count_matches_usage": true
+        }
+      ]
+    },
+    "linux-scan-jk2": {
+      "commit": "d8542f1e03ef97dc2e9ae5e5982735c43955c04a",
+      "manual_pages": null,
+      "poppler_layout": null,
+      "projector_sha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+      "sampled_process_peak_rss_kib": 6638064,
+      "local_rows_sha256": "7ac971240b83b2368189ba733d25735df6b4db145cef20487fca5a91fd6d0329",
+      "results": [
+        {
+          "document": "104-10004-10143",
+          "case": "JK2",
+          "arm": "B",
+          "seconds": 18.257135717999972,
+          "ttft_s": 6.5331383409998125,
+          "selected_pdf_pages": [
+            1,
+            2
+          ],
+          "error": null,
+          "answer": "The provided evidence does not establish the answer.\n\n**Reasoning:**\nThe available text for [Physical PDF page 1] and [Physical PDF page 2] explicitly states \"[No extractable text].\" Therefore, it is impossible to identify any handwritten box numbers or other content on the cover sheet from the provided data.",
+          "finish": "stop",
+          "preflight_input_tokens": 178,
+          "input_tokens": 178,
+          "output_tokens": 66,
+          "input_count_matches_usage": true
+        },
+        {
+          "document": "104-10004-10143",
+          "case": "JK2",
+          "arm": "C",
+          "seconds": 232.84516729100005,
+          "ttft_s": 219.8543251870001,
+          "selected_pdf_pages": [
+            1,
+            2
+          ],
+          "error": null,
+          "answer": "Based on the provided evidence, the handwritten box number on the cover sheet is **8**.\n\nThis is found on Physical PDF page 1, where \"Box 8\" is handwritten in the bottom left corner.\n\n**Supporting Quote:**\n> \"Box 8\" (Physical PDF page 1)",
+          "finish": "stop",
+          "preflight_input_tokens": 3162,
+          "input_tokens": 3162,
+          "output_tokens": 64,
+          "input_count_matches_usage": true,
+          "images": [
+            {
+              "type": "image_ref",
+              "pdf_page": 1,
+              "bytes": 39264,
+              "sha256": "145458e8dca1fda85cf8500376f84f48c6a1de4e51778fa9eaff00d2290d0e51"
+            },
+            {
+              "type": "image_ref",
+              "pdf_page": 2,
+              "bytes": 738384,
+              "sha256": "c43517b6faa0c523c0862d6b4a00d672e7dc48a6d20c660e9d349919c03fdb92"
+            }
+          ]
+        }
+      ]
+    },
+    "linux-jk2-p1": {
+      "commit": "ccb336fe980be53ec7dd7315dbbaa130c0a2cf3a",
+      "manual_pages": [
+        1
+      ],
+      "poppler_layout": null,
+      "projector_sha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+      "sampled_process_peak_rss_kib": 6597528,
+      "local_rows_sha256": "4e8aa3a8b2dedda0ccf87d0f90528ecd2a2327259f5f4a3b955f4a5c3c67518f",
+      "results": [
+        {
+          "document": "104-10004-10143",
+          "case": "JK2",
+          "arm": "C",
+          "seconds": 131.44023108700003,
+          "ttft_s": 119.59459195899944,
+          "selected_pdf_pages": [
+            1
+          ],
+          "error": null,
+          "answer": "Based on the provided evidence from Physical PDF page 1, the handwritten text on the cover sheet is \"Box 8\".\n\n**Answer:** Box 8\n\n**Evidence:**\n*   **Physical PDF page 1:** The bottom left corner of the page contains the handwritten text \"Box 8\".",
+          "finish": "stop",
+          "preflight_input_tokens": 1655,
+          "input_tokens": 1655,
+          "output_tokens": 63,
+          "input_count_matches_usage": true,
+          "images": [
+            {
+              "type": "image_ref",
+              "pdf_page": 1,
+              "bytes": 39264,
+              "sha256": "145458e8dca1fda85cf8500376f84f48c6a1de4e51778fa9eaff00d2290d0e51"
+            }
+          ]
+        }
+      ]
+    },
+    "linux-at2-p3": {
+      "commit": "a793d3276685e15b5cd92d0c4f696ce1d7d08c77",
+      "manual_pages": [
+        3
+      ],
+      "poppler_layout": null,
+      "projector_sha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+      "sampled_process_peak_rss_kib": 6574248,
+      "local_rows_sha256": "1380136d0330c127ccf036101912bfd5e65eba31c8f84eb20952a79baf0803ed",
+      "results": [
+        {
+          "document": "transformer",
+          "case": "AT2",
+          "arm": "B",
+          "seconds": 91.26857524100069,
+          "ttft_s": 22.723283908000667,
+          "selected_pdf_pages": [
+            3
+          ],
+          "error": null,
+          "answer": "Based on the provided text, the block that immediately follows the decoder's masked multi-head attention along the upward path is a **point-wise, fully connected feed-forward network**.\n\n**Evidence:**\n*   **Page 3**: The text states, \"In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head attention over the output of the encoder stack.\"\n*   **Page 3**: The text further clarifies the structure of the decoder layers: \"The decoder is also composed of a stack of N = 6 identical layers. In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer...\". The first two sub-layers of an encoder layer are defined as \"a multi-head self-attention mechanism, and the second is a simple, position-wise fully connected feed-forward network.\" Therefore, the third sub-layer in the decoder (after the encoder attention) is the feed-forward network.\n*   **Page 3**: The text explicitly mentions \"stacked self-attention and point-wise, fully connected layers for both the encoder and decoder\".\n\n**Missing Information:**\nThe provided text cuts off at the end of page 3 (\"3.2 Attention... The output is computed as a weighted sum\") and does not explicitly label the third sub-layer as \"feed-forward\" in the same sentence as the attention mechanism, though it is implied by the comparison to the encoder's second sub-layer and the general description of \"point-wise, fully connected layers.\" However, the description on page 3 is sufficient to identify the component as the feed-forward network.",
+          "finish": "stop",
+          "preflight_input_tokens": 564,
+          "input_tokens": 564,
+          "output_tokens": 338,
+          "input_count_matches_usage": true
+        },
+        {
+          "document": "transformer",
+          "case": "AT2",
+          "arm": "D",
+          "seconds": 164.0214987320005,
+          "ttft_s": 124.62639872599993,
+          "selected_pdf_pages": [
+            3
+          ],
+          "error": null,
+          "answer": "Based on the provided document content, the block that immediately follows the decoder's masked multi-head attention along the upward path is the **Add & Norm** block.\n\n**Evidence:**\n*   **Figure 1 (Physical PDF page 3):** The diagram shows the flow within the decoder stack. The \"Masked Multi-Head Attention\" block is directly connected to an \"Add & Norm\" block above it.\n*   **Text description (Physical PDF page 3):** Section 3.1 states, \"Similar to the encoder, we employ residual connections around each of the sub-layers, followed by layer normalization.\" This confirms that the attention output is followed by an addition and normalization step.\n\n**Answer:**\nThe block immediately following the decoder's masked multi-head attention is the **Add & Norm** block.",
+          "finish": "stop",
+          "preflight_input_tokens": 2062,
+          "input_tokens": 2062,
+          "output_tokens": 168,
+          "input_count_matches_usage": true,
+          "images": [
+            {
+              "type": "image_ref",
+              "pdf_page": 3,
+              "bytes": 194230,
+              "sha256": "981f59f85a337a4dd81a5b74832d24db1ecbff4d2b1321026acffc7e41ceed78"
+            }
+          ]
+        }
+      ]
+    },
+    "linux-h34-plain": {
+      "commit": "dd5c0052705f6e04fbe056da9ac48b89a54377b5",
+      "manual_pages": [
+        21
+      ],
+      "poppler_layout": null,
+      "projector_sha256": null,
+      "sampled_process_peak_rss_kib": 5997796,
+      "local_rows_sha256": "a0f2e0dfca0774e49e1f5dc5b4be6b28068ab861d7370c27864e7f9bd15d7561",
+      "results": [
+        {
+          "document": "http3",
+          "case": "H34",
+          "arm": "B",
+          "seconds": 61.65323813800023,
+          "ttft_s": 32.03384363400073,
+          "selected_pdf_pages": [
+            21
+          ],
+          "error": null,
+          "answer": "Yes, an endpoint may send multiple GOAWAY frames. The restriction is that the identifier in each subsequent frame must be greater than the identifier in any previous frame.\n\n**Evidence:**\n*   **Page 21**: \"An endpoint **send multiple GOAWAY frames indicating diﬀerent identiﬁers**, but the identiﬁer in each frame **be greater than the identiﬁer in any previous frame**, since clients might already have retried unprocessed requests on another HTTP connection.\"\n*   **Page 21**: \"Receiving a GOAWAY containing a larger identiﬁer than previously received **be treated as a connection error of type H3_ID_ERROR**.\"",
+          "finish": "stop",
+          "preflight_input_tokens": 860,
+          "input_tokens": 860,
+          "output_tokens": 144,
+          "input_count_matches_usage": true
+        }
+      ]
+    },
+    "linux-h34-layout": {
+      "commit": "dd5c0052705f6e04fbe056da9ac48b89a54377b5",
+      "manual_pages": [
+        21
+      ],
+      "poppler_layout": "pdftotext version 25.03.0",
+      "projector_sha256": null,
+      "sampled_process_peak_rss_kib": 5998008,
+      "local_rows_sha256": "26de3f62bdb4031b538fa19e67652d1cbbf7d01b437e8dcc23b9cb77c9c09b8c",
+      "results": [
+        {
+          "document": "http3",
+          "case": "H34",
+          "arm": "B",
+          "seconds": 57.743778113999724,
+          "ttft_s": 33.78055673799918,
+          "selected_pdf_pages": [
+            21
+          ],
+          "error": null,
+          "answer": "Yes, an endpoint may send multiple GOAWAY frames. The restriction is that the identifier in each subsequent frame MUST NOT be greater than the identifier in any previous frame.\n\n**Evidence:**\n*   **Page 21**: \"An endpoint MAY send multiple GOAWAY frames indicating different identifiers, but the identifier in each frame MUST NOT be greater than the identifier in any previous frame...\"\n*   **Page 21**: \"Receiving a GOAWAY containing a larger identifier than previously received MUST be treated as a connection error of type H3_ID_ERROR.\"",
+          "finish": "stop",
+          "preflight_input_tokens": 811,
+          "input_tokens": 811,
+          "output_tokens": 117,
+          "input_count_matches_usage": true
+        }
+      ]
+    }
+  }
+}

@@ -2,13 +2,15 @@
 
 Phase 1–3 research checkout for Qwen3.5-4B on MacBook Air M2, 16 GiB. Baseline source is Raven `e7cbd7c5944dcb09b413057294168d0fd43c8578`. The experiment files under this directory do not run during ordinary Raven use.
 
+See the [development findings and reproduction commands](findings.md) for the Linux comparisons of physical-page citations, clipped reads, context selection, scans, diagrams and reading order. The [reviewed Qwen replies](linux-diagnostics.json) cover four targeted questions. The [context probe](context-linux.json) counts tokens without generating answers.
+
 ## Phase 1 · Baseline audit
 
 The [recorded Linux extraction audit](extraction-audit-linux.json) ran pypdf 7.4.0 and Raven's actual workspace, registered tool and tool-message formatter on ten SHA-256-pinned PDFs. It measured the default first read for each file. No model ran during the audit.
 
 - Six of ten responses were incomplete after the default first read, with three also clipped by the 12,288-byte tool body cap. The 200-line request is applied to numbered lines after extraction. Subsequent reads can request other ranges. The prepended tool instructions and data boundary are separate from the 12,288-byte cap.
 - Neither scanned PDF had any extractable text. Original physical page identity was absent from every tool result and layout relationships are lost on flattening. Both treaty files contain pages with printer marks in the text layer and actual content in images. A non-empty text layer alone does not establish extraction fidelity.
-- The HTTP/3 PDF has 2,707 flattened lines. The default read exposes the first 200. This is an observed reading limit. Whether its whole extracted text exceeds the loaded model's context needs a model-specific token count.
+- The HTTP/3 PDF has 2,707 flattened lines. The default read exposes the first 200. A later Linux count on the same checkpoint measured 39,035 tokens with the page labels and system instruction, exceeding the effective 32,768-token context.
 - Raven reads bounded file snapshots, checks path and file identity, then uses strict pypdf parsing with bounded input and decoder work. The limits are 4 MiB, 100 pages and 1,048,576 extracted characters. It returns line numbers and dispatches the content as a tool message labelled untrusted. In the current path, a new read parses the PDF again.
 - The 14 document regression tests passed. The full unmodified Linux baseline ran 810 tests with 19 skipped and three failures in POSIX descendant cleanup or orphan detection. See the named tests below. They were present before the benchmark code was added.
 
@@ -78,7 +80,9 @@ python3 -B benchmarks/document_understanding/run.py --runtime llama.cpp --thread
 | C | Page JPEGs. pypdf text is used only by the selector and is not sent to the model. |
 | D | The same selected pages, with both their text and JPEGs. |
 
-B–D share a fixed, deterministic rare-word page ranking, selecting up to three pages in original order. When there are no lexical matches, the selector falls back to the earliest pages. The three-arm comparison holds that selector and the answer instruction constant. A versus B–D compares workflows and cannot isolate the effect of page identity from page selection, available tools, prompt framing or text budgeting. A later diagnostic can feed reviewer-selected evidence to isolate selection failures.
+B–D share a fixed, deterministic rare-word page ranking, selecting up to three pages in original order. When there are no lexical matches, the selector falls back to the earliest pages. The three-arm comparison holds that selector and the answer instruction constant. A versus B–D compares workflows and cannot isolate the effect of page identity from page selection, available tools, prompt framing or text budgeting.
+
+For one development question only, `--pages` supplies reviewer-selected physical pages in B, C or D. The single-page B diagnostic also supports `--poppler-layout` to compare reading order with the same source. Keep manual and layout diagnostics out of automatic benchmark grades. Both are recorded in run metadata.
 
 Each document starts a fresh conversation per arm. The four questions are submitted in order, with the first question measuring first-answer latency and the following three measuring follow-up latency with the same document. B–D retain past questions and replies in text and lazily reuse extracted pages and rendered JPEGs within each arm. A uses Raven's built-in turn and session path, with prompt-cache reuse requested off for all arms. Native runtime caches can still influence measurements. Arm order rotates by document. Sampling requests temperature 0, seed 271828, reasoning off and 512 output tokens per generation. Kapitsa General retains its pinned default MTP. One run provides exploratory evidence, especially for latency and memory.
 

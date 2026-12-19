@@ -1,5 +1,7 @@
 # Codex Cloud functional smoke
 
+This is the first scan smoke. The [follow-up diagnostics](findings.md) include a completed ECMA-404 comparison and a hybrid diagram run.
+
 Ran on Linux x86_64 with four CPU threads, llama.cpp b13041 (56354d960), Qwen3.5-4B Q4_K_M, the pinned Q8_0 image projector and an effective 32,768-token context. Harness revision `d8542f1`. The assets passed the pinned SHA-256 checks.
 
 Development case JK2 asked for the handwritten box number on the cover sheet of NARA record 104-10004-10143. Both arms selected physical pages 1 and 2. Both pages have no extractable text.
