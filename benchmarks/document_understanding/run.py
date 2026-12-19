@@ -17,6 +17,7 @@ import time
 from unittest.mock import patch
 
 from audit import HERE, ROOT, checked_pdf, extract_pages, manifest
+import evidence_selection
 
 from raven.agent import AuthorizationDecision, conversation_agent, loop
 from raven.chat import CONTEXT_MARGIN
@@ -81,7 +82,7 @@ def raster(pdf, number):
 
 
 def poppler_page(data, number):
-    """Independent reading-order check for one hand-selected public benchmark page."""
+    """Independent reading-order check for one public benchmark page."""
     result = subprocess.run(["pdftotext", "-layout", "-f", str(number), "-l", str(number), "-", "-"],
                             input=data, capture_output=True, check=True, timeout=30)
     text = result.stdout.decode().rstrip("\f")
@@ -93,22 +94,44 @@ def poppler_page(data, number):
 class Document:
     def __init__(self, pdf):
         self.path = pdf
+        self.snapshot = None
         self.pages = None
         self.rasters = {}
+        self.layouts = {}
 
     def select(self, question):
         if self.pages is None:
-            self.pages = extract_pages(self.path.read_bytes())
+            self.snapshot = self.path.read_bytes()
+            self.pages = extract_pages(self.snapshot)
         return select_pages(self.pages, question)
 
-    def parts(self, selected, arm, prompt):
+    def adaptive_text(self, question, original):
+        selected, reason = evidence_selection.choose(self.pages, question, original, PAGE_COUNT)
+        replacements, withheld = {}, []
+        for number in selected:
+            plain = self.pages[number - 1]
+            if not evidence_selection.detached(plain):
+                continue
+            if number not in self.layouts:
+                self.layouts[number] = poppler_page(self.snapshot, number)
+            alternative = self.layouts[number]
+            if evidence_selection.layout_agrees(plain, alternative):
+                replacements[number] = alternative
+            else:
+                replacements[number] = "[Page withheld because reading order could not be verified]"
+                withheld.append(number)
+        trace = dict(original=original, reason=reason, withheld=withheld,
+                     layout=[n for n in replacements if n not in withheld])
+        return selected, replacements, trace
+
+    def parts(self, selected, arm, prompt, *, replacements=None):
         from base64 import b64encode
 
         parts = [{"type": "text", "text": prompt + "\n\nAvailable PDF evidence follows."}]
         for number in selected:
             text = f"\n[Physical PDF page {number}]\n"
             if arm in "BD":
-                page = self.pages[number - 1]
+                page = (replacements or {}).get(number, self.pages[number - 1])
                 bounded = page.encode()[:PAGE_TEXT_BYTES].decode(errors="ignore")
                 text += neutralize(bounded) if bounded.strip() else "[No extractable text]"
                 if len(bounded) < len(page):
@@ -307,7 +330,7 @@ def experiment(running, args, docs, questions, output):
                     for index, case in enumerate(questions[info["id"]]):
                         prompt = document_prompt(source.name, case["question"])
                         steps, selected, first, reply = [], [], None, None
-                        error, measured = None, None
+                        error, measured, selection = None, None, None
                         started = time.monotonic()
 
                         def seen(fragment):
@@ -347,12 +370,15 @@ def experiment(running, args, docs, questions, output):
                                         session.discard(state)
                             else:
                                 selected = document.select(case["question"])
+                                replacements = {}
                                 if args.pages:
                                     selected = args.pages
                                 if args.poppler_layout:
                                     number = selected[0]
-                                    document.pages[number - 1] = poppler_page(path.read_bytes(), number)
-                                content = document.parts(selected, arm, prompt)
+                                    replacements[number] = poppler_page(document.snapshot, number)
+                                if args.adaptive_text:
+                                    selected, replacements, selection = document.adaptive_text(case["question"], selected)
+                                content = document.parts(selected, arm, prompt, replacements=replacements)
                                 payload = {"model": alias, "stream": True, "stream_options": {"include_usage": True},
                                            "max_tokens": MAX_OUTPUT, "temperature": 0, "seed": 271828, "n": 1,
                                            "cache_prompt": False, "messages": [
@@ -384,6 +410,8 @@ def experiment(running, args, docs, questions, output):
                                    output_tokens=reply.output_tokens if reply else None)
                         if measured is not None and row["input_tokens"] is not None:
                             row["input_count_matches_usage"] = measured == row["input_tokens"]
+                        if selection:
+                            row["selection"] = selection
                         if arm == "A" and reply:
                             row.update(effects=[asdict(effect) for effect in reply.effects],
                                        verification=reply.verification_status, check_outcome=reply.check_outcome)
@@ -408,6 +436,8 @@ def main():
                         help="Diagnostic B/C/D only, supply physical pages for one development case")
     parser.add_argument("--poppler-layout", action="store_true",
                         help="Use pdftotext -layout for one hand-selected development page in B")
+    parser.add_argument("--adaptive-text", action="store_true",
+                        help="Development B only, choose supporting pages and check detached modal verbs")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
@@ -418,6 +448,10 @@ def main():
         parser.error("--case requires --document and the development split")
     if args.runtime == "kapitsa" and args.projector:
         parser.error("--projector applies to llama.cpp")
+    if args.adaptive_text and (args.split != "development" or args.arms != "B" or args.pages or args.poppler_layout):
+        parser.error("--adaptive-text requires development --arms B with no manual page or layout overrides")
+    if args.adaptive_text and not shutil.which("pdftotext"):
+        parser.error("Install Poppler for the automatic reading-order check")
     if args.threads is not None and (args.runtime != "llama.cpp" or args.threads < 1):
         parser.error("--threads requires a positive count and llama.cpp")
     if args.runtime == "llama.cpp" and any(arm in args.arms for arm in "CD") and not args.projector:
@@ -464,6 +498,7 @@ def main():
     metadata = {"split": args.split, "arms": args.arms, "documents": [doc["id"] for doc in docs],
                 "diagnostic_pages": args.pages,
                 "diagnostic_poppler_layout": args.poppler_layout,
+                "adaptive_text": args.adaptive_text,
                 "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
@@ -474,7 +509,7 @@ def main():
                 "temperature": 0, "seed": 271828, "cache_prompt_requested": False,
                 "checkpoint_sha256": MODEL_SHA256 if args.runtime == "llama.cpp" else KAPITSA_FILES["model.safetensors"][0],
                 "projector_sha256": projector_hash, "memory_before": memory_status()}
-    if args.poppler_layout:
+    if args.poppler_layout or args.adaptive_text:
         metadata["pdftotext"] = subprocess.run(["pdftotext", "-v"], capture_output=True, text=True,
                                                check=True).stderr.splitlines()[0]
     with runtime_for(args.runtime, args.projector, args.threads) as running, (args.out / "rows.jsonl").open("w") as output:

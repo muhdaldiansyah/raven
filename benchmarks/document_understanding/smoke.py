@@ -61,7 +61,8 @@ def main():
           patch.object(run, "count_input", return_value=100),
           patch.object(run.control, "_runtime_capabilities", return_value=cap),
           patch("raven.chat.turn._count_context_tokens", return_value=100)):
-        args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus", pages=None, poppler_layout=False)
+        args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus", pages=None,
+                               poppler_layout=False, adaptive_text=False)
         run.experiment(running, args, [doc], cases, output)
         diagnostic = StringIO()
         args.arms, args.pages, args.poppler_layout = "B", [11], True
