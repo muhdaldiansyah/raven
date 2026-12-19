@@ -176,6 +176,13 @@ class OneCallPerStepTests(unittest.TestCase):
             reply = run_agent_turn(1, "local", "Baca dup.txt", agent=agent)
         self.assertEqual(reply.text, "I couldn't read dup.txt. Existing similar paths: a/dup.txt, b/dup.txt. "
                                      "Which one do you mean?")
+        # A guess between them is refused, and the stop still names both.
+        with patch("raven.agent.loop._stream_completion", side_effect=[
+                call("read_file", path="dup.txt"), call("read_file", path="a/dup.txt"), call("list_files"),
+                _StreamOutcome("Done", "stop")]):
+            reply = run_agent_turn(1, "local", "Baca dup.txt", agent=agent)
+        self.assertNotIn("ok", [e.status for e in reply.effects])
+        self.assertTrue(reply.text.startswith("I couldn't read dup.txt. Existing similar paths: a/dup.txt, b/dup.txt."))
 
 
 class StatedArithmeticTests(unittest.TestCase):

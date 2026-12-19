@@ -524,7 +524,10 @@ class _ToolTurn:
     def handle_call(self, outcome, limit, on_status) -> bool:
         call = outcome.tool_calls[0]
         if self.correcting_read and (call.name != "read_file" or outcome.finish == "length"):
-            self.stop_message = "I couldn't correct the file read. Please clarify the request."
+            alternatives = self.alternatives()
+            self.stop_message = (f"I couldn't read {', '.join(sorted(self.pending_reads))}.{alternatives}"
+                                 if alternatives and self.pending_reads
+                                 else "I couldn't correct the file read. Please clarify the request.")
             return False
         if outcome.finish == "length":
             self.truncated(call.name, limit)
