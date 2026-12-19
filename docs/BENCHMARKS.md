@@ -308,12 +308,27 @@ An earlier runtime evaluation on 18 December 2026 compared the two on the same M
 | Measure | llama.cpp Q4_K_M | Kapitsa MTP |
 | --- | ---: | ---: |
 | Decode, Indonesian / prose / code (tok/s) | 24.6 / 24.3 / 24.5 | 31.9 / 42.3 / 65.8 |
-| Decode after about 3 minutes of sustained load (tok/s) | 13–16, throttled at a die temperature of 88 °C | about 20 Indonesian, 30 prose, 41–48 code |
+| Decode after about 3 minutes of sustained load (tok/s) | 13–16 | about 20 Indonesian, 30 prose, 41–48 code |
 | Prefill of an 8K-token prompt | 26.1 s | 13.2–14.3 s |
 | Raven's quality cases (`benchmarks/cases.json`) | 22/24 (17 December record) | 22/24, tools 20/20 |
 | GPU allocation | 4.1 GB | 3.6 GB |
 
 The earlier DFlash run used chain verification and decoded Indonesian at 23.4 tok/s. It did not measure medians, other Macs or Kapitsa without drafting under load. The evaluation's raw records are kept outside this repository and are not published.
+
+### Sustained load and terminal CPU time
+
+In the 18 December M2 evaluation, each server received the same four independent prompts in rotation (English prose, Python, Indonesian prose and travel advice). The table compares requests 1–4 with 13–16, the last complete rotation in each run. Each reply hit 512 tokens. Text matched across repetitions within each runtime. No history, tools or Raven UI were involved. Decode throughput excludes the first token of each reply and uses the combined decode time.
+
+| Direct server, early → late | Decode (tok/s) | Median first text (ms) | Four requests (s) |
+| --- | ---: | ---: | ---: |
+| Kapitsa 0.2.45 MTP depth 4 | 46.0 → 28.7 | 288 → 436 | 45.59 → 73.08 |
+| llama.cpp b13368 conventional | 24.7 → 16.0 | 321 → 528 | 84.19 → 129.89 |
+
+Kapitsa used 894 verification cycles in each rotation. Both runs recorded 99% median device GPU utilization, normal memory pressure and a shift from nominal to fair macOS thermal state. Sampled die temperatures peaked at 83 °C and 88 °C respectively before the slowest requests. This is consistent with thermal limiting. Clocks, bandwidth and power were unmeasured.
+
+On 19 December, the full terminal at `a0575b0` ran the [five 224-token cases](../benchmarks/results/2026-12-19-kapitsa-m2.json) once on battery with Kapitsa MTP, an 80×24 dummy display and performance recording disabled. All five output hash prefixes matched. Kapitsa reported 23.85 s of prefill and decode across 23.93 s of foreground time. Raven used 3.26 CPU seconds during those turns.
+
+The terminal now shows first text and completed blocks immediately and refreshes partial text on the existing 100 ms activity tick. A separate replay used the first four sustained Kapitsa replies above, evenly spacing 1,914 chunks using the recorded counts and timings. Each reply ran once per version with alternating order, Python 3.15.2 and the same dummy display. Rendered frames fell from 1,467 to 485 and process CPU time from 7.08 to 3.27 s. Both took about 45.65 s and produced identical scrollback. This isolates terminal work. The replay ran no inference and measured neither energy nor temperature.
 
 ## Documents
 
