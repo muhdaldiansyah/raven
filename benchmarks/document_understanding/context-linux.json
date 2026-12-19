@@ -1,0 +1,1055 @@
+{
+  "runtime": "llama.cpp b13041",
+  "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+  "split": "development",
+  "excluded_kind": "scan",
+  "full_document": {
+    "treaty-116-1": {
+      "document": "treaty-116-1.pdf",
+      "pages": 15,
+      "input_tokens": 2935,
+      "context": 32768,
+      "fits_with_output": true
+    },
+    "transformer": {
+      "document": "transformer.pdf",
+      "pages": 15,
+      "input_tokens": 11202,
+      "context": 32768,
+      "fits_with_output": true
+    },
+    "ecma404": {
+      "document": "ecma404.pdf",
+      "pages": 16,
+      "input_tokens": 3820,
+      "context": 32768,
+      "fits_with_output": true
+    },
+    "http3": {
+      "document": "http3.pdf",
+      "pages": 57,
+      "input_tokens": 39035,
+      "context": 32768,
+      "fits_with_output": false
+    },
+    "fed2024": {
+      "document": "fed2024.pdf",
+      "pages": 11,
+      "input_tokens": 10291,
+      "context": 32768,
+      "fits_with_output": true
+    }
+  },
+  "summary": {
+    "top_1": {
+      "cases": 20,
+      "covered": 9,
+      "total_tokens": 17134,
+      "median_tokens": 825.5,
+      "max_tokens": 1381,
+      "misses": [
+        "NA1",
+        "NA3",
+        "AT1",
+        "AT2",
+        "AT4",
+        "JS4",
+        "H31",
+        "H32",
+        "H33",
+        "FR3",
+        "FR4"
+      ]
+    },
+    "top_3": {
+      "cases": 20,
+      "covered": 15,
+      "total_tokens": 44970,
+      "median_tokens": 2128.0,
+      "max_tokens": 3771,
+      "misses": [
+        "AT1",
+        "AT4",
+        "H32",
+        "H33",
+        "FR4"
+      ]
+    },
+    "top_5": {
+      "cases": 20,
+      "covered": 17,
+      "total_tokens": 68360,
+      "median_tokens": 3420.0,
+      "max_tokens": 5413,
+      "misses": [
+        "AT4",
+        "H32",
+        "H33"
+      ]
+    },
+    "reference_aware_3": {
+      "cases": 20,
+      "covered": 17,
+      "total_tokens": 44338,
+      "median_tokens": 2044.5,
+      "max_tokens": 3771,
+      "misses": [
+        "AT1",
+        "H32",
+        "FR4"
+      ]
+    },
+    "manual": {
+      "cases": 20,
+      "covered": 20,
+      "total_tokens": 19473,
+      "median_tokens": 803.0,
+      "max_tokens": 2007,
+      "misses": []
+    }
+  },
+  "reference_ranks": {
+    "NA1": {
+      "3": 2
+    },
+    "NA2": {
+      "3": 1
+    },
+    "NA3": {
+      "3": 2,
+      "5": 1
+    },
+    "NA4": {
+      "5": 1
+    },
+    "AT1": {
+      "3": 4
+    },
+    "AT2": {
+      "3": 2
+    },
+    "AT3": {
+      "8": 1
+    },
+    "AT4": {
+      "3": 9,
+      "5": 7
+    },
+    "JS1": {
+      "11": 1
+    },
+    "JS2": {
+      "10": 1
+    },
+    "JS3": {
+      "12": 1
+    },
+    "JS4": {
+      "5": 1,
+      "9": 2
+    },
+    "H31": {
+      "8": 3
+    },
+    "H32": {
+      "24": 8,
+      "35": 11
+    },
+    "H33": {
+      "32": 16
+    },
+    "H34": {
+      "21": 1
+    },
+    "FR1": {
+      "1": 1
+    },
+    "FR2": {
+      "2": 1
+    },
+    "FR3": {
+      "6": 3,
+      "7": 1
+    },
+    "FR4": {
+      "5": 4
+    }
+  },
+  "cases": {
+    "top_1": {
+      "NA1": {
+        "pages": [
+          5
+        ],
+        "covers": false,
+        "tokens": 781
+      },
+      "NA2": {
+        "pages": [
+          3
+        ],
+        "covers": true,
+        "tokens": 613
+      },
+      "NA3": {
+        "pages": [
+          5
+        ],
+        "covers": false,
+        "tokens": 791
+      },
+      "NA4": {
+        "pages": [
+          5
+        ],
+        "covers": true,
+        "tokens": 783
+      },
+      "AT1": {
+        "pages": [
+          7
+        ],
+        "covers": false,
+        "tokens": 955
+      },
+      "AT2": {
+        "pages": [
+          2
+        ],
+        "covers": false,
+        "tokens": 1039
+      },
+      "AT3": {
+        "pages": [
+          8
+        ],
+        "covers": true,
+        "tokens": 1187
+      },
+      "AT4": {
+        "pages": [
+          15
+        ],
+        "covers": false,
+        "tokens": 472
+      },
+      "JS1": {
+        "pages": [
+          11
+        ],
+        "covers": true,
+        "tokens": 527
+      },
+      "JS2": {
+        "pages": [
+          10
+        ],
+        "covers": true,
+        "tokens": 515
+      },
+      "JS3": {
+        "pages": [
+          12
+        ],
+        "covers": true,
+        "tokens": 535
+      },
+      "JS4": {
+        "pages": [
+          5
+        ],
+        "covers": false,
+        "tokens": 935
+      },
+      "H31": {
+        "pages": [
+          7
+        ],
+        "covers": false,
+        "tokens": 692
+      },
+      "H32": {
+        "pages": [
+          21
+        ],
+        "covers": false,
+        "tokens": 867
+      },
+      "H33": {
+        "pages": [
+          26
+        ],
+        "covers": false,
+        "tokens": 621
+      },
+      "H34": {
+        "pages": [
+          21
+        ],
+        "covers": true,
+        "tokens": 860
+      },
+      "FR1": {
+        "pages": [
+          1
+        ],
+        "covers": true,
+        "tokens": 1381
+      },
+      "FR2": {
+        "pages": [
+          2
+        ],
+        "covers": true,
+        "tokens": 1350
+      },
+      "FR3": {
+        "pages": [
+          7
+        ],
+        "covers": false,
+        "tokens": 1190
+      },
+      "FR4": {
+        "pages": [
+          4
+        ],
+        "covers": false,
+        "tokens": 1040
+      }
+    },
+    "top_3": {
+      "NA1": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1559
+      },
+      "NA2": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1561
+      },
+      "NA3": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1569
+      },
+      "NA4": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1561
+      },
+      "AT1": {
+        "pages": [
+          5,
+          7,
+          9
+        ],
+        "covers": false,
+        "tokens": 2720
+      },
+      "AT2": {
+        "pages": [
+          2,
+          3,
+          8
+        ],
+        "covers": true,
+        "tokens": 2494
+      },
+      "AT3": {
+        "pages": [
+          7,
+          8,
+          9
+        ],
+        "covers": true,
+        "tokens": 3012
+      },
+      "AT4": {
+        "pages": [
+          7,
+          9,
+          15
+        ],
+        "covers": false,
+        "tokens": 2297
+      },
+      "JS1": {
+        "pages": [
+          5,
+          7,
+          11
+        ],
+        "covers": true,
+        "tokens": 1727
+      },
+      "JS2": {
+        "pages": [
+          5,
+          10,
+          13
+        ],
+        "covers": true,
+        "tokens": 1660
+      },
+      "JS3": {
+        "pages": [
+          7,
+          9,
+          12
+        ],
+        "covers": true,
+        "tokens": 1561
+      },
+      "JS4": {
+        "pages": [
+          5,
+          9,
+          11
+        ],
+        "covers": true,
+        "tokens": 1921
+      },
+      "H31": {
+        "pages": [
+          7,
+          8,
+          29
+        ],
+        "covers": true,
+        "tokens": 1883
+      },
+      "H32": {
+        "pages": [
+          18,
+          21,
+          52
+        ],
+        "covers": false,
+        "tokens": 2300
+      },
+      "H33": {
+        "pages": [
+          21,
+          23,
+          26
+        ],
+        "covers": false,
+        "tokens": 2039
+      },
+      "H34": {
+        "pages": [
+          15,
+          21,
+          32
+        ],
+        "covers": true,
+        "tokens": 2217
+      },
+      "FR1": {
+        "pages": [
+          1,
+          2,
+          10
+        ],
+        "covers": true,
+        "tokens": 3771
+      },
+      "FR2": {
+        "pages": [
+          2,
+          5,
+          10
+        ],
+        "covers": true,
+        "tokens": 3141
+      },
+      "FR3": {
+        "pages": [
+          6,
+          7,
+          10
+        ],
+        "covers": true,
+        "tokens": 3201
+      },
+      "FR4": {
+        "pages": [
+          2,
+          3,
+          4
+        ],
+        "covers": false,
+        "tokens": 2776
+      }
+    },
+    "top_5": {
+      "NA1": {
+        "pages": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "covers": true,
+        "tokens": 1769
+      },
+      "NA2": {
+        "pages": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "covers": true,
+        "tokens": 1771
+      },
+      "NA3": {
+        "pages": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "covers": true,
+        "tokens": 1779
+      },
+      "NA4": {
+        "pages": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "covers": true,
+        "tokens": 1771
+      },
+      "AT1": {
+        "pages": [
+          3,
+          5,
+          7,
+          8,
+          9
+        ],
+        "covers": true,
+        "tokens": 4175
+      },
+      "AT2": {
+        "pages": [
+          2,
+          3,
+          5,
+          6,
+          8
+        ],
+        "covers": true,
+        "tokens": 4058
+      },
+      "AT3": {
+        "pages": [
+          1,
+          7,
+          8,
+          9,
+          10
+        ],
+        "covers": true,
+        "tokens": 4651
+      },
+      "AT4": {
+        "pages": [
+          2,
+          7,
+          8,
+          9,
+          15
+        ],
+        "covers": false,
+        "tokens": 4227
+      },
+      "JS1": {
+        "pages": [
+          5,
+          7,
+          10,
+          11,
+          12
+        ],
+        "covers": true,
+        "tokens": 2497
+      },
+      "JS2": {
+        "pages": [
+          5,
+          10,
+          11,
+          12,
+          13
+        ],
+        "covers": true,
+        "tokens": 2427
+      },
+      "JS3": {
+        "pages": [
+          5,
+          7,
+          9,
+          10,
+          12
+        ],
+        "covers": true,
+        "tokens": 2724
+      },
+      "JS4": {
+        "pages": [
+          5,
+          7,
+          9,
+          11,
+          13
+        ],
+        "covers": true,
+        "tokens": 2692
+      },
+      "H31": {
+        "pages": [
+          7,
+          8,
+          9,
+          18,
+          29
+        ],
+        "covers": true,
+        "tokens": 3346
+      },
+      "H32": {
+        "pages": [
+          18,
+          21,
+          41,
+          42,
+          52
+        ],
+        "covers": false,
+        "tokens": 3487
+      },
+      "H33": {
+        "pages": [
+          7,
+          18,
+          21,
+          23,
+          26
+        ],
+        "covers": false,
+        "tokens": 3353
+      },
+      "H34": {
+        "pages": [
+          15,
+          18,
+          21,
+          22,
+          32
+        ],
+        "covers": true,
+        "tokens": 3618
+      },
+      "FR1": {
+        "pages": [
+          1,
+          2,
+          3,
+          4,
+          10
+        ],
+        "covers": true,
+        "tokens": 5195
+      },
+      "FR2": {
+        "pages": [
+          1,
+          2,
+          5,
+          7,
+          10
+        ],
+        "covers": true,
+        "tokens": 5413
+      },
+      "FR3": {
+        "pages": [
+          2,
+          5,
+          6,
+          7,
+          10
+        ],
+        "covers": true,
+        "tokens": 4996
+      },
+      "FR4": {
+        "pages": [
+          2,
+          3,
+          4,
+          5,
+          7
+        ],
+        "covers": true,
+        "tokens": 4411
+      }
+    },
+    "reference_aware_3": {
+      "NA1": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1559
+      },
+      "NA2": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1561
+      },
+      "NA3": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1569
+      },
+      "NA4": {
+        "pages": [
+          1,
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1561
+      },
+      "AT1": {
+        "pages": [
+          5,
+          7,
+          9
+        ],
+        "covers": false,
+        "tokens": 2720
+      },
+      "AT2": {
+        "pages": [
+          2,
+          3,
+          4
+        ],
+        "covers": true,
+        "tokens": 2013
+      },
+      "AT3": {
+        "pages": [
+          7,
+          8,
+          9
+        ],
+        "covers": true,
+        "tokens": 3012
+      },
+      "AT4": {
+        "pages": [
+          3,
+          4,
+          5
+        ],
+        "covers": true,
+        "tokens": 1883
+      },
+      "JS1": {
+        "pages": [
+          5,
+          7,
+          11
+        ],
+        "covers": true,
+        "tokens": 1727
+      },
+      "JS2": {
+        "pages": [
+          5,
+          10,
+          13
+        ],
+        "covers": true,
+        "tokens": 1660
+      },
+      "JS3": {
+        "pages": [
+          7,
+          9,
+          12
+        ],
+        "covers": true,
+        "tokens": 1561
+      },
+      "JS4": {
+        "pages": [
+          5,
+          9,
+          11
+        ],
+        "covers": true,
+        "tokens": 1921
+      },
+      "H31": {
+        "pages": [
+          7,
+          8,
+          9
+        ],
+        "covers": true,
+        "tokens": 2076
+      },
+      "H32": {
+        "pages": [
+          18,
+          21,
+          52
+        ],
+        "covers": false,
+        "tokens": 2300
+      },
+      "H33": {
+        "pages": [
+          21,
+          32,
+          33
+        ],
+        "covers": true,
+        "tokens": 2109
+      },
+      "H34": {
+        "pages": [
+          15,
+          21,
+          32
+        ],
+        "covers": true,
+        "tokens": 2217
+      },
+      "FR1": {
+        "pages": [
+          1,
+          2,
+          10
+        ],
+        "covers": true,
+        "tokens": 3771
+      },
+      "FR2": {
+        "pages": [
+          2,
+          5,
+          10
+        ],
+        "covers": true,
+        "tokens": 3141
+      },
+      "FR3": {
+        "pages": [
+          6,
+          7,
+          10
+        ],
+        "covers": true,
+        "tokens": 3201
+      },
+      "FR4": {
+        "pages": [
+          2,
+          3,
+          4
+        ],
+        "covers": false,
+        "tokens": 2776
+      }
+    },
+    "manual": {
+      "NA1": {
+        "pages": [
+          3
+        ],
+        "covers": true,
+        "tokens": 611
+      },
+      "NA2": {
+        "pages": [
+          3
+        ],
+        "covers": true,
+        "tokens": 613
+      },
+      "NA3": {
+        "pages": [
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1258
+      },
+      "NA4": {
+        "pages": [
+          5
+        ],
+        "covers": true,
+        "tokens": 783
+      },
+      "AT1": {
+        "pages": [
+          3
+        ],
+        "covers": true,
+        "tokens": 554
+      },
+      "AT2": {
+        "pages": [
+          3
+        ],
+        "covers": true,
+        "tokens": 564
+      },
+      "AT3": {
+        "pages": [
+          8
+        ],
+        "covers": true,
+        "tokens": 1187
+      },
+      "AT4": {
+        "pages": [
+          3,
+          5
+        ],
+        "covers": true,
+        "tokens": 1323
+      },
+      "JS1": {
+        "pages": [
+          11
+        ],
+        "covers": true,
+        "tokens": 527
+      },
+      "JS2": {
+        "pages": [
+          10
+        ],
+        "covers": true,
+        "tokens": 515
+      },
+      "JS3": {
+        "pages": [
+          12
+        ],
+        "covers": true,
+        "tokens": 535
+      },
+      "JS4": {
+        "pages": [
+          5,
+          9
+        ],
+        "covers": true,
+        "tokens": 1548
+      },
+      "H31": {
+        "pages": [
+          8
+        ],
+        "covers": true,
+        "tokens": 823
+      },
+      "H32": {
+        "pages": [
+          24,
+          35
+        ],
+        "covers": true,
+        "tokens": 1540
+      },
+      "H33": {
+        "pages": [
+          32
+        ],
+        "covers": true,
+        "tokens": 741
+      },
+      "H34": {
+        "pages": [
+          21
+        ],
+        "covers": true,
+        "tokens": 860
+      },
+      "FR1": {
+        "pages": [
+          1
+        ],
+        "covers": true,
+        "tokens": 1381
+      },
+      "FR2": {
+        "pages": [
+          2
+        ],
+        "covers": true,
+        "tokens": 1350
+      },
+      "FR3": {
+        "pages": [
+          6,
+          7
+        ],
+        "covers": true,
+        "tokens": 2007
+      },
+      "FR4": {
+        "pages": [
+          5
+        ],
+        "covers": true,
+        "tokens": 753
+      }
+    }
+  }
+}

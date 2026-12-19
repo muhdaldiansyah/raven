@@ -1,0 +1,44 @@
+{
+  "treaty-116-1": {
+    "lines": 150,
+    "windows": 1,
+    "peak_bytes": 8089,
+    "partial_fragments": 0
+  },
+  "transformer": {
+    "lines": 845,
+    "windows": 5,
+    "peak_bytes": 12241,
+    "partial_fragments": 0
+  },
+  "ecma404": {
+    "lines": 332,
+    "windows": 2,
+    "peak_bytes": 12211,
+    "partial_fragments": 0
+  },
+  "http3": {
+    "lines": 2707,
+    "windows": 14,
+    "peak_bytes": 12207,
+    "partial_fragments": 0
+  },
+  "fed2024": {
+    "lines": 414,
+    "windows": 3,
+    "peak_bytes": 12140,
+    "partial_fragments": 0
+  },
+  "104-10004-10143": {
+    "lines": 3,
+    "windows": 1,
+    "peak_bytes": 139,
+    "partial_fragments": 0
+  },
+  "synthetic_text_only": {
+    "lines": 6,
+    "windows": 5,
+    "peak_bytes": 12249,
+    "partial_fragments": 4
+  }
+}

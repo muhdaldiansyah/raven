@@ -1,0 +1,403 @@
+{
+  "settings": {
+    "identity": {
+      "model": "Qwen3.5-4B",
+      "runtime": "llama.cpp b13041",
+      "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+      "decoding": "conventional"
+    },
+    "checkpoint_sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+    "projector_sha256": null,
+    "effective_context": 32768,
+    "temperature": 0,
+    "threads": 4,
+    "seed": 271828,
+    "max_output": 512,
+    "cache_prompt_requested": false,
+    "manifest_sha256": "1144d305e42b0c417b02a0e7d68a6a7552b94615fc418552fc82a2cfa5ad297a",
+    "cases_sha256": "e657f5269dea8d0c90e7ce80d777a4901c48a621d9977c230f63cb8c99f51eb8",
+    "indonesian_sha256": "705857b3b8dd6f72d32a7d61b39cd8680a173243701236a558833fa873f84fd4"
+  },
+  "summary": {
+    "seconds": {
+      "control": 535.9021231899987,
+      "reform": 499.3864148950015
+    },
+    "combined_input_tokens": {
+      "control": 8612,
+      "reform": 8813
+    },
+    "combined_output_tokens": {
+      "control": 1056,
+      "reform": 968
+    }
+  },
+  "pairs": {
+    "NA3": {
+      "document": "treaty-116-1",
+      "question": "Kapan tanggal surat pengajuan Departemen Luar Negeri dan surat pengantar presiden kepada Senat?",
+      "control": {
+        "seconds": 110.714099541,
+        "ttft_s": 44.6206300140002,
+        "selected_pdf_pages": [
+          1,
+          2,
+          5
+        ],
+        "error": null,
+        "answer": "The provided document does not contain the date of the letter of submission from the Department of State or the date of the President's letter to the Senate.\n\n*   **Missing Information:** The document only states that the President transmitted the Protocol on **April 29, 2019** (Page 1). It does not specify the date of the underlying Department of State letter of submission.\n*   **Evidence:**\n    *   **Page 1:** \"APRIL 29, 2019.—Treaty was read the first time, and together with the accompanying papers, referred to the Committee on Foreign Relations...\"\n    *   **Page 5:** The letter from the Department of State is dated **March 14, 2019**, but this is the date the letter was *written* and sent to the President, not necessarily the date it was formally submitted as part of the Senate transmission process (though it is the date of the submission to the President). The document does not explicitly state \"The letter of submission was submitted on [Date].\"\n\n**Conclusion:** The document establishes the date of the President's transmission to the Senate (April 29, 2019) and the date of the Department of State letter to the President (March 14, 2019), but it does not explicitly label the March 14 date as the \"date of submission\" in the context of the Senate process, nor does it provide a separate submission date for the Department of State letter distinct from the letter's date.",
+        "finish": "stop",
+        "preflight_input_tokens": 1202,
+        "input_tokens": 1202,
+        "output_tokens": 328,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            1,
+            2,
+            3
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 1202,
+        "combined_output_tokens": 328,
+        "commit": "8199679c7400ab0f8357de9e7028ce61c9bf37c6",
+        "dirty": false,
+        "rows_sha256": "66b8ccbe1de9d982dc118e14cd515a82e0bf15c0a8926cb8eab204605411eb80",
+        "sampled_process_peak_rss_kib": 5998972,
+        "anchor_lines_in_pages": {
+          "28": [],
+          "59": [
+            5
+          ]
+        }
+      },
+      "reform": {
+        "seconds": 112.83135874900108,
+        "ttft_s": 62.543560431000515,
+        "selected_pdf_pages": [
+          1,
+          3,
+          5
+        ],
+        "error": null,
+        "answer": "The provided document does not contain the date of the letter of submission from the Department of State or the date of the President's letter of transmittal to the Senate.\n\n*   **Missing Information:** The document provided contains the President's letter (dated April 29, 2019) and the Department of State's letter of submittal (dated March 14, 2019), but it does not explicitly state \"Date of submission letter\" or \"Date of transmittal letter\" as a specific field to be cited as a separate event from the letter's date itself. The letters themselves are dated March 14, 2019 (Page 5) and April 29, 2019 (Page 3), respectively.\n*   **Evidence:**\n    *   **Department of State Letter:** Page 5 states, \"DEPARTMENT OF STATE, Washington, March 14, 2019.\"\n    *   **President's Letter:** Page 3 states, \"THE WHITE HOUSE, April 29, 2019.\"\n\nThe document establishes the dates of the letters themselves but does not provide a separate entry for the \"date of submission\" or \"date of transmittal\" distinct from the letter date.",
+        "finish": "stop",
+        "preflight_input_tokens": 1564,
+        "input_tokens": 1564,
+        "output_tokens": 272,
+        "input_count_matches_usage": true,
+        "reformulation": {
+          "gate": "weak overlap",
+          "decision": "accepted",
+          "seconds": 8.670844842001316,
+          "input_tokens": 97,
+          "output_tokens": 25,
+          "preflight_input_tokens": 97,
+          "finish": "stop",
+          "response": "What are the dates of the Department of Foreign Affairs submission letter and the President's transmittal letter to the Senate?"
+        },
+        "selection": {
+          "original": [
+            1,
+            3,
+            5
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 1661,
+        "combined_output_tokens": 297,
+        "commit": "5cb067eb0a8605ebc57adde0418445fe80573570",
+        "dirty": false,
+        "rows_sha256": "5ecdceec0f83f31b8914b982e301220b540c9c33119aa4d27d5d0b28a11da302",
+        "sampled_process_peak_rss_kib": 5995396,
+        "anchor_lines_in_pages": {
+          "28": [
+            3
+          ],
+          "59": [
+            5
+          ]
+        }
+      }
+    },
+    "JS1": {
+      "document": "ecma404",
+      "question": "Apakah ECMA-404 mewajibkan nama properti objek JSON unik dan memberi makna pada urutan pasangan nama dan nilai?",
+      "control": {
+        "seconds": 83.24686421699971,
+        "ttft_s": 39.94550221099962,
+        "selected_pdf_pages": [
+          1,
+          3,
+          5
+        ],
+        "error": null,
+        "answer": "The provided document **does not establish** whether ECMA-404 mandates unique property names or meaningful order for name-value pairs.\n\nWhile the document states that JSON provides a notation for \"collections of name/value pairs\" and supports \"ordered lists of values,\" it explicitly clarifies that the syntax itself does not impose specific semantic constraints like uniqueness or meaningful ordering.\n\n**Evidence:**\n*   **Page 3 (Introduction):** \"JSON instead provides a simple notation for expressing collections of name/value pairs.\"\n*   **Page 3 (Introduction):** \"JSON syntax describes a sequence of Unicode code points.\"\n*   **Page 3 (Introduction):** \"JSON itself specifies no behaviour.\"\n*   **Page 3 (Introduction):** \"It is expected that other standards will refer to this one, strictly adhering to the JSON syntax, while imposing semantics interpretation and restrictions on various encoding details. Such standards may require specific behaviours.\"\n\nThe document indicates that requirements for unique names or meaningful order are not part of the JSON syntax but are instead left to other standards or the specific semantics of the application.",
+        "finish": "stop",
+        "preflight_input_tokens": 1109,
+        "input_tokens": 1109,
+        "output_tokens": 224,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            1,
+            3,
+            5
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 1109,
+        "combined_output_tokens": 224,
+        "commit": "b52e20d8be393bfa0afd4eaba98027962b261dda",
+        "dirty": false,
+        "rows_sha256": "c5b44ab14d1b7014131cd8c496443073c7431b3e34c081b062d896a7d98dac2c",
+        "sampled_process_peak_rss_kib": 5994568,
+        "anchor_lines_in_pages": {
+          "227": [],
+          "228": [],
+          "229": []
+        }
+      },
+      "reform": {
+        "seconds": 85.90121323899984,
+        "ttft_s": 58.200080724000145,
+        "selected_pdf_pages": [
+          1,
+          5,
+          11
+        ],
+        "error": null,
+        "answer": "Tidak, dokumen ECMA-404 tidak mewajibkan nama properti objek JSON unik atau memberi makna pada urutan pasangan nama dan nilai.\n\nBerdasarkan bukti pada halaman fisik 11 (halaman 3 dari dokumen), bagian \"6 Objects\" secara eksplisit menyatakan:\n\"The JSON syntax does not impose any restrictions on the strings used as names, does not require that name strings be unique, and does not assign any significance to the ordering of name/value pairs.\"\n\nDokumen ini menegaskan bahwa persyaratan mengenai keunikan nama atau urutan adalah \"semantic considerations\" (pertimbangan semantik) yang dapat didefinisikan oleh pemroses JSON atau spesifikasi penggunaan JSON tertentu, bukan bagian dari sintaks JSON itu sendiri.",
+        "finish": "stop",
+        "preflight_input_tokens": 1375,
+        "input_tokens": 1375,
+        "output_tokens": 150,
+        "input_count_matches_usage": true,
+        "reformulation": {
+          "gate": "weak overlap",
+          "decision": "accepted",
+          "seconds": 8.799073330999818,
+          "input_tokens": 103,
+          "output_tokens": 24,
+          "preflight_input_tokens": 103,
+          "finish": "stop",
+          "response": "Does ECMA-404 mandate that JSON object property names be unique and meaningful for key-value pair ordering?"
+        },
+        "selection": {
+          "original": [
+            5,
+            9,
+            11
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 1478,
+        "combined_output_tokens": 174,
+        "commit": "5cb067eb0a8605ebc57adde0418445fe80573570",
+        "dirty": false,
+        "rows_sha256": "3588d843f7405f0d2b485f83d66a928c9637c06ff681a21c46a3296c6767e4ec",
+        "sampled_process_peak_rss_kib": 5999280,
+        "anchor_lines_in_pages": {
+          "227": [
+            11
+          ],
+          "228": [
+            11
+          ],
+          "229": [
+            11
+          ]
+        }
+      }
+    },
+    "FR3": {
+      "document": "fed2024",
+      "question": "Dari laporan konsolidasi Rabu 18 Desember, berapa selisih total aset dan total kewajiban dalam juta dolar?",
+      "control": {
+        "seconds": 178.72062256200024,
+        "ttft_s": 114.11376594600006,
+        "selected_pdf_pages": [
+          1,
+          2,
+          5
+        ],
+        "error": null,
+        "answer": "The provided document does not contain the answer to your question.\n\nThe document is the **H.4.1 Factors Affecting Reserve Balances** table (Physical PDF pages 1, 2, and 5), which lists the Federal Reserve's **assets** (such as securities held, loans, and currency) and **liabilities** (such as deposits and reverse repos). It does not provide a **Consolidated Balance Sheet** (often labeled H.2 or similar) that would list the total assets and total liabilities of the Federal Reserve System for the week ended December 18, 2024, allowing for the calculation of the difference (Equity).\n\n**Missing Evidence:**\n*   A Consolidated Balance Sheet (e.g., H.2) for the week ended December 18, 2024.\n*   A specific table or section labeled \"Laporan konsolidasi\" (Consolidation Report) within the provided text.\n\n**Supporting Quote:**\nPhysical PDF page 1 shows the title of the document is \"Factors Affecting Reserve Balances of Depository Institutions,\" not a consolidated balance sheet:\n> \"FEDERAL RESERVE statistical release H.4.1 Factors Affecting Reserve Balances of Depository Institutions and Condition Statement of Federal Reserve Banks December 19, 2024\"",
+        "finish": "stop",
+        "preflight_input_tokens": 3180,
+        "input_tokens": 3180,
+        "output_tokens": 286,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            1,
+            2,
+            5
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 3180,
+        "combined_output_tokens": 286,
+        "commit": "09437b6640903aad9f9dc2d97c9ac7631ac80c58",
+        "dirty": false,
+        "rows_sha256": "c49c1dbfd0f37fdff3a32b43ab8982cec2e4d95162578538cf006ba144d70599",
+        "sampled_process_peak_rss_kib": 5990764,
+        "anchor_lines_in_pages": {
+          "252": [],
+          "274": []
+        }
+      },
+      "reform": {
+        "seconds": 141.56286564100083,
+        "ttft_s": 96.2993537880011,
+        "selected_pdf_pages": [
+          5,
+          6,
+          7
+        ],
+        "error": null,
+        "answer": "Based on the provided document, the total assets and total liabilities for the consolidated statement of condition as of Wednesday, December 18, 2024, are explicitly stated.\n\n*   **Total Assets:** $6,889,332 million (Page 6)\n*   **Total Liabilities:** $6,845,380 million (Page 7)\n\n**Calculation:**\n$6,889,332 - $6,845,380 = **$43,952 million**\n\nThis difference corresponds exactly to the **Total Capital** listed on Page 7 ($43,952 million), which represents the equity portion of the balance sheet (Assets - Liabilities).\n\n**Supporting Evidence:**\n*   **Page 6:** \"Total assets (0) 6,889,332\"\n*   **Page 7:** \"Total liabilities (0) 6,845,380\" and \"Total capital 43,952\"",
+        "finish": "stop",
+        "preflight_input_tokens": 2603,
+        "input_tokens": 2603,
+        "output_tokens": 231,
+        "input_count_matches_usage": true,
+        "reformulation": {
+          "gate": "weak overlap",
+          "decision": "accepted",
+          "seconds": 7.927962170999308,
+          "input_tokens": 101,
+          "output_tokens": 25,
+          "preflight_input_tokens": 101,
+          "finish": "stop",
+          "response": "What is the difference between total assets and total liabilities in million dollars in the Wednesday, December 18 consolidated report?"
+        },
+        "selection": {
+          "original": [
+            2,
+            7,
+            10
+          ],
+          "reason": "continued table",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 2704,
+        "combined_output_tokens": 256,
+        "commit": "5cb067eb0a8605ebc57adde0418445fe80573570",
+        "dirty": false,
+        "rows_sha256": "b9ac279e87f867faa420cff5dc80a4acec78a5ad87ef24d81ca5289a2c183293",
+        "sampled_process_peak_rss_kib": 6001752,
+        "anchor_lines_in_pages": {
+          "252": [
+            6
+          ],
+          "274": [
+            7
+          ]
+        }
+      }
+    },
+    "FR4": {
+      "document": "fed2024",
+      "question": "Menurut suplemen sekuritas berbasis hipotek, berapa nilai nominalnya pada 18 Desember dalam juta dolar?",
+      "control": {
+        "seconds": 163.2205368699988,
+        "ttft_s": 114.68702748899977,
+        "selected_pdf_pages": [
+          1,
+          2,
+          3
+        ],
+        "error": null,
+        "answer": "Based on the provided document, the nominal value of mortgage-backed securities on December 18, 2024, was **$2,248,862 million**.\n\n*   **Evidence:** Physical PDF page 1, Table \"Factors Affecting Reserve Balances of Depository Institutions\", row \"Mortgage-backed securities4\", column \"Week ended Dec 18, 2024\".\n*   **Quote:** \"Mortgage-backed securities4 2,248,862\"\n\nThe document does not contain information regarding \"suplemen sekuritas\" (security supplements) or any specific values for December 18 that differ from the standard H.4.1 table data. The term \"suplemen\" appears to be a mistranslation or misinterpretation of the standard line items in the Federal Reserve's H.4.1 report. The closest relevant item is \"Mortgage-backed securities,\" which is explicitly listed as $2,248,862 million.",
+        "finish": "stop",
+        "preflight_input_tokens": 3121,
+        "input_tokens": 3121,
+        "output_tokens": 218,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            1,
+            2,
+            3
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 3121,
+        "combined_output_tokens": 218,
+        "commit": "4c6f630e049f1d9dcebe1a509c47529ae0b02bcb",
+        "dirty": false,
+        "rows_sha256": "39fcacf2d4c82b1200d036d4580115d3a4817a0e31568dbb73a5f6bffab0007d",
+        "sampled_process_peak_rss_kib": 5993120,
+        "anchor_lines_in_pages": {
+          "180": [],
+          "183": []
+        }
+      },
+      "reform": {
+        "seconds": 159.09097726599975,
+        "ttft_s": 111.29419108900038,
+        "selected_pdf_pages": [
+          1,
+          4,
+          5
+        ],
+        "error": null,
+        "answer": "The provided document does not contain information regarding \"suplemen sekuritas berbasis hipotek\" (mortgage-backed securities supplements) with a nominal value on December 18.\n\nThe document provides data on **Mortgage-backed securities held outright** (Table 3, Physical PDF page 5), but it does not list a separate category or \"supplement\" for these securities with a specific nominal value distinct from the holdings.\n\n*   **Evidence:** Physical PDF page 5, Table 3 (\"Supplemental Information on Mortgage-Backed Securities\") lists \"Mortgage-backed securities held outright\" as **2,248,787** million dollars. It also lists \"Commitments to buy mortgage-backed securities\" and \"Commitments to sell mortgage-backed securities\" as **0**.\n*   **Missing Information:** The document does not define or provide a value for a specific \"suplemen\" (supplement) category for mortgage-backed securities. The term \"suplemen\" is not used in the document to describe a subset of mortgage-backed securities.",
+        "finish": "stop",
+        "preflight_input_tokens": 2868,
+        "input_tokens": 2868,
+        "output_tokens": 221,
+        "input_count_matches_usage": true,
+        "reformulation": {
+          "gate": "weak overlap",
+          "decision": "accepted",
+          "seconds": 7.256323935000182,
+          "input_tokens": 102,
+          "output_tokens": 20,
+          "preflight_input_tokens": 102,
+          "finish": "stop",
+          "response": "What is the par value in million dollars on December 18 according to the securities supplement?"
+        },
+        "selection": {
+          "original": [
+            1,
+            4,
+            10
+          ],
+          "reason": "multiple passages",
+          "withheld": [],
+          "layout": []
+        },
+        "combined_input_tokens": 2970,
+        "combined_output_tokens": 241,
+        "commit": "b6644790a7e2dcae1e2bf5040d98cb5d3e0a7cca",
+        "dirty": false,
+        "rows_sha256": "5257876738ae4bd572d70cc21dca5b7e7503911dc72c606db799416a2a61f015",
+        "sampled_process_peak_rss_kib": 5991048,
+        "anchor_lines_in_pages": {
+          "180": [
+            5
+          ],
+          "183": [
+            5
+          ]
+        }
+      }
+    }
+  }
+}

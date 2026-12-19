@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "split": "all",
+  "platform": "Linux",
+  "python": "3.12.14",
+  "pypdf": "7.4.0",
+  "counts": {
+    "legal": 2,
+    "paper": 2,
+    "technical": 2,
+    "financial": 2,
+    "scan": 2
+  },
+  "documents": [
+    {
+      "document": "treaty-116-1",
+      "bytes": 472559,
+      "pdf_pages": 15,
+      "blank_text_pages": [],
+      "extracted_characters": 7020,
+      "flattened_lines": 150,
+      "file_output_bytes_before_bound": 7756,
+      "tool_output_bytes": 7756,
+      "tool_output_truncated": false,
+      "model_tool_message_bytes": 7895,
+      "effect": "ok",
+      "tool_message_sha256": "7a6cc2de8b98cabf386dfef7d3818b6ab7ba752d81dbaeb1f63337268f05f161"
+    },
+    {
+      "document": "treaty-118-1",
+      "bytes": 715467,
+      "pdf_pages": 19,
+      "blank_text_pages": [],
+      "extracted_characters": 25467,
+      "flattened_lines": 447,
+      "file_output_bytes_before_bound": 12471,
+      "tool_output_bytes": 12288,
+      "tool_output_truncated": true,
+      "model_tool_message_bytes": 12427,
+      "effect": "ok",
+      "tool_message_sha256": "22b9e8f13fa20196fb6ded337ef9cd0b5f4c297c0c2c95b7baf75c105a4c641b"
+    },
+    {
+      "document": "transformer",
+      "bytes": 2215244,
+      "pdf_pages": 15,
+      "blank_text_pages": [],
+      "extracted_characters": 39588,
+      "flattened_lines": 845,
+      "file_output_bytes_before_bound": 15107,
+      "tool_output_bytes": 12288,
+      "tool_output_truncated": true,
+      "model_tool_message_bytes": 12427,
+      "effect": "ok",
+      "tool_message_sha256": "412b78e9ece2d5ea3ad6525a1219da2564e3354ce186f64239b559044a1cb1bd"
+    },
+    {
+      "document": "resnet",
+      "bytes": 819383,
+      "pdf_pages": 12,
+      "blank_text_pages": [],
+      "extracted_characters": 59407,
+      "flattened_lines": 1432,
+      "file_output_bytes_before_bound": 10747,
+      "tool_output_bytes": 10747,
+      "tool_output_truncated": true,
+      "model_tool_message_bytes": 10886,
+      "effect": "ok",
+      "tool_message_sha256": "1a797c04582731de04334c96e68ecf5f34da1648a617f03eb9d5f34544da033d"
+    },
+    {
+      "document": "ecma404",
+      "bytes": 639695,
+      "pdf_pages": 16,
+      "blank_text_pages": [],
+      "extracted_characters": 16228,
+      "flattened_lines": 332,
+      "file_output_bytes_before_bound": 12109,
+      "tool_output_bytes": 12109,
+      "tool_output_truncated": true,
+      "model_tool_message_bytes": 12248,
+      "effect": "ok",
+      "tool_message_sha256": "53db04314a7961ea8bb1dbb2965bd302fdd5d5392fecb1978a3f57b2de82240d"
+    },
+    {
+      "document": "http3",
+      "bytes": 1186221,
+      "pdf_pages": 57,
+      "blank_text_pages": [],
+      "extracted_characters": 138855,
+      "flattened_lines": 2707,
+      "file_output_bytes_before_bound": 9719,
+      "tool_output_bytes": 9719,
+      "tool_output_truncated": true,
+      "model_tool_message_bytes": 9858,
+      "effect": "ok",
+      "tool_message_sha256": "4044a48eda69f4829e23ea8149e874adf2597c79a10263d78ec31a18ece63529"
+    },
+    {
+      "document": "fed2024",
+      "bytes": 192645,
+      "pdf_pages": 11,
+      "blank_text_pages": [],
+      "extracted_characters": 31623,
+      "flattened_lines": 414,
+      "file_output_bytes_before_bound": 13650,
+      "tool_output_bytes": 12288,
+      "tool_output_truncated": true,
+      "model_tool_message_bytes": 12427,
+      "effect": "ok",
+      "tool_message_sha256": "208348b0e1c36ba86f7f819e399e090eb6047a1dd5408a54473c14271ef1a4ad"
+    },
+    {
+      "document": "brk2024",
+      "bytes": 176453,
+      "pdf_pages": 2,
+      "blank_text_pages": [],
+      "extracted_characters": 6973,
+      "flattened_lines": 90,
+      "file_output_bytes_before_bound": 7385,
+      "tool_output_bytes": 7385,
+      "tool_output_truncated": false,
+      "model_tool_message_bytes": 7524,
+      "effect": "ok",
+      "tool_message_sha256": "2a3ba94e14778900c81ad1ba757ef6fb0e558a559fe808d7dab8468f601c5136"
+    },
+    {
+      "document": "104-10004-10143",
+      "bytes": 415346,
+      "pdf_pages": 2,
+      "blank_text_pages": [
+        1,
+        2
+      ],
+      "extracted_characters": 0,
+      "flattened_lines": 3,
+      "file_output_bytes_before_bound": 96,
+      "tool_output_bytes": 96,
+      "tool_output_truncated": false,
+      "model_tool_message_bytes": 235,
+      "effect": "ok",
+      "tool_message_sha256": "338b4a575d37f9679b05edd58adbd9b9863ee2573f69a96216815f478426b059"
+    },
+    {
+      "document": "104-10003-10041",
+      "bytes": 59643,
+      "pdf_pages": 1,
+      "blank_text_pages": [
+        1
+      ],
+      "extracted_characters": 0,
+      "flattened_lines": 1,
+      "file_output_bytes_before_bound": 67,
+      "tool_output_bytes": 67,
+      "tool_output_truncated": false,
+      "model_tool_message_bytes": 206,
+      "effect": "ok",
+      "tool_message_sha256": "772b3c352c2d691e0f861300f6d9f7652d522fea3c4928f8ee8d3e79f78a2f1b"
+    }
+  ]
+}

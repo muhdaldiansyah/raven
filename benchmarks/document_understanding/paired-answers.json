@@ -1,0 +1,264 @@
+{
+  "summary": {
+    "seconds": {
+      "control": 352.0399695979995,
+      "proposed": 168.72045976299978,
+      "reduction_pct": 52.07
+    },
+    "input_tokens": {
+      "control": 6244,
+      "proposed": 2801,
+      "reduction_pct": 55.14
+    },
+    "output_tokens": {
+      "control": 521,
+      "proposed": 323,
+      "reduction_pct": 38.0
+    }
+  },
+  "results": {
+    "H32": {
+      "config": {
+        "checkpoint_sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+        "projector_sha256": null,
+        "manifest_sha256": "1144d305e42b0c417b02a0e7d68a6a7552b94615fc418552fc82a2cfa5ad297a",
+        "cases_sha256": "e657f5269dea8d0c90e7ce80d777a4901c48a621d9977c230f63cb8c99f51eb8",
+        "identity": {
+          "model": "Qwen3.5-4B",
+          "runtime": "llama.cpp b13041",
+          "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+          "decoding": "conventional"
+        },
+        "effective_context": 32768,
+        "threads": 4,
+        "temperature": 0,
+        "seed": 271828,
+        "max_output": 512,
+        "cache_prompt_requested": false,
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+      },
+      "control": {
+        "run": "dev2-h32-control",
+        "commit": "aec8310239cf249f039cde12f3d1d00ea0c8643e",
+        "pdftotext": null,
+        "local_rows_sha256": "580670bf92c35c44419dd6ab9d8ed6461e3721caa0cd06012f507581b7367d98",
+        "sampled_process_peak_rss_kib": 5996968,
+        "document": "http3",
+        "case": "H32",
+        "arm": "B",
+        "turn": 1,
+        "seconds": 131.26999951299968,
+        "ttft_s": 91.39928909799983,
+        "selected_pdf_pages": [
+          18,
+          21,
+          52
+        ],
+        "error": null,
+        "answer": "The provided document does not establish the answer to your question.\n\nWhile **Page 18** discusses the `MAX_PUSH_ID` frame and states that a client must treat receipt of a push stream without a `MAX_PUSH_ID` frame or with an invalid ID as a connection error of type `H3_ID_ERROR`, it does not specify the required error code if the control stream starts with a frame other than `SETTINGS`.\n\n**Missing Evidence:**\nThe document does not contain the specific rule regarding the error code required when the control stream begins with a non-`SETTINGS` frame. (Note: In the actual RFC 9114, this is typically `H3_GENERAL_PROTOCOL_ERROR` with code `0x00`, but this specific mapping is not present in the provided text pages 18, 21, or 52).",
+        "finish": "stop",
+        "preflight_input_tokens": 2300,
+        "input_tokens": 2300,
+        "output_tokens": 176,
+        "input_count_matches_usage": true
+      },
+      "proposed": {
+        "run": "dev2-h32-auto",
+        "commit": "ae00f9991f598a1b37b3fa5e2bf2a0dac706aa3d",
+        "pdftotext": "pdftotext version 25.03.0",
+        "local_rows_sha256": "460ac4ed240af98abc0afddd824b8c280f0df2030d7eb365908e3c4d1f8ee71d",
+        "sampled_process_peak_rss_kib": 5999404,
+        "document": "http3",
+        "case": "H32",
+        "arm": "B",
+        "turn": 1,
+        "seconds": 75.77075490099924,
+        "ttft_s": 54.30458061599984,
+        "selected_pdf_pages": [
+          24,
+          35
+        ],
+        "error": null,
+        "answer": "Based on the provided PDF evidence, if the control stream starts with a frame other than SETTINGS, the connection error that must be used is **H3_MISSING_SETTINGS**, and its hexadecimal code is **0x010a**.\n\n*   **Page 24**: States, \"If the first frame of the control stream is any other frame type, this MUST be treated as a connection error of type H3_MISSING_SETTINGS.\"\n*   **Page 35**: Lists the error code as \"H3_MISSING_SETTINGS (0x010a)\".",
+        "finish": "stop",
+        "preflight_input_tokens": 1463,
+        "input_tokens": 1463,
+        "output_tokens": 115,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            18,
+            21,
+            52
+          ],
+          "reason": "symbol definition",
+          "withheld": [],
+          "layout": [
+            24,
+            35
+          ]
+        }
+      }
+    },
+    "H34": {
+      "config": {
+        "checkpoint_sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+        "projector_sha256": null,
+        "manifest_sha256": "1144d305e42b0c417b02a0e7d68a6a7552b94615fc418552fc82a2cfa5ad297a",
+        "cases_sha256": "e657f5269dea8d0c90e7ce80d777a4901c48a621d9977c230f63cb8c99f51eb8",
+        "identity": {
+          "model": "Qwen3.5-4B",
+          "runtime": "llama.cpp b13041",
+          "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+          "decoding": "conventional"
+        },
+        "effective_context": 32768,
+        "threads": 4,
+        "temperature": 0,
+        "seed": 271828,
+        "max_output": 512,
+        "cache_prompt_requested": false,
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+      },
+      "control": {
+        "run": "dev2-h34-control",
+        "commit": "e139fd8159257a354589346dad29964b453bf65f",
+        "pdftotext": null,
+        "local_rows_sha256": "91a3337f94600a5fb1ea0892d9f70a979a048e4b8151eb886250c3448f488964",
+        "sampled_process_peak_rss_kib": 5998812,
+        "document": "http3",
+        "case": "H34",
+        "arm": "B",
+        "turn": 1,
+        "seconds": 112.77410037800018,
+        "ttft_s": 85.26777775900064,
+        "selected_pdf_pages": [
+          15,
+          21,
+          32
+        ],
+        "error": null,
+        "answer": "Yes, an endpoint may send multiple GOAWAY frames. The restriction is that the identifier in each subsequent frame must be greater than the identifier in any previous frame.\n\n**Evidence:**\n*   **Page 21**: \"An endpoint **MAY** send multiple GOAWAY frames indicating different identifiers, but the identifier in each frame **MUST** be greater than the identifier in any previous frame...\"\n*   **Page 21**: \"Receiving a GOAWAY containing a larger identifier than previously received **MUST** be treated as a connection error of type H3_ID_ERROR.\"",
+        "finish": "stop",
+        "preflight_input_tokens": 2217,
+        "input_tokens": 2217,
+        "output_tokens": 124,
+        "input_count_matches_usage": true
+      },
+      "proposed": {
+        "run": "dev2-h34-auto",
+        "commit": "ae00f9991f598a1b37b3fa5e2bf2a0dac706aa3d",
+        "pdftotext": "pdftotext version 25.03.0",
+        "local_rows_sha256": "610e55137e550c9d10611b2554dbaf61ca664aaf02a9bc5650529d7c8f130d5e",
+        "sampled_process_peak_rss_kib": 5998148,
+        "document": "http3",
+        "case": "H34",
+        "arm": "B",
+        "turn": 1,
+        "seconds": 54.44586226800038,
+        "ttft_s": 32.963217958000314,
+        "selected_pdf_pages": [
+          21
+        ],
+        "error": null,
+        "answer": "Yes, an endpoint may send multiple GOAWAY frames. The restriction is that the identifier in each subsequent frame MUST NOT be greater than the identifier in any previous frame.\n\n**Evidence:**\n*   **Page 21**: \"An endpoint MAY send multiple GOAWAY frames indicating different identifiers, but the identifier in each frame MUST NOT be greater than the identifier in any previous frame...\"\n*   **Page 21**: \"Receiving a GOAWAY containing a larger identifier than previously received MUST be treated as a connection error of type H3_ID_ERROR.\"",
+        "finish": "stop",
+        "preflight_input_tokens": 811,
+        "input_tokens": 811,
+        "output_tokens": 117,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            15,
+            21,
+            32
+          ],
+          "reason": "concentrated passage",
+          "withheld": [],
+          "layout": [
+            21
+          ]
+        }
+      }
+    },
+    "JS1": {
+      "config": {
+        "checkpoint_sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+        "projector_sha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+        "manifest_sha256": "1144d305e42b0c417b02a0e7d68a6a7552b94615fc418552fc82a2cfa5ad297a",
+        "cases_sha256": "e657f5269dea8d0c90e7ce80d777a4901c48a621d9977c230f63cb8c99f51eb8",
+        "identity": {
+          "model": "Qwen3.5-4B",
+          "runtime": "llama.cpp b13041",
+          "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+          "decoding": "conventional"
+        },
+        "effective_context": 32768,
+        "threads": 4,
+        "temperature": 0,
+        "seed": 271828,
+        "max_output": 512,
+        "cache_prompt_requested": false,
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+      },
+      "control": {
+        "run": "linux-js1-ab",
+        "commit": "3dc509f5aea3b4973ceb10b48b2f488765f939ae",
+        "pdftotext": null,
+        "local_rows_sha256": "877a6509c8d8a748cf5749da8b6285bddde5a857e5e2425f5c3449c4706ca87f",
+        "sampled_process_peak_rss_kib": 6371208,
+        "document": "ecma404",
+        "case": "JS1",
+        "arm": "B",
+        "turn": 1,
+        "seconds": 107.99586970699966,
+        "ttft_s": 64.5929855179993,
+        "selected_pdf_pages": [
+          5,
+          7,
+          11
+        ],
+        "error": null,
+        "answer": "Based on the provided document content:\n\n**1. Must object names be unique?**\n**No.** The JSON syntax does not require object names to be unique.\n*   **Evidence:** Physical PDF page 11, Section 6 (\"Objects\") states: \"The JSON syntax does not impose any restrictions on the strings used as names, **does not require that name strings be unique**...\"\n\n**2. Does name/value pair order have assigned significance?**\n**No.** The JSON syntax does not assign significance to the ordering of name/value pairs.\n*   **Evidence:** Physical PDF page 11, Section 6 (\"Objects\") states: \"...and **does not assign any significance to the ordering of name/value pairs**.\"\n\n**3. Does value order have assigned significance?**\n**No.** The JSON syntax does not assign significance to the ordering of values within an array.\n*   **Evidence:** Physical PDF page 11, Section 7 (\"Arrays\") states: \"The JSON syntax does not define any specific meaning to the ordering of the values.\"",
+        "finish": "stop",
+        "preflight_input_tokens": 1727,
+        "input_tokens": 1727,
+        "output_tokens": 221,
+        "input_count_matches_usage": true
+      },
+      "proposed": {
+        "run": "dev2-js1-auto",
+        "commit": "55baa9e87f78624780875d563e8666c2bfb74ce2",
+        "pdftotext": "pdftotext version 25.03.0",
+        "local_rows_sha256": "2e73011dcd0d3aa71fa15e965ad31d2b95945dc6708c28257cead9240908fa69",
+        "sampled_process_peak_rss_kib": 6362408,
+        "document": "ecma404",
+        "case": "JS1",
+        "arm": "B",
+        "turn": 1,
+        "seconds": 38.50384259400016,
+        "ttft_s": 19.276092811000126,
+        "selected_pdf_pages": [
+          11
+        ],
+        "error": null,
+        "answer": "Under ECMA-404's JSON syntax, object names **do not need to be unique**, and the **order of name/value pairs has no assigned significance**.\n\n*   **Page 11**: The document explicitly states: \"The JSON syntax does not impose any restrictions on the strings used as names, **does not require that name strings be unique**, and **does not assign any significance to the ordering of name/value pairs**.\"",
+        "finish": "stop",
+        "preflight_input_tokens": 527,
+        "input_tokens": 527,
+        "output_tokens": 91,
+        "input_count_matches_usage": true,
+        "selection": {
+          "original": [
+            5,
+            7,
+            11
+          ],
+          "reason": "concentrated passage",
+          "withheld": [],
+          "layout": []
+        }
+      }
+    }
+  }
+}

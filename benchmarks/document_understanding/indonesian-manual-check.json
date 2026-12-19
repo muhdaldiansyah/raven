@@ -1,0 +1,20 @@
+{
+  "role": "post-hoc human-selected page",
+  "commit": "91ee1789d54ed2f9b7b601ddd316979890bdff69",
+  "reform_rows_sha256": "5257876738ae4bd572d70cc21dca5b7e7503911dc72c606db799416a2a61f015",
+  "manual_rows_sha256": "c237567b4b0058245c6ed030b2723b580cf4b887860d6f929fd33a0249fc815a",
+  "matching_page_sha256": "cb0e21871c4de4bdb7bd40c07bfaccc2a173de72a601b455452c1a1012cf60d8",
+  "original_answer_input_tokens": 2868,
+  "document": "fed2024",
+  "case": "FR4",
+  "arm": "B",
+  "selected_pdf_pages": [
+    5
+  ],
+  "seconds": 77.68421192599999,
+  "ttft_s": 30.45420974499939,
+  "input_tokens": 749,
+  "output_tokens": 247,
+  "finish": "stop",
+  "answer": "Berdasarkan dokumen yang disediakan, nilai nominal suplemen sekuritas berbasis hipotek pada 18 Desember adalah **2.240.734 juta dolar** (untuk *Residential mortgage-backed securities*) atau **8.053 juta dolar** (untuk *Commercial mortgage-backed securities*).\n\nTotal nilai nominal sekuritas berbasis hipotek yang dipegang outright (*Mortgage-backed securities held outright*) adalah **2.248.787 juta dolar**.\n\n**Bukti dari Dokumen:**\n*   **Halaman 5**: Tabel H.4.1 menunjukkan data \"Wednesday Account name Dec 18, 2024\" untuk \"Mortgage-backed securities held outright\" sebesar **2,248,787** juta dolar.\n    *   Sub-kategori *Residential mortgage-backed securities*: **2,240,734** juta dolar.\n    *   Sub-kategori *Commercial mortgage-backed securities*: **8,053** juta dolar.\n\nCatatan di bawah tabel menyatakan bahwa angka ini adalah \"remaining principal balance of the securities\" (sisa saldo pokok sekuritas)."
+}
