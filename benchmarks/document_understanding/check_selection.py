@@ -26,6 +26,17 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(reason, "numbered reference")
         self.assertEqual(selected, [3, 4, 5])
 
+    def test_coordinated_sections_and_contents(self):
+        pages = ["Table of Contents\n1.1 Terms\n2.5 Criteria", "1.1 Terms", "2.5 Criteria", "More"]
+        for question in ("Sections 1.1 and 2.5", "Bagian 1.1 dan 2.5"):
+            self.assertEqual(evidence._references(pages, question, [1]), [2, 3])
+
+    def test_link_only_exact_title_and_preserve_complete_table(self):
+        pages = ["Cash flows", "Cash flows (continued)", "Projected cash", "Projected cash (continued)"]
+        self.assertEqual(evidence._continued(pages, "cash flows", [1, 3]), [1, 2])
+        self.assertEqual(evidence._continued(pages, "cash flows", [1, 3, 4]), [])
+        self.assertEqual(evidence._continued(["Cash flows", "Projects (continued)"], "cash", [1]), [])
+
     def test_reading_order_guard(self):
         plain = "Engines  start in LOCK_MODE.\nMUST NOT"
         self.assertTrue(evidence.detached(plain))

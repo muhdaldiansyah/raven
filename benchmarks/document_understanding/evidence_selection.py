@@ -58,13 +58,44 @@ def _rank(pages, question):
 
 def _references(pages, question, original):
     hits = []
-    for kind, number in re.findall(r"\b(figure|table|section)\s+(\d+(?:\.\d+)*)", question.lower()):
+    aliases = {"bagian": "section", "gambar": "figure", "tabel": "table"}
+    number = r"\d+(?:\.\d+)*"
+    label = rf"\b(figures?|tables?|sections?|bagian|gambar|tabel)\s+({number}(?:\s+(?:and|dan)\s+{number})*)"
+    for word, sequence in re.findall(label, question.casefold()):
+        kind = aliases.get(word, word.rstrip("s"))
         prefix = "" if kind == "section" else kind + r"\s+"
-        pattern = re.compile(r"^\s*" + prefix + re.escape(number) + r"\.?(?:\s|:)", re.I | re.M)
-        candidates = [n for n, p in enumerate(pages, 1) if pattern.search(p)]
-        if candidates:
-            hits.append(min(candidates, key=lambda n: n not in original))
+        for value in re.findall(number, sequence):
+            pattern = re.compile(r"^\s*" + prefix + re.escape(value) + r"\.?(?:\s|:)", re.I | re.M)
+            candidates = [n for n, p in enumerate(pages, 1) if pattern.search(p)]
+            if candidates:
+                def priority(n):
+                    contents = re.search(r"\b(?:table of contents|daftar isi)\b", pages[n - 1][:250], re.I)
+                    return bool(contents), n not in original
+                hits.append(min(candidates, key=priority))
     return hits
+
+
+def _continued(pages, question, shortlist):
+    """Link adjacent pages only when the table title is repeated with a continuation marker."""
+    terms = set(_terms(question))
+    candidates = []
+    for n in shortlist:
+        if n >= len(pages):
+            continue
+        titles = {s.strip().casefold() for s in pages[n - 1].splitlines()[:12]}
+        for line in pages[n].splitlines()[:12]:
+            match = re.fullmatch(r"(.+?)\s+\((?:continued|lanjutan)\)", line.strip().casefold())
+            if match and match[1] in titles:
+                if n + 1 in shortlist:
+                    # Preserve a complete pair over a competing partial table.
+                    return []
+                overlap = terms.intersection(_terms(match[1]))
+                if overlap:
+                    candidates.append((len(overlap), n))
+    if not candidates:
+        return []
+    _, page = max(candidates, key=lambda pair: pair[0])
+    return [page, page + 1]
 
 
 def choose(pages, question, original, limit):
@@ -78,7 +109,7 @@ def choose(pages, question, original, limit):
         # Lookup all named sections before taking possible continuation pages.
         selected = refs + [n + 1 for n in refs if n < len(pages)] + original
         reason = "numbered reference"
-    elif re.search(r"\b(?:hexadecimal|hex|code)\b", question, re.I) and _SYMBOL.search(top.passage):
+    elif re.search(r"\b(?:hexadecimal|hex|code|kode|heksadesimal)\b", question, re.I) and _SYMBOL.search(top.passage):
         # Join a symbol found in the best matching passage to its typed definition.
         symbols = set(_SYMBOL.findall(top.passage))
         definitions = [n for n, page in enumerate(pages, 1) if symbols.intersection(_DEFINITION.findall(page))]
@@ -92,6 +123,10 @@ def choose(pages, question, original, limit):
         selected = [m.page for m in sorted(ranked, key=lambda m: -(m.score + (m.page in original)))
                     if m.score >= 0.75 * top.score] + original
         reason = "multiple passages"
+        pair = _continued(pages, question, list(dict.fromkeys(selected))[:limit])
+        if pair:
+            selected = [selected[0], *pair, *selected]
+            reason = "continued table"
     return sorted(list(dict.fromkeys(selected))[:limit]), reason
 
 
