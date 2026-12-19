@@ -53,13 +53,22 @@ def words(value):
     return set(re.findall(r"[^\W_]{3,}", value.casefold()))
 
 
-def select_pages(pages, question):
+def rank_pages(pages, question):
     # A rare query word counts more, with physical page order as the stable tie-break.
     terms = words(question)
     matches = [words(page) & terms for page in pages]
     count = {term: sum(term in page for page in matches) for term in terms}
     ranked = sorted(range(len(pages)), key=lambda i: (-sum(1 / count[t] for t in sorted(matches[i])), i))
-    return sorted(i + 1 for i in ranked[:PAGE_COUNT])
+    return [i + 1 for i in ranked]
+
+
+def select_pages(pages, question):
+    return sorted(rank_pages(pages, question)[:PAGE_COUNT])
+
+
+def document_prompt(name, question):
+    return (f"Read {name} and answer this question: {question} "
+            "Cite physical PDF pages with evidence. If the document does not establish the answer, say so.")
 
 
 def raster(pdf, number):
@@ -296,8 +305,7 @@ def experiment(running, args, docs, questions, output):
                     history = []
                     document = Document(path)
                     for index, case in enumerate(questions[info["id"]]):
-                        prompt = (f"Read {source.name} and answer this question: {case['question']} "
-                                  "Cite physical PDF pages with evidence. If the document does not establish the answer, say so.")
+                        prompt = document_prompt(source.name, case["question"])
                         steps, selected, first, reply = [], [], None, None
                         error, measured = None, None
                         started = time.monotonic()
