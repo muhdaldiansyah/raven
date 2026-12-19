@@ -1,0 +1,21 @@
+id	english	indonesian
+NA1	Where and when did the parties sign North Macedonia's accession agreement?	Di kota mana dan tanggal berapa protokol aksesi Makedonia Utara ditandatangani?
+NA2	According to the president, can North Macedonia enter the alliance before all parties ratify the protocol?	Menurut presiden, apakah Makedonia Utara bisa bergabung dengan NATO sebelum ratifikasi penuh?
+NA3	When was the State Department's letter dated, and when did the president forward the protocol to the Senate?	Kapan tanggal surat pengajuan Departemen Luar Negeri dan surat pengantar presiden kepada Senat?
+NA4	How much of GDP should go to defence, and by what year, according to the Wales pledge in the State Department letter?	Berapa target belanja pertahanan dan batas waktunya menurut komitmen Wales dalam surat pengajuan?
+AT1	How wide are the base Transformer's embedding vectors and the results of its sub-layers?	Berapa dimensi keluaran embedding dan sublapisan pada model dasar?
+AT2	Follow the right-hand arrows in Figure 1. What box sits between masked attention and attention to the encoder output?	Di Gambar 1, blok apa yang tepat berada setelah masked multi-head attention pada decoder sebelum perhatian ke encoder?
+AT3	According to Table 2, how well does the big Transformer translate English into German and French, measured in BLEU?	Menurut Tabel 2, berapa skor BLEU Transformer besar untuk terjemahan Inggris ke Jerman dan Inggris ke Prancis?
+AT4	From Sections 3.1 and 3.2.2, report the depth of the encoder stack and head count for the base version.	Menurut bagian 3.1 dan 3.2.2, berapa jumlah lapisan encoder serta kepala perhatian pada Transformer dasar?
+JS1	Does JSON itself prohibit duplicate keys or attach meaning to the sequence of members in an object?	Apakah ECMA-404 mewajibkan nama properti objek JSON unik dan memberi makna pada urutan pasangan nama dan nilai?
+JS2	List the Unicode values of the four characters that may appear as whitespace between tokens.	Sebutkan empat kode Unicode yang dianggap spasi putih tidak signifikan di antara token JSON.
+JS3	Are Infinity and NaN valid literal values for a number in JSON?	Apakah nilai NaN dan Infinity boleh ditulis langsung sebagai angka JSON?
+JS4	What numeric data type must an implementation map a JSON number to in its host language?	Tipe data bahasa pemrograman apa yang diwajibkan ECMA-404 untuk memetakan angka JSON?
+H31	In Section 3.1, which identifier is advertised in ALPN to negotiate HTTP/3?	Menurut Bagian 3.1, token ALPN apa yang digunakan untuk memilih HTTP/3?
+H32	Which error and hex value apply when something other than a SETTINGS frame arrives first on a control stream?	Jika frame awal pada control stream bukan SETTINGS, apa nama error koneksi dan kode heksadesimalnya?
+H33	In Figure 9, count all GOAWAY fields and name the final one.	Di Gambar 9, berapa jumlah seluruh bidang frame GOAWAY dan apa nama bidang terakhir?
+H34	Can a peer transmit more than one GOAWAY, and how may the ID change from one frame to the next?	Apakah endpoint boleh mengirim beberapa frame GOAWAY dan bagaimana batasan identifier berikutnya?
+FR1	On what day was this H.4.1 statement released?	Tanggal berapa laporan H.4.1 Federal Reserve ini diterbitkan?
+FR2	For December 18, give the Wednesday figure in millions for reserve balances with Federal Reserve Banks from Table 1.	Berapa saldo cadangan di Federal Reserve Banks pada Rabu 18 Desember menurut Tabel 1 dalam juta dolar?
+FR3	Using the December 18 consolidated figures, how much do assets exceed liabilities in millions of dollars?	Dari laporan konsolidasi Rabu 18 Desember, berapa selisih total aset dan total kewajiban dalam juta dolar?
+FR4	Find the December 18 face amount of mortgage-backed holdings in the supplemental disclosure, in millions of dollars.	Menurut suplemen sekuritas berbasis hipotek, berapa nilai nominalnya pada 18 Desember dalam juta dolar?
