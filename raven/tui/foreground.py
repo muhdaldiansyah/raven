@@ -2,7 +2,7 @@
 from functools import partial
 import threading
 
-from raven.agent import ActionClass, build_agent_session, format_committed_reply, run_agent_turn
+from raven.agent import ActionClass, build_agent_session, conversation_agent, format_committed_reply, run_agent_turn
 from raven.chat.session import ConversationSession
 from raven.chat.compaction_runtime import compact_context
 from raven.chat.turn import check_current, make_request
@@ -13,7 +13,7 @@ from raven.owner.console import Owner
 
 
 UNSUPPORTED_TOOLS = ("The loaded chat template reports no tool-call support. "
-                     "Use /chat for ordinary conversation or /model to choose another model.")
+                     "Use /workspace off for ordinary conversation or /model to choose another model.")
 
 
 class InteractiveSession:
@@ -49,12 +49,12 @@ class InteractiveSession:
             self.history.reset()
 
     def workspace_command(self, line):
-        """Report scope, revoke tools, or explicitly grant access to a directory."""
+        """Inspect, revoke or grant standing reads."""
         command = line.strip().casefold()
-        if command == "/chat":
-            self.agent = None
+        if command in ("/workspace off", "/chat"):
+            self.agent = conversation_agent(".")
             self.prepare()
-            return ("Workspace tools off. Conversation kept, including any file content already read. "
+            return ("Standing reads revoked. Conversation kept, including any file content already read. "
                     "Use /reset to clear it.")
         if command == "/workspace":
             return self.tools_status()
@@ -76,14 +76,18 @@ class InteractiveSession:
         if self.agent is None:
             return ("Tools: none. Chat answers come from the model alone. "
                     "/workspace DIR enables file tools, calculate and query_csv.")
-        if self.manager and self.manager.runtime and self.manager.capabilities.tools_unsupported:
-            return f"{self.agent.scope}\nTools unavailable. {UNSUPPORTED_TOOLS}"
+        if self.manager and self.manager.runtime:
+            caps = self.manager.capabilities
+            if self.agent.registry.confirm_reads and not caps.can_use_tools:
+                return "Answering without tools. Use /model to select a tool-capable model."
+            if caps.tools_unsupported:
+                return f"{self.agent.scope}\nTools unavailable. {UNSUPPORTED_TOOLS}"
         names = ", ".join(schema["function"]["name"] for schema in self.agent.registry.schemas())
         return f"{self.agent.scope}\nTools: {names}"
 
 
 STANDING_READS = ("Raven may list, search and read files here without asking. "
-                  "Writes, deletes and commands ask first. /chat turns tools off.")
+                  "Other paths, writes, deletes and commands ask first. /workspace off revokes standing reads.")
 
 
 class Foreground:
@@ -94,7 +98,7 @@ class Foreground:
         self.storage_notice = ""
         self.manager = manager
         self.session = session
-        if agent and agent.registry.confirm_reads and manager and manager.capabilities.tools is not True:
+        if agent and agent.registry.confirm_reads and manager and not manager.capabilities.can_use_tools:
             agent = None
         self.agent = agent
         self.prompt = prompt

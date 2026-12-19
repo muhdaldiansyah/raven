@@ -2,7 +2,7 @@
 import signal
 import sys
 
-from raven.agent import build_agent_session
+from raven.agent import build_agent_session, conversation_agent
 from raven.chat.turn import _DEFAULT_PROMPT_BYTES
 from raven.chat.session import ConversationSession
 from raven.engine import profiles
@@ -37,7 +37,8 @@ def run(args) -> int:
     handlers = {sig: signal.signal(sig, _terminate) for sig in signals}
     try:
         use_tui = args.prompt is None and _interactive_terminal()
-        interactive = args.prompt is None and sys.stdin.isatty() and sys.stdout.isatty()
+        terminal = sys.stdin.isatty() and sys.stdout.isatty()
+        interactive = args.prompt is None and terminal
         messaging_only = getattr(args, "messaging_only", False)
         deferred = messaging_only or (interactive and not getattr(args, "setup", False))
         if not deferred:
@@ -48,6 +49,8 @@ def run(args) -> int:
             except (RavenError, OSError):
                 use_tui = False
         agent = build_agent_session(args.workspace) if args.workspace is not None else None
+        if agent is None and terminal:
+            agent = conversation_agent(".")
         if args.prompt is None:
             interface = _tui if use_tui else _plain_interactive
             offer = _offer_default if sys.stdin.isatty() else None
@@ -83,6 +86,8 @@ def _stateless(args, agent) -> int:
         port, alias, child, _ = server.connection
         profile = server.profile
         capabilities = _runtime_capabilities(port)
+        if agent and agent.registry.confirm_reads and not capabilities.can_use_tools:
+            agent = None
         if agent and capabilities.tools_unsupported:
             raise RavenError(UNSUPPORTED_TOOLS)
         capacity = profiles.active_capacity(profile, capabilities.context)

@@ -125,7 +125,7 @@ class Owner:
                 self.scope = self.store = self.agenda = None
                 return "Memory off. Saved records kept."
             if agent and not agent.registry.confirm_reads:
-                return "Use /chat before enabling personal recall. Standing tool grants are separate."
+                return "Use /workspace off before enabling personal recall. Standing tool grants are separate."
             root = agent.workspace.root if agent else Path.cwd().resolve()
             scope = "private" if arg == "on" else clean(str(root), 1024)
             self.store = Store(self.home)
@@ -134,7 +134,7 @@ class Owner:
             if self.store.pending_review(scope):
                 return "Memory on for inspection. Check /memory list before /memory approve in this scope."
             where = "personal records" if arg == "on" else (
-                f"project {self.scope} ({'workspace' if agent else 'folder Raven started in'})")
+                f"project {self.scope} (folder Raven started in)")
             return (f"Memory on for {where}. Only explicit entries persist. "
                     "Start a private draft with ‘Raven, ’ or type /memory for controls.")
         db, scope = self.store, self.scope

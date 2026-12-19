@@ -33,6 +33,10 @@ class ModelCapabilities:
     tool_text: bool = False
 
     @property
+    def can_use_tools(self) -> bool:
+        return self.tools is True or self.tool_text
+
+    @property
     def tools_unsupported(self) -> bool:
         """The template neither parses nor shows tools, so workspace tools cannot work."""
         return self.tools is False and not self.tool_text

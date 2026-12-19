@@ -14,7 +14,7 @@ What Raven keeps local, what it can disclose, what each permission grants, and t
 ## Defaults
 
 - By default inference runs offline on `127.0.0.1` with the runtime web UI disabled. Installation downloads dependencies. Chat and approved observations stay in session memory by default. Explicitly recorded history includes these observations. `/reset` clears the conversation and read fingerprints. Local model settings and bounded decode statistics persist without prompt or reply text. `/status` and `/model` can show median decode speed after three qualifying observations.
-- Starting a conversation grants no file access and exposes no workspace tools to the model. By default, interactive sessions, redirected sessions, and one-shot prompts use tool-free ordinary chat.
+- Starting Raven grants no file or command access. Tool-capable terminal sessions can propose operations immediately. Redirected sessions remain tool-free by default.
 - Memory and history recording start off in every session.
 - Networking starts off in every session. Remote AI replies start off for every friend on every startup.
 - Raven needs no account, API key or subscription.
@@ -27,7 +27,7 @@ To report a vulnerability privately, follow [SECURITY.md](../SECURITY.md).
 
 ## Workspace authorization
 
-Workspace tools require explicit activation (`/workspace DIR` or `--workspace DIR`), and Raven bounds native file operations to the selected directory. Activation grants standing reads and enables shell commands. The grant covers native workspace reads. Writes and every shell command require approval, and `delete_file` asks for destructive approval for one regular file even with standing reads. Each approval grants one operation.
+By default, each native file operation requires approval. Relative paths start in the launch directory. `/workspace DIR` or `--workspace DIR` sets the working directory and grants standing reads inside it. Use `/workspace off` to revoke that grant. An outside operation requires a separate approval for the named path. Listings and searches can recurse. Approving an outside file grants no access to its siblings or project settings. Writes and shell commands always require approval. Deletion requires destructive approval for one regular file.
 
 Even inspection commands can run code from project configuration or the environment. Only approve commands from trusted projects. Shell commands can access other files as your user.
 

@@ -61,7 +61,7 @@ class OwnerTests(TestCase):
         self.assertIn("Kestrel", content)
         self.cmd("/memory off")
         self.chat.agent = build_agent_session(self.root)
-        self.assertIn("/chat", self.cmd("/memory on"))
+        self.assertIn("/workspace off", self.cmd("/memory on"))
 
     def test_untrusted_references_are_data_and_counted(self):
         self.cmd("/memory on")

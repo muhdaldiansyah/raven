@@ -269,7 +269,7 @@ class ChatModeTests(unittest.TestCase):
         before, after = turn.call_args_list
         self.assertIs(before.kwargs["session"], after.kwargs["session"])
         self.assertIs(before.kwargs["agent"], build.return_value)
-        self.assertIsNone(after.kwargs["agent"])
+        self.assertTrue(after.kwargs["agent"].registry.confirm_reads)
 
 
 class EditTests(unittest.TestCase):

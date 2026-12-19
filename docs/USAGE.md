@@ -97,7 +97,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | --- | --- |
 | `python3 run.py` | Interactive chat |
 | `python3 run.py "PROMPT"` | One stateless reply, then exit |
-| `--workspace DIR` | Grant workspace reads and enable command proposals in `DIR` |
+| `--workspace DIR` | Set the working directory and grant standing reads |
 | `--setup` | Offer full local AI and terminal setup before chat |
 | `--messaging-only` | Open chat without preparing local AI at startup |
 | `--csv` | Answer a question about UTF-8 CSV from stdin and print JSON |
@@ -124,8 +124,8 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | Command | Effect |
 | --- | --- |
 | `/workspace` | Show the active tools and workspace scope |
-| `/workspace DIR` | Activate workspace tools in `DIR`, with standing reads |
-| `/chat` | Disable workspace tools and keep the conversation, including content already read |
+| `/workspace DIR` | Set the working directory and grant standing reads |
+| `/workspace off` | Revoke standing reads and return to the launch directory without clearing history |
 | `/web QUESTION` | Search for a public excerpt, with approval |
 | `/web pypi:PACKAGE`, `/web github:OWNER/REPO` | Look up the latest release, with approval |
 
@@ -205,7 +205,7 @@ For code and structured output, install the drafts with the [maintenance install
 
 ## Workspace and files
 
-From the project directory, start `python3 ~/raven/run.py --workspace .` or use `/workspace .` in chat. With a runtime that advertises tool support, you can ask questions and make requests in one conversation.
+Start `python3 ~/raven/run.py` from your project directory. With a tool-capable model, try these requests in one conversation.
 
 > What does gross revenue mean?
 >
@@ -217,11 +217,11 @@ From the project directory, start `python3 ~/raven/run.py --workspace .` or use 
 >
 > Update the heading in report.md to name that region.
 
-Ordinary interactive chat starts with workspace tools off, omitting tool schemas and agent policies from the model prompt. The calculator and CSV tools are workspace tools too, so without a workspace the model answers arithmetic on its own. Use `/workspace` or `/status` to see the active tools and scope, and `/chat` to disable tools while keeping the conversation; content already read stays in it until `/reset`. `/workspace DIR` or `python3 run.py --workspace DIR` explicitly activates workspace tools, grants standing reads, and enables shell commands. Writes, deletes and every shell command require approval; see [Security](SECURITY.md#workspace-authorization) for what each grant covers.
+Give Raven an absolute path or a path relative to its working directory. For example, ask “Read /Users/me/Documents/brief.pdf” or “Summarize ../notes.txt”. By default each file operation asks for approval. The calculator needs no grant. Use `/status` to check tools and scope. For repeated reads, `/workspace DIR` grants standing reads in that folder. `/workspace off` revokes them. The old `/chat` command remains an alias. File content stays in the conversation until `/reset`. Redirected sessions stay tool-free by default. See [Security](SECURITY.md#workspace-authorization).
 
 Check the root, path, scope, operation, and proposed values. Press `y` to approve or `n` to decline in the full terminal UI. Each approval grants one file operation. Listing and searching can recurse. Declining ends tool use for that turn, and earlier approved changes still apply. For CSV results, check the proposed calculation and matched row count. The decimal calculator uses 2–12 operands with addition, subtraction, and multiplication: unsigned plain numbers from the current message and result IDs such as `E1`.
 
-A model may support conversation without supporting structured tool calls. Some custom GGUF templates show the tools to the model, but llama.cpp cannot parse the calls. Raven reads those calls from the reply text and runs them through the same validation and approvals. On the reference Mac, SmolLM3 3B used `read_file`, `calculate` and `edit_file` this way. Granite 3.3 2B rarely chose a tool under Raven's instructions. If the template does not show tools at all, as with SmolLM2 1.7B, Raven blocks workspace requests before generation. Use `/chat` to keep talking or `/model` to choose a compatible model. For a one-shot prompt, omit `--workspace` for chat.
+A model may support conversation without supporting structured tool calls. Some custom GGUF templates show the tools to the model, but llama.cpp cannot parse the calls. Raven reads those calls from the reply text and runs them through the same validation and approvals. On the reference Mac, SmolLM3 3B used `read_file`, `calculate` and `edit_file` this way. Granite 3.3 2B rarely chose a tool under Raven's instructions. If the template does not show tools at all, as with SmolLM2 1.7B, Raven blocks workspace requests before generation. Use `/workspace off` to keep talking or `/model` to choose a compatible model. For a one-shot prompt, omit `--workspace` for chat.
 
 The available tools are `list_files`, `search_files`, `read_file`, `write_file`, `edit_file`, `delete_file`, `run_command`, `query_csv` and `calculate`.
 
@@ -276,7 +276,7 @@ Native text reads allow 128 KiB and writes allow 256 KiB. Office and PDF files a
 
 ## Data analysis and piped modes
 
-With a workspace enabled, ask about a CSV file or a calculation using numbers in your message. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
+Ask about a CSV file or a calculation using numbers in your message. The model proposes the operation and Python evaluates the validated expression on the local data, using decimal arithmetic. Raven shows the operation it ran and the number of rows it matched.
 
 Each exact number a query or calculation returns gets a result ID, shown under its operation line. A later calculation can use the ID instead of a copied number, in the same request or a later one, so you can combine totals from several files or apply a rate you type:
 
@@ -357,7 +357,7 @@ The storage format is described in [Architecture: Owner data format](ARCHITECTUR
 
 ## Teaching Raven
 
-With memory open, save your own correction for future requests with `/learn topic = corrected approach`, review it with `/recall topic` and revise it with `/correct NUMBER corrected approach`. Only corrections you write enter future requests. Model weights stay fixed. (Reviewing tool outcomes after an operation is withheld in the alpha, because workspace tools and memory cannot be open together.)
+With memory open, save your own correction for future requests with `/learn topic = corrected approach`, review it with `/recall topic` and revise it with `/correct NUMBER corrected approach`. Only corrections you write enter future requests. Model weights stay fixed.
 
 Try `/teach To make a ticket code, uppercase the part before the slash and add REF- at the front.` Review the proposed recipe and immediately use `/accept` or `/discard`. You can also write the steps directly. In an empty profile the sequence below uses each new record number returned by Raven.
 

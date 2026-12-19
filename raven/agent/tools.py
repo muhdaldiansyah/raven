@@ -46,7 +46,7 @@ class AgentSession:
 
     @property
     def scope(self) -> str:
-        label = "Ask before each file operation in" if self.registry.confirm_reads else "Workspace:"
+        label = "Ask before each file operation or command. Working directory:" if self.registry.confirm_reads else "Workspace:"
         return f"{label} {self.workspace.root}"
 
     def reset(self) -> None:
@@ -72,8 +72,7 @@ def build_agent_session(
     registry = ToolRegistry(confirm_reads=confirm_reads)
     register_calculations(registry, workspace)
     register_file_tools(registry, workspace)
-    if not confirm_reads:
-        register_shell_tools(registry, workspace)
+    register_shell_tools(registry, workspace)
     return AgentSession(
         workspace,
         registry,
@@ -89,7 +88,7 @@ def _agent_instructions(agent: AgentSession) -> str:
               if agent.registry.confirm_reads else f"Workspace root: {agent.workspace.root}")
     return (
         f"\n\n{access}\n"
-        "Tools already start in the workspace (.). Copy relative paths exactly, without adding the root name. "
+        "Copy absolute or relative paths exactly. Outside paths require separate approval. "
         "Talk normally. Use tools only to carry out a concrete current request. "
         "Answer questions about capabilities, examples or how to do something without acting. "
         "If a prior instruction asks to transform the next message, transform it even if it sounds like an order. "
@@ -107,26 +106,25 @@ def _agent_instructions(agent: AgentSession) -> str:
 
 def register_calculations(registry: ToolRegistry, workspace: Workspace) -> None:
     registry.register(ToolSpec(
-        name="calculate", action_class=ActionClass.READ_ONLY,
+        name="calculate", requires_workspace=False, action_class=ActionClass.READ_ONLY,
         description=("Combine 2 to 12 operands with + - * only. Multiplication comes first. "
                      "Use each current request number once. Use result IDs for tool values. "
                      "One group of result IDs can be in parentheses."),
         parameters=object_schema(["expression"], expression={"type": "string"}),
         handler=lambda args, ctx: calculate(args, ctx.cancel_event, ctx.question, ctx.evidence, workspace),
-        requires_workspace=False,
     ))
     registry.register(ToolSpec(
-        name="query_csv", action_class=ActionClass.READ_ONLY,
+        name="query_csv", workspace=workspace, action_class=ActionClass.READ_ONLY,
         description=("Query all CSV rows. If column names are unknown, first call with path alone. "
                      "Use lowercase columns, no aliases. COUNT(*), SUM, AVG, MIN, MAX, MEDIAN, "
                      "WHERE with AND, GROUP BY up to two keys, HAVING, ORDER BY, LIMIT. "
                      "Example: SELECT city, SUM(days * rate) FROM data GROUP BY city"),
         parameters=object_schema(
             ["path"],
-            path={"type": "string", "description": "Relative CSV file path"},
+            path={"type": "string", "description": "CSV file path"},
             view={"type": "string", "description": "Omit to inspect columns. Use SELECT ... FROM data to compute."},
         ),
-        handler=lambda args, ctx: query_csv(workspace, args, ctx.cancel_event, ctx.question),
+        handler=lambda args, ctx: query_csv(ctx.workspace, args, ctx.cancel_event, ctx.question),
         describe_action=lambda args: (f"analyze {args['path']}", ActionClass.READ_ONLY, args.get("view", "schema")),
     ))
 
@@ -134,85 +132,85 @@ def register_calculations(registry: ToolRegistry, workspace: Workspace) -> None:
 def register_file_tools(registry: ToolRegistry, workspace: Workspace) -> None:
     """Register the minimal set of workspace-confined file tools."""
     registry.register(ToolSpec(
-        name="list_files",
+        name="list_files", workspace=workspace,
         description="List files in the workspace directory, optionally filtered by filename glob pattern.",
         parameters=object_schema(
             [],
-            path={"type": "string", "description": "Relative directory path (default '.')"},
+            path={"type": "string", "description": "Directory path (default '.')"},
             pattern={"type": "string", "description": "Optional glob pattern, e.g. '*.py'"},
             max_entries={"type": "integer", "minimum": 1, "maximum": MAX_LIST_ENTRIES},
         ),
         action_class=ActionClass.READ_ONLY,
-        handler=lambda args, ctx: workspace.list_files(**args, cancel_event=ctx.cancel_event),
+        handler=lambda args, ctx: ctx.workspace.list_files(**args, cancel_event=ctx.cancel_event),
         describe_action=lambda args: (f"list {args.get('path', '.')}", ActionClass.READ_ONLY, ""),
     ))
 
     registry.register(ToolSpec(
-        name="search_files",
+        name="search_files", workspace=workspace,
         description="Search workspace file contents for a text or regex pattern.",
         parameters=object_schema(
             ["query"],
             query={"type": "string", "description": "Text or regex pattern to search for"},
-            path={"type": "string", "description": "Relative directory or file path (default '.')"},
+            path={"type": "string", "description": "Directory or file path (default '.')"},
             glob={"type": "string", "description": "Optional filename glob filter, e.g. '*.py'"},
         ),
         action_class=ActionClass.READ_ONLY,
-        handler=lambda args, ctx: workspace.search_files(**args, cancel_event=ctx.cancel_event),
+        handler=lambda args, ctx: ctx.workspace.search_files(**args, cancel_event=ctx.cancel_event),
         describe_action=lambda args: (f"search {args['query']!r}", ActionClass.READ_ONLY, ""),
     ))
 
     registry.register(ToolSpec(
-        name="read_file",
+        name="read_file", workspace=workspace,
         description=("Read lines of text, Markdown, CSV, PDF, DOCX, XLSX or PPTX. "
                      "Continue a PDF with the same path and returned cursor alone."),
         parameters=object_schema(
             ["path"],
-            path={"type": "string", "description": "Relative file path"},
+            path={"type": "string", "description": "File path"},
             start_line={"type": "integer", "minimum": 1},
             end_line={"type": "integer", "minimum": 1},
             cursor={"type": "string"},
         ),
         action_class=ActionClass.READ_ONLY,
-        handler=lambda args, ctx: workspace.read_file(**args, cancel_event=ctx.cancel_event),
+        handler=lambda args, ctx: ctx.workspace.read_file(**args, cancel_event=ctx.cancel_event),
         describe_action=lambda args: (f"read {args['path']}", ActionClass.READ_ONLY, ""),
     ))
 
     registry.register(ToolSpec(
-        name="write_file",
+        name="write_file", workspace=workspace,
         description=("Create a file. TXT/MD/CSV: literal text. DOCX: one paragraph per line. PDF: plain text. "
                      "XLSX: CSV rows. PPTX: title then body lines, blank line between slides. "
                      "Omit overwrite for new files. Only overwrite text files when explicitly asked."),
         parameters=object_schema(
             ["path", "content"],
-            path={"type": "string", "description": "Relative file path"},
+            path={"type": "string", "description": "File path"},
             content={"type": "string", "description": "Full text content to write"},
             overwrite={"type": "boolean", "description": "Set true only for explicit replacement"},
         ),
         action_class=ActionClass.WORKSPACE_WRITE,
-        handler=lambda args, ctx: workspace.write_file(**args, apply=ctx.apply_change),
+        handler=lambda args, ctx: ctx.workspace.write_file(**args, apply=ctx.apply_change),
     ))
 
     registry.register(ToolSpec(
-        name="edit_file",
+        name="edit_file", workspace=workspace,
         description=("Edit UTF-8 files (including CSV, code and Markdown) by replacing unique exact text after read_file. DOCX/PPTX: one text run. "
                      "XLSX: old_text like Sheet1!B2=10, new_text like 15. "
                      "PDF: append only. Leave old_text empty. Copy requested new_text exactly without page labels or separators."),
         parameters=object_schema(
             ["path", "old_text", "new_text"],
-            path={"type": "string", "description": "Relative file path"},
+            path={"type": "string", "description": "File path"},
             old_text={"type": "string", "description": "Exact existing text to replace"},
             new_text={"type": "string", "description": "Replacement text"},
         ),
         action_class=ActionClass.WORKSPACE_WRITE,
-        handler=lambda args, ctx: workspace.edit_file(**args, apply=ctx.apply_change),
+        handler=lambda args, ctx: ctx.workspace.edit_file(**args, apply=ctx.apply_change),
     ))
 
     registry.register(ToolSpec(
-        name="delete_file",
+        name="delete_file", workspace=workspace,
         description="Permanently delete one file only when explicitly requested.",
         parameters=object_schema(["path"], path={"type": "string"}),
         action_class=ActionClass.DESTRUCTIVE,
-        handler=lambda args, ctx: workspace.delete_file(**args, cancel_event=ctx.cancel_event),
+        handler=lambda args, ctx: ctx.workspace.delete_file(**args, cancel_event=ctx.cancel_event),
     ))
 
 
@@ -220,16 +218,16 @@ def register_shell_tools(registry: ToolRegistry, workspace: Workspace) -> None:
     """Register the bounded command-execution tool."""
     def _describe(args: dict[str, object]) -> tuple[str, ActionClass, str]:
         cmd = str(args["command"])
-        cls, reason = classify_command(cmd, workspace)
+        cls, reason = classify_command(cmd, None if registry.confirm_reads else workspace)
         # A command name is not a confinement boundary. PATH, repository
         # configuration and shell expansion may affect even inspection commands.
         if cls == ActionClass.READ_ONLY:
             cls = ActionClass.PROCESS_EXEC
-        preview = f"$ {cmd!r}\n({reason}; cwd: {workspace.root})"
-        return f"run `{cmd}`", cls, preview
+        preview = f"{reason}\nRuns with your permissions in {str(workspace.root)!r}. May access other files."
+        return f"Run {cmd!r} once?", cls, preview
 
     registry.register(ToolSpec(
-        name="run_command",
+        name="run_command", requires_workspace=False,
         description="Run a shell command in the workspace (e.g., tests, git status, git diff). Every shell command requires approval.",
         parameters=object_schema(
             ["command"], command={"type": "string", "description": "Command string to execute"},

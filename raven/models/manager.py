@@ -326,7 +326,7 @@ class ModelManager:
         if self._session is not None and self._session is not session:
             raise RavenError("Preparation requires the authoritative manager session")
         self._prepare_max_tokens, self._prepare_tools = max_tokens, tools
-        if tools and (self.capabilities.tools_unsupported or (tools.optional and self.capabilities.tools is not True)):
+        if tools and (self.capabilities.tools_unsupported or (tools.optional and not self.capabilities.can_use_tools)):
             tools = None
         if self.runtime is None or not self.profile.prompt_reuse or (session is not None and not session.can_admit()):
             self._drain_preparation()

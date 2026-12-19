@@ -146,8 +146,9 @@ class VerificationTurn:
 
     def apply(self, change: FileChange, publish: Callable[[], ToolResult]) -> ToolResult:
         self._check_cancel()
-        config = self._reload_config()
         path = change.path
+        # An outside file approval never includes discovery or execution of sibling project settings.
+        config = VerificationConfig() if Path(path).is_absolute() else self._reload_config()
         static = check_python(path, change.source, config.allowed_imports)
         reject = config.acceptance == "reject_regressions"
         old_static = None
@@ -271,7 +272,7 @@ class VerificationTurn:
                 stale = True
         for path, (checks_for_file, expected) in self.files.items():
             try:
-                fresh = expected is not None and expected == self.workspace.fingerprint(path)
+                fresh = expected is not None and expected == self.workspace.for_operation(path).fingerprint(path)
             except (WorkspaceError, OSError):
                 fresh = False
             stale |= not fresh
@@ -294,7 +295,7 @@ class VerificationTurn:
         project = "NOT_RUN" if stale else self.project.status
         needs_repair = (syntax == "FAIL" or static == "FAIL" or imports == "FAIL"
                         or project == "FAIL" or (self.rejected and not self.files) or self.stopped_on_repetition)
-        affected = self.config and any(self.config.matches(path) for path in self.files)
+        affected = self.config and any(self.config.matches(path) for path in self.files if not Path(path).is_absolute())
         incomplete = (needs_repair or (affected and project != "PASS") or stale or self.config_error
                       or "ERROR" in {syntax, static, imports})
         failures = [key for key, value in self.project.checks.items() if value == "FAIL"][:3] if project == "FAIL" else []

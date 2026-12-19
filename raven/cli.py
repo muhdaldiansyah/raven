@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--workspace", type=Path, default=None, metavar="DIR",
-        help="grant workspace reads and enable command proposals in DIR",
+        help="grant standing reads and set the working directory to DIR",
     )
     mode.add_argument("--setup", action="store_true", help="offer full local AI and terminal setup before chat")
     mode.add_argument("--messaging-only", action="store_true", help="open chat without preparing local AI at startup")

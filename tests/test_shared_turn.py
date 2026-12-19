@@ -272,17 +272,20 @@ class SharedTurnTests(unittest.TestCase):
         self.assertTrue(session.commit(session.begin(), "Hi", "OK", finish="stop"))
         self.assertEqual(session.state.turns[0].exchange_id, 0)
 
-    def test_workspace_activation_and_chat_toggle_update_prepared_prompt(self):
+    def test_standing_read_changes_update_prepared_prompt(self):
         from raven.tui.foreground import InteractiveSession
 
         mgr, _, _ = fixture(self, turns=0)
         ws_root = self.agent.workspace.root
-        interactive = InteractiveSession(mgr, None, 1024)
+        from raven.agent import conversation_agent
+        from raven.engine.control import ModelCapabilities
+        mgr.capabilities = ModelCapabilities(tools=False, tool_text=True)
+        interactive = InteractiveSession(mgr, conversation_agent("."), 1024)
         with patch("raven.models.manager.Warmup") as warm:
             interactive.prepare()
             ordinary = warm.call_args.args[1]
-            self.assertNotIn("tools", ordinary)
-            self.assertEqual(ordinary["tool_choice"], "none")
+            self.assertIn("tools", ordinary)
+            self.assertEqual(ordinary["tool_choice"], "auto")
             self.assertNotIn("Workspace root:", ordinary["messages"][0]["content"])
 
             msg = interactive.workspace_command(f"/workspace {ws_root}")
@@ -292,11 +295,11 @@ class SharedTurnTests(unittest.TestCase):
             self.assertEqual(workspace["tool_choice"], "auto")
             self.assertIn(f"Workspace root: {ws_root}", workspace["messages"][0]["content"])
 
-            msg = interactive.workspace_command("/chat")
-            self.assertIn("Workspace tools off", msg)
+            msg = interactive.workspace_command("/workspace off")
+            self.assertIn("Standing reads revoked", msg)
             reverted = warm.call_args.args[1]
-            self.assertNotIn("tools", reverted)
-            self.assertEqual(reverted["tool_choice"], "none")
+            self.assertEqual(reverted["tools"], ordinary["tools"])
+            self.assertEqual(reverted["tool_choice"], "auto")
             self.assertEqual(reverted["messages"], ordinary["messages"])
 
     def test_project_memory_works_in_ordinary_chat_without_workspace_tools(self):

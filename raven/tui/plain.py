@@ -211,7 +211,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
     glyphs = glyphs or _select_glyphs()
     agent, manager, max_tokens = chat.agent, chat.manager, chat.max_tokens
     session = chat.history
-    ws_line = f"{_sanitize(agent.scope)}\n{STANDING_READS}\n" if agent is not None else ""
+    ws_line = f"{_sanitize(agent.scope)}\n{STANDING_READS}\n" if agent and not agent.registry.confirm_reads else ""
     print(f"Raven ({_sanitize(label)})\n{ws_line}", end="", flush=True)
     if manager is not None and port is None and manager.begin_startup():
         print("Preparing local AI in the background. Use /status for progress.", flush=True)
@@ -272,9 +272,8 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             print(WEB_USAGE)
             continue
         if command == "/help":
-            print("/model selects a local model, runtime and mode. Chat has no tools. "
-                  "/workspace DIR enables file tools, calculate and query_csv. "
-                  "/chat disables tools and keeps the conversation. "
+            print("/model selects a local model, runtime and mode. Ask directly about calculations or files. "
+                  "/workspace DIR grants standing reads. /workspace off revokes them. "
                   "/reset starts a new conversation. /status shows context and active tools. "
                   "/quit or /exit closes Raven.\n"
                   "Ctrl-C cancels a response or exits at the prompt.")

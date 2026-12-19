@@ -15,7 +15,7 @@ from .documents import FORMATS
 from .read_validation import ReadDecision, assess_read, read_target
 
 if TYPE_CHECKING:
-    from .workspace import ApplyChange
+    from .workspace import ApplyChange, Workspace
 
 MAX_TOOL_OUTPUT_BYTES = 12_288
 
@@ -72,6 +72,7 @@ class ToolContext:
     question: str
     apply_change: ApplyChange | None
     evidence: dict[str, Evidence] | None = None
+    workspace: Workspace | None = None
 
 
 def object_schema(required: list[str], **properties) -> dict:
@@ -87,6 +88,7 @@ class ToolSpec:
     handler: Callable[[dict[str, object], ToolContext], ToolResult]
     describe_action: Callable[[dict[str, object]], tuple[str, ActionClass, str]] | None = None
     requires_workspace: bool = True
+    workspace: Workspace | None = None
 
 
 class EffectLedger:
@@ -203,7 +205,8 @@ def _one_time_scope(name, args, root):
         "edit_file": "Append PDF pages to" if suffix == ".pdf" and not args.get("old_text") else "Edit",
         "delete_file": "Permanently delete",
     }.get(name, name)
-    summary = f"{label} {path!r} once in {root!r}?"
+    absolute = Path(path).is_absolute()
+    summary = f"{label} {path!r} once?" if absolute else f"{label} {path!r} once in {root!r}?"
     if name == "edit_file" and suffix not in FORMATS:
         edit = args["old_text"] + args["new_text"]
         if "\n" in edit and "\r" not in edit:
@@ -211,9 +214,12 @@ def _one_time_scope(name, args, root):
     # repr keeps embedded control characters and newlines out of the prompt.
     preview = [f"{key} = {value!r}" for key, value in args.items() if key != "path"]
     if name in {"write_file", "edit_file"}:
-        preview.append("Includes checking local verification settings (.raven-verify.json).")
+        if not absolute or Path(path).is_relative_to(root):
+            preview.append("Includes checking local verification settings (.raven-verify.json).")
     elif name != "delete_file":
         preview.append("Small results can stay in this RAM conversation until reset.")
+        if name == "query_csv":
+            preview.append("Reusing a result checks this file’s identity and timestamps.")
         if name == "read_file":
             preview.append("For PDFs, Raven caches the last extraction in RAM until replacement or reset.")
     return summary, "\n".join(preview)
@@ -297,6 +303,18 @@ class ToolRegistry:
                              effect_status="error", summary=f"{name} (invalid arguments)")
             return _record(res, EffectRecord(name, spec.action_class, res.summary, "error", msg))
 
+        # Use the handler's actual root, never a caller-supplied grant. No filesystem probes here.
+        external = False
+        if spec.workspace is not None:
+            workspace_root = str(spec.workspace.root)
+            if "path" in args:
+                target = read_target(args["path"], workspace_root)
+                external = target.is_absolute()
+                if external or Path(args["path"]).parts[:1] == ("..",):
+                    args["path"] = str(target)
+                elif Path(args["path"]).is_absolute():
+                    args["path"] = str(spec.workspace.root / target)
+
         if read:
             verdict, reason = assess_read(question, args["path"], workspace_root, untrusted)
             if verdict is not ReadDecision.PASS:
@@ -310,7 +328,7 @@ class ToolRegistry:
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
 
-        one_time = self.confirm_reads and spec.requires_workspace
+        one_time = external or (self.confirm_reads and spec.requires_workspace)
         if one_time or name in {"write_file", "edit_file", "delete_file"}:
             summary, preview = _one_time_scope(name, args, workspace_root)
         if one_time or action_class != ActionClass.READ_ONLY:
@@ -335,7 +353,10 @@ class ToolRegistry:
             raise KeyboardInterrupt
 
         try:
-            result = spec.handler(args, ToolContext(cancel_event, question, apply_change, evidence))
+            scope = spec.workspace
+            if external:
+                scope = scope.for_operation(args["path"], recursive=name in {"list_files", "search_files"})
+            result = spec.handler(args, ToolContext(cancel_event, question, apply_change, evidence, scope))
         except KeyboardInterrupt:
             if ledger is not None and action_class != ActionClass.READ_ONLY:
                 ledger.record(EffectRecord(

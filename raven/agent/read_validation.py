@@ -4,12 +4,13 @@ from enum import Enum
 from itertools import chain
 from pathlib import PurePath
 import re
+import sys
 
 
 class ReadDecision(Enum):
     PASS = ""
     BLOCK = "I skipped a file read that conflicts with your request."
-    CLARIFY = "Which file should I read? Please give its workspace path."
+    CLARIFY = "Which file should I read? Please give its path."
 
 
 # Scope a verb to the immediately following literal or list. A filename in
@@ -49,6 +50,19 @@ def _directives(text):
 def read_target(name: str, root: str) -> PurePath:
     # Lexical only. The workspace checks actual containment after approval.
     p = PurePath(name)
+    if root and not p.anchor and p.parts[:1] == ("..",):
+        base = PurePath(root)
+        parts = iter(p.parts)
+        for part in parts:
+            if part != "..":
+                base = base.joinpath(part, *parts)
+                break
+            base = base.parent
+        p = base
+    # macOS publishes temporary paths under these fixed aliases. Show the
+    # physical path for approval without following any user-controlled links.
+    if sys.platform == "darwin" and p.parts[:2] in (("/", "var"), ("/", "tmp"), ("/", "etc")):
+        p = PurePath("/private", *p.parts[1:])
     return p.relative_to(root) if root and p.is_absolute() and p.is_relative_to(root) else p
 
 
@@ -83,7 +97,7 @@ def assess_read(question: str, path: str, root: str, untrusted: Iterable[str]) -
         return ReadDecision.CLARIFY, ""
 
     target = read_target(path, root)
-    if not target.parts or ".." in target.parts or (root and target.is_absolute()):
+    if not target.parts or ".." in target.parts:
         return ReadDecision.BLOCK, "The path is not a valid workspace file target."
 
     text, quoted = _direct_text(question)

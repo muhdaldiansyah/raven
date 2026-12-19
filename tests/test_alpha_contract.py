@@ -86,7 +86,7 @@ class ToolScopeTests(unittest.TestCase):
             self.assertIn("run_command", status)
             revoked = chat.workspace_command("/chat")
             self.assertIn("/reset", revoked)
-            self.assertIn("Tools: none", chat.tools_status())
+            self.assertIn("Ask before each file operation", chat.tools_status())
 
     def test_unsupported_template_cannot_guess_a_workspace_result(self):
         from raven.engine.control import ModelCapabilities
@@ -98,7 +98,7 @@ class ToolScopeTests(unittest.TestCase):
             self.assertIn("Tools unavailable", chat.tools_status())
             op = Foreground(manager, None, agent, "Read notes.txt", 64, False)
             with patch("raven.tui.foreground.run_agent_turn") as generate:
-                with self.assertRaisesRegex(RavenError, "/chat.*/model"):
+                with self.assertRaisesRegex(RavenError, "/workspace off.*/model"):
                     op.generate(1, "local", Mock(), on_text=None, on_event=None, on_authorize=None, on_notice=None)
                 generate.assert_not_called()
                 op.finish()
@@ -120,13 +120,13 @@ class ToolScopeTests(unittest.TestCase):
                     _stateless(Mock(csv=False, csv_calc=False, edit=False), build_agent_session(tmp))
                 generate.assert_not_called()
 
-    def test_conversation_agent_reports_its_tools_without_shell(self):
+    def test_conversation_agent_reports_approval_scope(self):
         from raven.agent import conversation_agent
         with TemporaryDirectory() as tmp:
             chat = InteractiveSession(None, conversation_agent(tmp), 64)
             status = chat.tools_status()
         self.assertIn("Ask before each file operation", status)
-        self.assertNotIn("run_command", status)
+        self.assertIn("run_command", status)
 
 
 class RegistryBoundaryTests(unittest.TestCase):

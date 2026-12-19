@@ -2,7 +2,7 @@
 
 **A local terminal assistant for asking questions about files, checking calculations and making changes you approve.**
 
-Start with a conversation. When you choose a workspace, Raven can read files there and show the operation behind a result. Review writes and commands before they run.
+Ask a question, calculate a total or give Raven a file path in the same conversation. Review each file operation and command before it runs.
 
 Raven runs the model on your computer. No account or API key is required. The first download needs a connection unless you provision the assets yourself. Ordinary chat works offline after setup.
 
@@ -46,21 +46,20 @@ Lab,0.2
 Home,3.7
 ```
 
-With the recommended model, enter these two lines in Raven.
+With the recommended model, ask Raven from this directory.
 
 ```text
-/workspace examples
-Total grams by region in sales.csv.
+Total grams by region in examples/sales.csv.
 ```
 
 Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the columns and matched row count before relying on a result. For a sales table with quantity and price, you can also ask for totals by region using `SUM(quantity * price)`.
 
 ### What a workspace grant means
 
-- **Reads stay authorized.** After `/workspace DIR`, Raven may list, search and read files in that folder without asking. Native file operations are restricted to that folder.
+- **Reads stay authorized.** After `/workspace DIR`, Raven may list, search and read files in that folder without asking. Other paths still require approval.
 - **Writes, deletions and commands ask each time.** Raven shows a preview or command and waits for `y`. Approved commands run with your user's permissions, so approve only commands you trust.
-- **Chat and reset have different effects.** `/chat` keeps the conversation, including file content already read. `/reset` starts a new conversation.
-- **Ordinary chat has no tools.** Without a workspace, answers come from the model alone, including arithmetic. `/status` always shows which tools are active.
+- **Revoke access with `/workspace off`.** This keeps the conversation, including previously read content. Use `/reset` to clear it.
+- **Check `/status` for available tools.** Compatible models can use the calculator without a workspace grant.
 - **Local data is plaintext.** Memory and history are off until you turn them on, and are stored unencrypted under `.raven/`.
 
 ## What Raven does
@@ -69,7 +68,7 @@ Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the column
 
 - **Chat.** Streaming replies in the full-screen UI or the dependency-free Plain terminal, cancellation with Esc or Ctrl+C, `/status` and `/reset`.
 - **Long conversations.** Every request is fitted to the model's context window with its own tokenizer. Raven can summarize older turns when needed and recall originals from the session archive.
-- **Scoped files and exact edits.** List, search, read, create, edit and delete inside the workspace, with stale-file checks and an approval for each change.
+- **Scoped files and exact edits.** List, search, read, create, edit and delete approved files, with stale-file checks and an approval for each change.
 - **Exact computation.** A decimal calculator for the numbers in your message and for Raven's earlier exact results by ID, CSV filters, grouping, aggregates and column arithmetic, and the scripted `--csv`, `--csv-calc` and `--edit` modes.
 - **Validation and checks.** Proposals are checked against the tool schema, the workspace boundary and, for reads, your request. Changes get exact-match, freshness and Python syntax checks. Raven reports what changed and what was checked separately from the model's explanation.
 - **Model setup and switching.** Install the recommended model on request, add your own GGUF, and switch models, returning to the previous one if the new one fails to start.
@@ -120,8 +119,8 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | `/help` | Commands and keyboard shortcuts |
 | `/model` | Install or choose a model, runtime and mode (General, Coding, Reasoning or Automatic) |
 | `/status` | Model, runtime, mode, checkpoint, decoding and reasoning, context use, limits and active tools |
-| `/workspace DIR` | Grant file tools in `DIR`; `/workspace` alone shows tools and scope |
-| `/chat` | Turn workspace tools off and keep the conversation |
+| `/workspace DIR` | Grant standing reads in `DIR` · `/workspace` alone shows tools and scope |
+| `/workspace off` | Revoke standing reads and return to the launch directory |
 | `/reset` | Start a new conversation |
 | `/memory` | Memory controls; off until `/memory on` or `/memory project` |
 | `/web QUESTION` | Approved public lookup |

@@ -107,7 +107,7 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
 def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:
     """Compare file identity and change times as the read measured them, without reading the file again."""
     try:
-        fd = os.open(workspace.resolve_path(path), READ_FLAGS)
+        fd = os.open(workspace.for_operation(path).resolve_path(path), READ_FLAGS)
     except (OSError, WorkspaceError):
         return False
     try:

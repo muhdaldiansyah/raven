@@ -18,7 +18,7 @@ Repository owners or administrators must separately [enable private vulnerabilit
 
 ## In scope
 
-- An operation that runs, writes, deletes or reads outside its approval or outside the selected workspace.
+- An operation that runs, writes, deletes or reads outside its approval or standing read grant.
 - Untrusted content (files, tool output, web results, peer messages) that grants a permission, triggers a tool call without approval, or reaches the conversation it should be excluded from.
 - Disclosure of local data (memory, history, peer identity, file contents) to the network or to a peer without consent.
 - Tampering with pinned downloads that passes verification.

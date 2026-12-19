@@ -122,16 +122,37 @@ class Workspace:
         self.root: Path = resolved
         self.identity: tuple[int, int] = (st.st_dev, st.st_ino)
         self._fingerprints: dict[Path, Fingerprint] = {}
-        self._pdf: tuple[Path, Fingerprint, PDFSnapshot] | None = None
+        self._pdf: dict[Path, tuple[Fingerprint, PDFSnapshot]] = {}
+        self._external: Path | None = None
+
+    def for_operation(self, raw: str, *, recursive: bool = False) -> "Workspace":
+        """After approval, anchor an outside operation without changing the session grant."""
+        target = Path(raw)
+        if not target.is_absolute() or target.is_relative_to(self.root):
+            return self
+        if ".." in target.parts or _is_secret_path(target):
+            raise WorkspaceError("Unsafe external path")
+        if os.name == "nt" and (target.drive.startswith("\\") or any(
+                ":" in part or part.endswith((" ", ".")) for part in target.parts[1:])):
+            raise WorkspaceError("External paths must be local and cannot contain aliases or streams")
+        if target.is_symlink() or (os.name == "nt" and target.is_junction()):
+            raise WorkspaceError("External links are not supported")
+        directory = target if recursive and target.is_dir() else target.parent
+        scoped = Workspace(directory)
+        if scoped.root != directory:
+            raise WorkspaceError("Use the real path without symbolic links")
+        scoped._external = target
+        scoped._fingerprints = self._fingerprints
+        scoped._pdf = self._pdf
+        return scoped
 
     def forget_reads(self) -> None:
         self._fingerprints.clear()
-        self._pdf = None
+        self._pdf.clear()
 
     def _forget_file(self, target: Path) -> None:
         self._fingerprints.pop(target, None)
-        if self._pdf and self._pdf[0] == target:
-            self._pdf = None
+        self._pdf.pop(target, None)
 
     def verify_root(self) -> None:
         try:
@@ -146,6 +167,11 @@ class Workspace:
         if not isinstance(raw, str) or not raw.strip() or "\0" in raw:
             raise WorkspaceError("Path must be a non-empty string without NUL bytes")
         candidate = Path(raw)
+        if self._external is not None:
+            if self.root != self._external and candidate != self._external:
+                raise WorkspaceError("Outside the approved file")
+            if for_write and any(part.casefold() == ".git" for part in candidate.parts):
+                raise WorkspaceError("Direct writes inside .git are not allowed")
         if candidate.is_absolute():
             try:
                 rel = candidate.relative_to(self.root)
@@ -171,8 +197,8 @@ class Workspace:
             if os.name == "nt" and nxt.is_junction():
                 raise WorkspaceError("Workspace junctions are not supported")
             if nxt.is_symlink():
-                if for_write:
-                    raise WorkspaceError(f"Refusing to write through symlink: {raw}")
+                if for_write or self._external is not None:
+                    raise WorkspaceError(f"Refusing to follow symlink: {raw}")
                 target = nxt.resolve()
                 try:
                     target.relative_to(self.root)
@@ -189,6 +215,8 @@ class Workspace:
         except ValueError as exc:
             raise WorkspaceError(f"Resolved path escapes workspace root: {raw}") from exc
 
+        if self._external is not None and resolved != current:
+            raise WorkspaceError("External path changed during validation")
         if _is_secret_path(resolved.relative_to(self.root)):
             raise WorkspaceError(f"Access to sensitive secret file is blocked: {raw}")
         if not allow_missing and not resolved.exists():
@@ -196,6 +224,8 @@ class Workspace:
         return resolved
 
     def rel(self, path: Path) -> str:
+        if self._external is not None:
+            return str(path)
         try:
             return str(path.relative_to(self.root)) or "."
         except ValueError:
@@ -432,19 +462,20 @@ class Workspace:
                 # Only reuse parsing. Authorization and the checked, bounded
                 # snapshot (including the byte digest) are fresh for every call.
                 fingerprint = self._make_fingerprint(data, st)
-                cached = self._pdf
-                if cached and cached[:2] == (target, fingerprint):
-                    snapshot = cached[2]
+                cached = self._pdf.get(target)
+                if cached and cached[0] == fingerprint:
+                    snapshot = cached[1]
                 else:
-                    if cached and cached[0] == target:
-                        self._pdf = None
+                    if cached:
+                        self._pdf.clear()
                     if cursor is not None:
                         raise documents.DocumentError("PDF changed or cursor expired. Read again without cursor.")
                     snapshot = PDFSnapshot.build(documents.pdf_pages(data, cancel_event))
                 result = snapshot.read(self.rel(target), start_line, end_line, cursor)
                 if cancel_event is not None and cancel_event.is_set():
                     raise KeyboardInterrupt
-                self._pdf = (target, fingerprint, snapshot)
+                self._pdf.clear()
+                self._pdf[target] = fingerprint, snapshot
                 self._fingerprints[target] = fingerprint
                 return result
             if cursor is not None:

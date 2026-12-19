@@ -40,7 +40,7 @@ class ConversationTests(unittest.TestCase):
         return self.registry.dispatch(name, json.dumps(args), authorizer=consent,
                                       question=question, workspace_root=str(self.root))[0]
 
-    def test_terminal_starts_in_ordinary_chat_without_implicit_workspace_tools(self):
+    def test_terminal_prepares_the_same_per_operation_tools_it_uses(self):
         for is_tui in (True, False):
             manager = Mock(runtime=(1, "local", Mock(), "model"), notice="")
             with (patch.object(app, "_interactive_terminal", return_value=is_tui),
@@ -50,17 +50,17 @@ class ConversationTests(unittest.TestCase):
                   patch.object(app, "managed_models", return_value=nullcontext(manager)) as start,
                   patch.object(app, "_tui" if is_tui else "_plain_interactive", return_value=0) as ui):
                 self.assertEqual(main([]), 0)
-                self.assertIsNone(ui.call_args.kwargs["agent"])
-                self.assertIsNone(start.call_args.kwargs["tools"])
+                default = ui.call_args.kwargs["agent"]
+                self.assertTrue(default.registry.confirm_reads)
+                self.assertEqual(default.prompt, start.call_args.kwargs["tools"])
                 self.assertEqual(main(["--workspace", str(self.root)]), 0)
                 ws_agent = ui.call_args.kwargs["agent"]
                 self.assertIsNotNone(ws_agent)
                 self.assertFalse(ws_agent.registry.confirm_reads)
                 self.assertEqual(ws_agent.prompt, start.call_args.kwargs["tools"])
-        # conversation_agent helper still offers per-operation approvals without shell authority.
         self.assertTrue(self.agent.registry.confirm_reads)
         tool_names = {schema["function"]["name"] for schema in self.agent.registry.schemas()}
-        self.assertNotIn("run_command", tool_names)
+        self.assertIn("run_command", tool_names)
         self.assertEqual(self.agent.ledger.snapshot(), ())
 
     def test_unknown_template_support_falls_back_to_chat(self):
@@ -80,7 +80,7 @@ class ConversationTests(unittest.TestCase):
             ]:
                 result = self.send(name, consent=None, **args)
                 self.assertEqual(result.effect_status, "denied", name)
-            self.assertFalse(self.send("run_command", command="pwd").ok)
+            self.assertEqual(self.send("run_command", command="pwd", consent=None).effect_status, "denied")
             resolve.assert_not_called()
         self.assertEqual(self.file.read_text(), "Old name\n")
 
@@ -208,9 +208,30 @@ class ConversationTests(unittest.TestCase):
             except OSError:
                 self.skipTest("symlinks unavailable")
             (self.root / ".env.csv").write_text("x\ny\n")
-            for path in (str(source), link.name, ".env.csv"):
+            self.assertTrue(self.send("query_csv", path=str(source)).ok)
+            for path in (link.name, ".env.csv"):
                 self.assertFalse(self.send("query_csv", path=path).ok)
             self.assertFalse(self.send("write_file", path=".GIT/config", content="no").ok)
+
+    def test_standing_reads_do_not_extend_to_approved_neighbors(self):
+        from raven.agent import build_agent_session
+        project = self.root / "project"
+        project.mkdir()
+        agent = build_agent_session(project)
+        deny = Mock(return_value=AuthorizationDecision(False))
+
+        def read(path, consent):
+            return agent.registry.dispatch("read_file", json.dumps({"path": path}),
+                                           question=f"Read {path}", authorizer=consent)[0]
+
+        with patch.object(agent.workspace, "for_operation", side_effect=AssertionError):
+            self.assertEqual(read("../log.txt", deny).effect_status, "denied")
+        self.assertIn(str(self.file), deny.call_args.args[0].summary)
+        self.assertIn("Old name", read(str(self.file), approve).output)
+        self.assertEqual(read(str(self.file), None).effect_status, "denied")
+        self.assertEqual(read(str(self.root / "other.txt"), None).effect_status, "denied")
+        self.assertFalse(agent.workspace.read_file(str(self.file)).ok)
+        self.assertEqual(agent.workspace.root, project)
 
     def test_reset_forgets_read_prerequisite(self):
         self.send("read_file", path="log.txt")
