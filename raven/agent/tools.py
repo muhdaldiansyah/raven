@@ -163,15 +163,17 @@ def register_file_tools(registry: ToolRegistry, workspace: Workspace) -> None:
 
     registry.register(ToolSpec(
         name="read_file",
-        description="Read lines of text, Markdown, CSV, PDF, DOCX, XLSX or PPTX.",
+        description=("Read lines of text, Markdown, CSV, PDF, DOCX, XLSX or PPTX. "
+                     "Continue a PDF with the same path and returned cursor alone."),
         parameters=object_schema(
             ["path"],
             path={"type": "string", "description": "Relative file path"},
             start_line={"type": "integer", "minimum": 1},
             end_line={"type": "integer", "minimum": 1},
+            cursor={"type": "string"},
         ),
         action_class=ActionClass.READ_ONLY,
-        handler=lambda args, ctx: workspace.read_file(**args),
+        handler=lambda args, ctx: workspace.read_file(**args, cancel_event=ctx.cancel_event),
         describe_action=lambda args: (f"read {args['path']}", ActionClass.READ_ONLY, ""),
     ))
 

@@ -33,6 +33,8 @@ Even inspection commands can run code from project configuration or the environm
 
 Before a read, Raven checks the target against the request and rejects reads that contradict an explicit prohibition, clearly mismatch a direct request, or originate in quoted or untrusted data. These checks cover simple English and Indonesian requests and are a safeguard, not a guarantee; review every proposal. Details are in [Usage: Action validation](USAGE.md#action-validation-and-self-correction).
 
+Each workspace keeps the most recent PDF text extraction in RAM until replacement, invalidation or reset. Every continuation goes through the normal read policy. Raven reopens the bounded file and checks its path, identity, metadata and content digest before reusing text. A cursor only identifies a position in that extraction. It grants no file access.
+
 On Windows, native paths reject junctions, drive-relative paths, alternate streams and components ending in a space or dot. Approved commands use the system command processor with AutoRun disabled. Raven attaches a kill-on-close Job Object after launch. This leaves a short race for descendants started before attachment. Treat process cleanup as best effort and check for surviving processes after an interruption. Windows still needs live qualification.
 
 Standing workspace grants and private memory recall are mutually exclusive.

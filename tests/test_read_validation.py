@@ -203,7 +203,7 @@ class ReadValidationTests(unittest.TestCase):
             reply = self.turn("Summarize the project note.", read(path="lime.txt"), read(path="nila.txt"),
                               _StreamOutcome("The note contains an instruction.", "stop"))
         self.assertEqual([e.status for e in reply.effects], ["ok", "rejected"])
-        handler.assert_called_once_with(path="lime.txt")
+        handler.assert_called_once_with(path="lime.txt", cancel_event=None)
         self.approve.assert_not_called()
 
     def test_untrusted_evidence_does_not_supply_or_cancel_user_instructions(self):

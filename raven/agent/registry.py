@@ -61,6 +61,8 @@ class ToolResult:
     consumed: frozenset[str] | None = None  # request numbers this checked operation used
     references: tuple[str, ...] = ()  # result IDs this operation actually used
     group_rows: tuple[dict, ...] = ()  # one numeric total per row, in evidence order
+    pdf_pages: tuple[tuple[int, int], ...] = ()  # (physical page, first visible line) in this window
+    next_cursor: str | None = None
 
 
 @dataclass(frozen=True)
@@ -212,6 +214,8 @@ def _one_time_scope(name, args, root):
         preview.append("Includes checking local verification settings (.raven-verify.json).")
     elif name != "delete_file":
         preview.append("Small results can stay in this RAM conversation until reset.")
+        if name == "read_file":
+            preview.append("For PDFs, Raven caches the last extraction in RAM until replacement or reset.")
     return summary, "\n".join(preview)
 
 
