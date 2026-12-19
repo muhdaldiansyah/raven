@@ -12,10 +12,12 @@ SYSTEM = ("Translate the Indonesian search question into one concise English que
 MAX_OUTPUT = 96
 _NUMBERS = re.compile(r"\d+(?:[.,]\d+)*")
 _LABEL = re.compile(r"\b(?:bagian|tabel|gambar|section|table|figure)\s+\d", re.I)
-_ID = re.compile(r"\b(?:apa|apakah|berapa|mana|bagaimana|kapan|yang|pada|dari|dalam|untuk|menurut|tanggal|bolehkah|bisakah)\b", re.I)
+_ID = re.compile(r"\b(?:apa|apakah|berapa|mana|bagaimana|kapan|yang|pada|dari|dalam|untuk|menurut|"
+                 r"tanggal|bolehkah|bisakah)\b", re.I)
 _NEG_ID = re.compile(r"\b(?:bukan|tidak|tanpa|jangan|tak|belum)\b", re.I)
 _NEG_EN = re.compile(r"\b(?:no|not|never|without|cannot|other than|except)\b|n't\b", re.I)
 _IDENTIFIER = re.compile(r"\b[A-Z][A-Z0-9]*(?:[._/-][A-Z0-9]+)*\b")
+_SCALES = (("ribu", "thousand"), ("juta", "million"), ("miliar", "billion"), ("triliun", "trillion"))
 
 
 def _words(text):
@@ -23,7 +25,7 @@ def _words(text):
 
 
 def anchors(pages, question):
-    """Exact words on fewer than half the pages, excluding numeric/title-only matches."""
+    """Alphabetic words occurring on fewer than half the pages."""
     wanted = _words(question)
     frequency = Counter(word for p in pages for word in wanted.intersection(_words(p)))
     return {w for w, count in frequency.items() if count * 2 < len(pages)}
@@ -52,11 +54,14 @@ def valid(question, candidate):
         return False
     if bool(_NEG_ID.search(question)) != bool(_NEG_EN.search(candidate)):
         return False
+    for source, target in _SCALES:
+        if bool(re.search(rf"\b{source}(?:an)?\b", question, re.I)) != bool(re.search(rf"\b{target}s?\b", candidate, re.I)):
+            return False
     identifiers = {w for w in _IDENTIFIER.findall(question) if len(w) > 1}
     if not identifiers.issubset(set(_IDENTIFIER.findall(candidate))):
         return False
-    return bool(re.match(r"^(?:what|where|when|which|how|who|is|are|do|does|did|can|could|may|must|should|was|were|on|in|at|under|according|from|if|for|based|given|using|as)\b",
-                         candidate, re.I))
+    return bool(re.match(r"^(?:what|where|when|which|how|who|is|are|do|does|did|can|could|may|must|should|"
+                         r"was|were|on|in|at|under|according|from|if|for|based|given|using|as)\b", candidate, re.I))
 
 
 def prefer(pages, question, candidate, rank):
