@@ -2,6 +2,8 @@
 
 Phase 1–3 research checkout for Qwen3.5-4B on MacBook Air M2, 16 GiB. Baseline source is Raven `e7cbd7c5944dcb09b413057294168d0fd43c8578`. The experiment files under this directory do not run during ordinary Raven use.
 
+The [third development experiment](cross-language.md) tests Indonesian questions about English PDFs using the same local Qwen checkpoint. For a single development run, add `--case JS1 --document ecma404 --indonesian --adaptive-text --arms B --reformulate` to the runner options. The separate `--indonesian-answer` diagnostic changes the answer instruction. The report separates page coverage, answer quality and the post-hoc checks.
+
 The [second development experiment](automatic-evidence.md) compares automatic structured-text selection, including cross-page identifier lookups and reading-order checks. Use `--arms B --adaptive-text` on development questions only. The [paired live answers](paired-answers.json) and [page selection results](structure-results.json) measure different outcomes. The separate [window replay](page_windows.py) tests whether physical-page markers and a continuation cursor fit the existing tool budget.
 
 See the [development findings and reproduction commands](findings.md) for the Linux comparisons of physical-page citations, clipped reads, context selection, scans, diagrams and reading order. The [reviewed Qwen replies](linux-diagnostics.json) cover four targeted questions. The [context probe](context-linux.json) counts tokens without generating answers.
