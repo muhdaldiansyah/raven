@@ -60,7 +60,7 @@ class _StreamOutcome:
     decode_tps: float | None = None     # the runtime's own figure, else measured_decode (raven/engine/sse.py)
     predicted_ms: float | None = None   # decode time behind decode_tps
     tool_calls: tuple[ToolCall, ...] = ()
-    dropped_calls: bool = False         # the model proposed more calls at once; only the first is kept
+    dropped: tuple[ToolCall, ...] = ()  # later calls proposed at once; never run from here
 
 
 _TAG = "<tool_call>"
@@ -206,7 +206,8 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
                 if slot["type"] not in ("", "function"):
                     raise RavenError("Unsupported tool-call output from model server")
                 tc = ToolCall(slot["id"], slot["name"], slot["arguments"])
-                return _StreamOutcome("", finish, *metrics, tool_calls=(tc,), dropped_calls="dropped" in slot)
+                later = tuple(ToolCall("", s["name"], s["arguments"]) for i, s in sorted(tool_slots.items()) if i)
+                return _StreamOutcome("", finish, *metrics, tool_calls=(tc,), dropped=later)
             if finish == "tool_calls":
                 raise RavenError("Unsupported tool-call output from model server")
             full = "".join(fragments)

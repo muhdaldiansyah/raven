@@ -1,6 +1,7 @@
 """Checked operations in a conversation. No shell, code evaluation or database."""
 from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal, Inexact, localcontext
+import json
 import os
 import re
 
@@ -152,7 +153,12 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
     if _PERCENT.search(question):
         operands.append("100")
     known = evidence or {}
-    expression = _bind_values(expression, operands, known, workspace)
+    expression, ambiguous = _bind_values(expression, operands, known, workspace)
+    if ambiguous:
+        literal, keys = next(iter(ambiguous.items()))
+        raise RavenError(f"{literal} matches more than one current result: "
+                         + "; ".join(f"{k} = {known[k].value} ({known[k].label})" for k in keys)
+                         + ". Write the result ID you mean.")
     if re.fullmatch(_REFERENCE, expression) and expression in known:
         # Naming one result is reporting it, not an error.
         value = known[expression].value
@@ -214,21 +220,23 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
     results.append(Evidence(value, sources, expression))
     summary = f"{shown} ≈ {value} (quotient rounded to {_ROUNDED_DIGITS} digits)" if rounded else f"{shown} = {value}"
     return ToolResult(True, value, summary=summary, references=tuple(references),
-                      evidence=tuple(results), consumed=frozenset(literals))
+                      evidence=tuple(results), consumed=frozenset(literals),
+                      arguments=json.dumps({"expression": expression}))
 
 
 def _bind_values(expression, operands, known, workspace):
     """Bind a typed copy of a current verified result to its ID; numbers the person typed come first.
 
-    The value is identical, so nothing unverified enters the calculation. Ambiguity cannot change
-    the arithmetic: equal values are interchangeable. The latest fresh result supplies provenance.
+    The value is identical, so nothing unverified enters the calculation. A literal binds only when
+    the meaning is certain too: one current result has that value, or every one that has it is the
+    same measurement (same label and sources). Otherwise it stays, listed as ambiguous, and the
+    model must write the ID it means. A matching number alone never picks between measurements.
     """
     if not known:
-        return expression
+        return expression, {}
     available = list(operands)
-    fresh, used = {}, set()
-    def lookup(value):
-        # Equal values are interchangeable; distinct IDs keep each copy's own provenance.
+    fresh, used, ambiguous = {}, set(), {}
+    def lookup(literal, value):
         matches = []
         for key in reversed(known):
             item = known[key]
@@ -239,6 +247,9 @@ def _bind_values(expression, operands, known, workspace):
                     _unchanged(workspace, path, stamp) for path, stamp in item.sources))
             if fresh[key]:
                 matches.append(key)
+        if len({(known[k].label, known[k].sources) for k in matches}) > 1:
+            ambiguous.setdefault(literal, list(reversed(matches))[:6])
+            return None
         key = next((k for k in matches if k not in used), matches[0] if matches else None)
         used.add(key)
         return key
@@ -248,8 +259,8 @@ def _bind_values(expression, operands, known, workspace):
         if literal in available:
             available.remove(literal)
             return literal
-        return lookup(Decimal(literal)) or literal
-    return _TOKEN.sub(bind, expression)
+        return lookup(literal, Decimal(literal)) or literal
+    return _TOKEN.sub(bind, expression), ambiguous
 
 
 def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:

@@ -260,7 +260,8 @@ class Workspace:
                 exact.append(str(relative))
             elif relative.name.casefold() == wanted.name.casefold():
                 folded.append(str(relative))
-        found = exact or folded
+        # Bind only when no other file shares the name, even in another letter case.
+        found = exact + folded
         if len(found) == 1:
             return found[0], ()
         if found:

@@ -125,10 +125,16 @@ def _accumulate_tool_deltas(
         if type(idx) is not int or idx < 0:
             raise RavenError("Unsupported tool-call output from model server")
         if idx != 0:
-            # One call per step. A later call is dropped unrun, and the agent loop says so.
+            # One call runs per step. Up to three later calls are kept, bounded, only so the agent
+            # loop can hold them as not run until the model proposes them again.
             if 0 not in slots:
                 raise RavenError("Unsupported multiple tool calls from model server")
-            slots[0]["dropped"] = "yes"
+            if idx in slots or len(slots) < 4:
+                later = slots.setdefault(idx, {"id": "", "type": "", "name": "", "arguments": ""})
+                fn = item.get("function") if isinstance(item.get("function"), dict) else {}
+                for field, limit in (("name", 128), ("arguments", 4096)):
+                    if isinstance(fn.get(field), str) and "\0" not in fn[field]:
+                        later[field] = (later[field] + fn[field])[:limit]
             continue
         slot = slots.setdefault(idx, {"id": "", "type": "", "name": "", "arguments": ""})
         for field in ("id", "type"):

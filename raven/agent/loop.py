@@ -175,6 +175,7 @@ def run_agent_turn(
     decoded = decode_ms = 0.0  # over every step: tool time and prefill are not decoding
     prompted_to_repair = False
     prompted_to_read = False
+    prompted_not_run = False
     for iteration in range(MAX_ITERATIONS + 1):
         check_current(cancel_event, recovery_current)
         if budget.deadline <= time.monotonic():
@@ -185,7 +186,9 @@ def run_agent_turn(
         allow_tools = payload["tool_choice"] == "auto"
         _, _, buffer_final = turn.verification_status()
         unread = turn.unread() if allow_tools and not prompted_to_read else set()
-        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids or unread)
+        not_run = dict(turn.not_run) if allow_tools and not prompted_not_run else {}
+        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids or unread
+                                            or turn.not_run)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
@@ -222,8 +225,10 @@ def run_agent_turn(
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
             continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
-            if outcome.dropped_calls and continuing and not turn.force_final:
-                turn.instruct("Raven ran only your first tool call. Make one call at a time.")
+            if outcome.dropped:
+                turn.hold(outcome.dropped)
+                if continuing and not turn.force_final:
+                    turn.instruct("Raven ran only your first tool call. Make one call at a time.")
             if continuing and not turn.force_final:
                 continue
             # A refusal or clarification has its own reply. At a forced stop,
@@ -234,6 +239,12 @@ def run_agent_turn(
             finish, buffer_final = "stop", True
         else:
             validate_answer(outcome)
+            if not_run and iteration + 1 < MAX_ITERATIONS and time.monotonic() < budget.deadline:
+                # A call proposed alongside another never ran. Ask once; it is never run on its own.
+                prompted_not_run = True
+                turn.instruct("Not run yet: " + "; ".join(not_run.values()) + ". Call each one the request "
+                              "still needs, one at a time. Otherwise say plainly that it was not done.")
+                continue
             if unread and iteration + 1 < MAX_ITERATIONS and time.monotonic() < budget.deadline:
                 # Asked about a file's content, it answered from memory. Ask once for a current read.
                 prompted_to_read = True
@@ -266,6 +277,8 @@ def run_agent_turn(
             if turn.pending_reads:
                 text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "." + turn.alternatives()
                         if turn.unresolved else "I couldn't complete the requested file read.")
+            elif turn.not_run:
+                text = "I couldn't complete the request. Not run: " + "; ".join(turn.not_run.values()) + "."
             elif incomplete:
                 text = "Verification left the implementation incomplete."
             elif any(code != "TRUNCATED" for _, code in turn.unresolved.values()):
@@ -390,6 +403,8 @@ class _ToolTurn:
         self.result_ids: set[str] = set()
         self.read_requests: set[str] = set()
         self.trace: list[Step] = []
+        self.not_run: dict[tuple, str] = {}   # calls proposed alongside another, not yet proposed again
+        self.last_arguments = ""
 
     def fit_step(self, fitted, *, first, last=False):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
@@ -424,6 +439,25 @@ class _ToolTurn:
                 raise RavenError("Agent continuation exceeded the model context size")
         payload["max_tokens"] = min(limit, available)
         return payload, tokens
+
+    def signature(self, name, arguments):
+        """What a proposed call acts on: its tool and target path, or its exact arguments."""
+        path = _proposed_path(arguments, str(self.agent.workspace.root))
+        if path:
+            return name, path
+        try:
+            return name, json.dumps(json.loads(arguments), sort_keys=True)
+        except (ValueError, RecursionError):
+            return name, arguments
+
+    def hold(self, calls):
+        """Keep later calls of one step as not run until the model proposes them again."""
+        ran = self.signature(self.effects[-1].tool_name, self.last_arguments) if self.effects else None
+        for call in calls:
+            key = self.signature(call.name, call.arguments)
+            if key != ran and len(self.not_run) < 8:
+                path = key[1] if _proposed_path(call.arguments, str(self.agent.workspace.root)) else ""
+                self.not_run[key] = f"{call.name or 'a tool call'} {path!r}" if path else (call.name or "a tool call")
 
     def alternatives(self):
         """Raven's own list of existing paths from a failed read, so the person can choose."""
@@ -484,6 +518,10 @@ class _ToolTurn:
                 check_outcome = "passed"
         if self.pending_reads:
             check_outcome = "incomplete"
+        if self.not_run:
+            # A proposed action that never ran is never reported as done.
+            status = (status + " Not run: " + "; ".join(self.not_run.values()) + ".").strip()
+            check_outcome = "incomplete"
         # A request number no checked operation used may be a dropped constraint.
         unused = sorted(self.requested - {n.lstrip("-") for n in self.consumed}) if self.consumed is not None else []
         if unused:
@@ -496,6 +534,8 @@ class _ToolTurn:
         # outside a tool's input domain says nothing about the user's goal.
         succeeded = any(e.status == "ok" for e in self.effects)
         if not self.unresolved:
+            if self.not_run and not incomplete:
+                status += " Task incomplete."
             return status, check_outcome
         registered = {schema["function"]["name"] for schema in self.agent.registry.schemas()}
         for effect, code in self.unresolved.values():
@@ -576,6 +616,8 @@ class _ToolTurn:
 
     def execute(self, call) -> bool:
         """Return whether the model may continue after this proposal."""
+        self.last_arguments = call.arguments
+        self.not_run.pop(self.signature(call.name, call.arguments), None)
         result, effect = self.agent.registry.dispatch(
             call.name, call.arguments, authorizer=self.authorize, cancel_event=self.budget.cancel_event,
             workspace_root=str(self.agent.workspace.root), question=self.prompt,
@@ -584,6 +626,8 @@ class _ToolTurn:
             evidence=dict(self.agent.results),
         )
         self.effects.append(effect)
+        if effect.target_path:
+            self.not_run.pop((call.name, effect.target_path), None)
         keys: list[str] = []
         check_current(self.budget.cancel_event, self.current)
         if self.verification is not None:
@@ -640,7 +684,8 @@ class _ToolTurn:
                 self.consumed = (self.consumed or set()) | result.consumed
             keys = [self.agent.remember(item) for item in result.evidence]
             if effect.action_class == ActionClass.READ_ONLY:
-                self.trace.append(Step(call.name, call.arguments, tuple(keys),
+                # A recipe replays what Raven executed: bound paths and result IDs, not retyped values.
+                self.trace.append(Step(call.name, result.arguments or call.arguments, tuple(keys),
                                        tuple(item.value for item in result.evidence)))
             self.result_ids.update(keys)
             self.result_ids.update(result.references)

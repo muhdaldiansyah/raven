@@ -62,6 +62,7 @@ class ToolResult:
     consumed: frozenset[str] | None = None  # request numbers this checked operation used
     references: tuple[str, ...] = ()  # result IDs this operation actually used
     group_rows: tuple[dict, ...] = ()  # one numeric total per row, in evidence order
+    arguments: str = ""  # JSON arguments as executed after Raven's binding (paths, result IDs)
     pdf_pages: tuple[tuple[int, int], ...] = ()  # (physical page, first visible line) in this window
     next_cursor: str | None = None
 
@@ -397,10 +398,14 @@ class ToolRegistry:
             raise
         except Exception as exc:
             msg = f"Tool execution error: {exc}"
+            if locating and str(exc).startswith("Path does not exist"):
+                msg = msg.rstrip(".") + _alternatives(spec.workspace, args["path"], cancel_event)
             res = ToolResult(ok=False, output="", error=msg, action_class=action_class,
                              effect_status="error", summary=summary)
             return _record(res, EffectRecord(name, action_class, summary, "error", msg))
 
+        if result.ok and not result.arguments:
+            result = replace(result, arguments=json.dumps(args))
         if resolved:
             result = replace(result, guidance=f"{resolved} {result.guidance}".strip())
         elif locating and not result.ok and result.error.startswith(("Path does not exist", "FILE_NOT_FOUND")):

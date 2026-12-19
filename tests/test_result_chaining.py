@@ -77,13 +77,21 @@ class ResultChainingTests(unittest.TestCase):
         (self.root / "cost.csv").write_text("team,cost\nA,2.5\nB,2.5\n")
         query = call("query_csv", path="cost.csv", view="SELECT team, SUM(cost) FROM data GROUP BY team")
         prompt = "Add the team totals from cost.csv and multiply by 3."
-        # Retyped equal totals bind to distinct current results, never to one result twice.
-        reply = self.turn(prompt, query, call("calculate", expression="(2.5 + 2.5) * 3"), text="15")
-        self.assertEqual(([e.status for e in reply.effects], reply.check_outcome), (["ok", "ok"], ""))
-        self.assertIn("(E2 + E1) * 3", reply.effects[1].summary)
+        # Equal totals of different groups are different measurements: a retyped 2.5 binds to neither.
+        reply = self.turn(prompt, query, call("calculate", expression="(2.5 + 2.5) * 3"),
+                          call("calculate", expression="(E1 + E2) * 3"), text="15")
+        self.assertEqual([e.status for e in reply.effects], ["ok", "error", "ok"])
+        self.assertIn("2.5 matches more than one current result: E1 = 2.5 (SUM(cost) row 1", self.tool_messages()[1])
+        self.assertIn("Write the result ID you mean", self.tool_messages()[1])
+        self.assertEqual(self.agent.results["E4"].value, "15.0")
         reply = self.turn(prompt, query, call("calculate", expression="3*(E5+E6)"), text="15")
         self.assertIn("(E5 + E6)", self.tool_messages()[0])
         self.assertEqual((reply.check_outcome, self.agent.results["E8"].value), ("", "15.0"))
+        # The same measurement taken twice is one meaning: its copy binds to the latest.
+        reply = self.turn("Total amount in jan.csv times 2", call("query_csv", path="jan.csv", view=TOTAL),
+                          call("query_csv", path="jan.csv", view=TOTAL),
+                          call("calculate", expression="18437.29 * 2"), text="36874.58")
+        self.assertEqual(reply.effects[-1].summary, "E10 * 2 = 18437.29 * 2 = 36874.58")
 
     def test_no_group_shortcut_for_numeric_keys_or_multiple_measures(self):
         (self.root / "cost.csv").write_text("team,year,cost\nA,2024,12\nB,2025,24\n")

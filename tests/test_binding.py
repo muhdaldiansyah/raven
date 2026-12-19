@@ -40,6 +40,14 @@ class PathBindingTests(unittest.TestCase):
             self.assertEqual(result.target_path, expected)
             self.assertIn(f"to the existing {expected!r}", result.guidance)
 
+    def test_a_name_shared_in_another_letter_case_is_not_bound(self):
+        (self.root / "data/Sales.CSV").write_text("region,grams\nX,1\n")
+        result, _ = self.dispatch("query_csv", path="other/sales.csv")
+        self.assertFalse(result.ok)
+        self.assertIn("Existing similar paths: ", result.error)
+        self.assertIn("sales.csv", result.error.partition("similar paths: ")[2])
+        self.assertIn("data/Sales.CSV", result.error.partition("similar paths: ")[2])
+
     def test_an_invented_container_root_means_this_workspace(self):
         result, _ = self.dispatch("query_csv", path="/workspace/sales.csv")
         self.assertEqual((result.ok, result.target_path), (True, "sales.csv"))
@@ -160,7 +168,10 @@ class OneCallPerStepTests(unittest.TestCase):
         slots = {}
         _accumulate_tool_deltas(slots, [{"index": 0, "function": {"name": "read_file", "arguments": "{}"}}], 0)
         _accumulate_tool_deltas(slots, [{"index": 1, "function": {"name": "delete_file", "arguments": "{}"}}], 0)
-        self.assertEqual((list(slots), slots[0]["name"], "dropped" in slots[0]), ([0], "read_file", True))
+        self.assertEqual((sorted(slots), slots[0]["name"], slots[1]["name"]), ([0, 1], "read_file", "delete_file"))
+        for index in range(2, 9):  # at most three later calls are kept, only to be named
+            _accumulate_tool_deltas(slots, [{"index": index, "function": {"name": "x" * 500}}], 0)
+        self.assertEqual((len(slots), len(slots[2]["name"])), (4, 128))
         with self.assertRaises(RavenError):
             _accumulate_tool_deltas({}, [{"index": 1, "function": {"name": "read_file"}}], 0)
 
@@ -168,12 +179,43 @@ class OneCallPerStepTests(unittest.TestCase):
         (root / "a.txt").write_text("alpha\n")
         agent = build_agent_session(root)
         first = _StreamOutcome("", "tool_calls", tool_calls=(ToolCall("1", "read_file", '{"path": "a.txt"}'),),
-                               dropped_calls=True)
+                               dropped=(ToolCall("", "read_file", '{"path": "a.txt"}'),))
         with patch("raven.agent.loop._stream_completion",
                    side_effect=[first, _StreamOutcome("alpha", "stop")]) as send:
             reply = run_agent_turn(1, "local", "Read a.txt", agent=agent)
         self.assertEqual([e.tool_name for e in reply.effects], ["read_file"])
         self.assertTrue(any("only your first tool call" in m["content"] for m in send.call_args.args[2]["messages"]))
+
+    def two_actions(self, *after):
+        root = Path(tempfile.mkdtemp()).resolve()
+        (root / "a.txt").write_text("alpha\n")
+        (root / "b.txt").write_text("beta\n")
+        agent = build_agent_session(root)
+        both = _StreamOutcome("", "tool_calls", tool_calls=(ToolCall("1", "read_file", '{"path": "a.txt"}'),),
+                              dropped=(ToolCall("", "delete_file", '{"path": "b.txt"}'),))
+        streamed = []
+        with patch("raven.agent.loop._stream_completion", side_effect=[both, *after]) as send:
+            reply = run_agent_turn(1, "local", "Read a.txt and delete b.txt", agent=agent, on_text=streamed.append,
+                                   on_authorize=lambda request: AuthorizationDecision(True))
+        return root, reply, streamed, send
+
+    def test_a_second_action_that_never_runs_is_reported_not_done(self):
+        root, reply, streamed, send = self.two_actions(_StreamOutcome("Done: read and deleted.", "stop"),
+                                                       _StreamOutcome("Both done.", "stop"))
+        self.assertTrue((root / "b.txt").exists())
+        self.assertEqual(reply.text, "I couldn't complete the request. Not run: delete_file 'b.txt'.")
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertIn("Not run: delete_file 'b.txt'. Task incomplete.", reply.verification_status)
+        self.assertNotIn("done", "".join(streamed).lower().replace("not done", ""))
+        self.assertTrue(any("Not run yet: delete_file 'b.txt'" in m["content"] for m in send.call_args.args[2]["messages"]))
+
+    def test_a_second_action_proposed_again_runs_through_approval(self):
+        root, reply, _, _ = self.two_actions(_StreamOutcome("Done.", "stop"), call("delete_file", path="b.txt"),
+                                             _StreamOutcome("Read a.txt and deleted b.txt.", "stop"))
+        self.assertFalse((root / "b.txt").exists())
+        self.assertEqual([e.tool_name for e in reply.effects], ["read_file", "delete_file"])
+        self.assertNotIn("Not run", reply.verification_status)
+        self.assertNotEqual(reply.check_outcome, "incomplete")
 
     def test_a_failed_read_offers_the_existing_paths(self):
         root = Path(tempfile.mkdtemp()).resolve()
@@ -193,6 +235,50 @@ class OneCallPerStepTests(unittest.TestCase):
             reply = run_agent_turn(1, "local", "Baca dup.txt", agent=agent)
         self.assertNotIn("ok", [e.status for e in reply.effects])
         self.assertTrue(reply.text.startswith("I couldn't read dup.txt. Existing similar paths: a/dup.txt, b/dup.txt."))
+
+
+class RecipeCurrencyTests(unittest.TestCase):
+    """A recipe replays current data under current permissions, and never shows an old answer."""
+
+    def test_a_recipe_follows_the_data_and_stops_when_access_is_gone(self):
+        from raven.tui.foreground import InteractiveSession
+        root = Path(tempfile.mkdtemp()).resolve()
+        (root / "data").mkdir()
+        csv = root / "data/revenue.csv"
+        csv.write_text("region,month,revenue\nNorth,Jan,1200\nNorth,Feb,1500\nSouth,Jan,1500\nEast,Jan,2050\n")
+        session = InteractiveSession(None, build_agent_session(root), 512)
+        view = "SELECT region, SUM(revenue) FROM data GROUP BY region"
+        with patch("raven.agent.loop._stream_completion", side_effect=[
+                call("query_csv", path="revenue.csv", view=view),
+                call("calculate", expression="2700 / (2700 + 1500 + 2050) * 100"),  # retyped, bound to IDs
+                _StreamOutcome("North is 43.2% of the total.", "stop")]):
+            reply = run_agent_turn(1, "local", "Berapa persen revenue North dari total di revenue.csv?",
+                                   agent=session.agent)
+        self.assertEqual(reply.check_outcome, "")
+        saved = session.workspace_command("/recipe save share")
+        self.assertTrue(saved.startswith("Saved recipe share (2 steps, replay verified)"), saved)
+
+        csv.write_text(csv.read_text().replace("North,Feb,1500", "North,Feb,1600"))
+        with patch("raven.agent.loop._stream_completion", side_effect=AssertionError("model called")):
+            rerun = session.workspace_command("/recipe share revenue.csv")
+        self.assertIn("= 2800", rerun)
+        self.assertIn("6350", rerun)
+        self.assertIn("≈ 44.094488189", rerun)
+        self.assertNotIn("43.2", rerun)
+        self.assertIn("No model call", rerun)
+
+        csv.chmod(0)
+        try:
+            unreadable = session.workspace_command("/recipe share revenue.csv")
+        finally:
+            csv.chmod(0o644)
+        self.assertTrue(unreadable.startswith("✗ query_csv"), unreadable)
+        self.assertNotIn("44.09", unreadable)
+
+        revoked = (session.workspace_command("/workspace off"), session.workspace_command("/recipe share revenue.csv"))
+        self.assertEqual(revoked[1], "Recipes replay standing reads. Grant them first with /workspace DIR.")
+        session.workspace_command(f"/workspace {root}")
+        self.assertTrue(session.workspace_command("/recipe share revenue.csv").startswith("No recipe share."))
 
 
 class StatedArithmeticTests(unittest.TestCase):
