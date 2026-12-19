@@ -15,7 +15,7 @@ SETTINGS = ("identity", "checkpoint_sha256", "projector_sha256", "effective_cont
 
 def _load(folder, case, variant, question, doc_id, expected_lines):
     meta = json.loads((folder / "metadata.json").read_text())
-    if (meta["split"] != "development" or not meta["complete"] or not meta["adaptive_text"]
+    if (meta["split"] != "development" or not meta["complete"] or not meta["adaptive_text"] or meta.get("indonesian_answer")
             or meta.get("reformulate", False) != (variant == "reform") or meta["documents"] != [doc_id]
             or meta["diagnostic_pages"] or meta["diagnostic_poppler_layout"]
             or meta["indonesian_sha256"] != run.digest(HERE / "rewordings.tsv")):

@@ -81,7 +81,8 @@ class ReformulationTests(unittest.TestCase):
               patch.object(run, "count_input", return_value=90),
               patch.object(run, "_stream_completion", side_effect=replies) as model):
             args = SimpleNamespace(out=Path(folder), corpus=HERE / "corpus", arms="B",
-                                   pages=None, adaptive_text=True, poppler_layout=False, reformulate=True)
+                                   pages=None, adaptive_text=True, poppler_layout=False, reformulate=True,
+                                   indonesian_answer=False)
             run.experiment(fake_server(), args, [doc], {"ecma404": [{"question": question, "id": "fixture"}]}, output)
         first, second = (call.args[2] for call in model.call_args_list)
         self.assertEqual(first["messages"], [{"role": "system", "content": run.cross_language.SYSTEM},

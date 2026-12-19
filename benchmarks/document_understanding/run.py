@@ -73,6 +73,13 @@ def document_prompt(name, question):
             "Cite physical PDF pages with evidence. If the document does not establish the answer, say so.")
 
 
+def indonesian_prompt(name, question):
+    return (f"Baca {name}. Jawab dalam bahasa Indonesia sesuai pertanyaan berikut.\n{question}\n"
+            "Untuk setiap hal yang ditanyakan, berikan jawaban langsung, nomor halaman fisik PDF, "
+            "dan kutipan singkat dalam bahasa asli dokumen. Jika bukti untuk suatu bagian tidak cukup, "
+            "jelaskan hanya bagian yang belum bisa dipastikan.")
+
+
 def raster(pdf, number):
     result = subprocess.run(["pdftoppm", "-f", str(number), "-l", str(number), "-scale-to", "1400",
                              "-jpeg", "-jpegopt", "quality=85", "-singlefile", str(pdf)],
@@ -370,6 +377,8 @@ def experiment(running, args, docs, questions, output):
                     document = Document(path)
                     for index, case in enumerate(questions[info["id"]]):
                         prompt = document_prompt(source.name, case["question"])
+                        if args.indonesian_answer:
+                            prompt = indonesian_prompt(source.name, case["question"])
                         steps, selected, first, reply = [], [], None, None
                         error, measured, selection, rewrite = None, None, None, None
                         started = time.monotonic()
@@ -490,6 +499,8 @@ def main():
                         help="Use the frozen Indonesian question for a single development case")
     parser.add_argument("--reformulate", action="store_true",
                         help="Let the local model reformulate weak Indonesian queries for automatic text selection")
+    parser.add_argument("--indonesian-answer", action="store_true",
+                        help="Separate development diagnostic using an Indonesian answer instruction")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
@@ -500,6 +511,8 @@ def main():
         parser.error("--case requires --document and the development split")
     if args.reformulate and not (args.indonesian and args.adaptive_text):
         parser.error("--reformulate requires --indonesian and --adaptive-text")
+    if args.indonesian_answer and not (args.indonesian and args.adaptive_text):
+        parser.error("--indonesian-answer requires --indonesian and --adaptive-text")
     if args.indonesian and not args.case:
         parser.error("--indonesian requires a development --case")
     if args.runtime == "kapitsa" and args.projector:
@@ -562,6 +575,7 @@ def main():
                 "diagnostic_poppler_layout": args.poppler_layout,
                 "adaptive_text": args.adaptive_text,
                 "reformulate": args.reformulate,
+                "indonesian_answer": args.indonesian_answer,
                 "indonesian_sha256": digest(HERE / "rewordings.tsv") if args.indonesian else None,
                 "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
