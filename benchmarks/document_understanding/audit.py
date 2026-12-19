@@ -1,6 +1,7 @@
 """Fetch pinned public PDFs and reproduce Raven's existing extraction and first read."""
 import argparse
 from collections import Counter
+from dataclasses import replace
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -77,13 +78,20 @@ def inspect(folder, doc):
     if not result.ok:
         raise RuntimeError(result.error)
     tool_message = _format_tool_message(result, read=True)
+    digest_message = tool_message
+    if result.next_cursor:
+        # Keep the logical position and range in the hash. Strip the snapshot's random check only here.
+        position = result.next_cursor.rsplit(".", 1)[0]
+        header, newline, body = result.output.partition("\n")
+        header = header.replace(f' next cursor="{result.next_cursor}"', f' next cursor="{position}"', 1)
+        digest_message = _format_tool_message(replace(result, output=header + newline + body), read=True)
     return dict(document=doc["id"], bytes=len(data), pdf_pages=len(pages),
                 blank_text_pages=[i for i, text in enumerate(pages, 1) if not text.strip()],
                 extracted_characters=sum(map(len, pages)), flattened_lines=len(text.splitlines()),
                 file_output_bytes_before_bound=len(before_bound.output.encode()),
                 tool_output_bytes=len(result.output.encode()), tool_output_truncated=result.truncated,
                 model_tool_message_bytes=len(tool_message.encode()), effect=effect.status,
-                tool_message_sha256=sha256(tool_message.encode()).hexdigest())
+                tool_message_sha256=sha256(digest_message.encode()).hexdigest())
 
 
 def main():

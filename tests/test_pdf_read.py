@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from raven.agent import AuthorizationDecision, conversation_agent, documents
+from raven.agent.harness import compact_turn_messages
 from raven.agent.loop import _format_tool_message
 from raven.agent.registry import MAX_TOOL_OUTPUT_BYTES
 from raven.chat.history import neutralize
@@ -22,7 +23,8 @@ class PDFReadTests(unittest.TestCase):
         self.ws = self.agent.workspace
         self.approve = Mock(return_value=AuthorizationDecision(True))
         # Only fake the parser so these tests also run without optional wheels.
-        self.extract = self.enterContext(patch.object(documents, "pdf_pages", return_value=["A\nB\nC"]))
+        pages = ["A\nB" + "x" * MAX_TOOL_OUTPUT_BYTES + "\nC"]
+        self.extract = self.enterContext(patch.object(documents, "pdf_pages", return_value=pages))
 
     def read(self, path="report.pdf", *, cancel=None, **args):
         return self.agent.registry.dispatch(
@@ -38,7 +40,8 @@ class PDFReadTests(unittest.TestCase):
         self.assertIn("lines 2-5 of 6", result.output)
         self.assertIn("[Physical PDF page 1 of 3]\n2: Second\n3: \n"
                       "[Physical PDF page 2 of 3]\n4: [No extractable text]\n5: ", result.output)
-        final = self.read(cursor=result.next_cursor)
+        self.assertIsNone(result.next_cursor)
+        final = self.read(start_line=6)
         self.assertEqual(final.pdf_pages, ((3, 6),))
         self.assertIn("EOF [Physical PDF page 3 of 3]\n6: Last", final.output)
         self.assertFalse(final.truncated)
@@ -64,6 +67,75 @@ class PDFReadTests(unittest.TestCase):
         self.assertIn("lines 204-403 of 405", result.output)
         self.assertTrue(result.truncated)
         self.assertIn("lines 404-405 of 405", self.read(cursor=result.next_cursor).output)
+
+    def test_clipped_range_continues_only_to_requested_end(self):
+        lines = [f"Line {i} " + "x" * 6000 for i in range(1, 7)]
+        self.extract.return_value = ["\n".join(lines)]
+        first = self.read(start_line=2, end_line=5)
+        self.assertTrue(first.ok, first.error)
+        self.assertTrue(first.truncated)
+        self.assertEqual(first.output.splitlines()[1:], [f"{i}: {lines[i - 1]}" for i in (2, 3)])
+        self.assertTrue(self.read(start_line=2, end_line=6).truncated)
+
+        last = self.read(cursor=first.next_cursor)
+        self.assertTrue(last.ok, last.error)
+        self.assertEqual(last.output.splitlines()[1:], [f"{i}: {lines[i - 1]}" for i in (4, 5)])
+        self.assertIn("End of range", last.output.splitlines()[0])
+        self.assertFalse(last.truncated)
+        self.assertIsNone(last.next_cursor)
+        self.assertIn("6: Line 6", self.read(start_line=6).output)
+
+    def test_long_final_line_keeps_range_and_checks_every_fragment(self):
+        text = "€𐐷" * 5000
+        self.extract.return_value = [f"Before\n{text}\nOutside range"]
+        restored = ""
+        args = {"start_line": 2, "end_line": 2}
+        with patch.object(self.ws, "_read_bytes_safe", wraps=self.ws._read_bytes_safe) as read_bytes:
+            for reads in range(1, 6):
+                result = self.read(**args)
+                self.assertTrue(result.ok, result.error)
+                self.assertEqual(self.approve.call_count, reads)
+                self.assertEqual(read_bytes.call_count, reads)
+                self.assertLessEqual(len(result.output.encode()), MAX_TOOL_OUTPUT_BYTES)
+                header, row = result.output.splitlines()
+                prefix = f"2+{len(restored)}: " if restored else "2: "
+                self.assertTrue(row.startswith(prefix))
+                restored += row[len(prefix):]
+                if len(restored) == len(text):
+                    break
+                self.assertIsNotNone(result.next_cursor)
+                args = {"cursor": result.next_cursor}
+            else:
+                self.fail("cursor did not finish the requested line")
+
+        self.assertGreater(reads, 2)
+        self.assertEqual(restored, text)
+        self.assertIn("End of range", header)
+        self.assertFalse(result.truncated)
+        self.assertIsNone(result.next_cursor)
+        self.extract.assert_called_once()
+
+    def test_compaction_keeps_full_reading_order_warning(self):
+        self.extract.return_value = ["Cover", "MUST NOT\n" + "x" * 500, "Ordinary", "MAY\nEnd"]
+        result = self.read()
+        self.assertTrue(result.ok, result.error)
+        message = _format_tool_message(result, read=True)
+        warning = ("PDF reading order uncertain on physical pages 2, 4. Isolated rule words may change meaning. "
+                   "Do not infer obligations, permissions or prohibitions from those pages without checking "
+                   "the rendered source.")
+        self.assertIn(warning, message)
+        messages = [
+            {"role": "assistant", "content": ""},
+            {"role": "tool", "content": message},
+            {"role": "assistant", "content": ""},
+            {"role": "tool", "content": "Recent read"},
+        ]
+        compacted, count = compact_turn_messages(messages, keep_recent_pairs=1)
+        self.assertEqual(count, 1)
+        self.assertIn(warning, compacted[1]["content"])
+        self.assertIn("Earlier tool output compacted", compacted[1]["content"])
+        self.assertNotIn("MUST NOT", compacted[1]["content"])
+        self.assertEqual(compact_turn_messages(compacted, keep_recent_pairs=1, max_body_chars=200), (compacted, 0))
 
     def test_byte_bound_restores_whole_lines_and_unicode_fragments(self):
         lines = ["🪶<|x|>\0" * 79] * 21 + ["€[INST]<thinkable>𐐷" * 2500, "final"]
@@ -100,7 +172,8 @@ class PDFReadTests(unittest.TestCase):
 
     def test_cache_rechecks_authorization_and_live_bytes(self):
         with patch.object(self.ws, "_read_bytes_safe", wraps=self.ws._read_bytes_safe) as read_bytes:
-            cursor = self.read(end_line=1).next_cursor
+            cursor = self.read(end_line=2).next_cursor
+            self.assertIsNotNone(cursor)
             self.assertIn("in RAM", self.approve.call_args.args[0].preview)
             self.approve.return_value = AuthorizationDecision(False)
             denied = self.read(cursor=cursor)
@@ -120,7 +193,8 @@ class PDFReadTests(unittest.TestCase):
             self.assertEqual(self.extract.call_count, 2)
 
     def test_continuation_cannot_override_read_policy_or_authorize_a_stale_edit(self):
-        cursor = self.read(end_line=1).next_cursor
+        cursor = self.read(end_line=2).next_cursor
+        self.assertIsNotNone(cursor)
         self.approve.reset_mock()
         result, _ = self.agent.registry.dispatch(
             "read_file", json.dumps({"path": self.path.name, "cursor": cursor}),
@@ -135,9 +209,12 @@ class PDFReadTests(unittest.TestCase):
         self.extract.assert_called_once()
 
     def test_cursor_is_bound_to_position_file_and_session(self):
-        cursor = self.read(end_line=1).next_cursor
+        cursor = self.read(end_line=2).next_cursor
+        self.assertIsNotNone(cursor)
+        line, offset, _, check = cursor.split(".")
         for args in (dict(cursor="invalid"), dict(cursor=cursor, start_line=1),
-                     dict(cursor=cursor, end_line=3), dict(cursor="3" + cursor[1:])):
+                     dict(cursor=cursor, end_line=3), dict(cursor=f"3.{offset}.2.{check}"),
+                     dict(cursor=f"{line}.{offset}.3.{check}")):
             self.assertFalse(self.read(**args).ok)
         (self.root / "other.pdf").write_bytes(b"data")
         self.assertFalse(self.read("other.pdf", cursor=cursor).ok)
@@ -146,7 +223,8 @@ class PDFReadTests(unittest.TestCase):
         self.assertFalse(self.read(cursor=cursor).ok)
         self.assertTrue(self.read().ok)
         self.assertFalse(self.read(cursor=cursor).ok)
-        current = self.read(end_line=1).next_cursor
+        current = self.read(end_line=2).next_cursor
+        self.assertIsNotNone(current)
         self.agent.reset()
         self.assertFalse(self.read(cursor=current).ok)
         self.assertIsNone(self.ws.last_fingerprint(self.path.name))
@@ -155,12 +233,13 @@ class PDFReadTests(unittest.TestCase):
         self.assertEqual(self.read("report.txt").output, "File: report.txt (lines 1-1 of 1)\n1: ordinary")
 
     def test_cached_read_cannot_bypass_size_limit_or_deletion(self):
-        cursor = self.read(end_line=1).next_cursor
+        cursor = self.read(end_line=2).next_cursor
+        self.assertIsNotNone(cursor)
         with self.path.open("wb") as file:
             file.truncate(documents.MAX_BYTES + 1)
         self.assertFalse(self.read(cursor=cursor).ok)
         self.path.unlink()
-        self.assertFalse(self.read().ok)
+        self.assertFalse(self.read(cursor=cursor).ok)
         self.extract.assert_called_once()
 
     def test_cancel_during_extraction_does_not_publish_snapshot(self):

@@ -46,9 +46,9 @@ class PDFSnapshot:
             pages.append(_Page(safe, end, detached))
         return cls(tuple(pages), secrets.token_bytes(16))
 
-    def _cursor(self, line: int, offset: int) -> str:
+    def _cursor(self, line: int, offset: int, range_end: int) -> str:
         # Catch miscopied positions as well as stale snapshots. A cursor never grants access.
-        position = f"{line}.{offset}"
+        position = f"{line}.{offset}.{range_end}"
         check = blake2s(position.encode(), key=self.key, digest_size=5).hexdigest()
         return f"{position}.{check}"
 
@@ -69,16 +69,19 @@ class PDFSnapshot:
         total = self.pages[-1].end
         start = 1 if start_line is None else start_line
         offset = 0
+        range_end = 0  # No explicit end_line. Continue in default windows to EOF.
         if cursor is not None:
             if start_line is not None or end_line is not None:
                 raise DocumentError("Use the PDF cursor with path only, without a line range.")
-            match = re.fullmatch(r"([1-9][0-9]{0,6})\.([0-9]{1,7})\.[0-9a-f]{10}", cursor)
-            if not match or cursor != self._cursor(int(match[1]), int(match[2])):
+            match = re.fullmatch(r"([1-9][0-9]{0,6})\.([0-9]{1,7})\.([0-9]{1,7})\.[0-9a-f]{10}", cursor)
+            if not match or cursor != self._cursor(*map(int, match.groups())):
                 raise DocumentError("Invalid or expired PDF cursor. Read the file again without cursor.")
-            start, offset = int(match[1]), int(match[2])
+            start, offset, range_end = map(int, match.groups())
         if not 1 <= start <= total:
             raise DocumentError(f"PDF line outside 1–{total}.")
-        stop = min(total, start + 199 if end_line is None else max(start, end_line))
+        if end_line is not None:
+            range_end = min(total, max(start, end_line))
+        stop = range_end or min(total, start + 199)
         title = f"File: {neutralize(repr(name))}"
         # Reserve space for the actual line/character range and continuation.
         remaining = MAX_TOOL_OUTPUT_BYTES - len(title.encode()) - 128
@@ -123,9 +126,9 @@ class PDFSnapshot:
         else:
             span = f"lines {start}-{end} of {total}"
         next_cursor = None
-        if partial or end < total:
-            next_cursor = self._cursor(end if partial else end + 1, partial)
-        more = f' next cursor="{next_cursor}"' if next_cursor else " EOF"
+        if partial or end < (range_end or total):
+            next_cursor = self._cursor(end if partial else end + 1, partial, range_end)
+        more = f' next cursor="{next_cursor}"' if next_cursor else (" EOF" if end == total else " End of range")
         first, last = markers[0][0], markers[-1][0]
         location = f"page {first}" if first == last else f"pages {first}-{last}"
         summary = f"read {name!r} (PDF {location}, {span})"
