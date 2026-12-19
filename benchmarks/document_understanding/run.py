@@ -301,9 +301,13 @@ def experiment(running, args, docs, questions, output):
                             request = {**control.request_fields(port), **payload}
                             item = {"request": request, "bytes": len(encode_request(request))}
                             steps.append(item)
+                            step_start = time.monotonic()
                             result = _stream_completion(port, alias, payload, **kwargs)
                             item.update(input_tokens=result.input_tokens, output_tokens=result.output_tokens,
-                                        finish=result.finish)
+                                        finish=result.finish, seconds=time.monotonic() - step_start,
+                                        calls=[asdict(call) for call in result.tool_calls])
+                            print(f"{case['id']} A step {len(steps)}: {result.input_tokens} in, "
+                                  f"{result.output_tokens} out, {result.finish}", flush=True)
                             return result
 
                         try:
@@ -340,6 +344,12 @@ def experiment(running, args, docs, questions, output):
                                 if reply.finish == "stop" and reply.text.strip():
                                     history.extend(({"role": "user", "content": prompt},
                                                     {"role": "assistant", "content": neutralize(reply.text)}))
+                        except KeyboardInterrupt:
+                            partial = dict(document=info["id"], case=case["id"], arm=arm, turn=index + 1,
+                                           request_steps=steps, seconds=time.monotonic() - started,
+                                           selected_pdf_pages=selected, error="interrupted")
+                            (args.out / "interrupted.json").write_text(json.dumps(partial, ensure_ascii=False))
+                            raise
                         except (RavenError, OSError, ValueError, HTTPException, subprocess.SubprocessError) as exc:
                             error = str(exc)
                         row = dict(document=info["id"], case=case["id"], arm=arm, turn=index + 1, seconds=time.monotonic()-started,
