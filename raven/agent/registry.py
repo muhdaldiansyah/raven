@@ -306,6 +306,7 @@ class ToolRegistry:
 
         # Use the handler's actual root, never a caller-supplied grant. No filesystem probes here.
         external = False
+        bound = ""
         if spec.workspace is not None:
             workspace_root = str(spec.workspace.root)
             if "path" in args:
@@ -316,7 +317,8 @@ class ToolRegistry:
                         and isinstance(args["path"], str) and args["path"] not in question):
                     # A container-style root the model invented (/workspace/x) means this workspace.
                     # Lexical only: no probe outside the root, and access can only narrow.
-                    args["path"], target, external = str(Path(*target.parts[2:])), Path(*target.parts[2:]), False
+                    bound, target, external = args["path"], Path(*target.parts[2:]), False
+                    args["path"] = str(target)
                 if external or Path(args["path"]).parts[:1] == ("..",):
                     args["path"] = str(target)
                 elif Path(args["path"]).is_absolute():
@@ -329,7 +331,8 @@ class ToolRegistry:
 
         # Bind a missing path to the one file it unambiguously names before approval, so the person
         # approves the real target. Only where listing is already allowed, and never for writes.
-        resolved = ""
+        resolved = (f"Raven read {bound!r} as {args['path']!r} in this workspace. Use {args['path']!r}."
+                    if bound else "")
         locating = (spec.workspace is not None and not self.confirm_reads and not external
                     and isinstance(args.get("path"), str))
         if locating and spec.action_class == ActionClass.READ_ONLY:

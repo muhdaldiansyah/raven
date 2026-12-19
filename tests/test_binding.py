@@ -42,6 +42,7 @@ class PathBindingTests(unittest.TestCase):
     def test_an_invented_container_root_means_this_workspace(self):
         result, _ = self.dispatch("query_csv", path="/workspace/sales.csv")
         self.assertEqual((result.ok, result.target_path), (True, "sales.csv"))
+        self.assertIn("Use 'sales.csv'", result.guidance)
         result, effect = self.dispatch("write_file", path="/workspace/new.txt", content="x")
         self.assertFalse((self.root / "new.txt").exists())
 
