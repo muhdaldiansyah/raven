@@ -438,6 +438,8 @@ def main():
                         help="Use pdftotext -layout for one hand-selected development page in B")
     parser.add_argument("--adaptive-text", action="store_true",
                         help="Development B only, choose supporting pages and check detached modal verbs")
+    parser.add_argument("--indonesian", action="store_true",
+                        help="Use the frozen Indonesian question for a single development case")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
@@ -446,6 +448,8 @@ def main():
         parser.error("--probe requires development and a visual arm")
     if args.case and (not args.document or args.split != "development"):
         parser.error("--case requires --document and the development split")
+    if args.indonesian and not args.case:
+        parser.error("--indonesian requires a development --case")
     if args.runtime == "kapitsa" and args.projector:
         parser.error("--projector applies to llama.cpp")
     if args.adaptive_text and (args.split != "development" or args.arms != "B" or args.pages or args.poppler_layout):
@@ -492,6 +496,12 @@ def main():
                 questions[row["document"]].append({key: row[key] for key in ("id", "question")})
     if any(not cases for cases in questions.values()):
         parser.error("--case does not match the selected development document")
+    if args.indonesian:
+        with (HERE / "rewordings.tsv").open(newline="") as source:
+            matches = [q["indonesian"] for q in csv.DictReader(source, delimiter="\t") if q["id"] == args.case]
+        if len(matches) != 1:
+            parser.error("Expected one Indonesian development question for the selected case")
+        questions[args.document][0]["question"] = matches[0]
     if any(arm in args.arms for arm in "CD") and not shutil.which("pdftoppm"):
         parser.error("Install Poppler to run image arms; pdftoppm was not found")
     args.out.mkdir(parents=True)
@@ -499,6 +509,7 @@ def main():
                 "diagnostic_pages": args.pages,
                 "diagnostic_poppler_layout": args.poppler_layout,
                 "adaptive_text": args.adaptive_text,
+                "indonesian_sha256": digest(HERE / "rewordings.tsv") if args.indonesian else None,
                 "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
