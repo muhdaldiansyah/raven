@@ -124,9 +124,13 @@ def _accumulate_tool_deltas(
         idx = item.get("index")
         if type(idx) is not int or idx < 0:
             raise RavenError("Unsupported tool-call output from model server")
+        if idx != 0:
+            # One call per step. A later call is dropped unrun, and the agent loop says so.
+            if 0 not in slots:
+                raise RavenError("Unsupported multiple tool calls from model server")
+            slots[0]["dropped"] = "yes"
+            continue
         slot = slots.setdefault(idx, {"id": "", "type": "", "name": "", "arguments": ""})
-        if len(slots) > 1 or idx != 0:
-            raise RavenError("Unsupported multiple tool calls from model server")
         for field in ("id", "type"):
             val = item.get(field)
             if val is not None:

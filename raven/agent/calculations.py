@@ -11,7 +11,7 @@ from .workspace import READ_FLAGS, Workspace, WorkspaceError
 
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
-_GROUP = re.compile(rf"\( *({_REFERENCE}(?: *[+*/-] *{_REFERENCE})+) *\)")
+_PIECE = re.compile(rf" *(?:({_REFERENCE}|[0-9]+(?:\.[0-9]+)?)|([-+*/()]))")
 _TOKEN = re.compile(r"(?<![\w.])[0-9]+(?:\.[0-9]+)?(?![\w.])")
 # Conversion constants a request implies without typing them: 100 for a percentage.
 _PERCENT = re.compile(r"%|\b(?:percent\w*|persen\w*|prosen\w*)", re.I)
@@ -22,8 +22,8 @@ _CLAIM = re.compile(
     rf"(?<![\w.,])(?P<left>{_CLAIM_EXPRESSION})\s*=\s*(?P<right>{_CLAIM_NUMBER})(?![\w.,]*[0-9])\s*(?P<pct>%)?"
     rf"|(?<![\w.,])(?P<outer>{_CLAIM_NUMBER})\s*(?P<pct2>%)?(?:\s*[^\W\d]+){{0,2}}\s*\(\s*(?P<inner>{_CLAIM_EXPRESSION})\s*\)")
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
-CALCULATION_STEPS = ("Only result IDs can go in one pair of parentheses. Otherwise calculate the intermediate "
-                     "result without parentheses, then use its ID in the next call.")
+CALCULATION_STEPS = ("Write one expression: result IDs for tool values, request numbers once each, "
+                     "+ - * / and parentheses, e.g. E1 / (E1 + E2) * 100.")
 # Lex decimal tokens, including precision beyond the input limit. Skip IDs and list markers.
 _ANSWER_NUMBER = re.compile(
     r"(?m)^[ \t]*\d+[.)][ \t]+|(?<!\w)([+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
@@ -78,6 +78,42 @@ def _stated_results(text: str, known: set[Decimal]) -> set[Decimal]:
     return found
 
 
+def _parse(expression):
+    """(operands, operators, text) with nested groups as operands; None unless the syntax is exact.
+
+    Redundant parentheses are dropped. text is a group's own source, None for the whole expression."""
+    stack, pos, operand = [[[], [], 0]], 0, True
+    while pos < len(expression):
+        piece = _PIECE.match(expression, pos)
+        if piece is None:
+            return None
+        atom, symbol, pos = piece[1], piece[2], piece.end()
+        if operand and atom:
+            stack[-1][0].append(atom)
+            operand = False
+        elif operand and symbol == "(":
+            stack.append([[], [], piece.end()])
+        elif not operand and symbol in tuple("+-*/"):
+            stack[-1][1].append(symbol)
+            operand = True
+        elif not operand and symbol == ")" and len(stack) > 1:
+            atoms, operators, start = stack.pop()
+            text = expression[start:piece.start(2)].strip()
+            stack[-1][0].append((atoms, operators, text) if operators else atoms[0])
+        else:
+            return None
+    if operand or len(stack) != 1:
+        return None
+    atoms, operators, _ = stack[0]
+    while not operators and len(atoms) == 1 and not isinstance(atoms[0], str):
+        atoms, operators, _ = atoms[0]
+    return atoms, operators, None
+
+
+def _operands(node) -> list[str]:
+    return [node] if isinstance(node, str) else [n for atom in node[0] for n in _operands(atom)]
+
+
 def _evaluate(values: list[Decimal], operators: list[str], rounded: list[bool]) -> Decimal:
     total, term = Decimal(0), values[0]
     for op, n in zip(operators, values[1:], strict=True):
@@ -121,21 +157,20 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
         # Naming one result is reporting it, not an error.
         value = known[expression].value
         return ToolResult(True, value, summary=f"{expression} = {value}", references=(expression,))
-    # Validate all operands together. Spaces prevent adjacent tokens from merging into a valid ID.
-    flat = _GROUP.sub(r" \1 ", expression, count=1).strip(" ")
-    parts = re.split(r" *([+*/-]) *", flat)
-    numbers, operators = parts[::2], parts[1::2]
+    # Validate all operands together, at every depth of parentheses.
+    tree = _parse(expression)
+    numbers = _operands(tree) if tree else [n for n in re.split(r"[ ()+*/-]+", expression) if n]
     references = [n for n in numbers if re.fullmatch(_REFERENCE, n)]
     literals = [n for n in numbers if not re.fullmatch(_REFERENCE, n)]
     guidance = CALCULATION_STEPS if "(" in expression else ""
     if not references and len(operands) < 2:
-        reason = ("Use result IDs like " + ", ".join(evidence) + " instead of copying tool values."
+        reason = ("Use result IDs like " + ", ".join(list(evidence)[-8:]) + " instead of copying tool values."
                   if evidence else "Calculation requires at least two numbers in the current request.")
         return ToolResult(False, "", reason, effect_status="error", code="INAPPLICABLE",
                           guidance=guidance if evidence else "")
     grounded = (Counter(literals) <= Counter(operands) if references
                 else sorted(literals) == sorted(operands))
-    if (not 2 <= len(numbers) <= _MAX_EVIDENCE or not grounded
+    if (tree is None or not 2 <= len(numbers) <= _MAX_EVIDENCE or not grounded
             or any(not re.fullmatch(_LITERAL, n) for n in literals)):
         listed = "; ".join(f"{k} = {v.value} ({v.label})" if v.label else f"{k} = {v.value}"
                            for k, v in list(known.items())[-8:])
@@ -152,20 +187,24 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
     for path, fingerprint in sources:
         if workspace is None or not _unchanged(workspace, path, fingerprint):
             raise RavenError(f"{path} changed after it was measured. Query it again for a current value.")
-    values = [Decimal(known[n].value if n in references else n) for n in numbers]
     results, rounded = [], []
+
+    def value_of(node):
+        """Evaluate one level; each parenthesized step is recorded as a result of its own."""
+        if isinstance(node, str):
+            return Decimal(known[node].value if node in references else node)
+        atoms, operators, text = node
+        value = _evaluate([value_of(a) for a in atoms], operators, rounded)
+        if text is not None:
+            group = _operands(node)
+            results.append(Evidence(format(value, "f"), origins([n for n in group if n in references]), text))
+        return value
+
     # 440 digits hold 12 literals of 36 significant digits. Longer results are an error, never rounded.
     with localcontext(prec=440) as context:
         context.traps[Inexact] = True
         try:
-            if (group := _GROUP.search(expression)) and group[0] != expression:
-                start = len(re.findall(r"[+*/-]", expression[:group.start()]))
-                end = start + len(re.findall(_REFERENCE, group[1]))
-                intermediate = _evaluate(values[start:end], operators[start:end-1], rounded)
-                results.append(Evidence(format(intermediate, "f"), origins(numbers[start:end]), group[1]))
-                values[start:end] = [intermediate]
-                del operators[start:end-1]
-            value = format(_evaluate(values, operators, rounded), "f")
+            value = format(value_of(tree), "f")
         except Inexact:
             raise RavenError("The exact result needs more digits than the calculator keeps") from None
     shown = expression if not references else (

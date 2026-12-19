@@ -150,8 +150,9 @@ class ConversationTests(unittest.TestCase):
     def test_decimal_expressions_are_bounded_and_grounded(self):
         self.assertEqual(self.send("calculate", expression="9 - 2 * 0.13", question="9 minus 2 times 0.13",
                                    consent=None).output, "8.74")
-        for bad in ("2 * 7", "2 * 7 * 7 * 1", "2 * (7 * 7)", "2 ** 7", "2 / 7", "open('log.txt')"):
+        for bad in ("2 * 7", "2 * 7 * 7 * 1", "2 * (7 * 7", "2 ** 7", "2 / 7", "open('log.txt')"):
             self.assertFalse(self.send("calculate", expression=bad, question="2 7 7").ok, bad)
+        self.assertEqual(self.send("calculate", expression="2 * (7 * 7)", question="2 7 7").output, "98")
 
     def test_csv_composed_view_matches_independent_integer_cents(self):
         randomizer = random.Random(709)

@@ -236,7 +236,7 @@ class ResultChainingTests(unittest.TestCase):
         self.assertEqual([c.kwargs["allow_tool_calls"] for c in generate.call_args_list], [True, True, True, True])
         messages = generate.call_args.args[2]["messages"]
         error = next(m["content"] for m in messages if m["role"] == "tool" and "[Tool error" in m["content"])
-        self.assertIn("without parentheses", error)
+        self.assertIn("E1 / (E1 + E2) * 100", error)
         self.assertIn("IDs like E1", error)
         self.assertEqual([e.status for e in reply.effects], ["ok", "error", "error"])
         self.assertEqual((reply.text, reply.check_outcome), ("18437.29", "unverified"))
@@ -315,14 +315,21 @@ class ResultChainingTests(unittest.TestCase):
         for bad, question in (("E1 * 3 * 3", "times 3"), ("E1 * 7", "times 3"), ("E9 + E1", ""),
                               ("E9", ""), ("E1 / 0", "over 0"), ("e1 + 2", "plus 2"), ("E1 + 2", "add 2.0"),
                               ("(E1 + E9) * 3", "times 3"), ("(E1 + E2) * 3 * 3", "times 3"),
-                              ("(E1 + 2.6) * 3", "times 3"), ("(E1+E2)3", "times 3"),
-                              ("((E1+E2))", ""), ("(E1+E2)*(E1+E2)", ""),
+                              ("(E1 + 2.6) * 3", "times 3"), ("(E1+E2)3", "times 3"), ("E1 + (E2", ""),
+                              ("()", ""), ("(E1 +) E2", ""),
                               ("(" + "+".join(["E1"] * 12) + ")*3", "times 3")):
             with self.subTest(bad):
                 try:
                     self.assertFalse(calculate({"expression": bad}, None, question, known).ok)
                 except RavenError:
                     pass
+        # Parentheses group any part, at any depth; each group is recorded as its own result.
+        share = calculate({"expression": "(2.5 / (E1 - E2)) * 100"}, None, "as a percent of 2.5", known)
+        self.assertEqual([(e.value, e.label) for e in share.evidence],
+                         [("6.5", "E1 - E2"), ("0.384615384615", "2.5 / (E1 - E2)"),
+                          (share.output, "(2.5 / (E1 - E2)) * 100")])
+        self.assertEqual(calculate({"expression": "((E1 + E2))"}, None, "", known).output, "-1.5")
+        self.assertEqual(calculate({"expression": "(E1 - 3)"}, None, "minus 3", known).output, "-0.5")
         # One ID reports its value; division is exact or reported as a rounded quotient.
         self.assertEqual(calculate({"expression": "E1"}, None, "", known).output, "2.5")
         self.assertEqual(calculate({"expression": "E1 / E2"}, None, "", known).output, "-0.625")

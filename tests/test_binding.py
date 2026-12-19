@@ -11,6 +11,7 @@ from raven.agent.registry import Evidence
 from raven.authorization import AuthorizationDecision
 from raven.chat.table import conversational_view, read_table
 from raven.engine.stream import ToolCall, _StreamOutcome
+from raven.errors import RavenError
 
 
 def call(name, **args):
@@ -141,6 +142,40 @@ class ConversationGroundingTests(unittest.TestCase):
         for prompt in ("Jangan baca notes.txt, cukup sapa saya", 'Terjemahkan: "Baca notes.txt."'):
             reply, sent = self.sent(prompt, _StreamOutcome("Halo", "stop"))
             self.assertEqual(len(sent), 1)
+
+
+class OneCallPerStepTests(unittest.TestCase):
+    def test_a_second_parallel_call_is_dropped_unrun_and_the_model_is_told(self):
+        from raven.engine.sse import _accumulate_tool_deltas
+        slots = {}
+        _accumulate_tool_deltas(slots, [{"index": 0, "function": {"name": "read_file", "arguments": "{}"}}], 0)
+        _accumulate_tool_deltas(slots, [{"index": 1, "function": {"name": "delete_file", "arguments": "{}"}}], 0)
+        self.assertEqual((list(slots), slots[0]["name"], "dropped" in slots[0]), ([0], "read_file", True))
+        with self.assertRaises(RavenError):
+            _accumulate_tool_deltas({}, [{"index": 1, "function": {"name": "read_file"}}], 0)
+
+        root = Path(tempfile.mkdtemp()).resolve()
+        (root / "a.txt").write_text("alpha\n")
+        agent = build_agent_session(root)
+        first = _StreamOutcome("", "tool_calls", tool_calls=(ToolCall("1", "read_file", '{"path": "a.txt"}'),),
+                               dropped_calls=True)
+        with patch("raven.agent.loop._stream_completion",
+                   side_effect=[first, _StreamOutcome("alpha", "stop")]) as send:
+            reply = run_agent_turn(1, "local", "Read a.txt", agent=agent)
+        self.assertEqual([e.tool_name for e in reply.effects], ["read_file"])
+        self.assertTrue(any("only your first tool call" in m["content"] for m in send.call_args.args[2]["messages"]))
+
+    def test_a_failed_read_offers_the_existing_paths(self):
+        root = Path(tempfile.mkdtemp()).resolve()
+        for folder in ("a", "b"):
+            (root / folder).mkdir()
+            (root / folder / "dup.txt").write_text("x\n")
+        agent = build_agent_session(root)
+        with patch("raven.agent.loop._stream_completion", side_effect=[
+                call("read_file", path="dup.txt"), _StreamOutcome("Done", "stop")]):
+            reply = run_agent_turn(1, "local", "Baca dup.txt", agent=agent)
+        self.assertEqual(reply.text, "I couldn't read dup.txt. Existing similar paths: a/dup.txt, b/dup.txt. "
+                                     "Which one do you mean?")
 
 
 class StatedArithmeticTests(unittest.TestCase):

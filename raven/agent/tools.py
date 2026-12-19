@@ -113,7 +113,7 @@ def register_calculations(registry: ToolRegistry, workspace: Workspace) -> None:
         name="calculate", requires_workspace=False, action_class=ActionClass.READ_ONLY,
         description=("Combine 2 to 12 operands with + - * /. Multiplication and division come first. "
                      "Use each current request number once. Use result IDs for tool values. "
-                     "One group of result IDs can be in parentheses."),
+                     "Parentheses can group any part."),
         parameters=object_schema(["expression"], expression={"type": "string"}),
         handler=lambda args, ctx: calculate(args, ctx.cancel_event, ctx.question, ctx.evidence, workspace),
     ))

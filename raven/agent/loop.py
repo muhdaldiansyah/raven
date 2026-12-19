@@ -46,6 +46,7 @@ _REFERS = re.compile(
     r"bagi\w*|rata\w*|tertinggi|terendah|terbesar|terkecil|banding\w*)\b", re.I)
 _ARITHMETIC = re.compile(r"\b(?:add|subtract|multiply|divide|times|plus|minus|use|calculate|value|result|"
                          r"tambah\w*|kurang\w*|kali\w*|bagi\w*|hitung\w*|pakai|gunakan|nilai|hasil)\b", re.I)
+_SIMILAR = re.compile(r"Existing similar paths: ([^\n]+)")
 _BAN = re.compile(r"\b(?:do not|don['’]t|never|without|except|jangan|jgn|tanpa|kecuali)\b", re.I)
 _CONTENT = re.compile(r"\b(?:read|open|baca\w*|buka|ringkas\w*|rangkum\w*|summari[sz]e\w*|isi\w*|contents?)\b", re.I)
 
@@ -151,7 +152,8 @@ def run_agent_turn(
     if unknown and _ARITHMETIC.search(prompt):
         # A result ID is Raven's own record: answer from it without the model.
         text = (f"{', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a current result. "
-                + (f"Current results: {', '.join(agent.results)}." if agent.results else "There are no results yet."))
+                + (f"Current results: {', '.join(list(agent.results)[-8:])}." if agent.results
+                   else "There are no results yet."))
         if on_text:
             on_text(text)
         return Reply(text, "stop", check_outcome="unverified")
@@ -219,6 +221,8 @@ def run_agent_turn(
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
             continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
+            if outcome.dropped_calls and continuing and not turn.force_final:
+                turn.instruct("Raven ran only your first tool call. Make one call at a time.")
             if continuing and not turn.force_final:
                 continue
             # A refusal or clarification has its own reply. At a forced stop,
@@ -259,7 +263,7 @@ def run_agent_turn(
         status, check_outcome = turn.final_evidence(status, incomplete)
         if check_outcome == "incomplete" and (not outcome.tool_calls or text is None):
             if turn.pending_reads:
-                text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "."
+                text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "." + turn.alternatives()
                         if turn.unresolved else "I couldn't complete the requested file read.")
             elif incomplete:
                 text = "Verification left the implementation incomplete."
@@ -419,6 +423,14 @@ class _ToolTurn:
                 raise RavenError("Agent continuation exceeded the model context size")
         payload["max_tokens"] = min(limit, available)
         return payload, tokens
+
+    def alternatives(self):
+        """Raven's own list of existing paths from a failed read, so the person can choose."""
+        for effect, _ in self.unresolved.values():
+            if effect.tool_name == "read_file" and (found := _SIMILAR.search(effect.detail or "")):
+                paths = found[1].rstrip(".")
+                return f" Existing similar paths: {paths}." + (" Which one do you mean?" if "," in paths else "")
+        return ""
 
     def unread(self):
         """Files the request asks to read or summarize that no operation of this turn has read."""
