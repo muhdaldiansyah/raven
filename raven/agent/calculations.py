@@ -2,13 +2,12 @@
 from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal, Inexact, localcontext
 import json
-import os
 import re
 
 from raven.chat.table import MAX_BYTES, conversational_view, mentions, project, read_table
 from raven.errors import RavenError
 from .registry import MAX_TOOL_OUTPUT_BYTES, Evidence, ToolResult
-from .workspace import READ_FLAGS, Workspace, WorkspaceError
+from .workspace import Workspace, WorkspaceError
 
 _LITERAL = r"(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,12})?"
 _REFERENCE = r"E[1-9][0-9]{0,5}"
@@ -264,16 +263,13 @@ def _bind_values(expression, operands, known, workspace):
 
 
 def _unchanged(workspace: Workspace, path: str, fingerprint) -> bool:
-    """Compare file identity and change times as the read measured them, without reading the file again."""
+    """Equal size and timestamps can hide a same-length rewrite."""
     try:
-        fd = os.open(workspace.for_operation(path).resolve_path(path), READ_FLAGS)
+        scoped = workspace.for_operation(path)
+        raw, metadata = scoped._read_bytes_safe(scoped.resolve_path(path), MAX_BYTES)
+        return scoped._make_fingerprint(raw, metadata) == fingerprint
     except (OSError, WorkspaceError):
         return False
-    try:
-        st = os.fstat(fd)
-    finally:
-        os.close(fd)
-    return (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns, st.st_size) == fingerprint[:5]
 
 
 def query_csv(workspace: Workspace, args, cancel, question):

@@ -65,6 +65,10 @@ class PlatformTests(unittest.TestCase):
         self.assertTrue(_unchanged(self.workspace, target.name, fingerprint))
         target.write_bytes(b"amount\r\n2.5\r\n")
         self.assertFalse(_unchanged(self.workspace, target.name, fingerprint))
+        # Simulate a filesystem reporting identical metadata for both writes.
+        current = self.workspace.fingerprint(target.name)
+        same_metadata = (*current[:-1], fingerprint[-1])
+        self.assertFalse(_unchanged(self.workspace, target.name, same_metadata))
         target.unlink()
         self.assertFalse(_unchanged(self.workspace, target.name, fingerprint))
 
