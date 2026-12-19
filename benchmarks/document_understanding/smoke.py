@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import run
 from audit import HERE, manifest
+from diagnose import pagination, reference_pages, window
 from raven.engine.profiles import DEFAULT_METAL
 from raven.engine.server import Identity
 from raven.engine.stream import ToolCall, _StreamOutcome
@@ -22,7 +23,31 @@ def simulated_stream(port, alias, payload, **kwargs):
     return _StreamOutcome("Simulated reply.", "stop", 100, 10)
 
 
+def check_diagnostics():
+    lines = ["é" * 40] * 245
+
+    def read(start):
+        return window("fixture.pdf", lines, start)[1]
+
+    clipped, complete = window("fixture.pdf", lines, 1)
+    assert "lines 1-200" in clipped and len(clipped.encode()) <= 12288
+    assert 1 < max(complete) < 200
+    assert pagination("fixture.pdf", lines, read, resume=False)["missing_complete_lines"] > 0
+    assert pagination("fixture.pdf", lines, read, resume=True)["missing_complete_lines"] == 0
+    lines = ["é" * 7000]
+    try:
+        pagination("fixture.pdf", lines, read, resume=True)
+    except ValueError as exc:
+        assert "exceeds the tool budget" in str(exc)
+    else:
+        raise AssertionError("An oversized first line must stop replay")
+    pages = ["3.1. Contents", "", "", "3.1. Actual section", "Continued"]
+    selected = reference_pages(pages, "Explain Section 3.1", [2, 3, 4], disambiguate=True)
+    assert selected == [2, 4, 5]
+
+
 def main():
+    check_diagnostics()
     child = SimpleNamespace(poll=lambda: None)
     running = SimpleNamespace(connection=(1, "fixture", child, ""), profile=DEFAULT_METAL,
                               identity=Identity("Qwen3.5-4B", "llama.cpp b13368", "fixture", "conventional"))
@@ -38,6 +63,14 @@ def main():
           patch("raven.chat.turn._count_context_tokens", return_value=100)):
         args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus", pages=None, poppler_layout=False)
         run.experiment(running, args, [doc], cases, output)
+        diagnostic = StringIO()
+        args.arms, args.pages, args.poppler_layout = "B", [11], True
+        run.experiment(running, args, [doc], {"ecma404": cases["ecma404"][:1]}, diagnostic)
+        manual = json.loads(diagnostic.getvalue())
+        evidence = manual["request_steps"][0]["request"]["messages"][-1]["content"]
+        assert manual["selected_pdf_pages"] == [11] and evidence.count("[Physical PDF page ") == 1
+        assert "[Physical PDF page 11]" in evidence
+        assert "does not require that name strings be unique" in " ".join(evidence.split())
     rows = [json.loads(line) for line in output.getvalue().splitlines()]
     assert len(rows) == 8 and all(row["finish"] == "stop" for row in rows), rows
     for row in rows:
