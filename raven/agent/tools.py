@@ -31,6 +31,9 @@ class AgentSession:
         # Exact results later operations may use by ID. Freshness is checked at each use.
         self.results: dict[str, Evidence] = {}
         self._issued = 0
+        # RAM only: the last verified read-only run, and the recipes the person saved from such runs.
+        self.last_run = None
+        self.recipes = {}
 
     def remember(self, result: Evidence) -> str:
         self._issued += 1
@@ -54,6 +57,7 @@ class AgentSession:
         self.workspace.forget_reads()
         self.results.clear()
         self._issued = 0
+        self.last_run = None
 
 
 def conversation_agent(root: Path | str) -> AgentSession:

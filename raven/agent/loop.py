@@ -19,6 +19,7 @@ from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from .calculations import CALCULATION_STEPS, unsupported_numbers
 from .read_validation import read_target, requested_reads
+from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
                        ToolResult, bound_tool_output)
 from .harness import StagnationTracker, compact_turn_messages
@@ -243,6 +244,8 @@ def run_agent_turn(
                 check_outcome = "unverified"
         if text is None:
             continue
+        verified = check_outcome in ("", "passed") and not turn.unresolved and not turn.had_failures()
+        agent.last_run = record(turn.trace, prompt) if verified else None
         # Raven's status is reported beside the answer by the terminal, never as model text.
         if on_text and buffer_final:
             on_text(text)
@@ -352,6 +355,7 @@ class _ToolTurn:
         self.consumed: set[str] | None = None
         self.result_ids: set[str] = set()
         self.read_requests: set[str] = set()
+        self.trace: list[Step] = []
 
     def fit_step(self, fitted, *, first, last=False):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
@@ -386,6 +390,9 @@ class _ToolTurn:
                 raise RavenError("Agent continuation exceeded the model context size")
         payload["max_tokens"] = min(limit, available)
         return payload, tokens
+
+    def had_failures(self):
+        return any(effect.status != "ok" for effect in self.effects)
 
     def emit(self, kind, message, **operation):
         if self.on_event is not None:
@@ -575,6 +582,9 @@ class _ToolTurn:
             if result.consumed is not None:
                 self.consumed = (self.consumed or set()) | result.consumed
             keys = [self.agent.remember(item) for item in result.evidence]
+            if effect.action_class == ActionClass.READ_ONLY:
+                self.trace.append(Step(call.name, call.arguments, tuple(keys),
+                                       tuple(item.value for item in result.evidence)))
             self.result_ids.update(keys)
             self.result_ids.update(result.references)
             self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""),

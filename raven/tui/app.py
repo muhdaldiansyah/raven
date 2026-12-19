@@ -447,7 +447,7 @@ class Terminal:
             return True
         feedback = self.chat.workspace_command(line)
         if feedback is not None:
-            if head == "/workspace":
+            if head in ("/workspace", "/recipe"):
                 self.emit(_format_event("info", feedback))
             else:
                 self.notice(_sanitize(feedback), 3.5)

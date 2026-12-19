@@ -19,6 +19,7 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/status", "Show active model, limits, and session stats"),
     ("/workspace", "Grant standing reads: /workspace DIR, or revoke: /workspace off"),
     ("/web", "Check a public question or release with approval"),
+    ("/recipe", "Rerun a verified answer: /recipe save NAME, /recipe NAME VALUES"),
     *PEER_COMMANDS,
     ("/exit", "Close Raven"),
 )

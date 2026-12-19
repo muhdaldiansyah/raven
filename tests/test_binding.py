@@ -71,6 +71,38 @@ class PathBindingTests(unittest.TestCase):
                              "SELECT region FROM data")
 
 
+class RecipeTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp()).resolve()
+        (self.root / "jan.csv").write_text("region,revenue\nNorth,1200\nSouth,800\n")
+        (self.root / "feb.csv").write_text("region,revenue\nNorth,100\nSouth,300\n")
+        self.agent = build_agent_session(self.root)
+
+    def turn(self, prompt, *outcomes):
+        with patch("raven.agent.loop._stream_completion", side_effect=outcomes):
+            return run_agent_turn(1, "local", prompt, agent=self.agent)
+
+    def test_verified_read_only_run_replays_with_new_values_and_no_model(self):
+        from raven.agent import recipes
+        self.assertIn("No verified answer", recipes.save(self.agent, "share"))
+        self.turn("Revenue by region in jan.csv, North times 0.5",
+                  call("query_csv", path="jan.csv", view="SELECT region, SUM(revenue) FROM data GROUP BY region"),
+                  call("calculate", expression="E1 * 0.5"), _StreamOutcome("600", "stop"))
+        self.assertIn("replay verified", recipes.save(self.agent, "share"))
+        with patch("raven.agent.loop._stream_completion", side_effect=AssertionError):
+            report = recipes.run(self.agent, "share", ["feb.csv", "2"])
+        self.assertIn("= 100 * 2 = 200", report)
+        self.assertIn("takes 2 value(s)", recipes.run(self.agent, "share", ["feb.csv"]))
+
+    def test_unverified_or_writing_runs_are_not_recipes(self):
+        from raven.agent import recipes
+        self.turn("Total revenue in jan.csv", call("query_csv", path="jan.csv", view="SELECT SUM(revenue) FROM data"),
+                  _StreamOutcome("2500 and 7", "stop"), _StreamOutcome("2500 and 7", "stop"))
+        self.assertIsNone(self.agent.last_run)
+        self.turn("Create b.txt with hi", call("write_file", path="b.txt", content="hi"), _StreamOutcome("Done", "stop"))
+        self.assertIn("No verified answer", recipes.save(self.agent, "w"))
+
+
 class StatedArithmeticTests(unittest.TestCase):
     def test_stated_arithmetic_over_verified_numbers_is_verified(self):
         results = [Evidence("2700"), Evidence("6250")]
