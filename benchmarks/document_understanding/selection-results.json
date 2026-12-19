@@ -1,0 +1,1292 @@
+{
+  "split": "development",
+  "excluded": "scan",
+  "summary": {
+    "original": {
+      "cases": 20,
+      "baseline_hits": 15,
+      "baseline_tokens": 44970,
+      "proposed_hits": 20,
+      "proposed_tokens": 36380,
+      "losses": [],
+      "gains": [
+        "AT1",
+        "AT4",
+        "H32",
+        "H33",
+        "FR4"
+      ],
+      "misses": []
+    },
+    "english": {
+      "cases": 20,
+      "baseline_hits": 13,
+      "baseline_tokens": 43921,
+      "proposed_hits": 17,
+      "proposed_tokens": 38720,
+      "losses": [
+        "FR3"
+      ],
+      "gains": [
+        "AT3",
+        "H32",
+        "H33",
+        "H34",
+        "FR1"
+      ],
+      "misses": [
+        "AT4",
+        "H31",
+        "FR3"
+      ]
+    },
+    "indonesian": {
+      "cases": 20,
+      "baseline_hits": 13,
+      "baseline_tokens": 41047,
+      "proposed_hits": 15,
+      "proposed_tokens": 39626,
+      "losses": [],
+      "gains": [
+        "H32",
+        "H33"
+      ],
+      "misses": [
+        "NA3",
+        "AT4",
+        "JS1",
+        "FR3",
+        "FR4"
+      ]
+    }
+  },
+  "cases": {
+    "original": [
+      {
+        "case": "NA1",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1559,
+        "proposed_tokens": 1559
+      },
+      {
+        "case": "NA2",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          3
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1561,
+        "proposed_tokens": 613
+      },
+      {
+        "case": "NA3",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1569,
+        "proposed_tokens": 1569
+      },
+      {
+        "case": "NA4",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1561,
+        "proposed_tokens": 783
+      },
+      {
+        "case": "AT1",
+        "baseline": [
+          5,
+          7,
+          9
+        ],
+        "proposed": [
+          3,
+          8,
+          9
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2720,
+        "proposed_tokens": 2605
+      },
+      {
+        "case": "AT2",
+        "baseline": [
+          2,
+          3,
+          8
+        ],
+        "proposed": [
+          2,
+          3,
+          4
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2494,
+        "proposed_tokens": 2013
+      },
+      {
+        "case": "AT3",
+        "baseline": [
+          7,
+          8,
+          9
+        ],
+        "proposed": [
+          7,
+          8,
+          9
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3012,
+        "proposed_tokens": 3012
+      },
+      {
+        "case": "AT4",
+        "baseline": [
+          7,
+          9,
+          15
+        ],
+        "proposed": [
+          3,
+          4,
+          5
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2297,
+        "proposed_tokens": 1883
+      },
+      {
+        "case": "JS1",
+        "baseline": [
+          5,
+          7,
+          11
+        ],
+        "proposed": [
+          11
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1727,
+        "proposed_tokens": 527
+      },
+      {
+        "case": "JS2",
+        "baseline": [
+          5,
+          10,
+          13
+        ],
+        "proposed": [
+          10
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1660,
+        "proposed_tokens": 515
+      },
+      {
+        "case": "JS3",
+        "baseline": [
+          7,
+          9,
+          12
+        ],
+        "proposed": [
+          12
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1561,
+        "proposed_tokens": 535
+      },
+      {
+        "case": "JS4",
+        "baseline": [
+          5,
+          9,
+          11
+        ],
+        "proposed": [
+          5,
+          9,
+          11
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1921,
+        "proposed_tokens": 1921
+      },
+      {
+        "case": "H31",
+        "baseline": [
+          7,
+          8,
+          29
+        ],
+        "proposed": [
+          7,
+          8,
+          9
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [
+          7,
+          8,
+          9
+        ],
+        "withheld": [],
+        "baseline_tokens": 1883,
+        "proposed_tokens": 1971
+      },
+      {
+        "case": "H32",
+        "baseline": [
+          18,
+          21,
+          52
+        ],
+        "proposed": [
+          24,
+          35
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "symbol definition",
+        "layout": [
+          24,
+          35
+        ],
+        "withheld": [],
+        "baseline_tokens": 2300,
+        "proposed_tokens": 1463
+      },
+      {
+        "case": "H33",
+        "baseline": [
+          21,
+          23,
+          26
+        ],
+        "proposed": [
+          21,
+          32,
+          33
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [
+          21,
+          32,
+          33
+        ],
+        "withheld": [],
+        "baseline_tokens": 2039,
+        "proposed_tokens": 2026
+      },
+      {
+        "case": "H34",
+        "baseline": [
+          15,
+          21,
+          32
+        ],
+        "proposed": [
+          21
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [
+          21
+        ],
+        "withheld": [],
+        "baseline_tokens": 2217,
+        "proposed_tokens": 811
+      },
+      {
+        "case": "FR1",
+        "baseline": [
+          1,
+          2,
+          10
+        ],
+        "proposed": [
+          1,
+          2,
+          10
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3771,
+        "proposed_tokens": 3771
+      },
+      {
+        "case": "FR2",
+        "baseline": [
+          2,
+          5,
+          10
+        ],
+        "proposed": [
+          1,
+          2,
+          6
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3141,
+        "proposed_tokens": 3401
+      },
+      {
+        "case": "FR3",
+        "baseline": [
+          6,
+          7,
+          10
+        ],
+        "proposed": [
+          6,
+          7,
+          8
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3201,
+        "proposed_tokens": 2917
+      },
+      {
+        "case": "FR4",
+        "baseline": [
+          2,
+          3,
+          4
+        ],
+        "proposed": [
+          3,
+          5,
+          10
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2776,
+        "proposed_tokens": 2485
+      }
+    ],
+    "english": [
+      {
+        "case": "NA1",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1557,
+        "proposed_tokens": 1557
+      },
+      {
+        "case": "NA2",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1563,
+        "proposed_tokens": 1563
+      },
+      {
+        "case": "NA3",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1565,
+        "proposed_tokens": 1565
+      },
+      {
+        "case": "NA4",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1569,
+        "proposed_tokens": 791
+      },
+      {
+        "case": "AT1",
+        "baseline": [
+          3,
+          5,
+          8
+        ],
+        "proposed": [
+          3,
+          5,
+          8
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2351,
+        "proposed_tokens": 2351
+      },
+      {
+        "case": "AT2",
+        "baseline": [
+          3,
+          4,
+          15
+        ],
+        "proposed": [
+          3,
+          4,
+          15
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1438,
+        "proposed_tokens": 1438
+      },
+      {
+        "case": "AT3",
+        "baseline": [
+          7,
+          9,
+          10
+        ],
+        "proposed": [
+          7,
+          8,
+          9
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2917,
+        "proposed_tokens": 3013
+      },
+      {
+        "case": "AT4",
+        "baseline": [
+          2,
+          6,
+          7
+        ],
+        "proposed": [
+          3
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2665,
+        "proposed_tokens": 566
+      },
+      {
+        "case": "JS1",
+        "baseline": [
+          5,
+          9,
+          11
+        ],
+        "proposed": [
+          5,
+          9,
+          11
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1918,
+        "proposed_tokens": 1918
+      },
+      {
+        "case": "JS2",
+        "baseline": [
+          5,
+          10,
+          12
+        ],
+        "proposed": [
+          5,
+          10,
+          12
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1700,
+        "proposed_tokens": 1700
+      },
+      {
+        "case": "JS3",
+        "baseline": [
+          9,
+          10,
+          12
+        ],
+        "proposed": [
+          12
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1523,
+        "proposed_tokens": 534
+      },
+      {
+        "case": "JS4",
+        "baseline": [
+          5,
+          9,
+          12
+        ],
+        "proposed": [
+          5,
+          9,
+          15
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1938,
+        "proposed_tokens": 1612
+      },
+      {
+        "case": "H31",
+        "baseline": [
+          15,
+          29,
+          31
+        ],
+        "proposed": [
+          2,
+          3,
+          15
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "numbered reference",
+        "layout": [
+          15
+        ],
+        "withheld": [],
+        "baseline_tokens": 2027,
+        "proposed_tokens": 1515
+      },
+      {
+        "case": "H32",
+        "baseline": [
+          10,
+          28,
+          30
+        ],
+        "proposed": [
+          24,
+          35
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "symbol definition",
+        "layout": [
+          24,
+          35
+        ],
+        "withheld": [],
+        "baseline_tokens": 2355,
+        "proposed_tokens": 1458
+      },
+      {
+        "case": "H33",
+        "baseline": [
+          7,
+          10,
+          42
+        ],
+        "proposed": [
+          7,
+          32,
+          33
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "numbered reference",
+        "layout": [
+          7,
+          32,
+          33
+        ],
+        "withheld": [],
+        "baseline_tokens": 2029,
+        "proposed_tokens": 1896
+      },
+      {
+        "case": "H34",
+        "baseline": [
+          19,
+          22,
+          50
+        ],
+        "proposed": [
+          20,
+          21,
+          22
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [
+          20,
+          21,
+          22
+        ],
+        "withheld": [],
+        "baseline_tokens": 2192,
+        "proposed_tokens": 2121
+      },
+      {
+        "case": "FR1",
+        "baseline": [
+          4,
+          5,
+          7
+        ],
+        "proposed": [
+          1,
+          4,
+          10
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2660,
+        "proposed_tokens": 3452
+      },
+      {
+        "case": "FR2",
+        "baseline": [
+          1,
+          2,
+          10
+        ],
+        "proposed": [
+          1,
+          2,
+          10
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3775,
+        "proposed_tokens": 3775
+      },
+      {
+        "case": "FR3",
+        "baseline": [
+          2,
+          6,
+          7
+        ],
+        "proposed": [
+          4,
+          6,
+          8
+        ],
+        "baseline_hit": true,
+        "proposed_hit": false,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3198,
+        "proposed_tokens": 2758
+      },
+      {
+        "case": "FR4",
+        "baseline": [
+          2,
+          5,
+          7
+        ],
+        "proposed": [
+          2,
+          5,
+          10
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2981,
+        "proposed_tokens": 3137
+      }
+    ],
+    "indonesian": [
+      {
+        "case": "NA1",
+        "baseline": [
+          1,
+          2,
+          3
+        ],
+        "proposed": [
+          1,
+          2,
+          3
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1028,
+        "proposed_tokens": 1028
+      },
+      {
+        "case": "NA2",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1561,
+        "proposed_tokens": 1561
+      },
+      {
+        "case": "NA3",
+        "baseline": [
+          1,
+          2,
+          3
+        ],
+        "proposed": [
+          1,
+          2,
+          5
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1032,
+        "proposed_tokens": 1202
+      },
+      {
+        "case": "NA4",
+        "baseline": [
+          1,
+          2,
+          5
+        ],
+        "proposed": [
+          1,
+          2,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1198,
+        "proposed_tokens": 1198
+      },
+      {
+        "case": "AT1",
+        "baseline": [
+          3,
+          5,
+          12
+        ],
+        "proposed": [
+          3,
+          5,
+          6
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2422,
+        "proposed_tokens": 2115
+      },
+      {
+        "case": "AT2",
+        "baseline": [
+          1,
+          2,
+          3
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2142,
+        "proposed_tokens": 2008
+      },
+      {
+        "case": "AT3",
+        "baseline": [
+          1,
+          8,
+          12
+        ],
+        "proposed": [
+          1,
+          8,
+          9
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2997,
+        "proposed_tokens": 2891
+      },
+      {
+        "case": "AT4",
+        "baseline": [
+          1,
+          2,
+          12
+        ],
+        "proposed": [
+          1,
+          2,
+          3
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 2847,
+        "proposed_tokens": 2145
+      },
+      {
+        "case": "JS1",
+        "baseline": [
+          1,
+          3,
+          5
+        ],
+        "proposed": [
+          1,
+          3,
+          5
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1109,
+        "proposed_tokens": 1109
+      },
+      {
+        "case": "JS2",
+        "baseline": [
+          5,
+          10,
+          11
+        ],
+        "proposed": [
+          5,
+          10,
+          11
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1680,
+        "proposed_tokens": 1680
+      },
+      {
+        "case": "JS3",
+        "baseline": [
+          1,
+          3,
+          12
+        ],
+        "proposed": [
+          12
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "concentrated passage",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 703,
+        "proposed_tokens": 533
+      },
+      {
+        "case": "JS4",
+        "baseline": [
+          1,
+          5,
+          9
+        ],
+        "proposed": [
+          1,
+          5,
+          9
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 1612,
+        "proposed_tokens": 1612
+      },
+      {
+        "case": "H31",
+        "baseline": [
+          8,
+          9,
+          36
+        ],
+        "proposed": [
+          8,
+          9,
+          36
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [
+          8,
+          9,
+          36
+        ],
+        "withheld": [],
+        "baseline_tokens": 2226,
+        "proposed_tokens": 2070
+      },
+      {
+        "case": "H32",
+        "baseline": [
+          3,
+          4,
+          24
+        ],
+        "proposed": [
+          24,
+          28,
+          35
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [
+          24,
+          28,
+          35
+        ],
+        "withheld": [],
+        "baseline_tokens": 1624,
+        "proposed_tokens": 2047
+      },
+      {
+        "case": "H33",
+        "baseline": [
+          3,
+          10,
+          20
+        ],
+        "proposed": [
+          3,
+          20,
+          32
+        ],
+        "baseline_hit": false,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [
+          20,
+          32
+        ],
+        "withheld": [],
+        "baseline_tokens": 1991,
+        "proposed_tokens": 1767
+      },
+      {
+        "case": "H34",
+        "baseline": [
+          20,
+          21,
+          50
+        ],
+        "proposed": [
+          20,
+          21,
+          32
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [
+          20,
+          21,
+          32
+        ],
+        "withheld": [],
+        "baseline_tokens": 2285,
+        "proposed_tokens": 2070
+      },
+      {
+        "case": "FR1",
+        "baseline": [
+          1,
+          2,
+          3
+        ],
+        "proposed": [
+          1,
+          2,
+          3
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3110,
+        "proposed_tokens": 3110
+      },
+      {
+        "case": "FR2",
+        "baseline": [
+          1,
+          2,
+          5
+        ],
+        "proposed": [
+          1,
+          2,
+          5
+        ],
+        "baseline_hit": true,
+        "proposed_hit": true,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3179,
+        "proposed_tokens": 3179
+      },
+      {
+        "case": "FR3",
+        "baseline": [
+          1,
+          2,
+          5
+        ],
+        "proposed": [
+          1,
+          2,
+          5
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3180,
+        "proposed_tokens": 3180
+      },
+      {
+        "case": "FR4",
+        "baseline": [
+          1,
+          2,
+          3
+        ],
+        "proposed": [
+          1,
+          2,
+          3
+        ],
+        "baseline_hit": false,
+        "proposed_hit": false,
+        "reason": "multiple passages",
+        "layout": [],
+        "withheld": [],
+        "baseline_tokens": 3121,
+        "proposed_tokens": 3121
+      }
+    ]
+  },
+  "checkpoint": "GGUF Qwen3.5-4B-Q4_K_M.gguf",
+  "runtime": "llama.cpp b13041"
+}
