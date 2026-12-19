@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "id": "treaty-116-1",
+      "split": "development",
+      "kind": "legal",
+      "title": "North Macedonia NATO Accession Protocol",
+      "url": "https://www.govinfo.gov/content/pkg/CDOC-116tdoc1/pdf/CDOC-116tdoc1.pdf",
+      "pages": 15,
+      "bytes": 472559,
+      "sha256": "a926859c8245adf50a1ae055a8e3879d78f213978cdd4e87fa3c6280c7ad0fbf"
+    },
+    {
+      "id": "treaty-118-1",
+      "split": "held-out",
+      "kind": "legal",
+      "title": "US–Cuba and US–Mexico Maritime Boundary Treaties",
+      "url": "https://www.govinfo.gov/content/pkg/CDOC-118tdoc1/pdf/CDOC-118tdoc1.pdf",
+      "pages": 19,
+      "bytes": 715467,
+      "sha256": "cdbe590854d37bccf11882bacc191ffe0e8e437057e53046639676b60965d5f0"
+    },
+    {
+      "id": "transformer",
+      "split": "development",
+      "kind": "paper",
+      "title": "Attention Is All You Need (v7)",
+      "url": "https://arxiv.org/pdf/1706.03762v7",
+      "pages": 15,
+      "bytes": 2215244,
+      "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    },
+    {
+      "id": "resnet",
+      "split": "held-out",
+      "kind": "paper",
+      "title": "Deep Residual Learning for Image Recognition (v1)",
+      "url": "https://arxiv.org/pdf/1512.03385v1",
+      "pages": 12,
+      "bytes": 819383,
+      "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+    },
+    {
+      "id": "ecma404",
+      "split": "development",
+      "kind": "technical",
+      "title": "ECMA-404, second edition",
+      "url": "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf",
+      "pages": 16,
+      "bytes": 639695,
+      "sha256": "760a6f77c38172f4de333412292eaed092f33852592ca0cce9b7535a6e415fcf"
+    },
+    {
+      "id": "http3",
+      "split": "development",
+      "kind": "technical",
+      "title": "RFC 9114, HTTP/3",
+      "url": "https://www.rfc-editor.org/rfc/rfc9114.pdf",
+      "pages": 57,
+      "bytes": 1186221,
+      "sha256": "ecc538dc3d8e9cb3f8d73c3c10189f91bdc7b81f80c570ce658760e5d6f5db84"
+    },
+    {
+      "id": "fed2024",
+      "split": "development",
+      "kind": "financial",
+      "title": "Federal Reserve H.4.1, December 19, 2024",
+      "url": "https://www.federalreserve.gov/releases/h41/20241219/h41.pdf",
+      "pages": 11,
+      "bytes": 192645,
+      "sha256": "da9e54e789a38c133a596e3153f823592f415a276aa084895471a175a37bed58"
+    },
+    {
+      "id": "brk2024",
+      "split": "held-out",
+      "kind": "financial",
+      "title": "Berkshire Hathaway full-year 2024 earnings release",
+      "url": "https://www.berkshirehathaway.com/news/feb2225.pdf",
+      "pages": 2,
+      "bytes": 176453,
+      "sha256": "b5e7df5631ad6658e64f4f1d110b685d149be526d51f6c48b1e26416f4db8d52"
+    },
+    {
+      "id": "104-10004-10143",
+      "split": "development",
+      "kind": "scan",
+      "title": "NARA memorandum, 1 June 1964",
+      "url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10004-10143.pdf",
+      "pages": 2,
+      "bytes": 415346,
+      "sha256": "6998a39c4cc2f537750edbbc49cd0dee1457ba0f3695c9c7a61985d441499b39"
+    },
+    {
+      "id": "104-10003-10041",
+      "split": "held-out",
+      "kind": "scan",
+      "title": "NARA routing and record sheet, 26 March 1964",
+      "url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10003-10041.pdf",
+      "pages": 1,
+      "bytes": 59643,
+      "sha256": "c3c7e7b44e6f65e08d4e73950b74428f40d26e7ead49e945f003f6b8f0903e48"
+    }
+  ]
+}

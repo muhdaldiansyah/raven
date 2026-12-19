@@ -1,0 +1,3 @@
+# Live transcripts can contain extracted text and model replies.
+/corpus/
+/runs/
