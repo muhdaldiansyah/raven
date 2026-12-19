@@ -184,7 +184,10 @@ def conversational_view(table: Table, path: str, view: str) -> str:
     """
     fields, _, tail = view.strip().removesuffix(";").partition(" FROM ")
     source, _, clauses = tail.partition(" ")
-    if not source or source not in {"data", Path(path).stem, Path(path).name} or not fields.startswith("SELECT "):
+    # The model often names the file it was given: data, revenue, revenue.csv, data/revenue.csv or `revenue.csv`.
+    source = source.strip("`'\"[]")
+    if (not source or (source != "data" and Path(source).name not in {Path(path).stem, Path(path).name})
+            or not fields.startswith("SELECT ")):
         raise RavenError("Use SELECT fields FROM data")
     selected, aliases = [], {}
     for field in (table.names if fields == "SELECT *" else fields[7:].split(", ")):

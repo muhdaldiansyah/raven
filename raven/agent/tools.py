@@ -31,6 +31,9 @@ class AgentSession:
         # Exact results later operations may use by ID. Freshness is checked at each use.
         self.results: dict[str, Evidence] = {}
         self._issued = 0
+        # RAM only: the last verified read-only run, and the recipes the person saved from such runs.
+        self.last_run = None
+        self.recipes = {}
 
     def remember(self, result: Evidence) -> str:
         self._issued += 1
@@ -54,6 +57,7 @@ class AgentSession:
         self.workspace.forget_reads()
         self.results.clear()
         self._issued = 0
+        self.last_run = None
 
 
 def conversation_agent(root: Path | str) -> AgentSession:
@@ -107,9 +111,9 @@ def _agent_instructions(agent: AgentSession) -> str:
 def register_calculations(registry: ToolRegistry, workspace: Workspace) -> None:
     registry.register(ToolSpec(
         name="calculate", requires_workspace=False, action_class=ActionClass.READ_ONLY,
-        description=("Combine 2 to 12 operands with + - * only. Multiplication comes first. "
+        description=("Combine 2 to 12 operands with + - * /. Multiplication and division come first. "
                      "Use each current request number once. Use result IDs for tool values. "
-                     "One group of result IDs can be in parentheses."),
+                     "Parentheses can group any part."),
         parameters=object_schema(["expression"], expression={"type": "string"}),
         handler=lambda args, ctx: calculate(args, ctx.cancel_event, ctx.question, ctx.evidence, workspace),
     ))

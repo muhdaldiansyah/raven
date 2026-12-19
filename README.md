@@ -121,6 +121,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | `/status` | Model, runtime, mode, checkpoint, decoding and reasoning, context use, limits and active tools |
 | `/workspace DIR` | Grant standing reads in `DIR` · `/workspace` alone shows tools and scope |
 | `/workspace off` | Revoke standing reads and return to the launch directory |
+| `/recipe save NAME` · `/recipe NAME VALUES` | Keep the read-only steps of the last verified answer, then rerun them with new numbers or files without the model |
 | `/reset` | Start a new conversation |
 | `/memory` | Memory controls; off until `/memory on` or `/memory project` |
 | `/web QUESTION` | Approved public lookup |

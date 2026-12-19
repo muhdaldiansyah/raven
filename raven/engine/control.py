@@ -18,6 +18,11 @@ _REPLY_BYTES = 131_072
 _KAPITSA: dict[int, tuple[str, dict]] = {}
 
 
+def enforces_grammar(port: int) -> bool:
+    """GBNF constrains output on llama-server. Kapitsa 0.2.45 accepts the field and ignores it (X1 probes)."""
+    return port not in _KAPITSA
+
+
 def request_fields(port: int) -> dict:
     entry = _KAPITSA.get(port)
     return dict(entry[1]) if entry else {}

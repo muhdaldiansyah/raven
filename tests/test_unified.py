@@ -150,8 +150,9 @@ class ConversationTests(unittest.TestCase):
     def test_decimal_expressions_are_bounded_and_grounded(self):
         self.assertEqual(self.send("calculate", expression="9 - 2 * 0.13", question="9 minus 2 times 0.13",
                                    consent=None).output, "8.74")
-        for bad in ("2 * 7", "2 * 7 * 7 * 1", "2 * (7 * 7)", "2 ** 7", "2 / 7", "open('log.txt')"):
+        for bad in ("2 * 7", "2 * 7 * 7 * 1", "2 * (7 * 7", "2 ** 7", "2 / 7", "open('log.txt')"):
             self.assertFalse(self.send("calculate", expression=bad, question="2 7 7").ok, bad)
+        self.assertEqual(self.send("calculate", expression="2 * (7 * 7)", question="2 7 7").output, "98")
 
     def test_csv_composed_view_matches_independent_integer_cents(self):
         randomizer = random.Random(709)
@@ -249,8 +250,11 @@ class ConversationTests(unittest.TestCase):
                     probe, second, _StreamOutcome("Done", "stop")]) as send:
                 reply = run_agent_turn(1, "alias", "Total weight", agent=self.agent, on_authorize=approve)
             payload = send.call_args.args[2]
-            self.assertIn("both path and view", payload["messages"][-3]["content"])
-            self.assertEqual(payload["tool_choice"], "none" if second is probe else "auto")
+            tool = [m for m in payload["messages"] if m["role"] == "tool"][0]
+            self.assertIn("both path and view", tool["content"])
+            # A forced report keeps the cached tools prefix; the instruction stops further calls.
+            self.assertEqual(payload["tool_choice"], "auto")
+            self.assertEqual("Stop calling tools" in payload["messages"][-1]["content"], second is probe)
             if second is compute:
                 self.assertIn('"8"', reply.observations[-1])
             self.assertEqual(reply.tool_steps, 2)

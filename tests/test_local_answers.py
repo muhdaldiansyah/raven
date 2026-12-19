@@ -190,6 +190,20 @@ class RequestTests(unittest.TestCase):
         with self.assertRaises(KeyboardInterrupt):
             self.ask(event=event)
 
+    def test_runtimes_that_ignore_grammar_get_a_schema_or_a_validated_line(self):
+        from raven.chat.transform import edit_answer
+        self.count.return_value = 1000
+        with patch.dict("raven.engine.control._KAPITSA", {1: ("test", {})}):
+            self.stream.return_value = _StreamOutcome('\n  \r[["old","new"]]', "stop")
+            self.assertEqual(edit_answer(1, "test", "fix", b"old", capacity=8192, max_tokens=512,
+                                         timeout_seconds=10), ("new", 1))
+            sent = self.stream.call_args.args[2]
+            self.assertNotIn("grammar", sent)
+            self.assertEqual(sent["response_format"]["type"], "json_schema")
+            self.stream.return_value = _StreamOutcome("```sql\nSELECT SUM(sec) FROM data\n```", "stop")
+            table_answer(1, "test", "sum", self.data, capacity=8192, max_tokens=512, timeout_seconds=10)
+            self.assertNotIn("grammar", self.stream.call_args.args[2])
+
     def test_transform_budgets_include_grammar_and_exact_output_reservation(self):
         from raven.chat.transform import edit_answer
         for edit in (False, True):

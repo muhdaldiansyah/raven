@@ -5,6 +5,7 @@ from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 import json
+import os
 from pathlib import Path
 import threading
 from typing import TYPE_CHECKING
@@ -61,6 +62,7 @@ class ToolResult:
     consumed: frozenset[str] | None = None  # request numbers this checked operation used
     references: tuple[str, ...] = ()  # result IDs this operation actually used
     group_rows: tuple[dict, ...] = ()  # one numeric total per row, in evidence order
+    arguments: str = ""  # JSON arguments as executed after Raven's binding (paths, result IDs)
     pdf_pages: tuple[tuple[int, int], ...] = ()  # (physical page, first visible line) in this window
     next_cursor: str | None = None
 
@@ -230,6 +232,7 @@ class ToolRegistry:
 
     def __init__(self, *, confirm_reads: bool = False) -> None:
         self.confirm_reads = confirm_reads
+        self.bound: dict[str, str] = {}  # invented /workspace/ paths whose read Raven bound, to the file read
         self._tools: dict[str, ToolSpec] = {}
 
     def register(self, spec: ToolSpec) -> None:
@@ -305,11 +308,25 @@ class ToolRegistry:
 
         # Use the handler's actual root, never a caller-supplied grant. No filesystem probes here.
         external = False
+        bound = ""
         if spec.workspace is not None:
             workspace_root = str(spec.workspace.root)
             if "path" in args:
                 target = read_target(args["path"], workspace_root)
                 external = target.is_absolute()
+                if (external and target.parts[1:2] == ("workspace",) and len(target.parts) > 2
+                        and spec.action_class == ActionClass.READ_ONLY and not self.confirm_reads
+                        and isinstance(args["path"], str) and args["path"] not in question):
+                    # A container-style root the model invented (/workspace/x) means this workspace.
+                    # Lexical only: no probe outside the root, and access can only narrow.
+                    bound, target, external = args["path"], Path(*target.parts[2:]), False
+                    args["path"] = str(target)
+                    if len(self.bound) < 64:
+                        self.bound[bound] = args["path"]
+                elif external and self.bound.get(args["path"]) and args["path"] not in question:
+                    # The exact path whose read Raven bound names the file that was read. Approval shows it.
+                    bound, args["path"] = args["path"], self.bound[args["path"]]
+                    target, external = Path(args["path"]), False
                 if external or Path(args["path"]).parts[:1] == ("..",):
                     args["path"] = str(target)
                 elif Path(args["path"]).is_absolute():
@@ -319,6 +336,18 @@ class ToolRegistry:
             verdict, reason = assess_read(question, args["path"], workspace_root, untrusted)
             if verdict is not ReadDecision.PASS:
                 return _record(*_read_stop(verdict, reason, args["path"], workspace_root))
+
+        # Bind a missing path to the one file it unambiguously names before approval, so the person
+        # approves the real target. Only where listing is already allowed, and never for writes.
+        resolved = (f"Raven took {bound!r} as {args['path']!r} in this workspace. Use {args['path']!r}."
+                    if bound else "")
+        locating = (spec.workspace is not None and not self.confirm_reads and not external
+                    and isinstance(args.get("path"), str))
+        if locating and spec.action_class == ActionClass.READ_ONLY:
+            located, _ = spec.workspace.locate(args["path"], cancel_event)
+            if located is not None:
+                resolved = f"Raven resolved {args['path']!r} to the existing {located!r}. Use that path."
+                args["path"] = located
 
         if spec.describe_action is not None:
             summary, action_class, preview = spec.describe_action(args)
@@ -369,15 +398,39 @@ class ToolRegistry:
             raise
         except Exception as exc:
             msg = f"Tool execution error: {exc}"
+            if locating and str(exc).startswith("Path does not exist"):
+                msg = msg.rstrip(".") + _alternatives(spec.workspace, args["path"], cancel_event)
             res = ToolResult(ok=False, output="", error=msg, action_class=action_class,
                              effect_status="error", summary=summary)
             return _record(res, EffectRecord(name, action_class, summary, "error", msg))
 
+        if result.ok and not result.arguments:
+            result = replace(result, arguments=json.dumps(args))
+        if resolved:
+            result = replace(result, guidance=f"{resolved} {result.guidance}".strip())
+        elif locating and not result.ok and result.error.startswith(("Path does not exist", "FILE_NOT_FOUND")):
+            result = replace(result, error=result.error.rstrip(".") + _alternatives(spec.workspace, args["path"], cancel_event))
         final = _bounded_result(result, action_class, summary)
         return _record(final, EffectRecord(
             name, final.action_class, final.summary, final.effect_status,
             final.error if not final.ok else "", final.target_path, final.exit_code,
         ))
+
+
+def _alternatives(workspace, path, cancel_event) -> str:
+    """Valid targets instead of a bare 'does not exist': the model can correct without listing."""
+    located, candidates = workspace.locate(path, cancel_event)
+    candidates = (located,) if located else candidates
+    if candidates:
+        return ". Existing similar paths: " + ", ".join(candidates)
+    try:
+        top = sorted(os.listdir(workspace.root))[:40]
+    except OSError:
+        return ""
+    from .workspace import _is_secret_path
+    shown = [n + ("/" if (workspace.root / n).is_dir() else "") for n in top
+             if not n.startswith(".") and not _is_secret_path(Path(n))][:12]
+    return (". No file with that name in the workspace. Top level: " + ", ".join(shown)) if shown else ""
 
 
 def _read_stop(verdict: ReadDecision, reason="", path="", root="") -> tuple[ToolResult, EffectRecord]:

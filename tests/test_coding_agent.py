@@ -550,7 +550,8 @@ class AgentLoopAndContextV2Tests(unittest.TestCase):
                 on_authorize=lambda _r: AuthorizationDecision(True),
             )
 
-        self.assertEqual(allow_flags, [True, True, False])
+        # The report keeps tools first; another proposal then falls back to a report without tools.
+        self.assertEqual(allow_flags, [True, True, True, False])
         self.assertEqual(reply.text, "Stopped after repeated truncation.")
 
     def test_non_consecutive_truncations_reset_after_successful_tool_call(self) -> None:

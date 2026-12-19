@@ -2,6 +2,7 @@
 from functools import partial
 import threading
 
+from raven.agent import recipes
 from raven.agent import ActionClass, build_agent_session, conversation_agent, format_committed_reply, run_agent_turn
 from raven.chat.session import ConversationSession
 from raven.chat.compaction_runtime import compact_context
@@ -58,6 +59,8 @@ class InteractiveSession:
                     "Use /reset to clear it.")
         if command == "/workspace":
             return self.tools_status()
+        if command == "/recipe" or command.startswith("/recipe "):
+            return self.recipe_command(line.split()[1:])
         if command.startswith("/workspace "):
             if self.manager and self.manager.runtime and self.manager.capabilities.tools_unsupported:
                 return UNSUPPORTED_TOOLS
@@ -70,6 +73,16 @@ class InteractiveSession:
             self.prepare()
             return f"Workspace set to: {self.agent.workspace.root}\n{STANDING_READS}"
         return None
+
+    def recipe_command(self, words):
+        """Save the last verified read-only run, list recipes, or replay one without the model."""
+        if self.agent is None or self.agent.registry.confirm_reads:
+            return "Recipes replay standing reads. Grant them first with /workspace DIR."
+        if not words:
+            return recipes.listing(self.agent)
+        if words[0] == "save" and len(words) == 2:
+            return recipes.save(self.agent, words[1])
+        return recipes.run(self.agent, words[0], words[1:])
 
     def tools_status(self):
         """Authoritative tool scope for /status and /workspace. No model call."""
