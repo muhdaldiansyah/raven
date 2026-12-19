@@ -36,10 +36,17 @@ def main():
           patch.object(run, "count_input", return_value=100),
           patch.object(run.control, "_runtime_capabilities", return_value=cap),
           patch("raven.chat.turn._count_context_tokens", return_value=100)):
-        args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus")
+        args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus", pages=None)
         run.experiment(running, args, [doc], cases, output)
     rows = [json.loads(line) for line in output.getvalue().splitlines()]
     assert len(rows) == 8 and all(row["finish"] == "stop" for row in rows), rows
+    for row in rows:
+        if row["arm"] == "A":
+            initial, continuation = row["request_steps"]
+            assert initial["request"]["messages"][-1]["role"] == "user"
+            assert continuation["request"]["messages"][-1]["role"] == "tool"
+            for step in row["request_steps"]:
+                assert step["bytes"] == len(run.encode_request(step["request"]))
     assert any("untrusted workspace data" in message["content"] for row in rows if row["arm"] == "A"
                for step in row["request_steps"] for message in step["request"]["messages"] if message["role"] == "tool")
     for turn in (1, 2):

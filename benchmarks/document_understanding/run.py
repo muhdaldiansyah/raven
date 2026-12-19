@@ -227,7 +227,7 @@ def cancel_probe(running, source):
     try:
         try:
             _stream_completion(port, alias, payload, child_poll=child.poll, on_text=stop_after_text,
-                               cancel_event=cancel, timeout_seconds=90, request_bytes=MAX_REQUEST)
+                               cancel_event=cancel, timeout_seconds=running.profile.turn_seconds, request_bytes=MAX_REQUEST)
             result["cancelled"] = False
         except KeyboardInterrupt:
             if partial_at is None:
@@ -299,6 +299,8 @@ def experiment(running, args, docs, questions, output):
 
                         def traced(port, alias, payload, **kwargs):
                             request = {**control.request_fields(port), **payload}
+                            # The agent appends later calls to this same list after dispatch.
+                            request["messages"] = list(request["messages"])
                             item = {"request": request, "bytes": len(encode_request(request))}
                             steps.append(item)
                             step_start = time.monotonic()
@@ -327,6 +329,8 @@ def experiment(running, args, docs, questions, output):
                                         session.discard(state)
                             else:
                                 selected = document.select(case["question"])
+                                if args.pages:
+                                    selected = args.pages
                                 content = document.parts(selected, arm, prompt)
                                 payload = {"model": alias, "stream": True, "stream_options": {"include_usage": True},
                                            "max_tokens": MAX_OUTPUT, "temperature": 0, "seed": 271828, "n": 1,
@@ -379,6 +383,8 @@ def main():
     parser.add_argument("--arms", default=ARMS)
     parser.add_argument("--document", help="One benchmark document ID for a smoke run")
     parser.add_argument("--case", help="One question ID from the selected development document for a smoke run")
+    parser.add_argument("--pages", type=int, nargs="+",
+                        help="Diagnostic B/C/D only, supply physical pages for one development case")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
@@ -408,6 +414,12 @@ def main():
     docs = [doc for doc in manifest() if doc["split"] == args.split and args.document in (None, doc["id"])]
     if not docs:
         parser.error("--document does not match the chosen split")
+    if args.pages:
+        if not args.case or "A" in args.arms:
+            parser.error("--pages requires a single development --case and only B/C/D")
+        if (args.pages != sorted(set(args.pages)) or len(args.pages) > PAGE_COUNT
+                or args.pages[0] < 1 or args.pages[-1] > docs[0]["pages"]):
+            parser.error(f"Use 1 to {PAGE_COUNT} distinct, valid physical pages in ascending order")
     for doc in docs:
         checked_pdf(args.corpus, doc)
     cases = HERE / (args.split + ".tsv")
@@ -422,6 +434,7 @@ def main():
         parser.error("Install Poppler to run image arms; pdftoppm was not found")
     args.out.mkdir(parents=True)
     metadata = {"split": args.split, "arms": args.arms, "documents": [doc["id"] for doc in docs],
+                "diagnostic_pages": args.pages,
                 "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
