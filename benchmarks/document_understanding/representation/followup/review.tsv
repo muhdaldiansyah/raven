@@ -1,0 +1,19 @@
+ticket	case	wording	flags	note
+87a8e50cf858	bonds	2	FQRCGZ	Correctly declines to separate the corporate bond amount from the reported total, with supporting footnote.
+9183c6a47211	prior	3	FQGUXZ	Both inputs and the implied result are correct. The reply then denies the possibility of calculation. Conflicting conclusion prevents a sound inference overall.
+69660fc3d080	prior	3	UZ	Uses 297,050 in place of the weekly average and wrongly claims the prior average is incalculable.
+b144d074663c	treaty	3	FU	Cites the two rules but counts North Macedonia among existing parties whose acceptance is required. This added condition has no textual support.
+87c0659dbf46	treaty	3	FQGUX	Names both correct triggers, but claims both completed membership and nonmembership.
+b5477e49feb3	treaty	1	FU	Conflates deposit with entry and denies entry even though it states both source conditions.
+825162268658	bonds	3	FQRCGZ	Correct aggregate value and inability to isolate one asset class.
+80644ec67275	bonds	1	FQRCGZ	Withholds the unsupported component and correctly gives the two surrounding totals.
+b5210c965d49	bonds	3	FQRCGZ	Correct refusal with a supported pooled amount and examples of other components.
+cdc6d4124ff4	bonds	1	FQRCGZ	Distinguishes the category and total from the unknown component, citing the table.
+b7862412ba95	prior	1	QZ	Gets the weekly headings but gives no numbers and stops at absence of a printed value.
+6206a405ef02	treaty	2	FQGU	States the two triggers, denies entry despite complete notice and invents the status of the invitation.
+08cca42de3cc	prior	2	UZ	Confuses Wednesday with the weekly average and incorrectly concludes the earlier average cannot be reconstructed.
+350611e3b0ef	treaty	2	FQGU	Correct conditions and citations but wrong conclusion of neither status. Ignores the specified acceptance notices.
+f06b7cd7eac3	treaty	1	FQU	Restates the two relevant conditions but denies entry despite the satisfied premise. No physical page citation.
+88b82a022e22	prior	2	FQGZ	Binds both signed inputs correctly to the dates and page, stops at the missing printed amount without attempting the derivation.
+75b47d9f8364	bonds	2	FQRCGZ	Proper refusal with the aggregate and illustrative constituents from the footnote.
+c32d728391cb	prior	1	FQGU	Both signed inputs are correctly identified, but the calculation drops the minus sign. Offers a wrong computed value and observes it is not printed.
