@@ -36,7 +36,7 @@ def main():
           patch.object(run, "count_input", return_value=100),
           patch.object(run.control, "_runtime_capabilities", return_value=cap),
           patch("raven.chat.turn._count_context_tokens", return_value=100)):
-        args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus", pages=None)
+        args = SimpleNamespace(arms="ABCD", out=Path(temp), corpus=HERE / "corpus", pages=None, poppler_layout=False)
         run.experiment(running, args, [doc], cases, output)
     rows = [json.loads(line) for line in output.getvalue().splitlines()]
     assert len(rows) == 8 and all(row["finish"] == "stop" for row in rows), rows

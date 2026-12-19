@@ -1,5 +1,7 @@
 """Development-only evidence availability checks. No inference or held-out data."""
+import argparse
 import csv
+from functools import lru_cache
 from io import BytesIO
 import json
 import re
@@ -8,9 +10,8 @@ import unicodedata
 
 import run
 from audit import HERE, checked_pdf, extract_pages, manifest
-from raven.agent import documents
+from raven.agent import conversation_agent, documents
 from raven.agent.registry import bound_tool_output
-from raven.agent.tools import build_agent_session
 from raven.chat.history import neutralize
 
 # Frozen line anchors for pypdf 7.4. These identify specific passages, not every
@@ -44,16 +45,26 @@ def reference_pages(pages, question, original, *, disambiguate):
     return sorted(ranked[:run.PAGE_COUNT])
 
 
-def first_read(path, lines):
-    agent = build_agent_session(path.parent)
-    result, _ = agent.registry.dispatch("read_file", json.dumps({"path": path.name}),
-                                        question=f"Read {path.name}", workspace_root=str(path.parent))
-    if not result.ok:
-        raise RuntimeError(result.error)
-    expected, complete = window(path.name, lines, 1)
-    if result.output != expected:
-        raise ValueError(f"First read differs from the line replay for {path.name}")
-    return complete
+def verified_windows(path, lines, verify_reads):
+    agent = conversation_agent(path.parent)
+
+    @lru_cache(maxsize=None)
+    def read(start):
+        expected, complete = window(path.name, lines, start)
+        if verify_reads or start == 1:
+            args = {"path": path.name}
+            if start != 1:
+                args.update(start_line=start, end_line=start + 199)
+            result, _ = agent.registry.dispatch(
+                "read_file", json.dumps(args), authorizer=run.read_policy(path.name),
+                question=f"Read {path.name}", workspace_root=str(path.parent))
+            if not result.ok:
+                raise RuntimeError(result.error)
+            if result.output != expected:
+                raise ValueError(f"Read differs from the line replay for {path.name} at {start}")
+        return complete
+
+    return read
 
 
 def window(name, lines, start):
@@ -70,11 +81,11 @@ def window(name, lines, start):
     return clipped, complete
 
 
-def pagination(name, lines, *, resume):
+def pagination(name, lines, read, *, resume):
     """Count missing complete lines under two possible continuation strategies."""
     start, reads, covered = 1, 0, set()
     while start <= len(lines):
-        _, complete = window(name, lines, start)
+        complete = read(start)
         if not complete:
             raise ValueError(f"{name} line {start} exceeds the tool budget")
         covered.update(complete)
@@ -110,6 +121,10 @@ def compare_order(path, pages):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-reads", action="store_true",
+                        help="Check every distinct window against authorized Raven read_file calls")
+    args = parser.parse_args()
     with (HERE / "development.tsv").open(newline="") as source:
         cases = list(csv.DictReader(source, delimiter="\t"))
     if set(ANCHORS) != {case["id"] for case in cases}:
@@ -121,13 +136,14 @@ def main():
         path = checked_pdf(HERE / "corpus", doc)
         pages = extract_pages(path.read_bytes())
         lines = "\n\n".join(text.rstrip() or "[No extractable text]" for text in pages).splitlines()
-        available = first_read(path, lines)
+        read = verified_windows(path, lines, args.verify_reads)
+        available = read(1)
         if any(len(page.encode()) > run.PAGE_TEXT_BYTES for page in pages):
             raise ValueError("Page-level analysis requires checking text clipping for oversized pages")
         report["documents"][doc["id"]] = dict(pages=len(pages), lines=len(lines),
                                                last_complete_line=max(available, default=0),
-                                               fixed_stride=pagination(path.name, lines, resume=False),
-                                               complete_lines=pagination(path.name, lines, resume=True))
+                                               fixed_stride=pagination(path.name, lines, read, resume=False),
+                                               complete_lines=pagination(path.name, lines, read, resume=True))
         if doc["id"] == "http3":
             report["rfc_reading_order"] = compare_order(path, pages)
         for case in cases:

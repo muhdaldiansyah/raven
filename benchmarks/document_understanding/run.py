@@ -71,6 +71,16 @@ def raster(pdf, number):
     return result.stdout
 
 
+def poppler_page(data, number):
+    """Independent reading-order check for one hand-selected public benchmark page."""
+    result = subprocess.run(["pdftotext", "-layout", "-f", str(number), "-l", str(number), "-", "-"],
+                            input=data, capture_output=True, check=True, timeout=30)
+    text = result.stdout.decode().rstrip("\f")
+    if "\f" in text or len(text.encode()) > PAGE_TEXT_BYTES:
+        raise ValueError("Expected one complete page within the text budget")
+    return text
+
+
 class Document:
     def __init__(self, pdf):
         self.path = pdf
@@ -331,6 +341,9 @@ def experiment(running, args, docs, questions, output):
                                 selected = document.select(case["question"])
                                 if args.pages:
                                     selected = args.pages
+                                if args.poppler_layout:
+                                    number = selected[0]
+                                    document.pages[number - 1] = poppler_page(path.read_bytes(), number)
                                 content = document.parts(selected, arm, prompt)
                                 payload = {"model": alias, "stream": True, "stream_options": {"include_usage": True},
                                            "max_tokens": MAX_OUTPUT, "temperature": 0, "seed": 271828, "n": 1,
@@ -385,6 +398,8 @@ def main():
     parser.add_argument("--case", help="One question ID from the selected development document for a smoke run")
     parser.add_argument("--pages", type=int, nargs="+",
                         help="Diagnostic B/C/D only, supply physical pages for one development case")
+    parser.add_argument("--poppler-layout", action="store_true",
+                        help="Use pdftotext -layout for one hand-selected development page in B")
     parser.add_argument("--probe", action="store_true", help="Run an image cancellation and recovery probe after the development run")
     args = parser.parse_args()
     if not args.arms or any(arm not in ARMS for arm in args.arms) or len(set(args.arms)) != len(args.arms):
@@ -420,6 +435,11 @@ def main():
         if (args.pages != sorted(set(args.pages)) or len(args.pages) > PAGE_COUNT
                 or args.pages[0] < 1 or args.pages[-1] > docs[0]["pages"]):
             parser.error(f"Use 1 to {PAGE_COUNT} distinct, valid physical pages in ascending order")
+    if args.poppler_layout:
+        if args.arms != "B" or len(args.pages or []) != 1:
+            parser.error("--poppler-layout requires --arms B and exactly one --pages value")
+        if not shutil.which("pdftotext"):
+            parser.error("Install Poppler to run the layout check")
     for doc in docs:
         checked_pdf(args.corpus, doc)
     cases = HERE / (args.split + ".tsv")
@@ -435,6 +455,7 @@ def main():
     args.out.mkdir(parents=True)
     metadata = {"split": args.split, "arms": args.arms, "documents": [doc["id"] for doc in docs],
                 "diagnostic_pages": args.pages,
+                "diagnostic_poppler_layout": args.poppler_layout,
                 "question_ids": [case["id"] for questions_for_doc in questions.values() for case in questions_for_doc],
                 "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
@@ -445,6 +466,9 @@ def main():
                 "temperature": 0, "seed": 271828, "cache_prompt_requested": False,
                 "checkpoint_sha256": MODEL_SHA256 if args.runtime == "llama.cpp" else KAPITSA_FILES["model.safetensors"][0],
                 "projector_sha256": projector_hash, "memory_before": memory_status()}
+    if args.poppler_layout:
+        metadata["pdftotext"] = subprocess.run(["pdftotext", "-v"], capture_output=True, text=True,
+                                               check=True).stderr.splitlines()[0]
     with runtime_for(args.runtime, args.projector, args.threads) as running, (args.out / "rows.jsonl").open("w") as output:
         port, _, child, _ = running.connection
         metadata.update(identity=asdict(running.identity), profile=asdict(running.profile),
