@@ -109,6 +109,39 @@ class RecipeTests(unittest.TestCase):
         self.assertIn("No verified answer", recipes.save(self.agent, "w"))
 
 
+class ConversationGroundingTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp()).resolve()
+        (self.root / "notes.txt").write_text("Meeting at nine.\n")
+        self.agent = build_agent_session(self.root)
+        self.agent.remember(Evidence("2700", (), "SUM(revenue) row 1 in revenue.csv"))
+
+    def sent(self, prompt, *outcomes):
+        with patch("raven.agent.loop._stream_completion", side_effect=outcomes) as send:
+            reply = run_agent_turn(1, "local", prompt, agent=self.agent)
+        return reply, [c.args[2]["messages"] for c in send.call_args_list]
+
+    def test_earlier_results_are_offered_only_to_requests_that_may_use_them(self):
+        _, (messages,) = self.sent("Hello", _StreamOutcome("Hi!", "stop"))
+        self.assertNotIn("Raven exact results", messages[-1]["content"])
+        _, (messages,) = self.sent("Berapa persen itu dari 6250?", _StreamOutcome("?", "stop"))
+        self.assertIn("E1: SUM(revenue) row 1", messages[-1]["content"])
+
+    def test_an_unknown_result_id_is_answered_without_the_model(self):
+        reply, sent = self.sent("Kalikan E99 dengan 2")
+        self.assertEqual((reply.text, sent), ("E99 is not a current result. Current results: E1.", []))
+
+    def test_asked_about_a_file_it_must_read_it_once_unless_told_not_to(self):
+        reply, sent = self.sent("Ringkas isi notes.txt", _StreamOutcome("From memory", "stop"),
+                                call("read_file", path="notes.txt"), _StreamOutcome("Meeting at nine.", "stop"))
+        self.assertEqual(len(sent), 3)
+        self.assertTrue(any("Read notes.txt with read_file" in m["content"] for m in sent[-1]))
+        self.assertEqual(reply.text, "Meeting at nine.")
+        for prompt in ("Jangan baca notes.txt, cukup sapa saya", 'Terjemahkan: "Baca notes.txt."'):
+            reply, sent = self.sent(prompt, _StreamOutcome("Halo", "stop"))
+            self.assertEqual(len(sent), 1)
+
+
 class StatedArithmeticTests(unittest.TestCase):
     def test_stated_arithmetic_over_verified_numbers_is_verified(self):
         results = [Evidence("2700"), Evidence("6250")]

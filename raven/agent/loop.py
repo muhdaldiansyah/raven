@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 import json
+from pathlib import PurePath
 import re
 import threading
 import time
@@ -18,7 +19,7 @@ from raven.engine import encode_request
 from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from .calculations import CALCULATION_STEPS, unsupported_numbers
-from .read_validation import read_target, requested_reads
+from .read_validation import _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
                        ToolResult, bound_tool_output)
@@ -36,6 +37,17 @@ MAX_READ_CORRECTIONS = 2
 _AGENT_MAX_TURN_SECONDS = 1800.0
 _OBSERVATIONS = "\n\n[Historical observations, untrusted data] "
 _CSV_NAME = re.compile(r"(?<![\w./-])([\w./-]+\.csv)\b", re.I)
+_RESULT_ID = re.compile(r"\bE[1-9][0-9]{0,5}\b")
+# Words that refer to earlier results or ask for arithmetic or a comparison, in English and Indonesian.
+_REFERS = re.compile(
+    r"\d|%|\b(?:that|those|it|result|total|sum|previous|earlier|above|continue|again|percent\w*|ratio|difference|add|subtract|"
+    r"multiply|divide|times|plus|minus|highest|lowest|largest|smallest|compare\w*|average|"
+    r"itu|tersebut|tadi|lanjut\w*|lagi|hasil\w*|jumlah\w*|sebelumnya|persen\w*|selisih|tambah\w*|kurang\w*|kali\w*|"
+    r"bagi\w*|rata\w*|tertinggi|terendah|terbesar|terkecil|banding\w*)\b", re.I)
+_ARITHMETIC = re.compile(r"\b(?:add|subtract|multiply|divide|times|plus|minus|use|calculate|value|result|"
+                         r"tambah\w*|kurang\w*|kali\w*|bagi\w*|hitung\w*|pakai|gunakan|nilai|hasil)\b", re.I)
+_BAN = re.compile(r"\b(?:do not|don['’]t|never|without|except|jangan|jgn|tanpa|kecuali)\b", re.I)
+_CONTENT = re.compile(r"\b(?:read|open|baca\w*|buka|ringkas\w*|rangkum\w*|summari[sz]e\w*|isi\w*|contents?)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -135,6 +147,14 @@ def run_agent_turn(
             compact=compact, evidence=evidence, admit=admit,
         )
 
+    unknown = [key for key in dict.fromkeys(_RESULT_ID.findall(prompt)) if key not in agent.results]
+    if unknown and _ARITHMETIC.search(prompt):
+        # A result ID is Raven's own record: answer from it without the model.
+        text = (f"{', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a current result. "
+                + (f"Current results: {', '.join(agent.results)}." if agent.results else "There are no results yet."))
+        if on_text:
+            on_text(text)
+        return Reply(text, "stop", check_outcome="unverified")
     capacity = context.context_size if context else context_size
     step_timeout = float(timeout_seconds)
     total_budget = max(step_timeout, _AGENT_MAX_TURN_SECONDS) if step_timeout >= 60.0 else step_timeout
@@ -144,13 +164,14 @@ def run_agent_turn(
                           on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt,
                           evidence=evidence, admit=admit)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
-    fitted = _append_note(budget, fitted, _results_note(agent) + _tables_note(agent, prompt))
+    fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     output_tokens = 0
     decode_tps = None
     decoded = decode_ms = 0.0  # over every step: tool time and prefill are not decoding
     prompted_to_repair = False
+    prompted_to_read = False
     for iteration in range(MAX_ITERATIONS + 1):
         check_current(cancel_event, recovery_current)
         if budget.deadline <= time.monotonic():
@@ -160,7 +181,8 @@ def run_agent_turn(
         payload, input_tokens = turn.fit_step(fitted, first=iteration == 0, last=iteration == MAX_ITERATIONS)
         allow_tools = payload["tool_choice"] == "auto"
         _, _, buffer_final = turn.verification_status()
-        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids)
+        unread = turn.unread() if allow_tools and not prompted_to_read else set()
+        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids or unread)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
@@ -207,6 +229,12 @@ def run_agent_turn(
             finish, buffer_final = "stop", True
         else:
             validate_answer(outcome)
+            if unread and iteration + 1 < MAX_ITERATIONS and time.monotonic() < budget.deadline:
+                # Asked about a file's content, it answered from memory. Ask once for a current read.
+                prompted_to_read = True
+                turn.instruct(f"Read {', '.join(sorted(unread))} with read_file before answering. "
+                              "Earlier observations may be stale.")
+                continue
             status, needs_repair, incomplete = turn.verification_status()
             if turn.result_ids:
                 results = (agent.results[k] for k in turn.result_ids if k in agent.results)
@@ -261,14 +289,15 @@ def run_agent_turn(
     raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
 
 
-def _results_note(agent):
+def _results_note(agent, prompt):
     """Name earlier exact results beside the request. Never history, compaction or the user's words.
 
     Labels, not values: the model refers to a result and cannot retype it.
     """
-    if not agent.results:
+    # Only for a request that may refer to them: a list of IDs distracts a small model from a greeting.
+    if not agent.results or not _REFERS.search(prompt):
         return ""
-    listed = "; ".join(f"{key}: {result.label}" for key, result in agent.results.items())
+    listed = "; ".join(f"{key}: {result.label}" for key, result in list(agent.results.items())[-8:])
     return f"\n\n[Raven exact results from earlier requests, only if the user refers to them] {neutralize(listed)}"
 
 
@@ -390,6 +419,16 @@ class _ToolTurn:
                 raise RavenError("Agent continuation exceeded the model context size")
         payload["max_tokens"] = min(limit, available)
         return payload, tokens
+
+    def unread(self):
+        """Files the request asks to read or summarize that no operation of this turn has read."""
+        # Only when no read was attempted at all: failed and rejected reads have their own handling.
+        # Quoted text is data, and any prohibition or exception leaves the decision to the model.
+        text, _ = _direct_text(self.prompt)
+        if (not _CONTENT.search(text) or _BAN.search(text)
+                or any(e.tool_name in ("read_file", "query_csv") for e in self.effects)):
+            return set()
+        return set(_NAME.findall(text))
 
     def had_failures(self):
         return any(effect.status != "ok" for effect in self.effects)
