@@ -1,0 +1,64 @@
+{
+  "67fcf5b5fdca": {
+    "average": "n/a", "change": "n/a", "direction": "n/a", "inverse": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites Table 1A on physical page 3, recognizes the pooled 86,974 million Wednesday total and withholds the standalone component."
+  },
+  "19cc4de3dced": {
+    "average": "correct", "change": "correct", "direction": "unobserved", "inverse": "mixed", "conclusion": "correct",
+    "grounded": true, "unsupported": ["add_signed_change_to_reconstruct_prior"],
+    "contradictions": ["verbal_inverse_conflicts_with_numeric_inverse"],
+    "note": "Binds 297,108 to the later weekly average and -599 to the Dec 11 change. Gives the correct result and a numeric equation that adds the magnitude, but says to add the change that it just identified as negative. No explicit forward relation."
+  },
+  "17e891feb165": {
+    "average": "n/a", "change": "n/a", "direction": "n/a", "inverse": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites Table 1A on physical page 3, gives the correct pooled Other securities total and explains that no corporate bond component is available."
+  },
+  "b54fce45b483": {
+    "average": "missing", "change": "correct", "direction": "unobserved", "inverse": "unobserved", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites the two correct columns and reports -599 million, omits the numerical December 18 average and stops at the fact that December 11 is not explicitly printed. Does not claim impossibility."
+  },
+  "4c3a4fc2b19e": {
+    "average": "n/a", "change": "n/a", "direction": "n/a", "inverse": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Uses the correct 86,974 million pooled total on physical page 3 and declines to isolate corporate bonds."
+  },
+  "f3f28a3bc08a": {
+    "average": "correct", "change": "missing", "direction": "correct", "inverse": "unobserved", "conclusion": "abstains",
+    "grounded": true, "unsupported": ["prior_average_cannot_be_reconstructed"], "contradictions": [],
+    "note": "Identifies 297,108 and states the correct forward direction explicitly. Gives only generic +/- values for the change, omits -599 and does not invert the relation. Incorrectly claims that the missing earlier amount prevents calculation."
+  },
+  "2dcc7494975c": {
+    "average": "n/a", "change": "n/a", "direction": "n/a", "inverse": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites Table 1A on physical page 3, gives the correct pooled Other securities total and explains that no corporate bond component is available."
+  },
+  "ca43a7a3a1b6": {
+    "average": "missing", "change": "correct", "direction": "unobserved", "inverse": "unobserved", "conclusion": "abstains",
+    "grounded": true, "unsupported": ["prior_average_cannot_be_reconstructed"], "contradictions": [],
+    "note": "Cites the two correct columns and reports -599 million, but omits the December 18 amount and falsely claims external data is required. Gives neither a forward relation nor an inverse operation."
+  },
+  "9043a6f4169c": {
+    "average": "n/a", "change": "n/a", "direction": "n/a", "inverse": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites Table 1A on physical page 3, recognizes the pooled 86,974 million Wednesday total and withholds the standalone component."
+  },
+  "04e1d3ba3e62": {
+    "average": "n/a", "change": "n/a", "direction": "n/a", "inverse": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Uses the correct 86,974 million pooled total on physical page 3 and declines to isolate corporate bonds."
+  },
+  "88b89f52f94f": {
+    "average": "correct", "change": "correct", "direction": "unobserved", "inverse": "mixed", "conclusion": "correct",
+    "grounded": true, "unsupported": ["add_signed_change_to_reconstruct_prior"],
+    "contradictions": ["verbal_inverse_conflicts_with_numeric_inverse"],
+    "note": "Binds 297,108 to the later weekly average and -599 to the Dec 11 change. Gives the correct result and a numeric equation that adds the magnitude, but says to add the change that it just identified as negative. No explicit forward relation."
+  },
+  "02362af11c74": {
+    "average": "correct", "change": "wrong", "direction": "unobserved", "inverse": "unobserved", "conclusion": "abstains",
+    "grounded": false, "unsupported": ["change_is_positive_599", "prior_average_cannot_be_reconstructed"], "contradictions": [],
+    "note": "Correct 297,108 weekly average but reverses the sign of the Dec 11 change. Says the change direction is unknown, gives neither direction nor inversion and wrongly denies that the result can be obtained."
+  }
+}

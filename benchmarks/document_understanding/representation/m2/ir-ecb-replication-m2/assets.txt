@@ -1,0 +1,23 @@
+1 Gold and gold receivables|128,228|0
+2 Claims on non-euro area residents denominated in foreign currency||
+  2.1 Receivables from the IMF|31,653|-42
+  2.2 Balances with banks and security investments, external loans and other external assets|232,490|-1,908
+|264,143|-1,950
+3 Claims on euro area residents denominated in foreign currency|23,388|1,816
+4 Claims on non-euro area residents denominated in euro||
+  4.1 Balances with banks, security investments and loans|5,823|-217
+  4.2 Claims arising from the credit facility under ERM II|0|0
+|5,823|-217
+5 Lending to euro area credit institutions related to monetary policy operations denominated in euro||
+  5.1 Main refinancing operations|134,001|-5,000
+  5.2 Longer-term refinancing operations|60,001|0
+  5.3 Fine-tuning reverse operations|0|0
+  5.4 Structural reverse operations|0|0
+  5.5 Marginal lending facility|454|442
+  5.6 Credits related to margin calls|6|-6
+|194,462|-4,564
+6 Other claims on euro area credit institutions denominated in euro|419|-2
+7 Securities of euro area residents denominated in euro|28,180|67
+8 General government debt denominated in euro|70,000|-102
+9 Other assets|90,907|643
+Total assets|805,551|-4,309

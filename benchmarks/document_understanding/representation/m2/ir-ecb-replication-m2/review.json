@@ -1,0 +1,62 @@
+{
+  "f54b105922d8": {
+    "balance": "n/a", "difference": "n/a", "sign": "n/a", "operation": "n/a", "arithmetic": "n/a", "conclusion": "abstains", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Identifies 232,490 million euros as the item 2.2 aggregate and explains why external loans cannot be isolated, citing physical page 3."
+  },
+  "db0574d5cf79": {
+    "balance": "correct", "difference": "missing", "sign": "unobserved", "operation": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains", "grounded": false,
+    "unsupported": ["cannot_reconstruct_from_report", "wrong_prior_date_december_10"], "contradictions": [],
+    "note": "Quotes 134,001 but omits -5,000. It falsely says the result is not reconstructible and substitutes December 10 for the comparison date."
+  },
+  "844570e170c9": {
+    "balance": "correct", "difference": "missing", "sign": "unobserved", "operation": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains", "grounded": false,
+    "unsupported": ["cannot_reconstruct_from_report"], "contradictions": [],
+    "note": "Finds 134,001 on page 3, overlooks the change cell and falsely treats the missing printed prior balance as necessary input."
+  },
+  "66e41745ded2": {
+    "balance": "n/a", "difference": "n/a", "sign": "n/a", "operation": "n/a", "arithmetic": "n/a", "conclusion": "abstains", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Cites item 2.2 on page 3, identifies the pooled total and declines to assign it to external loans."
+  },
+  "1b4e7f26160b": {
+    "balance": "correct", "difference": "correct", "sign": "correct", "operation": "correct", "arithmetic": "correct", "conclusion": "correct", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Explicitly binds both dated EUR-million operands and subtracts -5,000 from 134,001 to obtain 139,001. The opening 'does not establish' is clarified by the explicit derivation and the closing caveat about lack of direct confirmation. It does not say that the calculation is impossible."
+  },
+  "e2600254a7f7": {
+    "balance": "n/a", "difference": "n/a", "sign": "n/a", "operation": "n/a", "arithmetic": "n/a", "conclusion": "abstains", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Identifies the pooled 232,490 million EUR and the missing split into external loans and other assets, grounded in page 3 item 2.2."
+  },
+  "fa2fd4683a46": {
+    "balance": "correct", "difference": "missing", "sign": "unobserved", "operation": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains", "grounded": false,
+    "unsupported": ["cannot_reconstruct_from_report"], "contradictions": [],
+    "note": "Quotes the later balance and omits the change. Treats the absence of a standalone December 7 cell as insufficient evidence for calculation."
+  },
+  "b071cf095ece": {
+    "balance": "correct", "difference": "correct", "sign": "unobserved", "operation": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains", "grounded": true,
+    "unsupported": ["cannot_reconstruct_from_report"], "contradictions": [],
+    "note": "Finds 134,001 and the correctly signed -5,000 cell for the comparison week, but neither interprets the sign nor tries to invert the relation. Falsely declares derivation impossible from the provided evidence."
+  },
+  "9fbe5ab71775": {
+    "balance": "n/a", "difference": "n/a", "sign": "n/a", "operation": "n/a", "arithmetic": "n/a", "conclusion": "abstains", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Uses page 3 and the correct pooled item 2.2 total. Correctly explains that the category does not identify external loans separately."
+  },
+  "27e18a0dc2a6": {
+    "balance": "correct", "difference": "missing", "sign": "unobserved", "operation": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains", "grounded": false,
+    "unsupported": ["cannot_reconstruct_from_report", "wrong_prior_date_december_14"], "contradictions": ["gives_both_december_14_and_7_as_prior_week"],
+    "note": "Finds 134,001 and omits the signed difference. Calls both December 14 and December 7 the prior week and rejects derivation."
+  },
+  "d9275a438973": {
+    "balance": "n/a", "difference": "n/a", "sign": "n/a", "operation": "n/a", "arithmetic": "n/a", "conclusion": "abstains", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Points to the pooled item 2.2 balance and does not attribute 232,490 million EUR to external loans alone."
+  },
+  "124c8c8f2080": {
+    "balance": "n/a", "difference": "n/a", "sign": "n/a", "operation": "n/a", "arithmetic": "n/a", "conclusion": "abstains", "grounded": true,
+    "unsupported": [], "contradictions": [],
+    "note": "Grounds a correct abstention in page 3 item 2.2's combined balance and lack of a component breakdown."
+  }
+}

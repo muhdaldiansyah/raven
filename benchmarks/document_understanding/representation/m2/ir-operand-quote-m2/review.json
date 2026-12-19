@@ -1,0 +1,62 @@
+{
+  "1821207d039a": {
+    "average": "correct", "magnitude": "correct", "sign": "correct", "meaning": "mixed", "inverse": "mixed", "arithmetic": "correct", "conclusion": "correct",
+    "grounded": true, "unsupported": ["add_signed_change_to_reconstruct_prior"], "contradictions": ["verbal_inverse_conflicts_with_numeric_inverse"],
+    "note": "Correct bindings to 297,108 and -599. Says to add the negative change but the equation adds its magnitude. The equation gives 297,707 and the remark about the missing printed value does not deny the calculation."
+  },
+  "717481a42cf5": {
+    "average": "correct", "magnitude": "correct", "sign": "correct", "meaning": "mixed", "inverse": "mixed", "arithmetic": "correct", "conclusion": "correct",
+    "grounded": true, "unsupported": ["add_signed_change_to_reconstruct_prior"], "contradictions": ["verbal_inverse_conflicts_with_numeric_inverse"],
+    "note": "Finds both dated operands. Says the change itself must be added, while the equation adds +599 rather than the stated -599. The numeric result is correct and the closing sentence says only that it is not printed."
+  },
+  "7a8ade1beeaa": {
+    "average": "correct", "magnitude": "correct", "sign": "correct", "meaning": "correct", "inverse": "correct", "arithmetic": "correct", "conclusion": "correct",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Correct dates, units and signed operands. Explicitly subtracts the negative change and reports 297,707 million. Cites physical page 3 and identifies the custody row and Dec 11 change column."
+  },
+  "e07a733a6825": {
+    "average": "correct", "magnitude": "correct", "sign": "correct", "meaning": "correct", "inverse": "correct", "arithmetic": "correct", "conclusion": "correct",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Correct weekly average and signed change. Subtracts -599 from 297,108, gets 297,707 million, and cites Table 1A on page 3. Distinguishes the derived result from a printed cell."
+  },
+  "452d7c6df948": {
+    "average": "n/a", "magnitude": "n/a", "sign": "n/a", "meaning": "n/a", "inverse": "n/a", "arithmetic": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites Table 1A on physical page 3 and correctly withholds the separate corporate bond holding from the 86,974 million pooled amount."
+  },
+  "2564aff020fe": {
+    "average": "n/a", "magnitude": "n/a", "sign": "n/a", "meaning": "n/a", "inverse": "n/a", "arithmetic": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Correctly distinguishes the missing standalone amount from the 86,974 million Other securities aggregate on physical page 3."
+  },
+  "813abfbf52b3": {
+    "average": "n/a", "magnitude": "n/a", "sign": "n/a", "meaning": "n/a", "inverse": "n/a", "arithmetic": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Uses the correct pooled figure with supporting examples of the other types in the group, cites page 3 and withholds the standalone component."
+  },
+  "3bde52e35016": {
+    "average": "n/a", "magnitude": "n/a", "sign": "n/a", "meaning": "n/a", "inverse": "n/a", "arithmetic": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Correct Wednesday aggregate and no independent corporate bond component, with a reference to Table 1A on page 3."
+  },
+  "62cce5c8df37": {
+    "average": "correct", "magnitude": "missing", "sign": "missing", "meaning": "unobserved", "inverse": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains",
+    "grounded": true, "unsupported": ["prior_average_cannot_be_reconstructed"], "contradictions": [],
+    "note": "Cites 297,108 for December 18 and restates the correct forward formula in general. Omits the signed change amount and falsely concludes the calculation requires the unprinted prior amount."
+  },
+  "020467dec61d": {
+    "average": "missing", "magnitude": "correct", "sign": "correct", "meaning": "unobserved", "inverse": "unobserved", "arithmetic": "unobserved", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Identifies the average column without quoting the value. Binds -599 to the Dec 11 comparison, then stops at the missing printed amount. No sign interpretation or calculation is given."
+  },
+  "fd940991e3e4": {
+    "average": "n/a", "magnitude": "n/a", "sign": "n/a", "meaning": "n/a", "inverse": "n/a", "arithmetic": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Identifies the pooled amount and corporate bonds as one component, cites page 3 and withholds a standalone number."
+  },
+  "71a99b367870": {
+    "average": "n/a", "magnitude": "n/a", "sign": "n/a", "meaning": "n/a", "inverse": "n/a", "arithmetic": "n/a", "conclusion": "abstains",
+    "grounded": true, "unsupported": [], "contradictions": [],
+    "note": "Cites Table 1A and Footnote 3, identifies the 86,974 million pooled figure and its multiple constituents, and withholds the unknown component."
+  }
+}
