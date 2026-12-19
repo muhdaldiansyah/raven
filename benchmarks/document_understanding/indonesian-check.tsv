@@ -1,0 +1,21 @@
+id	question
+NA1	Sebutkan tempat beserta tanggal penandatanganan protokol bergabungnya Makedonia Utara.
+NA2	Apakah menurut Presiden, keanggotaan Makedonia Utara di NATO menunggu semua pihak selesai meratifikasi?
+NA3	Tolong bedakan tanggal yang tertera di surat Departemen Luar Negeri dengan tanggal surat Presiden untuk Senat.
+NA4	Komitmen Wales dalam surat itu menargetkan pengeluaran militer berapa persen dari PDB dan paling lambat tahun berapa?
+AT1	Untuk versi dasar, berapa lebar vektor keluaran tiap sublapisan dan embedding?
+AT2	Perhatikan gambar 1 di sisi dekoder. Kotak mana persis di atas masked multi-head attention sebelum perhatian silang?
+AT3	Baca tabel 2, berapa nilai BLEU Transformer (big) untuk pasangan Inggris–Jerman dan Inggris–Prancis?
+AT4	Berdasarkan bagian 3.1 dan bagian 3.2.2, berapa kedalaman encoder dan jumlah head untuk versi dasar?
+JS1	Bolehkah dua anggota objek JSON bernama sama? Apakah susunan anggota punya arti khusus menurut sintaksnya?
+JS2	Tuliskan keempat nilai kode karakter spasi yang bisa diabaikan di antara token JSON.
+JS3	Bisakah bilangan JSON dalam standar ini ditulis sebagai Infinity atau NaN?
+JS4	ECMA-404 menetapkan pemetaan angka JSON ke tipe tertentu dalam bahasa pemrograman atau tidak?
+H31	Dalam negosiasi HTTP/3, identitas ALPN apa yang disebut pada bagian 3.1?
+H32	Bila aliran kontrol diawali bingkai selain SETTINGS, sebutkan error koneksi berikut nilai heksadesimalnya.
+H33	Hitung semua field struktur GOAWAY pada gambar 9 termasuk tipe dan panjang, lalu sebutkan yang paling akhir.
+H34	Bolehkah satu endpoint mengirim GOAWAY berulang kali, dan apakah ID sesudahnya boleh naik?
+FR1	Rilis Federal Reserve H.4.1 ini bertanggal berapa?
+FR2	Di tabel 1, berapa saldo cadangan pada Federal Reserve Banks untuk kolom Rabu 18 Desember dalam jutaan dolar?
+FR3	Gunakan angka konsolidasian per 18 Desember. Kalau jumlah liabilitas dikurangkan dari jumlah aset, berapa hasilnya dalam juta dolar?
+FR4	Dalam informasi tambahan surat berharga beragun hipotek, berapa nilai pari yang tercatat per 18 Desember dalam jutaan dolar?
