@@ -39,6 +39,12 @@ class PathBindingTests(unittest.TestCase):
             self.assertEqual(result.target_path, expected)
             self.assertIn(f"to the existing {expected!r}", result.guidance)
 
+    def test_an_invented_container_root_means_this_workspace(self):
+        result, _ = self.dispatch("query_csv", path="/workspace/sales.csv")
+        self.assertEqual((result.ok, result.target_path), (True, "sales.csv"))
+        result, effect = self.dispatch("write_file", path="/workspace/new.txt", content="x")
+        self.assertFalse((self.root / "new.txt").exists())
+
     def test_ambiguous_or_missing_paths_name_alternatives(self):
         result, _ = self.dispatch("read_file", path="dup.txt")
         self.assertIn("a/dup.txt, b/dup.txt", result.error)

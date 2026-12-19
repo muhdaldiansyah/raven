@@ -311,6 +311,12 @@ class ToolRegistry:
             if "path" in args:
                 target = read_target(args["path"], workspace_root)
                 external = target.is_absolute()
+                if (external and target.parts[1:2] == ("workspace",) and len(target.parts) > 2
+                        and spec.action_class == ActionClass.READ_ONLY and not self.confirm_reads
+                        and isinstance(args["path"], str) and args["path"] not in question):
+                    # A container-style root the model invented (/workspace/x) means this workspace.
+                    # Lexical only: no probe outside the root, and access can only narrow.
+                    args["path"], target, external = str(Path(*target.parts[2:])), Path(*target.parts[2:]), False
                 if external or Path(args["path"]).parts[:1] == ("..",):
                     args["path"] = str(target)
                 elif Path(args["path"]).is_absolute():
