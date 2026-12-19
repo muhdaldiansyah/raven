@@ -9,6 +9,7 @@ import unicodedata
 import run
 from audit import HERE, checked_pdf, extract_pages, manifest
 from raven.agent import documents
+from raven.agent.registry import bound_tool_output
 from raven.agent.tools import build_agent_session
 from raven.chat.history import neutralize
 
@@ -43,19 +44,43 @@ def reference_pages(pages, question, original, *, disambiguate):
     return sorted(ranked[:run.PAGE_COUNT])
 
 
-def first_read(path, pages):
+def first_read(path, lines):
     agent = build_agent_session(path.parent)
     result, _ = agent.registry.dispatch("read_file", json.dumps({"path": path.name}),
                                         question=f"Read {path.name}", workspace_root=str(path.parent))
     if not result.ok:
         raise RuntimeError(result.error)
-    raw = "\n\n".join(text.rstrip() or "[No extractable text]" for text in pages).splitlines()
-    lines = result.output.splitlines()[1:]
+    expected, complete = window(path.name, lines, 1)
+    if result.output != expected:
+        raise ValueError(f"First read differs from the line replay for {path.name}")
+    return complete
+
+
+def window(name, lines, start):
+    """Replay the numbered output from one already extracted snapshot."""
+    end = min(start + 199, len(lines))
+    header = f"File: {name} (lines {start}-{end} of {len(lines)})"
+    numbered = [f"{i}: {lines[i - 1]}" for i in range(start, end + 1)]
+    clipped, _ = bound_tool_output("\n".join([header, *numbered]))
     complete = set()
-    for i, line in enumerate(lines, 1):
-        if i <= len(raw) and line == f"{i}: {neutralize(raw[i - 1])}":
-            complete.add(i)
-    return complete, raw
+    for i, (expected, actual) in enumerate(zip(numbered, clipped.splitlines()[1:]), start):
+        if actual != neutralize(expected.replace("\0", "")):
+            break
+        complete.add(i)
+    return clipped, complete
+
+
+def pagination(name, lines, *, resume):
+    """Count missing complete lines under two possible continuation strategies."""
+    start, reads, covered = 1, 0, set()
+    while start <= len(lines):
+        _, complete = window(name, lines, start)
+        if not complete:
+            raise ValueError(f"{name} line {start} exceeds the tool budget")
+        covered.update(complete)
+        reads += 1
+        start = max(complete) + 1 if resume else start + 200
+    return {"reads": reads, "missing_complete_lines": len(lines) - len(covered)}
 
 
 def normative_counts(pages):
@@ -95,11 +120,14 @@ def main():
             continue
         path = checked_pdf(HERE / "corpus", doc)
         pages = extract_pages(path.read_bytes())
-        available, lines = first_read(path, pages)
+        lines = "\n\n".join(text.rstrip() or "[No extractable text]" for text in pages).splitlines()
+        available = first_read(path, lines)
         if any(len(page.encode()) > run.PAGE_TEXT_BYTES for page in pages):
             raise ValueError("Page-level analysis requires checking text clipping for oversized pages")
         report["documents"][doc["id"]] = dict(pages=len(pages), lines=len(lines),
-                                               last_complete_line=max(available, default=0))
+                                               last_complete_line=max(available, default=0),
+                                               fixed_stride=pagination(path.name, lines, resume=False),
+                                               complete_lines=pagination(path.name, lines, resume=True))
         if doc["id"] == "http3":
             report["rfc_reading_order"] = compare_order(path, pages)
         for case in cases:

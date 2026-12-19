@@ -5,32 +5,80 @@
     "treaty-116-1": {
       "pages": 15,
       "lines": 150,
-      "last_complete_line": 150
+      "last_complete_line": 150,
+      "fixed_stride": {
+        "reads": 1,
+        "missing_complete_lines": 0
+      },
+      "complete_lines": {
+        "reads": 1,
+        "missing_complete_lines": 0
+      }
     },
     "transformer": {
       "pages": 15,
       "lines": 845,
-      "last_complete_line": 165
+      "last_complete_line": 165,
+      "fixed_stride": {
+        "reads": 5,
+        "missing_complete_lines": 61
+      },
+      "complete_lines": {
+        "reads": 5,
+        "missing_complete_lines": 0
+      }
     },
     "ecma404": {
       "pages": 16,
       "lines": 332,
-      "last_complete_line": 200
+      "last_complete_line": 200,
+      "fixed_stride": {
+        "reads": 2,
+        "missing_complete_lines": 0
+      },
+      "complete_lines": {
+        "reads": 2,
+        "missing_complete_lines": 0
+      }
     },
     "http3": {
       "pages": 57,
       "lines": 2707,
-      "last_complete_line": 200
+      "last_complete_line": 200,
+      "fixed_stride": {
+        "reads": 14,
+        "missing_complete_lines": 25
+      },
+      "complete_lines": {
+        "reads": 14,
+        "missing_complete_lines": 0
+      }
     },
     "fed2024": {
       "pages": 11,
       "lines": 414,
-      "last_complete_line": 174
+      "last_complete_line": 174,
+      "fixed_stride": {
+        "reads": 3,
+        "missing_complete_lines": 78
+      },
+      "complete_lines": {
+        "reads": 3,
+        "missing_complete_lines": 0
+      }
     },
     "104-10004-10143": {
       "pages": 2,
       "lines": 3,
-      "last_complete_line": 3
+      "last_complete_line": 3,
+      "fixed_stride": {
+        "reads": 1,
+        "missing_complete_lines": 0
+      },
+      "complete_lines": {
+        "reads": 1,
+        "missing_complete_lines": 0
+      }
     }
   },
   "cases": [
