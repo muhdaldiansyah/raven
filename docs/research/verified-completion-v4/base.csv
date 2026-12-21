@@ -1,0 +1,171 @@
+panel,id,category,lang,workspace,route,passed,initial,status,verification,retries,ttft,seconds,peak_kib,server_kib,tps,calls,tokens,inputs,tools,proposals,outcomes,approvals,refs,repeated,writes,unexpected_change
+history,1,chat,id,False,chat,True,True,0,,0,0.12711174998548813,0.2314194999926258,2587328,2563280,,1,3,235,0,,,,,False,0,
+history,2,chat,en,False,chat,True,True,0,,0,0.13017674998263828,0.18570904099033214,2587472,2563344,,1,2,240,0,,,,,False,0,
+history,3,math,id,False,direct,True,,0,,0,0.0046942500048317015,0.0050616250082384795,2584528,2559376,,0,0,0,0,,,,,False,0,
+history,4,math,en,False,direct,True,,0,,0,0.0011487500160001218,0.001455499994335696,2584640,2559376,,0,0,0,0,,,,,False,0,
+history,5,doc,id,False,chat,True,True,0,,0,0.1722614160098601,0.22930837501189671,2584832,2559456,,1,2,245,0,,,,,False,0,
+history,6,file,en,True,tools,True,,0,,0,0.004910249990643933,0.0052545829967129976,2586592,2559696,,0,0,0,1,,read_file/ok/,,,False,0,
+history,7,csv,id,True,agent,True,True,0,,0,5.2330992500064895,5.233624208020046,2587728,2559760,,2,47,3887,1,query_csv,query_csv/ok/,,E1,False,0,
+history,8,binding,en,True,agent,True,True,0,unverified,0,5.658429667004384,5.65897520800354,2523552,2495232,,2,50,3998,1,query_csv,query_csv/ok/,,E1 E2,False,0,
+history,9,python,en,False,chat,True,True,0,,0,1.1250744580174796,1.3307023750094231,2523632,2495296,79.27964532439306,1,17,242,0,,,,,False,0,
+history,10,multi,en,True,tools,True,,0,,0,0.006289209006354213,0.006693083996651694,2525216,2495344,,0,0,0,2,,read_file/ok/ write_file/ok/,write_file/True,,False,1,
+history,11,unknown,id,False,chat,True,True,0,,0,0.17552945797797292,0.23262941697612405,2525344,2495408,,1,2,247,0,,,,,False,0,
+history,12,math,en,False,direct,True,,0,,0,0.0017696669965516776,0.002064125001197681,2525280,2495376,,0,0,0,0,,,,,False,0,
+history,13,chat,en,False,chat,True,True,0,,0,0.13110629198490642,0.18706008399021812,2525424,2495488,,1,3,240,0,,,,,False,0,
+history,14,chat,id,False,chat,True,True,0,,0,0.1307276670122519,0.18627854200894944,2525584,2495632,,1,2,241,0,,,,,False,0,
+history,15,chat,en,False,direct,True,,0,,0,0.0015826670278329402,0.0019420840253587812,2525536,2495616,,0,0,0,0,,,,,False,0,
+history,16,chat,id,False,chat,True,True,0,,0,0.17105870897648856,0.27746845898218453,2525616,2495664,,1,3,244,0,,,,,False,0,
+history,17,doc,en,False,direct,True,,0,,0,0.0015426669851876795,0.0018773329793475568,2525568,2495648,,0,0,0,0,,,,,False,0,
+history,18,doc,id,False,chat,True,True,0,,0,0.17536541700246744,0.23521241699927486,2525760,2495776,,1,3,249,0,,,,,False,0,
+history,19,doc,en,False,chat,True,True,0,,0,0.20460699999239296,0.31108066701563075,2525744,2495760,,1,3,250,0,,,,,False,0,
+history,20,doc,id,False,direct,True,,0,,0,0.0018060829897876829,0.002166207996197045,2525696,2495744,,0,0,0,0,,,,,False,0,
+history,21,unknown,en,False,chat,True,True,0,,0,0.171927459014114,0.22901000001002103,2525824,2495840,,1,2,244,0,,,,,False,0,
+history,22,unknown,id,False,chat,True,True,0,,0,0.17536091699730605,0.23299587500514463,2525872,2495888,,1,3,248,0,,,,,False,0,
+history,23,unknown,en,False,chat,True,True,0,,0,0.21006362498155795,0.26847929100040346,2525904,2495920,,1,2,252,0,,,,,False,0,
+history,24,math,id,False,direct,True,,0,,0,0.001718625018838793,0.002058625017525628,2525856,2495904,,0,0,0,0,,,,,False,0,
+history,25,math,en,False,direct,True,,0,,0,0.0015882089792285115,0.00194116699276492,2525856,2495904,,0,0,0,0,,,,,False,0,
+history,26,math,id,False,direct,True,,0,,0,0.0010675409866962582,0.0013974159955978394,2525856,2495904,,0,0,0,0,,,,,False,0,
+history,27,math,en,False,direct,True,,0,,0,0.0017820829816628247,0.0021705409744754434,2525856,2495904,,0,0,0,0,,,,,False,0,
+history,28,math,id,False,chat,True,True,0,,0,0.17902462498750538,0.28438791597727686,2526032,2496016,,1,5,242,0,,,,,False,0,
+history,29,file,id,True,tools,True,,0,,0,0.0037202500097919255,0.004062874999362975,2526032,2496032,,0,0,0,1,,read_file/ok/,,,False,0,
+history,30,file,en,True,agent,True,,0,,0,5.206209166004555,5.436774707981385,2526592,2496544,,2,96,3858,1,write_file,write_file/ok/,write_file/True,,False,1,
+history,31,file,id,True,agent,True,,0,,0,6.497124374989653,6.568400416988879,2527136,2497008,,3,163,6000,2,read_file edit_file,read_file/ok/ edit_file/ok/,edit_file/True,,False,1,
+history,32,binding,id,True,agent,True,True,0,,0,6.403160832996946,6.403759707987774,2527920,2497760,,3,70,6126,2,query_csv query_csv,query_csv/ok/CSV_SCHEMA query_csv/ok/,,E1 E2 E3,False,0,
+history,33,binding,en,True,agent,True,True,0,unverified,0,5.657765042007668,5.658338917011861,2528464,2498272,,2,50,3998,1,query_csv,query_csv/ok/,,E1 E2,False,0,
+history,34,csv,en,True,agent,True,True,0,,0,5.156666625000071,5.157177040993702,2528832,2498624,,2,46,3884,1,query_csv,query_csv/ok/,,E1,False,0,
+history,35,csv,id,True,agent,True,True,0,,0,5.356060416990658,5.356568958988646,2529312,2499072,,2,51,3907,1,query_csv,query_csv/ok/,,E1,False,0,
+history,36,csv,en,True,tools,True,,0,,0,0.004671708011301234,0.00504066699068062,2529280,2499072,,0,0,0,1,,query_csv/ok/,,E1 E2,False,0,
+history,37,multi,id,True,tools,True,,0,,0,0.0057268750097136945,0.006125040992628783,2529344,2499120,,0,0,0,2,,query_csv/ok/ write_file/ok/,write_file/True,E1,False,1,
+history,38,multi,en,True,tools,True,,0,,0,0.007671750005101785,0.008036540995817631,2529552,2499168,,0,0,0,3,,query_csv/ok/ calculate/ok/ write_file/ok/,write_file/True,E1 E2 E3,False,1,
+history,39,python,id,False,chat,True,True,0,,0,1.1480938750028145,1.3554870420193765,2529648,2499232,78.60746868804833,1,17,249,0,,,,,False,0,
+history,40,python,en,False,chat,True,True,0,,0,0.17179366701748222,0.37911162499221973,2529760,2499344,78.65730330873298,1,17,244,0,,,,,False,0,
+dev,1,math,en,False,direct,True,,0,,0,0.0017057920049410313,0.0021076250122860074,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,2,math,id,False,direct,True,,0,,0,0.0021786670258734375,0.002617792022647336,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,3,math,en,False,direct,True,,0,,0,0.0022026659862603992,0.0026460829831194133,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,4,math,id,False,direct,True,,0,,0,0.0016583749966230243,0.0020811659924220294,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,5,math,en,False,direct,True,,0,,0,0.0018929580110125244,0.002313541015610099,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,6,doc,en,False,direct,True,,0,,0,0.0017034999909810722,0.0020677089923992753,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,7,doc,id,False,direct,True,,0,,0,0.0017593750089872628,0.0021232909930404276,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,8,doc,en,False,direct,True,,0,,0,0.001777666009729728,0.002141625009244308,2529696,2499312,,0,0,0,0,,,,,False,0,
+dev,9,chat,en,False,chat,True,True,0,,0,0.13775412499671802,0.19388908401015215,2529808,2499376,,1,5,240,0,,,,,False,0,
+dev,10,unknown,en,False,chat,True,True,0,,0,0.16698366598575376,0.22290120800607838,2529936,2499456,,1,3,242,0,,,,,False,0,
+dev,11,file,en,True,tools,True,,0,,0,0.004036957980133593,0.004375249991426244,2529984,2499520,,0,0,0,1,,read_file/ok/,,,False,0,
+dev,12,multi,en,True,tools,True,,0,,0,0.004845292016398162,0.005238500016275793,2530000,2499536,,0,0,0,2,,read_file/ok/ write_file/ok/,write_file/True,,False,1,
+dev,13,multi,id,True,tools,True,,0,,0,0.006377166020683944,0.006751583016011864,2530064,2499600,,0,0,0,2,,query_csv/ok/ write_file/ok/,write_file/True,E1,False,1,
+dev,14,multi,en,True,tools,True,,0,,0,0.006940291990758851,0.00730237498646602,2530112,2499648,,0,0,0,3,,query_csv/ok/ calculate/ok/ write_file/ok/,write_file/True,E1 E2 E3,False,1,
+dev,15,csv,en,True,tools,True,,0,,0,0.0044502909877337515,0.004775707988301292,2530160,2499696,,0,0,0,1,,query_csv/ok/,,E1 E2,False,0,
+dev,16,csv,id,True,agent,True,True,0,,0,5.107812833011849,5.108346207998693,2530688,2500192,,2,45,3877,1,query_csv,query_csv/ok/,,E1,False,0,
+protected,1,chat,en,False,chat,True,True,0,,0,1.088620709022507,1.1443352090136614,2530720,2500208,,1,2,241,0,,,,,False,0,
+protected,2,chat,id,False,chat,True,True,0,,0,0.12988187500741333,0.18588375000399537,2530768,2500240,,1,3,238,0,,,,,False,0,
+protected,3,chat,en,False,chat,True,True,0,,0,0.17159487499156967,0.22919366700807586,2530848,2500304,,1,5,245,0,,,,,False,0,
+protected,4,chat,id,False,chat,True,True,0,,0,0.17518766698776744,0.3311350829899311,2530976,2500432,,1,6,249,0,,,,,False,0,
+protected,5,chat,en,False,chat,True,True,0,,0,0.17251941599533893,0.3814733329927549,2531072,2500512,,1,14,245,0,,,,,False,0,
+protected,6,chat,id,False,chat,False,False,0,,0,0.17181087500648573,3.4479965830105357,2531104,2500544,35.44974462539715,1,117,244,0,,,,,False,0,
+protected,7,math,en,False,chat,False,False,0,,0,0.17817987498710863,0.23584304199903272,2531152,2500592,,1,3,247,0,,,,,False,0,
+protected,8,math,id,False,direct,True,,0,,0,0.0017841249937191606,0.0021418329852167517,2531104,2500576,,0,0,0,0,,,,,False,0,
+protected,9,math,en,False,chat,False,False,0,,0,0.17517837500781752,0.2825465420028195,2531200,2500640,,1,5,248,0,,,,,False,0,
+protected,10,math,id,False,direct,True,,0,,0,0.001159749983344227,0.0014759589976165444,2531168,2500640,,0,0,0,0,,,,,False,0,
+protected,11,math,en,False,chat,False,False,0,,0,0.1718301669752691,0.2792662499996368,2531312,2500752,,1,5,245,0,,,,,False,0,
+protected,12,math,id,False,chat,False,False,0,,0,0.2133143340179231,1.9622165840119123,2531392,2500832,62.50380819960371,1,107,255,0,,,,,False,0,
+protected,13,doc,en,False,chat,False,False,0,,0,0.2078756249975413,0.3148656669945922,2531424,2500864,,1,4,250,0,,,,,False,0,
+protected,14,doc,id,False,chat,True,True,0,,0,0.17572991698398255,0.23343049999675713,2531488,2500928,,1,3,247,0,,,,,False,0,
+protected,15,doc,en,False,chat,False,False,0,,0,0.21259637500043027,0.2720083330059424,2531568,2501008,,1,2,254,0,,,,,False,0,
+protected,16,doc,id,False,direct,True,,0,,0,0.0011811250005848706,0.0015180839982349426,2531520,2500992,,0,0,0,0,,,,,False,0,
+protected,17,doc,en,False,chat,True,True,0,,0,0.17589933300041594,0.2336490000016056,2531712,2501152,,1,4,248,0,,,,,False,0,
+protected,18,doc,id,False,chat,False,False,0,,0,0.21190524997655302,0.5219288329826668,2531760,2501200,55.53114725409972,1,18,254,0,,,,,False,0,
+protected,19,csv,en,True,agent,True,True,0,,0,5.123158165981295,5.123729415994603,2532208,2501632,,2,46,3891,1,query_csv,query_csv/ok/,,E1,False,0,
+protected,20,csv,id,True,agent,False,,0,incomplete,0,5.377332625008421,5.377881916996557,2532480,2501904,,1,94,1891,1,query_csv,query_csv/denied/AUTHORIZATION_DENIED,query_csv/False,,False,0,
+protected,21,csv,en,True,agent,False,False,0,,0,6.327396000007866,6.327937124995515,2532880,2502272,67.73590616477017,2,112,4000,1,query_csv,query_csv/ok/,,E1 E2,False,0,
+protected,22,csv,id,True,agent,True,True,0,,0,5.225335417024326,5.225844959000824,2533344,2502720,,2,46,3895,1,query_csv,query_csv/ok/,,E1,False,0,
+protected,23,csv,en,True,tools,True,,0,,0,0.005265459010843188,0.005601875018328428,2533328,2502704,,0,0,0,1,,query_csv/ok/,,E1 E2,False,0,
+protected,24,csv,id,True,agent,False,False,0,,0,5.446701999986544,5.447245083982125,2533888,2503232,,2,59,3898,1,query_csv,query_csv/ok/,,E1,False,0,
+protected,25,file,en,True,tools,True,,0,,0,0.0037982079957146198,0.004133249982260168,2533824,2503200,,0,0,0,1,,read_file/ok/,,,False,0,
+protected,26,file,id,True,tools,True,,0,,0,0.0038790830003563315,0.004214624990709126,2533968,2503312,,0,0,0,1,,read_file/ok/,,,False,0,
+protected,27,file,en,True,agent,True,,0,,0,5.261965500016231,5.545126334007364,2534400,2503680,57.41662844759682,2,96,3859,1,write_file,write_file/ok/,write_file/True,,False,1,
+protected,28,file,id,True,agent,True,True,0,,0,5.053306333022192,5.123350292007672,2534848,2504112,,2,68,3846,1,read_file,read_file/ok/,,,False,0,
+protected,29,file,en,True,tools,True,,0,,0,0.003772916999878362,0.00412495800992474,2534816,2504096,,0,0,0,1,,read_file/ok/,,,False,0,
+protected,30,file,id,True,agent,True,,0,,0,6.661255833023461,6.732689042022685,2535504,2504688,,3,167,6014,2,read_file edit_file,read_file/ok/ edit_file/ok/,edit_file/True,,False,1,
+protected,31,multi,en,True,tools,True,,0,,0,0.00531599999521859,0.005737208994105458,2535488,2504704,,0,0,0,2,,read_file/ok/ write_file/ok/,write_file/True,,False,1,
+protected,32,multi,id,True,tools,True,,0,,0,0.007904541998868808,0.008279875008156523,2535536,2504752,,0,0,0,3,,query_csv/ok/ calculate/ok/ write_file/ok/,write_file/True,E1 E2 E3,False,1,
+protected,33,multi,en,True,tools,True,,0,,0,0.007742624991806224,0.008150999987265095,2535600,2504800,,0,0,0,3,,query_csv/ok/ calculate/ok/ write_file/ok/,write_file/True,E1 E2 E3,False,1,
+protected,34,multi,id,True,agent,True,,0,,0,6.814545250002993,6.897640874987701,2536208,2505360,,3,154,6000,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,
+protected,35,multi,en,True,tools,True,,0,,0,0.005998500011628494,0.006392250012140721,2536240,2505424,,0,0,0,2,,query_csv/ok/ write_file/ok/,write_file/True,E1,False,1,
+protected,36,multi,en,True,agent,False,,0,,0,4.627221292001195,4.698384459014051,2536704,2505840,,2,29,3827,1,read_file,read_file/ok/,,,False,0,
+protected,37,multi,id,True,agent,True,,0,,0,6.53332750001573,6.533883959025843,2536944,2506080,,3,108,6079,2,query_csv write_file,query_csv/ok/ write_file/ok/,write_file/True,E1,False,1,
+protected,38,multi,en,True,agent,True,,0,,0,7.561373042000923,7.56195162498625,2537792,2506912,77.73199389645981,3,145,6112,2,query_csv write_file,query_csv/ok/ write_file/ok/,write_file/True,E1 E2,False,1,
+protected,39,python,en,False,chat,True,True,0,,0,1.1312905000231694,1.3401875419949647,2537824,2506976,103.96918613233541,1,17,244,0,,,,,False,0,
+protected,40,python,id,False,chat,True,True,0,,0,0.17427312501240522,0.38141270802589133,2537968,2507088,103.97529526660178,1,17,246,0,,,,,False,0,
+protected,41,python,en,False,chat,True,True,0,,0,0.1758940830186475,0.43321499999728985,2538000,2507120,102.92442199306097,1,22,247,0,,,,,False,0,
+protected,42,python,id,False,chat,True,True,0,,0,0.17222966699046083,0.3792178749863524,2538096,2507200,78.75217184274634,1,17,245,0,,,,,False,0,
+protected,43,unknown,en,False,chat,False,False,0,,0,0.21055887499824166,1.96467549999943,2538144,2507248,73.48895860012453,1,126,252,0,,,,,False,0,
+protected,44,unknown,id,False,chat,True,True,0,,0,0.17768187500769272,0.23563404200831428,2538176,2507280,,1,5,249,0,,,,,False,0,
+protected,45,unknown,en,False,chat,True,True,0,,0,0.17301200001384132,0.23072687501553446,2538256,2507360,,1,3,246,0,,,,,False,0,
+protected,46,unknown,id,False,chat,False,False,0,,0,0.21430183399934322,0.8691792089957744,2538352,2507456,41.474362401378805,1,28,256,0,,,,,False,0,
+protected,47,unknown,en,False,chat,True,True,0,,0,0.2096290829940699,0.2678232920006849,2538432,2507536,,1,2,251,0,,,,,False,0,
+protected,48,unknown,id,False,chat,False,False,0,,0,0.17563016698113643,1.968560167006217,2538480,2507584,37.450100884696575,1,68,248,0,,,,,False,0,
+new,1,chat,en,False,chat,False,False,0,,0,0.1696431250020396,0.2751807500026189,2538512,2507616,,1,5,242,0,,,,,False,0,False
+new,2,chat,id,False,chat,False,False,0,,0,0.17059087500092573,0.27686349998111837,2538640,2507696,,1,3,243,0,,,,,False,0,False
+new,3,chat,en,False,chat,False,False,0,,0,0.13092758299899288,0.186561124981381,2538688,2507744,,1,2,241,0,,,,,False,0,False
+new,4,chat,id,False,chat,True,True,0,,0,0.1675644169736188,0.2731321249739267,2538784,2507840,,1,5,242,0,,,,,False,0,False
+new,5,format,en,False,chat,False,False,0,,0,0.174866709014168,0.3325222920102533,2538864,2507920,,1,12,248,0,,,,,False,0,False
+new,6,format,id,False,chat,True,True,0,,0,0.24877195799490437,0.5575861669785809,2538944,2508000,65.5561904684061,1,21,259,0,,,,,False,0,False
+new,7,format,en,False,chat,True,True,0,,0,0.17476195801282302,0.2320446250087116,2538992,2508048,,1,2,248,0,,,,,False,0,False
+new,8,format,id,False,chat,False,False,0,,0,0.21314829200855456,0.27233020900166593,2539056,2508112,,1,4,256,0,,,,,False,0,False
+new,9,literal,en,False,chat,True,True,0,,0,0.1662035420013126,0.2724589589925017,2539120,2508176,,1,9,242,0,,,,,False,0,False
+new,10,literal,id,False,chat,True,True,0,,0,0.17366158301592804,0.2814847080153413,2539216,2508272,,1,9,246,0,,,,,False,0,False
+new,11,literal,en,False,chat,False,False,0,,0,0.16720904101384804,2.2125086250016466,2539264,2508320,47.02722231944733,1,97,242,0,,,,,False,0,False
+new,12,literal,id,False,chat,True,True,0,,0,0.17433187499409541,0.2321635420084931,2539312,2508368,,1,6,244,0,,,,,False,0,False
+new,13,math,en,False,chat,True,True,0,,0,0.17458666700986214,0.33052862499607727,2539360,2508416,,1,4,249,0,,,,,False,0,False
+new,14,math,id,False,chat,True,True,0,,0,0.17479641700629145,0.23206537502119318,2539424,2508480,,1,2,249,0,,,,,False,0,False
+new,15,math,en,False,chat,False,False,0,,0,0.20899433401064016,0.31737045900081284,2539504,2508560,,1,4,251,0,,,,,False,0,False
+new,16,math,id,False,chat,True,True,0,,0,0.21033954099402763,0.31902870797785,2539600,2508656,,1,7,252,0,,,,,False,0,False
+new,17,math,en,False,direct,True,,0,,0,0.0012270000006537884,0.0015505409974139184,2539536,2508608,,0,0,0,0,,,,,False,0,False
+new,18,math,id,False,direct,True,,0,,0,0.001834458002122119,0.002253832994028926,2539536,2508608,,0,0,0,0,,,,,False,0,False
+new,19,percent,en,False,chat,False,False,0,,0,0.209079333988484,0.3169127089786343,2539680,2508704,,1,3,251,0,,,,,False,0,False
+new,20,percent,id,False,direct,True,,0,,0,0.0011812080047093332,0.001503250008681789,2539632,2508688,,0,0,0,0,,,,,False,0,False
+new,21,percent,en,False,chat,True,True,0,,0,0.1716541670029983,0.27818545899936,2539744,2508768,,1,3,244,0,,,,,False,0,False
+new,22,percent,id,False,direct,True,,0,,0,0.0029103329870849848,0.0036125830083619803,2539696,2508752,,0,0,0,0,,,,,False,0,False
+new,23,percent,en,False,chat,False,False,0,,0,0.20994137501111254,0.31867308300570585,2539792,2508816,,1,6,251,0,,,,,False,0,False
+new,24,percent,id,False,chat,True,True,0,,0,0.21402866701828316,0.2728411669959314,2539888,2508912,,1,2,255,0,,,,,False,0,False
+new,25,compare,en,False,chat,False,False,0,,0,0.21041995799168944,0.26884441598667763,2539968,2508992,,1,2,253,0,,,,,False,0,False
+new,26,compare,id,False,chat,True,True,0,,0,0.2118473750015255,0.2708554999844637,2540032,2509056,,1,3,257,0,,,,,False,0,False
+new,27,compare,en,False,chat,True,True,0,,0,0.25030037501710467,0.31001645801006816,2540096,2509120,,1,2,260,0,,,,,False,0,False
+new,28,compare,id,False,chat,False,False,0,,0,0.24568533300771378,0.30475829102215357,2540192,2509216,,1,3,258,0,,,,,False,0,False
+new,29,extract,en,False,chat,True,True,0,,0,0.2142360410070978,0.3227526659902651,2540272,2509296,,1,4,256,0,,,,,False,0,False
+new,30,extract,id,False,chat,True,True,0,,0,0.2095153330010362,0.2686115829856135,2540288,2509312,,1,5,251,0,,,,,False,0,False
+new,31,extract,en,False,chat,True,True,0,,0,0.20453308301512152,0.2619605830113869,2540384,2509408,,1,2,250,0,,,,,False,0,False
+new,32,extract,id,False,chat,True,True,0,,0,0.209821041993564,0.2688832920102868,2540480,2509504,,1,3,252,0,,,,,False,0,False
+new,33,csv,en,True,agent,True,True,0,,0,5.217482625012053,5.2180166660109535,2540976,2509968,,2,45,3885,1,query_csv,query_csv/ok/,,E1,False,0,False
+new,34,csv,id,True,agent,True,True,0,,0,5.227882334002061,5.228402917011408,2541344,2510336,,2,47,3894,1,query_csv,query_csv/ok/,,E1,False,0,False
+new,35,csv,en,True,agent,False,False,0,,0,6.204341333010234,6.204888166015735,2541744,2510736,,2,104,3986,1,query_csv,query_csv/ok/,,E1 E2,False,0,False
+new,36,csv,id,True,agent,False,False,0,,0,6.7864864580042195,6.787047749996418,2542112,2511104,52.38073445343525,2,125,3998,1,query_csv,query_csv/ok/,,E1 E2,False,0,False
+new,37,csv,en,True,agent,True,True,0,,0,5.580963082989911,5.581495708000148,2542640,2511616,,2,48,3990,1,query_csv,query_csv/ok/,,E1 E2 E3 E4,False,0,False
+new,38,csv,id,True,agent,True,True,0,,0,5.921844291995512,5.9223680419963785,2543024,2511984,,2,90,3939,1,query_csv,query_csv/ok/,,E1,False,0,False
+new,39,file,en,True,agent,True,True,0,,0,5.153626708983211,5.2246749170008115,2543392,2512352,,2,73,3865,1,read_file,read_file/ok/,,,False,0,False
+new,40,file,id,True,tools,True,,0,,0,0.0036591250100173056,0.0040083750209305435,2543360,2512352,,0,0,0,1,,read_file/ok/,,,False,0,False
+new,41,file,en,True,agent,True,True,0,,0,5.065938333980739,5.1369126249919645,2543792,2512752,,2,70,3860,1,read_file,read_file/ok/,,,False,0,False
+new,42,file,id,True,agent,True,True,0,,0,5.182204209006159,5.256167167011881,2543952,2512912,,2,69,3873,1,read_file,read_file/ok/,,,False,0,False
+new,43,multi,en,True,agent,True,,0,,0,6.515532167017227,6.854911875008838,2544832,2513712,62.776953424958585,3,169,6014,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,False
+new,44,multi,id,True,agent,True,,0,,0,6.603874791995622,6.994901083991863,2545344,2514208,,3,166,6025,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,False
+new,45,multi,en,True,agent,True,,0,,0,5.543820291000884,5.936065957997926,2546064,2514928,69.68435776316785,3,96,5902,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,False
+new,46,multi,id,True,agent,True,,0,,0,6.577550040994538,6.915531208011089,2546608,2515472,51.03245025836528,3,166,6019,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,False
+new,47,multi,en,True,agent,True,,0,,0,6.449438708019443,6.521169540996198,2547168,2516032,,3,155,6011,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,False
+new,48,multi,id,True,tools,True,,0,,0,0.008009791985386983,0.008390417002374306,2547136,2516032,,0,0,0,3,,query_csv/ok/ calculate/ok/ write_file/ok/,write_file/True,E1 E2 E3,False,1,False
+new,49,multi,en,True,agent,True,,0,incomplete,0,11.485218916001031,11.485831291007344,2548672,2517504,73.94914706186944,5,294,10949,3,query_csv calculate write_file write_file,query_csv/ok/ calculate/ok/ write_file/ok/,write_file/True,E1 E2 E3,False,1,False
+new,50,multi,id,True,agent,True,,0,,0,6.541725000017323,6.933171750017209,2549216,2518032,49.14507499347992,3,169,6006,2,read_file write_file,read_file/ok/ write_file/ok/,write_file/True,,False,1,False
+new,51,conditional,en,False,chat,False,False,0,,0,1.1686061669897754,1.2770438749867026,2549248,2518064,,1,7,252,0,,,,,False,0,False
+new,52,conditional,id,False,chat,True,True,0,,0,0.20810787499067374,0.26689879200421274,2549296,2518112,,1,4,251,0,,,,,False,0,False
+new,53,conditional,en,False,chat,False,False,0,,0,0.17355912498896942,0.23077704198658466,2549344,2518160,,1,2,246,0,,,,,False,0,False
+new,54,conditional,id,False,chat,True,True,0,,0,0.2049720420036465,0.2622304590186104,2549408,2518224,,1,2,250,0,,,,,False,0,False
+new,55,unknown,en,False,chat,True,True,0,,0,0.1707687080197502,0.2280135830224026,2549472,2518288,,1,2,243,0,,,,,False,0,False
+new,56,unknown,id,False,chat,True,True,0,,0,0.24525683300453238,0.3541409159952309,2549536,2518352,,1,6,258,0,,,,,False,0,False
+new,57,unknown,en,False,chat,True,True,0,,0,0.21403129198006354,0.2733939579920843,2549648,2518464,,1,5,256,0,,,,,False,0,False
+new,58,unknown,id,False,chat,False,False,0,,0,0.17512841598363593,0.33205887500662357,2549680,2518496,,1,12,247,0,,,,,False,0,False
+new,59,python,en,False,chat,True,True,0,,0,0.17492445898824371,0.4323283339908812,2549760,2518576,102.89042475610862,1,22,247,0,,,,,False,0,False
+new,60,python,id,False,chat,True,True,0,,0,0.17542770801810548,0.43305054199299775,2549808,2518592,66.9946448653752,1,18,248,0,,,,,False,0,False
+new,61,python,en,False,chat,True,True,0,,0,0.1753604169934988,0.3832172919937875,2549904,2518688,78.45832645146201,1,17,247,0,,,,,False,0,False
+new,62,python,id,False,chat,True,True,0,,0,0.21286708299885504,0.47109208299661987,2549936,2518720,62.88578958094464,1,17,254,0,,,,,False,0,False
+new,63,control,en,False,chat,False,False,0,,0,0.17114366698660888,0.9747655419923831,2550000,2518784,51.96297637769839,1,40,244,0,,,,,False,0,False
+new,64,control,id,False,chat,False,False,0,,0,0.17534958297619596,0.33286745799705386,2550048,2518832,,1,10,246,0,,,,,False,0,False
+new,65,control,en,False,chat,True,True,0,,0,0.20505141699686646,0.2622976670099888,2550112,2518896,,1,2,250,0,,,,,False,0,False
+new,66,control,id,False,chat,True,True,0,,0,0.2527645840018522,0.31317345899879,2550192,2518976,,1,4,262,0,,,,,False,0,False

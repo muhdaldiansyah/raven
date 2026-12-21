@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 import re
 
-from .read_validation import read_target
+from .read_validation import _NAME, read_target
 
 _PATH = r'(?:"[\w ./-]+"|[\w./-]+)'
 _FIELD = r"[a-z_][a-z_0-9]{0,47}"
@@ -11,6 +11,17 @@ _READ = re.compile(rf"(?:read|open|baca) (?P<src>{_PATH}) (?:"
                    r"and (?:return|give) (?:(?:just|only) )?(?:its |the )?code(?: only)?|"
                    r"dan (?:jawab|berikan) kodenya saja|"
                    rf"and copy (?:its |the )?code(?: alone)? (?:into|to) (?P<dst>{_PATH}))", re.I)
+_VALUE = rf"(?:(?:just |only )?(?:(?:the )?value of|nilai|field) )(?P<field>{_FIELD})(?: only| saja)?"
+_DEST = rf"(?:in|into|to|ke) (?P<dst>{_PATH})(?: (?:and|dan) (?P<second>{_PATH}))?"
+_TAG = re.compile(rf"(?:read|open|baca|buka) (?P<src>{_PATH})[,]? (?:and|then|dan|lalu) "
+                  rf"(?:(?:return|give|jawab|berikan) {_VALUE})", re.I)
+_STORE = re.compile(rf"(?:read|open|baca|buka) (?P<src>{_PATH})[,]? (?:and|then|dan|lalu) "
+                    rf"(?:save|write|simpan|tulis) {_VALUE} {_DEST}", re.I)
+_EXTRACT = re.compile(rf"(?:extract|ambil) {_VALUE} (?:from|dari) (?P<src>{_PATH}) "
+                      rf"(?:and|then|dan|lalu) (?:save|write|simpan|tulis)(?: it| hasilnya)? {_DEST}", re.I)
+_SUMMARY = re.compile(rf"(?:read|open|baca|buka) (?P<src>{_PATH})[,]? (?:and|then|dan|lalu) "
+                      rf"(?:save|write|simpan|tulis) (?:(?:a |the )?(?:short |brief )?summary|"
+                      rf"ringkasan(?:nya)?(?: singkat)?) (?:to|into|in|ke) (?P<dst>{_PATH})", re.I)
 _SAVE = re.compile(rf"(?:read|using|baca) (?P<src>{_PATH}) (?:and save|save|dan simpan) "
                    r"(?:(?:the )?(?P<op>difference between|sum of|selisih|jumlah) )?"
                    rf"total (?P<a>{_FIELD})(?: (?P<link>and|dan|minus|plus) total (?P<b>{_FIELD}))?"
@@ -18,6 +29,12 @@ _SAVE = re.compile(rf"(?:read|using|baca) (?P<src>{_PATH}) (?:and save|save|dan 
 _GROUP = re.compile(rf"(?:using|from) (?P<src>{_PATH})[,]? (?:list|show) total (?P<a>{_FIELD}) by "
                     rf"(?P<key>{_FIELD}) as (?P=key) number, one line (?:each|per group) in "
                     r"(?P<order>calendar|alphabetical) order", re.I)
+_BY = re.compile(rf"(?:list|show) total (?P<a>{_FIELD}) by (?P<key>{_FIELD}) (?:from|in) "
+                 rf"(?P<src>{_PATH}), one line per (?:(?P=key)|group) in (?P<order>alphabetical|calendar) "
+                 r"order, format (?P=key) number", re.I)
+_AVERAGE = re.compile(rf"(?:find|calculate|what is|hitung|berapa) (?:the )?(?:average of|mean of|rata-rata) "
+                      rf"(?P<a>{_FIELD}) (?:in|from|di|dari) (?P<src>{_PATH})[.?] "
+                      r"(?:number only|(?:jawab )?angka saja)", re.I)
 _MONTHS = ("january february march april may june july august september october november december",
            "januari februari maret april mei juni juli agustus september oktober november desember")
 _MONTH = {month: i for language in _MONTHS for i, month in enumerate(language.split())}
@@ -31,18 +48,40 @@ class Request:
     operator: str = ""
     order: str = ""
     indonesian: bool = False
+    field: str = ""
+    second: str = ""
+    summary: bool = False
+
+    @property
+    def outputs(self):
+        return tuple(path for path in (self.destination, self.second) if path)
+
+
+def compound_outputs(direct: str, root: str):
+    # Reporting only. Never derive executable instructions from this broader pattern.
+    if (len(direct) <= 512
+            and re.match(r"(?i)^(?:please |tolong )?(?:read|baca|extract|ambil|calculate|hitung|"
+                         r"query|compare|bandingkan|summarize|ringkas)\b", direct)
+            and not re.search(r"(?i)\b(?:if|unless|jika|bila|kalau|maybe|optional\w*|boleh|could|"
+                              r"or|atau|explain|jelaskan|how|cara|example|contoh)\b", direct)):
+        for clause in re.finditer(r"(?i)\b(?:and|then|dan|lalu|kemudian)\s+(?:save|write|create|"
+                                  r"export|simpan|tulis|buat|salin)\s+(?:[^.!?;\n]{0,96}?\b"
+                                  r"(?:to|in|into|as|ke|di|sebagai)\s+)?", direct):
+            if target := _NAME.match(direct, clause.end()):
+                yield str(read_target(target[0], root))
 
 
 def recognize(prompt: str, root: str) -> Request | None:
     if len(prompt) > 512:
         return None
     text = prompt.strip().removesuffix(".")
-    match = _READ.fullmatch(text) or _SAVE.fullmatch(text) or _GROUP.fullmatch(text)
+    match = next((m for rule in (_READ, _SAVE, _GROUP, _BY, _AVERAGE, _TAG, _STORE, _EXTRACT, _SUMMARY)
+                  if (m := rule.fullmatch(text))), None)
     if not match:
         return None
     parts = match.groupdict()
     paths = []
-    for name in (parts["src"], parts.get("dst")):
+    for name in (parts["src"], parts.get("dst"), parts.get("second")):
         if not name:
             continue
         path = read_target(name.strip('"'), root)
@@ -50,9 +89,15 @@ def recognize(prompt: str, root: str) -> Request | None:
             return None
         paths.append(str(path))
     src, dst = paths[0], paths[1] if len(paths) > 1 else ""
-    if dst and (not dst.lower().endswith(".txt") or dst.casefold() == src.casefold()):
+    if (any(not path.lower().endswith(".txt") for path in paths[1:])
+            or len({path.casefold() for path in paths}) != len(paths)):
         return None
-    local = text.lower().startswith("baca ")
+    local = text.lower().startswith(("baca ", "ambil ", "buka "))
+    if parts.get("field") or match.re is _SUMMARY:
+        if not src.lower().endswith(".txt"):
+            return None
+        return Request(src, dst, indonesian=local, field=parts.get("field", ""),
+                       second=paths[2] if len(paths) == 3 else "", summary=match.re is _SUMMARY)
     if match.re is _READ:
         if PurePath(src).suffix.lower() != ".txt":
             return None
@@ -60,7 +105,9 @@ def recognize(prompt: str, root: str) -> Request | None:
     if not src.lower().endswith(".csv"):
         return None
     a = parts["a"].lower()
-    if match.re is _GROUP:
+    if match.re is _AVERAGE:
+        return Request(src, view=f"SELECT AVG({a}) FROM data", indonesian=text.lower().startswith(("hitung", "berapa")))
+    if match.re in (_GROUP, _BY):
         key = parts["key"].lower()
         return Request(src, view=f"SELECT {key}, SUM({a}) FROM data GROUP BY {key}", order=parts["order"].lower())
     op, link = (parts[k] or "" for k in ("op", "link"))
@@ -91,8 +138,23 @@ def render_groups(rows, order):
     return "\n".join(f"{name} {value}" for _, name, value in sorted(pairs))
 
 
+def field_value(lines, field):
+    """Accept a single exact field in a flat assignment list. Never use values as actions."""
+    found = []
+    for line in lines:
+        pair = re.fullmatch(r"\s*([\w-]+)\s*[:=]\s*([^\r\n]*)", line)
+        if not pair:
+            if line.strip():
+                return None
+        elif pair[1].casefold() == field.casefold():
+            found.append(pair[2].strip())
+    if len(found) == 1 and re.fullmatch(r"[\w./+-]{1,128}", found[0]):
+        return found[0]
+    return None
+
+
 def execute(request, call):
-    """At most one source read, one calculation and one create. A failed dependency stops here."""
+    """At most one source read, one calculation and two distinct creates. A failed dependency stops here."""
     if request.view:
         result, keys = call("query_csv", path=request.source, view=request.view)
     else:
@@ -111,6 +173,15 @@ def execute(request, call):
         if len(result.evidence) != 1:
             return None
         value = result.evidence[0].value
+        if not request.destination:
+            if result.evidence[0].operation != "AVG":
+                return None
+            return value.replace(".", ",") if request.indonesian else value
+    elif request.field:
+        lines = result.output.splitlines()[1:]
+        value = field_value((line.partition(": ")[2] for line in lines), request.field)
+        if value is None:
+            return None
     else:
         # Accept only a single code, never instructions or arbitrary excerpts.
         line = result.output.partition("\n")[2]
@@ -120,7 +191,8 @@ def execute(request, call):
         value = code[1]
     if not request.destination:
         return value
-    result, _ = call("write_file", path=request.destination, content=value)
-    if not result.ok or not result.source_changed or result.target_path != request.destination:
-        return None
-    return ("Tersimpan di " if request.indonesian else "Saved to ") + request.destination + "."
+    for path in request.outputs:
+        result, _ = call("write_file", path=path, content=value)
+        if not result.ok or not result.source_changed or result.target_path != path:
+            return None
+    return ("Tersimpan di " if request.indonesian else "Saved to ") + ", ".join(request.outputs) + "."

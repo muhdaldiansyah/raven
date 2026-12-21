@@ -24,7 +24,7 @@ from .exact import exact_answer
 from .read_validation import _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
-                       ToolResult, bound_tool_output)
+                       ToolResult, bound_tool_output, strict_parse_arguments)
 from .harness import StagnationTracker, compact_turn_messages
 from .tools import AgentSession
 from .workspace import WorkspaceError
@@ -181,14 +181,17 @@ def run_agent_turn(
     request = None
     if not evidence and not (context and context.system_instructions):
         request = contracts.recognize(prompt, str(agent.workspace.root))
-    if request:
+    if request and not request.summary:
         turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                          recovery_current, stop_on_denial=True)
+        turn.required_writes.update(request.outputs)
         return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
     fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
+    if request:
+        turn.required_writes.update(request.outputs)
     output_tokens = 0
     decode_tps = None
     decoded = decode_ms = 0.0  # over every step: tool time and prefill are not decoding
@@ -237,11 +240,27 @@ def run_agent_turn(
 
         missing = None
         restored = None
-        if outcome.tool_calls and turn.force_final and allow_tools:
+        if request:
+            # Only open-ended summaries need generation within a bound file contract.
+            if (allow_tools and not turn.force_final and not outcome.tool_calls and outcome.finish == "stop"
+                    and turn.dependency and not prompted_to_repair and iteration + 1 < MAX_ITERATIONS
+                    and len(turn.effects) < MAX_TOOL_CALLS and time.monotonic() < budget.deadline):
+                prompted_to_repair = True
+                turn.instruct(f"No file was created. Use the existing read to write only the requested "
+                              f"summary to {request.destination} with write_file. Do not repeat the read.")
+                continue
+            if turn.summary_step(request, outcome, allow_tools):
+                continue
+            status, _, incomplete = turn.verification_status()
+            text = None
+            if not turn.required_writes and not incomplete:
+                text = ("Tersimpan di " if request.indonesian else "Saved to ") + request.destination + "."
+            finish, buffer_final = "stop", True
+        elif outcome.tool_calls and turn.force_final and allow_tools:
             # Asked to report, it proposed another action. Ask once more without tools (re-prefill).
             turn.final_tools = False
             continue
-        if outcome.tool_calls:
+        elif outcome.tool_calls:
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
             continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
@@ -304,7 +323,7 @@ def run_agent_turn(
             text, finish = restored or outcome.text, outcome.finish
 
         status, check_outcome = turn.final_evidence(status, incomplete)
-        if check_outcome == "incomplete" and (not outcome.tool_calls or text is None):
+        if check_outcome == "incomplete" and (request or not outcome.tool_calls or text is None):
             if turn.pending_reads:
                 text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "." + turn.alternatives()
                         if turn.unresolved else "I couldn't complete the requested file read.")
@@ -439,6 +458,8 @@ class _ToolTurn:
                 if not join:
                     break
                 pos = join.end()
+        if not _BAN.search(direct):
+            self.required_writes.update(contracts.compound_outputs(direct, str(agent.workspace.root)))
         self.correcting_read = False
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
@@ -452,6 +473,41 @@ class _ToolTurn:
         self.trace: list[Step] = []
         self.not_run: dict[tuple, str] = {}   # calls proposed alongside another, not yet proposed again
         self.last_arguments = ""
+
+    def summary_step(self, request, outcome, allow_tools):
+        """Admit only one full read followed by a create. Never execute a second mutation."""
+        if (not allow_tools or self.force_final or self.unresolved or outcome.finish == "length"
+                or len(outcome.tool_calls) != 1 or outcome.dropped or len(self.effects) >= MAX_TOOL_CALLS
+                or time.monotonic() >= self.budget.deadline):
+            return False
+        call = outcome.tool_calls[0]
+        reading = not self.effects
+        expected = request.source if reading else request.destination
+        if call.name != ("read_file" if reading else "write_file"):
+            return False
+        try:
+            args = strict_parse_arguments(call.arguments)
+        except (ValueError, RecursionError):
+            return False
+        if reading:
+            if set(args) != {"path"} or not isinstance(args["path"], str):
+                return False
+            # The explicit source is the only read in this contract, even if the model guessed another.
+            call = replace(call, arguments=json.dumps({"path": expected}), text="")
+        elif (not self.dependency or args.get("overwrite") or not str(args.get("content", "")).strip()
+              or _proposed_path(call.arguments, str(self.agent.workspace.root)) != expected):
+            return False
+        self.emit("tool_start", call.name)
+        self.execute(call, exact_path=True)
+        result = self.last_result
+        if not reading and (not result.ok or not result.source_changed or result.target_path != expected):
+            self.required_writes.add(expected)
+        if reading and result.ok and not result.truncated and result.target_path == expected:
+            stamp = self.agent.workspace.last_fingerprint(expected)
+            if stamp is not None:
+                self.dependency = expected, stamp
+                return True
+        return False
 
     def complete_request(self, request, on_text):
         """Use the same dispatch, deadline, ledger and project verification as model proposals."""
@@ -496,6 +552,13 @@ class _ToolTurn:
                     text += " Berkas ditulis, verifikasi gagal." if request.indonesian else " File written, verification failed."
                 else:
                     text += " Hasil tidak pasti." if request.indonesian else " The result is ambiguous."
+            if len(request.outputs) > 1:
+                written = [e.target_path for e in self.effects if e.tool_name == "write_file" and e.status == "ok"]
+                if written:
+                    text += (" Ditulis: " if request.indonesian else " Written: ") + ", ".join(written) + "."
+                if self.required_writes:
+                    text += (" Belum dikonfirmasi: " if request.indonesian else " Unconfirmed: ") + ", ".join(
+                        sorted(self.required_writes)) + "."
             outcome = "incomplete"
         else:
             outcome = "passed" if self.verification and self.verification.project.status == "PASS" else ""

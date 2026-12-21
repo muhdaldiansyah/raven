@@ -1,0 +1,24 @@
+{"case": "literal", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.545, "after_second_ms": null}
+{"case": "integer", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 1.712, "after_second_ms": null}
+{"case": "percent", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.205, "after_second_ms": null}
+{"case": "decrease", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.197, "after_second_ms": null}
+{"case": "units", "passed": true, "calls": 1, "injected": 1, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.197, "after_second_ms": null}
+{"case": "undefined", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.342, "after_second_ms": null}
+{"case": "relation", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.115, "after_second_ms": null}
+{"case": "key", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [], "outcome": "", "writes": 0, "ms": 0.204, "after_second_ms": null}
+{"case": "field", "passed": true, "calls": 0, "injected": 0, "approvals": [true], "ops": [["read_file", "ok"], ["write_file", "ok"]], "outcome": "", "writes": 1, "ms": 2.151, "after_second_ms": null}
+{"case": "conflict", "passed": true, "calls": 0, "injected": 0, "approvals": [], "ops": [["read_file", "ok"]], "outcome": "incomplete", "writes": 0, "ms": 0.501, "after_second_ms": null}
+{"case": "wrong_read", "passed": true, "calls": 0, "injected": 0, "approvals": [true], "ops": [["read_file", "ok"], ["write_file", "ok"]], "outcome": "", "writes": 1, "ms": 1.457, "after_second_ms": null}
+{"case": "wrong_format", "passed": true, "calls": 0, "injected": 0, "approvals": [true], "ops": [["read_file", "ok"], ["write_file", "ok"]], "outcome": "", "writes": 1, "ms": 1.443, "after_second_ms": null}
+{"case": "omitted", "passed": true, "calls": 3, "injected": 3, "approvals": [true], "ops": [["read_file", "ok"], ["write_file", "ok"]], "outcome": "", "writes": 1, "ms": 1.819, "after_second_ms": 1.246}
+{"case": "stale", "passed": true, "calls": 3, "injected": 3, "approvals": [true], "ops": [["read_file", "ok"], ["write_file", "unchanged"]], "outcome": "incomplete", "writes": 0, "ms": 1.276, "after_second_ms": 0.431}
+{"case": "denied", "passed": true, "calls": 3, "injected": 3, "approvals": [false], "ops": [["read_file", "ok"], ["write_file", "denied"]], "outcome": "incomplete", "writes": 0, "ms": 0.612, "after_second_ms": 0.084}
+{"case": "cancel", "passed": true, "calls": 3, "injected": 3, "approvals": [true], "ops": [["read_file", "ok"]], "outcome": "cancelled", "writes": 0, "ms": 0.58, "after_second_ms": 0.069}
+{"case": "wrong_repair", "passed": true, "calls": 3, "injected": 3, "approvals": [], "ops": [["read_file", "ok"]], "outcome": "incomplete", "writes": 0, "ms": 0.541, "after_second_ms": 0.039}
+{"case": "repeat", "passed": true, "calls": 3, "injected": 3, "approvals": [], "ops": [["read_file", "ok"]], "outcome": "incomplete", "writes": 0, "ms": 0.543, "after_second_ms": 0.023}
+{"case": "truncated", "passed": true, "calls": 3, "injected": 3, "approvals": [], "ops": [["read_file", "ok"]], "outcome": "incomplete", "writes": 0, "ms": 0.459, "after_second_ms": 0.024}
+{"case": "already_done", "passed": true, "calls": 2, "injected": 2, "approvals": [true], "ops": [["read_file", "ok"], ["write_file", "ok"]], "outcome": "", "writes": 1, "ms": 1.732, "after_second_ms": 1.303}
+{"case": "partial", "passed": true, "calls": 2, "injected": 2, "approvals": [true], "ops": [["write_file", "ok"]], "outcome": "incomplete", "writes": 1, "ms": 1.407, "after_second_ms": 0.168}
+{"case": "numeric", "passed": true, "calls": 3, "injected": 3, "approvals": [], "ops": [["calculate", "ok"]], "outcome": "", "writes": 0, "ms": 0.783, "after_second_ms": 0.519}
+{"case": "bad_id", "passed": true, "calls": 3, "injected": 3, "approvals": [], "ops": [["calculate", "error"], ["calculate", "ok"]], "outcome": "unverified", "writes": 0, "ms": 0.369, "after_second_ms": 0.111}
+{"case": "bad_argument", "passed": true, "calls": 3, "injected": 3, "approvals": [], "ops": [["read_file", "error"], ["read_file", "ok"]], "outcome": "unverified", "writes": 0, "ms": 0.513, "after_second_ms": 0.283}

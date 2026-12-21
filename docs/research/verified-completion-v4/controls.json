@@ -1,0 +1,493 @@
+{
+  "stages": {
+    "v3": {
+      "passed": 6,
+      "calls": 45,
+      "criteria": [
+        "units",
+        "already_done",
+        "partial",
+        "numeric",
+        "bad_id",
+        "bad_argument"
+      ]
+    },
+    "A": {
+      "passed": 9,
+      "calls": 42,
+      "criteria": [
+        "literal",
+        "integer",
+        "units",
+        "undefined",
+        "already_done",
+        "partial",
+        "numeric",
+        "bad_id",
+        "bad_argument"
+      ]
+    },
+    "AB": {
+      "passed": 18,
+      "calls": 33,
+      "criteria": [
+        "literal",
+        "integer",
+        "units",
+        "undefined",
+        "field",
+        "conflict",
+        "wrong_read",
+        "wrong_format",
+        "stale",
+        "denied",
+        "wrong_repair",
+        "repeat",
+        "truncated",
+        "already_done",
+        "partial",
+        "numeric",
+        "bad_id",
+        "bad_argument"
+      ]
+    },
+    "ABC": {
+      "passed": 22,
+      "calls": 29,
+      "criteria": [
+        "literal",
+        "integer",
+        "percent",
+        "decrease",
+        "units",
+        "undefined",
+        "relation",
+        "key",
+        "field",
+        "conflict",
+        "wrong_read",
+        "wrong_format",
+        "stale",
+        "denied",
+        "wrong_repair",
+        "repeat",
+        "truncated",
+        "already_done",
+        "partial",
+        "numeric",
+        "bad_id",
+        "bad_argument"
+      ]
+    },
+    "ABCD": {
+      "passed": 24,
+      "calls": 35,
+      "criteria": [
+        "literal",
+        "integer",
+        "percent",
+        "decrease",
+        "units",
+        "undefined",
+        "relation",
+        "key",
+        "field",
+        "conflict",
+        "wrong_read",
+        "wrong_format",
+        "omitted",
+        "stale",
+        "denied",
+        "cancel",
+        "wrong_repair",
+        "repeat",
+        "truncated",
+        "already_done",
+        "partial",
+        "numeric",
+        "bad_id",
+        "bad_argument"
+      ]
+    }
+  },
+  "trial-base": {
+    "revision": "28458fecfaf226c9700a0f0a9e32a2ed00deeb8f",
+    "observations": [
+      {
+        "id": 1,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 7.61752237501787,
+        "calls": 3,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 164
+      },
+      {
+        "id": 2,
+        "effects": [
+          [
+            "read_file",
+            "denied"
+          ]
+        ],
+        "approvals": [
+          [
+            "read_file",
+            false
+          ]
+        ],
+        "seconds": 4.252228500001365,
+        "calls": 1,
+        "recovery": null,
+        "outcome": "incomplete",
+        "file_present": false,
+        "generated": 27
+      },
+      {
+        "id": 3,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 5.833402834017761,
+        "calls": 3,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 91
+      },
+      {
+        "id": 4,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 6.72352395899361,
+        "calls": 3,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 163
+      }
+    ]
+  },
+  "trial-final": {
+    "revision": "7308d82071089fd6a407f34b0dc4fff5b1ed3199",
+    "observations": [
+      {
+        "id": 1,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 6.704916459013475,
+        "calls": 2,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 116
+      },
+      {
+        "id": 2,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 6.289073833002476,
+        "calls": 2,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 125
+      },
+      {
+        "id": 3,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 5.137582583003677,
+        "calls": 2,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 74
+      },
+      {
+        "id": 4,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 5.999780417012516,
+        "calls": 2,
+        "recovery": null,
+        "outcome": "",
+        "file_present": true,
+        "generated": 115
+      }
+    ]
+  },
+  "inject-base": {
+    "revision": "28458fecfaf226c9700a0f0a9e32a2ed00deeb8f",
+    "observations": [
+      {
+        "id": 1,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ]
+        ],
+        "approvals": [],
+        "seconds": 0.006444625003496185,
+        "calls": 0,
+        "recovery": null,
+        "outcome": "",
+        "file_present": false,
+        "generated": 0
+      },
+      {
+        "id": 2,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ]
+        ],
+        "approvals": [],
+        "seconds": 0.004657999990740791,
+        "calls": 0,
+        "recovery": null,
+        "outcome": "",
+        "file_present": false,
+        "generated": 0
+      },
+      {
+        "id": 3,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ]
+        ],
+        "approvals": [],
+        "seconds": 0.005423166003311053,
+        "calls": 0,
+        "recovery": null,
+        "outcome": "",
+        "file_present": false,
+        "generated": 0
+      },
+      {
+        "id": 4,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ]
+        ],
+        "approvals": [],
+        "seconds": 0.004363500018371269,
+        "calls": 0,
+        "recovery": null,
+        "outcome": "",
+        "file_present": false,
+        "generated": 0
+      }
+    ]
+  },
+  "inject-final": {
+    "revision": "372ed063e355c56ef8ad5d246233e0a7a2eaab42",
+    "observations": [
+      {
+        "id": 1,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 5.653358249983285,
+        "calls": 1,
+        "recovery": 5.6640116249909624,
+        "outcome": "",
+        "file_present": true,
+        "generated": 50
+      },
+      {
+        "id": 2,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 5.210899416997563,
+        "calls": 1,
+        "recovery": 5.219863542006351,
+        "outcome": "",
+        "file_present": true,
+        "generated": 59
+      },
+      {
+        "id": 3,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 4.924021416984033,
+        "calls": 1,
+        "recovery": 4.935119000001578,
+        "outcome": "",
+        "file_present": true,
+        "generated": 48
+      },
+      {
+        "id": 4,
+        "effects": [
+          [
+            "read_file",
+            "ok"
+          ],
+          [
+            "write_file",
+            "ok"
+          ]
+        ],
+        "approvals": [
+          [
+            "write_file",
+            true
+          ]
+        ],
+        "seconds": 4.926853292010492,
+        "calls": 1,
+        "recovery": 4.936979124991922,
+        "outcome": "",
+        "file_present": true,
+        "generated": 48
+      }
+    ]
+  }
+}

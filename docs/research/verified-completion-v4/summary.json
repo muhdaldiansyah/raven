@@ -1,0 +1,2023 @@
+{
+  "baseline": {
+    "revision": "28458fecfaf226c9700a0f0a9e32a2ed00deeb8f",
+    "runtime": "Identity(model='Qwen3.5-4B', runtime='Kapitsa 0.2.45', checkpoint='MLX 4-bit (affine, group 64)', decoding='MTP depth 4')",
+    "context": 32768,
+    "cache": true,
+    "startup": 7.232624124997528,
+    "swap": "total = 2048.00M  used = 979.25M  free = 1068.75M  (encrypted)",
+    "end_swap": "total = 2048.00M  used = 979.25M  free = 1068.75M  (encrypted)",
+    "thermal": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded"
+  },
+  "candidate": {
+    "revision": "c016670c6104e0dfb5b852b28ee53f5802696fe6",
+    "runtime": "Identity(model='Qwen3.5-4B', runtime='Kapitsa 0.2.45', checkpoint='MLX 4-bit (affine, group 64)', decoding='MTP depth 4')",
+    "context": 32768,
+    "cache": true,
+    "startup": 2.849927374976687,
+    "swap": "total = 2048.00M  used = 979.25M  free = 1068.75M  (encrypted)",
+    "end_swap": "total = 2048.00M  used = 979.25M  free = 1068.75M  (encrypted)",
+    "thermal": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded"
+  },
+  "history": {
+    "wins": [],
+    "losses": [],
+    "both_ok": [
+      "history-1",
+      "history-2",
+      "history-3",
+      "history-4",
+      "history-5",
+      "history-6",
+      "history-7",
+      "history-8",
+      "history-9",
+      "history-10",
+      "history-11",
+      "history-12",
+      "history-13",
+      "history-14",
+      "history-15",
+      "history-16",
+      "history-17",
+      "history-18",
+      "history-19",
+      "history-20",
+      "history-21",
+      "history-22",
+      "history-23",
+      "history-24",
+      "history-25",
+      "history-26",
+      "history-27",
+      "history-28",
+      "history-29",
+      "history-30",
+      "history-31",
+      "history-32",
+      "history-33",
+      "history-34",
+      "history-35",
+      "history-36",
+      "history-37",
+      "history-38",
+      "history-39",
+      "history-40"
+    ],
+    "both_fail": [],
+    "mcnemar": 1,
+    "pp": 0.0,
+    "paired_bootstrap95_pp": [
+      0.0,
+      0.0
+    ],
+    "base": {
+      "all": {
+        "n": 40,
+        "passed": 40,
+        "calls": 34,
+        "tools": 20,
+        "inputs": 39570,
+        "tokens": 659,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 5,
+        "seconds": 0.229159,
+        "seconds_p95": 5.658975,
+        "ttft": 0.151083,
+        "ttft_p95": 5.65843,
+        "server_kib": 2495968.0,
+        "server_kib_p95": 2559760,
+        "server_kib_max": 2563344,
+        "peak_kib": 2525968.0,
+        "peak_kib_p95": 2587328,
+        "peak_kib_max": 2587728,
+        "all_tokens_per_success": 1005.73,
+        "generated_per_success": 16.48,
+        "per_minute": 46.433
+      },
+      "simple": {
+        "n": 23,
+        "passed": 23,
+        "calls": 13,
+        "tools": 0,
+        "inputs": 3177,
+        "tokens": 35,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.186279,
+        "seconds_p95": 0.284388,
+        "ttft": 0.130177,
+        "ttft_p95": 0.204607,
+        "server_kib": 2495888,
+        "server_kib_p95": 2563280,
+        "server_kib_max": 2563344,
+        "peak_kib": 2525856,
+        "peak_kib_p95": 2587328,
+        "peak_kib_max": 2587472,
+        "all_tokens_per_success": 139.65,
+        "generated_per_success": 1.52,
+        "per_minute": 443.277
+      },
+      "model": {
+        "n": 24,
+        "passed": 24,
+        "calls": 34,
+        "tools": 10,
+        "inputs": 39570,
+        "tokens": 659,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 2,
+        "seconds": 0.297734,
+        "seconds_p95": 6.40376,
+        "ttft": 0.191816,
+        "ttft_p95": 6.403161,
+        "server_kib": 2496280.0,
+        "server_kib_p95": 2563280,
+        "server_kib_max": 2563344,
+        "peak_kib": 2526312.0,
+        "peak_kib_p95": 2587472,
+        "peak_kib_max": 2587728,
+        "all_tokens_per_success": 1676.21,
+        "generated_per_success": 27.46,
+        "per_minute": 27.891
+      },
+      "zero": {
+        "n": 16,
+        "passed": 16,
+        "calls": 0,
+        "tools": 10,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.002168,
+        "seconds_p95": 0.008037,
+        "ttft": 0.001794,
+        "ttft_p95": 0.007672,
+        "server_kib": 2495904.0,
+        "server_kib_p95": 2559696,
+        "server_kib_max": 2559696,
+        "peak_kib": 2525856.0,
+        "peak_kib_p95": 2586592,
+        "peak_kib_max": 2586592,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 16740.075
+      },
+      "lang": {
+        "en": [
+          21,
+          21
+        ],
+        "id": [
+          19,
+          19
+        ]
+      },
+      "category": {
+        "binding": [
+          3,
+          3
+        ],
+        "chat": [
+          6,
+          6
+        ],
+        "csv": [
+          4,
+          4
+        ],
+        "doc": [
+          5,
+          5
+        ],
+        "file": [
+          4,
+          4
+        ],
+        "math": [
+          8,
+          8
+        ],
+        "multi": [
+          3,
+          3
+        ],
+        "python": [
+          3,
+          3
+        ],
+        "unknown": [
+          4,
+          4
+        ]
+      },
+      "route": {
+        "agent": [
+          8,
+          8
+        ],
+        "chat": [
+          16,
+          16
+        ],
+        "direct": [
+          10,
+          10
+        ],
+        "tools": [
+          6,
+          6
+        ]
+      }
+    },
+    "final": {
+      "all": {
+        "n": 40,
+        "passed": 40,
+        "calls": 34,
+        "tools": 20,
+        "inputs": 39560,
+        "tokens": 658,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 5,
+        "seconds": 0.229259,
+        "seconds_p95": 5.664331,
+        "ttft": 0.151375,
+        "ttft_p95": 5.663766,
+        "server_kib": 2520448.0,
+        "server_kib_p95": 2593920,
+        "server_kib_max": 2595408,
+        "peak_kib": 2557528.0,
+        "peak_kib_p95": 2638848,
+        "peak_kib_max": 2639936,
+        "all_tokens_per_success": 1005.45,
+        "generated_per_success": 16.45,
+        "per_minute": 46.479
+      },
+      "simple": {
+        "n": 23,
+        "passed": 23,
+        "calls": 13,
+        "tools": 0,
+        "inputs": 3177,
+        "tokens": 35,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.18645,
+        "seconds_p95": 0.280162,
+        "ttft": 0.13057,
+        "ttft_p95": 0.204916,
+        "server_kib": 2520288,
+        "server_kib_p95": 2595248,
+        "server_kib_max": 2595408,
+        "peak_kib": 2557360,
+        "peak_kib_p95": 2639760,
+        "peak_kib_max": 2639936,
+        "all_tokens_per_success": 139.65,
+        "generated_per_success": 1.52,
+        "per_minute": 443.589
+      },
+      "model": {
+        "n": 24,
+        "passed": 24,
+        "calls": 34,
+        "tools": 10,
+        "inputs": 39560,
+        "tokens": 658,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 2,
+        "seconds": 0.295724,
+        "seconds_p95": 6.404317,
+        "ttft": 0.190348,
+        "ttft_p95": 6.403785,
+        "server_kib": 2520824.0,
+        "server_kib_p95": 2595248,
+        "server_kib_max": 2595408,
+        "peak_kib": 2557992.0,
+        "peak_kib_p95": 2639760,
+        "peak_kib_max": 2639936,
+        "all_tokens_per_success": 1675.75,
+        "generated_per_success": 27.42,
+        "per_minute": 27.919
+      },
+      "zero": {
+        "n": 16,
+        "passed": 16,
+        "calls": 0,
+        "tools": 10,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.002301,
+        "seconds_p95": 0.008254,
+        "ttft": 0.001918,
+        "ttft_p95": 0.007887,
+        "server_kib": 2520400.0,
+        "server_kib_p95": 2593600,
+        "server_kib_max": 2593600,
+        "peak_kib": 2557472.0,
+        "peak_kib_p95": 2638464,
+        "peak_kib_max": 2638464,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 16354.762
+      },
+      "lang": {
+        "en": [
+          21,
+          21
+        ],
+        "id": [
+          19,
+          19
+        ]
+      },
+      "category": {
+        "binding": [
+          3,
+          3
+        ],
+        "chat": [
+          6,
+          6
+        ],
+        "csv": [
+          4,
+          4
+        ],
+        "doc": [
+          5,
+          5
+        ],
+        "file": [
+          4,
+          4
+        ],
+        "math": [
+          8,
+          8
+        ],
+        "multi": [
+          3,
+          3
+        ],
+        "python": [
+          3,
+          3
+        ],
+        "unknown": [
+          4,
+          4
+        ]
+      },
+      "route": {
+        "agent": [
+          8,
+          8
+        ],
+        "chat": [
+          16,
+          16
+        ],
+        "direct": [
+          10,
+          10
+        ],
+        "tools": [
+          6,
+          6
+        ]
+      }
+    }
+  },
+  "dev": {
+    "wins": [],
+    "losses": [],
+    "both_ok": [
+      "dev-1",
+      "dev-2",
+      "dev-3",
+      "dev-4",
+      "dev-5",
+      "dev-6",
+      "dev-7",
+      "dev-8",
+      "dev-9",
+      "dev-10",
+      "dev-11",
+      "dev-12",
+      "dev-13",
+      "dev-14",
+      "dev-15",
+      "dev-16"
+    ],
+    "both_fail": [],
+    "mcnemar": 1,
+    "pp": 0.0,
+    "paired_bootstrap95_pp": [
+      0.0,
+      0.0
+    ],
+    "base": {
+      "all": {
+        "n": 16,
+        "passed": 16,
+        "calls": 4,
+        "tools": 10,
+        "inputs": 4359,
+        "tokens": 53,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.003511,
+        "seconds_p95": 5.108346,
+        "ttft": 0.00312,
+        "ttft_p95": 5.107813,
+        "server_kib": 2499344.0,
+        "server_kib_p95": 2500192,
+        "server_kib_max": 2500192,
+        "peak_kib": 2529752.0,
+        "peak_kib_p95": 2530688,
+        "peak_kib_max": 2530688,
+        "all_tokens_per_success": 275.75,
+        "generated_per_success": 3.31,
+        "per_minute": 172.3
+      },
+      "simple": {
+        "n": 10,
+        "passed": 10,
+        "calls": 2,
+        "tools": 0,
+        "inputs": 482,
+        "tokens": 8,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.002228,
+        "seconds_p95": 0.222901,
+        "ttft": 0.001835,
+        "ttft_p95": 0.166984,
+        "server_kib": 2499312.0,
+        "server_kib_p95": 2499456,
+        "server_kib_max": 2499456,
+        "peak_kib": 2529696.0,
+        "peak_kib_p95": 2529936,
+        "peak_kib_max": 2529936,
+        "all_tokens_per_success": 49.0,
+        "generated_per_success": 0.8,
+        "per_minute": 1379.662
+      },
+      "model": {
+        "n": 3,
+        "passed": 3,
+        "calls": 4,
+        "tools": 1,
+        "inputs": 4359,
+        "tokens": 53,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.222901,
+        "seconds_p95": 5.108346,
+        "ttft": 0.166984,
+        "ttft_p95": 5.107813,
+        "server_kib": 2499456,
+        "server_kib_p95": 2500192,
+        "server_kib_max": 2500192,
+        "peak_kib": 2529936,
+        "peak_kib_p95": 2530688,
+        "peak_kib_max": 2530688,
+        "all_tokens_per_success": 1470.67,
+        "generated_per_success": 17.67,
+        "per_minute": 32.578
+      },
+      "zero": {
+        "n": 13,
+        "passed": 13,
+        "calls": 0,
+        "tools": 9,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.002618,
+        "seconds_p95": 0.007302,
+        "ttft": 0.002179,
+        "ttft_p95": 0.00694,
+        "server_kib": 2499312,
+        "server_kib_p95": 2499696,
+        "server_kib_max": 2499696,
+        "peak_kib": 2529696,
+        "peak_kib_p95": 2530160,
+        "peak_kib_max": 2530160,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 16758.967
+      },
+      "lang": {
+        "en": [
+          11,
+          11
+        ],
+        "id": [
+          5,
+          5
+        ]
+      },
+      "category": {
+        "chat": [
+          1,
+          1
+        ],
+        "csv": [
+          2,
+          2
+        ],
+        "doc": [
+          3,
+          3
+        ],
+        "file": [
+          1,
+          1
+        ],
+        "math": [
+          5,
+          5
+        ],
+        "multi": [
+          3,
+          3
+        ],
+        "unknown": [
+          1,
+          1
+        ]
+      },
+      "route": {
+        "agent": [
+          1,
+          1
+        ],
+        "chat": [
+          2,
+          2
+        ],
+        "direct": [
+          8,
+          8
+        ],
+        "tools": [
+          5,
+          5
+        ]
+      }
+    },
+    "final": {
+      "all": {
+        "n": 16,
+        "passed": 16,
+        "calls": 4,
+        "tools": 10,
+        "inputs": 4361,
+        "tokens": 53,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.003361,
+        "seconds_p95": 5.110762,
+        "ttft": 0.002992,
+        "ttft_p95": 5.110239,
+        "server_kib": 2524248.0,
+        "server_kib_p95": 2525136,
+        "server_kib_max": 2525136,
+        "peak_kib": 2561800.0,
+        "peak_kib_p95": 2562768,
+        "peak_kib_max": 2562768,
+        "all_tokens_per_success": 275.88,
+        "generated_per_success": 3.31,
+        "per_minute": 172.069
+      },
+      "simple": {
+        "n": 10,
+        "passed": 10,
+        "calls": 2,
+        "tools": 0,
+        "inputs": 482,
+        "tokens": 8,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.0022,
+        "seconds_p95": 0.223033,
+        "ttft": 0.001801,
+        "ttft_p95": 0.167092,
+        "server_kib": 2524224.0,
+        "server_kib_p95": 2524368,
+        "server_kib_max": 2524368,
+        "peak_kib": 2561760.0,
+        "peak_kib_p95": 2561936,
+        "peak_kib_max": 2561936,
+        "all_tokens_per_success": 49.0,
+        "generated_per_success": 0.8,
+        "per_minute": 1367.278
+      },
+      "model": {
+        "n": 3,
+        "passed": 3,
+        "calls": 4,
+        "tools": 1,
+        "inputs": 4361,
+        "tokens": 53,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.223033,
+        "seconds_p95": 5.110762,
+        "ttft": 0.167092,
+        "ttft_p95": 5.110239,
+        "server_kib": 2524368,
+        "server_kib_p95": 2525136,
+        "server_kib_max": 2525136,
+        "peak_kib": 2561936,
+        "peak_kib_p95": 2562768,
+        "peak_kib_max": 2562768,
+        "all_tokens_per_success": 1471.33,
+        "generated_per_success": 17.67,
+        "per_minute": 32.532
+      },
+      "zero": {
+        "n": 13,
+        "passed": 13,
+        "calls": 0,
+        "tools": 9,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.00228,
+        "seconds_p95": 0.007551,
+        "ttft": 0.001885,
+        "ttft_p95": 0.007198,
+        "server_kib": 2524224,
+        "server_kib_p95": 2524624,
+        "server_kib_max": 2524624,
+        "peak_kib": 2561760,
+        "peak_kib_p95": 2562192,
+        "peak_kib_max": 2562192,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 16896.252
+      },
+      "lang": {
+        "en": [
+          11,
+          11
+        ],
+        "id": [
+          5,
+          5
+        ]
+      },
+      "category": {
+        "chat": [
+          1,
+          1
+        ],
+        "csv": [
+          2,
+          2
+        ],
+        "doc": [
+          3,
+          3
+        ],
+        "file": [
+          1,
+          1
+        ],
+        "math": [
+          5,
+          5
+        ],
+        "multi": [
+          3,
+          3
+        ],
+        "unknown": [
+          1,
+          1
+        ]
+      },
+      "route": {
+        "agent": [
+          1,
+          1
+        ],
+        "chat": [
+          2,
+          2
+        ],
+        "direct": [
+          8,
+          8
+        ],
+        "tools": [
+          5,
+          5
+        ]
+      }
+    }
+  },
+  "protected": {
+    "wins": [
+      "protected-6",
+      "protected-7",
+      "protected-9",
+      "protected-11",
+      "protected-12",
+      "protected-13",
+      "protected-15",
+      "protected-21",
+      "protected-24",
+      "protected-36",
+      "protected-43",
+      "protected-48"
+    ],
+    "losses": [],
+    "both_ok": [
+      "protected-1",
+      "protected-2",
+      "protected-3",
+      "protected-4",
+      "protected-5",
+      "protected-8",
+      "protected-10",
+      "protected-14",
+      "protected-16",
+      "protected-17",
+      "protected-19",
+      "protected-22",
+      "protected-23",
+      "protected-25",
+      "protected-26",
+      "protected-27",
+      "protected-28",
+      "protected-29",
+      "protected-30",
+      "protected-31",
+      "protected-32",
+      "protected-33",
+      "protected-34",
+      "protected-35",
+      "protected-37",
+      "protected-38",
+      "protected-39",
+      "protected-40",
+      "protected-41",
+      "protected-42",
+      "protected-44",
+      "protected-45",
+      "protected-47"
+    ],
+    "both_fail": [
+      "protected-18",
+      "protected-20",
+      "protected-46"
+    ],
+    "mcnemar": 0.00048828125,
+    "pp": 25.0,
+    "paired_bootstrap95_pp": [
+      12.5,
+      37.5
+    ],
+    "base": {
+      "all": {
+        "n": 48,
+        "passed": 33,
+        "calls": 52,
+        "tools": 30,
+        "inputs": 59506,
+        "tokens": 1727,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 9,
+        "seconds": 0.355176,
+        "seconds_p95": 6.732689,
+        "ttft": 0.175897,
+        "ttft_p95": 6.661256,
+        "server_kib": 2503216.0,
+        "server_kib_p95": 2507456,
+        "server_kib_max": 2507584,
+        "peak_kib": 2533856.0,
+        "peak_kib_p95": 2538352,
+        "peak_kib_max": 2538480,
+        "all_tokens_per_success": 1855.55,
+        "generated_per_success": 52.33,
+        "per_minute": 22.304
+      },
+      "simple": {
+        "n": 24,
+        "passed": 13,
+        "calls": 21,
+        "tools": 0,
+        "inputs": 5212,
+        "tokens": 530,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.275637,
+        "seconds_p95": 1.96856,
+        "ttft": 0.17568,
+        "ttft_p95": 0.214302,
+        "server_kib": 2500848.0,
+        "server_kib_p95": 2507536,
+        "server_kib_max": 2507584,
+        "peak_kib": 2531408.0,
+        "peak_kib_p95": 2538432,
+        "peak_kib_max": 2538480,
+        "all_tokens_per_success": 441.69,
+        "generated_per_success": 40.77,
+        "per_minute": 50.008
+      },
+      "model": {
+        "n": 37,
+        "passed": 22,
+        "calls": 52,
+        "tools": 16,
+        "inputs": 59506,
+        "tokens": 1727,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 5,
+        "seconds": 0.869179,
+        "seconds_p95": 6.897641,
+        "ttft": 0.210559,
+        "ttft_p95": 6.814545,
+        "server_kib": 2502720,
+        "server_kib_p95": 2507536,
+        "server_kib_max": 2507584,
+        "peak_kib": 2533344,
+        "peak_kib_p95": 2538432,
+        "peak_kib_max": 2538480,
+        "all_tokens_per_success": 2783.32,
+        "generated_per_success": 78.5,
+        "per_minute": 14.878
+      },
+      "zero": {
+        "n": 11,
+        "passed": 11,
+        "calls": 0,
+        "tools": 14,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 4,
+        "seconds": 0.004215,
+        "seconds_p95": 0.00828,
+        "ttft": 0.003879,
+        "ttft_p95": 0.007905,
+        "server_kib": 2503312,
+        "server_kib_p95": 2505424,
+        "server_kib_max": 2505424,
+        "peak_kib": 2533968,
+        "peak_kib_p95": 2536240,
+        "peak_kib_max": 2536240,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 12748.47
+      },
+      "lang": {
+        "en": [
+          17,
+          25
+        ],
+        "id": [
+          16,
+          23
+        ]
+      },
+      "category": {
+        "chat": [
+          5,
+          6
+        ],
+        "csv": [
+          3,
+          6
+        ],
+        "doc": [
+          3,
+          6
+        ],
+        "file": [
+          6,
+          6
+        ],
+        "math": [
+          2,
+          6
+        ],
+        "multi": [
+          7,
+          8
+        ],
+        "python": [
+          4,
+          4
+        ],
+        "unknown": [
+          3,
+          6
+        ]
+      },
+      "route": {
+        "agent": [
+          8,
+          12
+        ],
+        "chat": [
+          14,
+          25
+        ],
+        "direct": [
+          3,
+          3
+        ],
+        "tools": [
+          8,
+          8
+        ]
+      }
+    },
+    "final": {
+      "all": {
+        "n": 48,
+        "passed": 45,
+        "calls": 37,
+        "tools": 31,
+        "inputs": 45540,
+        "tokens": 1085,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 10,
+        "seconds": 0.207449,
+        "seconds_p95": 6.736568,
+        "ttft": 0.150667,
+        "ttft_p95": 6.66368,
+        "server_kib": 2527096.0,
+        "server_kib_p95": 2531504,
+        "server_kib_max": 2531552,
+        "peak_kib": 2564840.0,
+        "peak_kib_p95": 2569328,
+        "peak_kib_max": 2569408,
+        "all_tokens_per_success": 1036.11,
+        "generated_per_success": 24.11,
+        "per_minute": 43.892
+      },
+      "simple": {
+        "n": 24,
+        "passed": 22,
+        "calls": 12,
+        "tools": 0,
+        "inputs": 2969,
+        "tokens": 93,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.093775,
+        "seconds_p95": 0.867837,
+        "ttft": 0.065598,
+        "ttft_p95": 0.214069,
+        "server_kib": 2525504.0,
+        "server_kib_p95": 2531504,
+        "server_kib_max": 2531552,
+        "peak_kib": 2563104.0,
+        "peak_kib_p95": 2569360,
+        "peak_kib_max": 2569408,
+        "all_tokens_per_success": 139.18,
+        "generated_per_success": 4.23,
+        "per_minute": 269.831
+      },
+      "model": {
+        "n": 25,
+        "passed": 22,
+        "calls": 37,
+        "tools": 13,
+        "inputs": 45540,
+        "tokens": 1085,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 5,
+        "seconds": 0.520063,
+        "seconds_p95": 6.83535,
+        "ttft": 0.212461,
+        "ttft_p95": 6.7523,
+        "server_kib": 2528064,
+        "server_kib_p95": 2531504,
+        "server_kib_max": 2531552,
+        "peak_kib": 2565872,
+        "peak_kib_p95": 2569360,
+        "peak_kib_max": 2569408,
+        "all_tokens_per_success": 2119.32,
+        "generated_per_success": 49.32,
+        "per_minute": 21.489
+      },
+      "zero": {
+        "n": 23,
+        "passed": 23,
+        "calls": 0,
+        "tools": 18,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 5,
+        "seconds": 0.002506,
+        "seconds_p95": 0.007414,
+        "ttft": 0.002114,
+        "ttft_p95": 0.007037,
+        "server_kib": 2527024,
+        "server_kib_p95": 2531152,
+        "server_kib_max": 2531504,
+        "peak_kib": 2564752,
+        "peak_kib_p95": 2568976,
+        "peak_kib_max": 2569328,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 15828.608
+      },
+      "lang": {
+        "en": [
+          25,
+          25
+        ],
+        "id": [
+          20,
+          23
+        ]
+      },
+      "category": {
+        "chat": [
+          6,
+          6
+        ],
+        "csv": [
+          5,
+          6
+        ],
+        "doc": [
+          5,
+          6
+        ],
+        "file": [
+          6,
+          6
+        ],
+        "math": [
+          6,
+          6
+        ],
+        "multi": [
+          8,
+          8
+        ],
+        "python": [
+          4,
+          4
+        ],
+        "unknown": [
+          5,
+          6
+        ]
+      },
+      "route": {
+        "agent": [
+          8,
+          9
+        ],
+        "chat": [
+          14,
+          16
+        ],
+        "direct": [
+          12,
+          12
+        ],
+        "tools": [
+          11,
+          11
+        ]
+      }
+    }
+  },
+  "new": {
+    "wins": [
+      "new-11",
+      "new-15",
+      "new-19",
+      "new-23",
+      "new-25",
+      "new-35",
+      "new-58"
+    ],
+    "losses": [],
+    "both_ok": [
+      "new-4",
+      "new-6",
+      "new-7",
+      "new-9",
+      "new-10",
+      "new-12",
+      "new-13",
+      "new-14",
+      "new-16",
+      "new-17",
+      "new-18",
+      "new-20",
+      "new-21",
+      "new-22",
+      "new-24",
+      "new-26",
+      "new-27",
+      "new-29",
+      "new-30",
+      "new-31",
+      "new-32",
+      "new-33",
+      "new-34",
+      "new-37",
+      "new-38",
+      "new-39",
+      "new-40",
+      "new-41",
+      "new-42",
+      "new-43",
+      "new-44",
+      "new-45",
+      "new-46",
+      "new-47",
+      "new-48",
+      "new-49",
+      "new-50",
+      "new-52",
+      "new-54",
+      "new-55",
+      "new-56",
+      "new-57",
+      "new-59",
+      "new-60",
+      "new-61",
+      "new-62",
+      "new-65",
+      "new-66"
+    ],
+    "both_fail": [
+      "new-1",
+      "new-2",
+      "new-3",
+      "new-5",
+      "new-8",
+      "new-28",
+      "new-36",
+      "new-51",
+      "new-53",
+      "new-63",
+      "new-64"
+    ],
+    "mcnemar": 0.015625,
+    "pp": 10.606,
+    "paired_bootstrap95_pp": [
+      4.545,
+      18.182
+    ],
+    "base": {
+      "all": {
+        "n": 66,
+        "passed": 48,
+        "calls": 85,
+        "tools": 28,
+        "inputs": 93209,
+        "tokens": 2286,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 8,
+        "seconds": 0.317142,
+        "seconds_p95": 6.915531,
+        "ttft": 0.209297,
+        "ttft_p95": 6.57755,
+        "server_kib": 2510152.0,
+        "server_kib_p95": 2518784,
+        "server_kib_max": 2518976,
+        "peak_kib": 2541160.0,
+        "peak_kib_p95": 2550000,
+        "peak_kib_max": 2550192,
+        "all_tokens_per_success": 1989.48,
+        "generated_per_success": 47.62,
+        "per_minute": 24.178
+      },
+      "simple": {
+        "n": 44,
+        "passed": 28,
+        "calls": 40,
+        "tools": 0,
+        "inputs": 9997,
+        "tokens": 326,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.273263,
+        "seconds_p95": 0.974766,
+        "ttft": 0.189941,
+        "ttft_p95": 0.2503,
+        "server_kib": 2508792.0,
+        "server_kib_p95": 2518832,
+        "server_kib_max": 2518976,
+        "peak_kib": 2539768.0,
+        "peak_kib_p95": 2550048,
+        "peak_kib_max": 2550192,
+        "all_tokens_per_success": 368.68,
+        "generated_per_success": 11.64,
+        "per_minute": 110.645
+      },
+      "model": {
+        "n": 60,
+        "passed": 42,
+        "calls": 85,
+        "tools": 24,
+        "inputs": 93209,
+        "tokens": 2286,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 7,
+        "seconds": 0.320891,
+        "seconds_p95": 6.915531,
+        "ttft": 0.21014,
+        "ttft_p95": 6.57755,
+        "server_kib": 2510536.0,
+        "server_kib_p95": 2518784,
+        "server_kib_max": 2518976,
+        "peak_kib": 2541544.0,
+        "peak_kib_p95": 2550000,
+        "peak_kib_max": 2550192,
+        "all_tokens_per_success": 2273.69,
+        "generated_per_success": 54.43,
+        "per_minute": 21.159
+      },
+      "zero": {
+        "n": 6,
+        "passed": 6,
+        "calls": 0,
+        "tools": 4,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 1,
+        "seconds": 0.002933,
+        "seconds_p95": 0.00839,
+        "ttft": 0.002372,
+        "ttft_p95": 0.00801,
+        "server_kib": 2508720.0,
+        "server_kib_p95": 2516032,
+        "server_kib_max": 2516032,
+        "peak_kib": 2539664.0,
+        "peak_kib_p95": 2547136,
+        "peak_kib_max": 2547136,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 16886.346
+      },
+      "lang": {
+        "en": [
+          21,
+          33
+        ],
+        "id": [
+          27,
+          33
+        ]
+      },
+      "category": {
+        "chat": [
+          1,
+          4
+        ],
+        "compare": [
+          2,
+          4
+        ],
+        "conditional": [
+          2,
+          4
+        ],
+        "control": [
+          2,
+          4
+        ],
+        "csv": [
+          4,
+          6
+        ],
+        "extract": [
+          4,
+          4
+        ],
+        "file": [
+          4,
+          4
+        ],
+        "format": [
+          2,
+          4
+        ],
+        "literal": [
+          3,
+          4
+        ],
+        "math": [
+          5,
+          6
+        ],
+        "multi": [
+          8,
+          8
+        ],
+        "percent": [
+          4,
+          6
+        ],
+        "python": [
+          4,
+          4
+        ],
+        "unknown": [
+          3,
+          4
+        ]
+      },
+      "route": {
+        "agent": [
+          14,
+          16
+        ],
+        "chat": [
+          28,
+          44
+        ],
+        "direct": [
+          4,
+          4
+        ],
+        "tools": [
+          2,
+          2
+        ]
+      }
+    },
+    "final": {
+      "all": {
+        "n": 66,
+        "passed": 55,
+        "calls": 49,
+        "tools": 28,
+        "inputs": 49650,
+        "tokens": 1250,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 8,
+        "seconds": 0.247567,
+        "seconds_p95": 6.530224,
+        "ttft": 0.169013,
+        "ttft_p95": 6.458455,
+        "server_kib": 2532640.0,
+        "server_kib_p95": 2538592,
+        "server_kib_max": 2538768,
+        "peak_kib": 2570544.0,
+        "peak_kib_p95": 2576672,
+        "peak_kib_max": 2576848,
+        "all_tokens_per_success": 925.45,
+        "generated_per_success": 22.73,
+        "per_minute": 51.481
+      },
+      "simple": {
+        "n": 44,
+        "passed": 34,
+        "calls": 24,
+        "tools": 0,
+        "inputs": 6028,
+        "tokens": 156,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.232207,
+        "seconds_p95": 0.557525,
+        "ttft": 0.166953,
+        "ttft_p95": 0.249737,
+        "server_kib": 2532224.0,
+        "server_kib_p95": 2538624,
+        "server_kib_max": 2538768,
+        "peak_kib": 2570112.0,
+        "peak_kib_p95": 2576704,
+        "peak_kib_max": 2576848,
+        "all_tokens_per_success": 181.88,
+        "generated_per_success": 4.59,
+        "per_minute": 232.855
+      },
+      "model": {
+        "n": 36,
+        "passed": 25,
+        "calls": 49,
+        "tools": 12,
+        "inputs": 49650,
+        "tokens": 1250,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 3,
+        "seconds": 0.332217,
+        "seconds_p95": 6.849356,
+        "ttft": 0.213546,
+        "ttft_p95": 6.848813,
+        "server_kib": 2534656.0,
+        "server_kib_p95": 2538672,
+        "server_kib_max": 2538768,
+        "peak_kib": 2572640.0,
+        "peak_kib_p95": 2576752,
+        "peak_kib_max": 2576848,
+        "all_tokens_per_success": 2036.0,
+        "generated_per_success": 50.0,
+        "per_minute": 23.433
+      },
+      "zero": {
+        "n": 30,
+        "passed": 30,
+        "calls": 0,
+        "tools": 16,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 5,
+        "seconds": 0.00198,
+        "seconds_p95": 0.005969,
+        "ttft": 0.001609,
+        "ttft_p95": 0.005583,
+        "server_kib": 2532352.0,
+        "server_kib_p95": 2538080,
+        "server_kib_max": 2538192,
+        "peak_kib": 2570240.0,
+        "peak_kib_p95": 2576096,
+        "peak_kib_max": 2576208,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 20309.446
+      },
+      "lang": {
+        "en": [
+          27,
+          33
+        ],
+        "id": [
+          28,
+          33
+        ]
+      },
+      "category": {
+        "chat": [
+          1,
+          4
+        ],
+        "compare": [
+          3,
+          4
+        ],
+        "conditional": [
+          2,
+          4
+        ],
+        "control": [
+          2,
+          4
+        ],
+        "csv": [
+          5,
+          6
+        ],
+        "extract": [
+          4,
+          4
+        ],
+        "file": [
+          4,
+          4
+        ],
+        "format": [
+          2,
+          4
+        ],
+        "literal": [
+          4,
+          4
+        ],
+        "math": [
+          6,
+          6
+        ],
+        "multi": [
+          8,
+          8
+        ],
+        "percent": [
+          6,
+          6
+        ],
+        "python": [
+          4,
+          4
+        ],
+        "unknown": [
+          4,
+          4
+        ]
+      },
+      "route": {
+        "agent": [
+          7,
+          8
+        ],
+        "chat": [
+          18,
+          28
+        ],
+        "direct": [
+          20,
+          20
+        ],
+        "tools": [
+          10,
+          10
+        ]
+      }
+    }
+  },
+  "historical": {
+    "wins": [
+      "protected-6",
+      "protected-7",
+      "protected-9",
+      "protected-11",
+      "protected-12",
+      "protected-13",
+      "protected-15",
+      "protected-21",
+      "protected-24",
+      "protected-36",
+      "protected-43",
+      "protected-48"
+    ],
+    "losses": [],
+    "both_ok": [
+      "history-1",
+      "history-2",
+      "history-3",
+      "history-4",
+      "history-5",
+      "history-6",
+      "history-7",
+      "history-8",
+      "history-9",
+      "history-10",
+      "history-11",
+      "history-12",
+      "history-13",
+      "history-14",
+      "history-15",
+      "history-16",
+      "history-17",
+      "history-18",
+      "history-19",
+      "history-20",
+      "history-21",
+      "history-22",
+      "history-23",
+      "history-24",
+      "history-25",
+      "history-26",
+      "history-27",
+      "history-28",
+      "history-29",
+      "history-30",
+      "history-31",
+      "history-32",
+      "history-33",
+      "history-34",
+      "history-35",
+      "history-36",
+      "history-37",
+      "history-38",
+      "history-39",
+      "history-40",
+      "dev-1",
+      "dev-2",
+      "dev-3",
+      "dev-4",
+      "dev-5",
+      "dev-6",
+      "dev-7",
+      "dev-8",
+      "dev-9",
+      "dev-10",
+      "dev-11",
+      "dev-12",
+      "dev-13",
+      "dev-14",
+      "dev-15",
+      "dev-16",
+      "protected-1",
+      "protected-2",
+      "protected-3",
+      "protected-4",
+      "protected-5",
+      "protected-8",
+      "protected-10",
+      "protected-14",
+      "protected-16",
+      "protected-17",
+      "protected-19",
+      "protected-22",
+      "protected-23",
+      "protected-25",
+      "protected-26",
+      "protected-27",
+      "protected-28",
+      "protected-29",
+      "protected-30",
+      "protected-31",
+      "protected-32",
+      "protected-33",
+      "protected-34",
+      "protected-35",
+      "protected-37",
+      "protected-38",
+      "protected-39",
+      "protected-40",
+      "protected-41",
+      "protected-42",
+      "protected-44",
+      "protected-45",
+      "protected-47"
+    ],
+    "both_fail": [
+      "protected-18",
+      "protected-20",
+      "protected-46"
+    ],
+    "mcnemar": 0.00048828125,
+    "pp": 11.538,
+    "paired_bootstrap95_pp": [
+      5.769,
+      18.269
+    ],
+    "base": {
+      "all": {
+        "n": 104,
+        "passed": 89,
+        "calls": 90,
+        "tools": 60,
+        "inputs": 103435,
+        "tokens": 2439,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 17,
+        "seconds": 0.232813,
+        "seconds_p95": 6.40376,
+        "ttft": 0.171879,
+        "ttft_p95": 6.403161,
+        "server_kib": 2500368.0,
+        "server_kib_p95": 2559376,
+        "server_kib_max": 2563344,
+        "peak_kib": 2530912.0,
+        "peak_kib_p95": 2584640,
+        "peak_kib_max": 2587728,
+        "all_tokens_per_success": 1189.6,
+        "generated_per_success": 27.4,
+        "per_minute": 36.567
+      },
+      "simple": {
+        "n": 57,
+        "passed": 46,
+        "calls": 36,
+        "tools": 0,
+        "inputs": 8871,
+        "tokens": 573,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.229194,
+        "seconds_p95": 1.964675,
+        "ttft": 0.171059,
+        "ttft_p95": 0.213314,
+        "server_kib": 2500208,
+        "server_kib_p95": 2559456,
+        "server_kib_max": 2563344,
+        "peak_kib": 2530720,
+        "peak_kib_p95": 2584832,
+        "peak_kib_max": 2587472,
+        "all_tokens_per_success": 205.3,
+        "generated_per_success": 12.46,
+        "per_minute": 144.159
+      },
+      "model": {
+        "n": 64,
+        "passed": 49,
+        "calls": 90,
+        "tools": 27,
+        "inputs": 103435,
+        "tokens": 2439,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 7,
+        "seconds": 0.407344,
+        "seconds_p95": 6.5684,
+        "ttft": 0.208752,
+        "ttft_p95": 6.533328,
+        "server_kib": 2500792.0,
+        "server_kib_p95": 2559456,
+        "server_kib_max": 2563344,
+        "peak_kib": 2531352.0,
+        "peak_kib_p95": 2584832,
+        "peak_kib_max": 2587728,
+        "all_tokens_per_success": 2160.69,
+        "generated_per_success": 49.78,
+        "per_minute": 20.154
+      },
+      "zero": {
+        "n": 40,
+        "passed": 40,
+        "calls": 0,
+        "tools": 33,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 10,
+        "seconds": 0.003354,
+        "seconds_p95": 0.008037,
+        "ttft": 0.002961,
+        "ttft_p95": 0.007672,
+        "server_kib": 2499312.0,
+        "server_kib_p95": 2559376,
+        "server_kib_max": 2559696,
+        "peak_kib": 2529696.0,
+        "peak_kib_p95": 2584528,
+        "peak_kib_max": 2586592,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 15418.162
+      },
+      "lang": {
+        "en": [
+          49,
+          57
+        ],
+        "id": [
+          40,
+          47
+        ]
+      },
+      "category": {
+        "binding": [
+          3,
+          3
+        ],
+        "chat": [
+          12,
+          13
+        ],
+        "csv": [
+          9,
+          12
+        ],
+        "doc": [
+          11,
+          14
+        ],
+        "file": [
+          11,
+          11
+        ],
+        "math": [
+          15,
+          19
+        ],
+        "multi": [
+          13,
+          14
+        ],
+        "python": [
+          7,
+          7
+        ],
+        "unknown": [
+          8,
+          11
+        ]
+      },
+      "route": {
+        "agent": [
+          17,
+          21
+        ],
+        "chat": [
+          32,
+          43
+        ],
+        "direct": [
+          21,
+          21
+        ],
+        "tools": [
+          19,
+          19
+        ]
+      }
+    },
+    "final": {
+      "all": {
+        "n": 104,
+        "passed": 101,
+        "calls": 75,
+        "tools": 61,
+        "inputs": 89461,
+        "tokens": 1796,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 18,
+        "seconds": 0.096649,
+        "seconds_p95": 6.404317,
+        "ttft": 0.067665,
+        "ttft_p95": 6.403785,
+        "server_kib": 2525312.0,
+        "server_kib_p95": 2592464,
+        "server_kib_max": 2595408,
+        "peak_kib": 2562944.0,
+        "peak_kib_p95": 2637184,
+        "peak_kib_max": 2639936,
+        "all_tokens_per_success": 903.53,
+        "generated_per_success": 17.78,
+        "per_minute": 51.04
+      },
+      "simple": {
+        "n": 57,
+        "passed": 55,
+        "calls": 27,
+        "tools": 0,
+        "inputs": 6628,
+        "tokens": 136,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 0,
+        "seconds": 0.002506,
+        "seconds_p95": 0.520063,
+        "ttft": 0.002114,
+        "ttft_p95": 0.212461,
+        "server_kib": 2525152,
+        "server_kib_p95": 2592688,
+        "server_kib_max": 2595408,
+        "peak_kib": 2562784,
+        "peak_kib_p95": 2637440,
+        "peak_kib_max": 2639936,
+        "all_tokens_per_success": 122.98,
+        "generated_per_success": 2.47,
+        "per_minute": 390.914
+      },
+      "model": {
+        "n": 52,
+        "passed": 49,
+        "calls": 75,
+        "tools": 24,
+        "inputs": 89461,
+        "tokens": 1796,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 7,
+        "seconds": 0.381123,
+        "seconds_p95": 6.736568,
+        "ttft": 0.207276,
+        "ttft_p95": 6.66368,
+        "server_kib": 2525312.0,
+        "server_kib_p95": 2593920,
+        "server_kib_max": 2595408,
+        "peak_kib": 2562944.0,
+        "peak_kib_p95": 2638848,
+        "peak_kib_max": 2639936,
+        "all_tokens_per_success": 1862.39,
+        "generated_per_success": 36.65,
+        "per_minute": 24.802
+      },
+      "zero": {
+        "n": 52,
+        "passed": 52,
+        "calls": 0,
+        "tools": 37,
+        "inputs": 0,
+        "tokens": 0,
+        "retries": 0,
+        "repeated": 0,
+        "writes": 11,
+        "seconds": 0.002287,
+        "seconds_p95": 0.007551,
+        "ttft": 0.0019,
+        "ttft_p95": 0.007198,
+        "server_kib": 2525048.0,
+        "server_kib_p95": 2592464,
+        "server_kib_max": 2593600,
+        "peak_kib": 2562632.0,
+        "peak_kib_p95": 2637152,
+        "peak_kib_max": 2638464,
+        "all_tokens_per_success": 0.0,
+        "generated_per_success": 0.0,
+        "per_minute": 16246.066
+      },
+      "lang": {
+        "en": [
+          57,
+          57
+        ],
+        "id": [
+          44,
+          47
+        ]
+      },
+      "category": {
+        "binding": [
+          3,
+          3
+        ],
+        "chat": [
+          13,
+          13
+        ],
+        "csv": [
+          11,
+          12
+        ],
+        "doc": [
+          13,
+          14
+        ],
+        "file": [
+          11,
+          11
+        ],
+        "math": [
+          19,
+          19
+        ],
+        "multi": [
+          14,
+          14
+        ],
+        "python": [
+          7,
+          7
+        ],
+        "unknown": [
+          10,
+          11
+        ]
+      },
+      "route": {
+        "agent": [
+          17,
+          18
+        ],
+        "chat": [
+          32,
+          34
+        ],
+        "direct": [
+          30,
+          30
+        ],
+        "tools": [
+          22,
+          22
+        ]
+      }
+    }
+  }
+}
