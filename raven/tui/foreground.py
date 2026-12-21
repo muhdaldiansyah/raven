@@ -2,6 +2,7 @@
 from functools import partial
 import threading
 
+from raven import observations
 from raven.agent import recipes
 from raven.agent import ActionClass, build_agent_session, conversation_agent, format_committed_reply, run_agent_turn
 from raven.chat.session import ConversationSession
@@ -171,6 +172,7 @@ class Foreground:
 
     def generate(self, port, alias, child, *, on_text, on_event, on_authorize, on_notice,
                  on_status=None, on_owner=lambda action: action(), timeout=None, context_size=None):
+        observations.runtime(self.manager)
         admit = None
         if self.manager and self.context and self.manager.preparing_checkpoint:
             # Kapitsa can count the actual prompt while its single slot is busy.
@@ -230,11 +232,15 @@ class Foreground:
         """After worker join, require positive idle proof before committing or releasing."""
         session, context = self.session, self.context
 
+        history = None
+
         def publish():
+            nonlocal history
             if self.drafting and reply is not None:
                 self.owner.draft = self.proposal
             if reply is not None and context is not None:
-                session.commit(context, self.prompt, format_committed_reply(reply), finish=reply.finish,
+                history = format_committed_reply(reply)
+                session.commit(context, self.prompt, history, finish=reply.finish,
                                usage=reply.context_usage, output_reservation=reply.output_reservation,
                                query_augmented=reply.query_augmented)
 
@@ -248,6 +254,8 @@ class Foreground:
             if context is not None:
                 session.discard(context, outcome=outcome)
         committed = context is not None and session.is_committed(context)
+        if context is not None:
+            observations.committed(reply, committed, history)
         if committed and self.owner:
             self.storage_notice = self.owner.completed(session.state.turns[-1], reply)
         return committed

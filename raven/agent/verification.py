@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 
+from raven.telemetry import emit, now, tag
 from .python_checks import PythonChecks, check_python
 from .registry import (
     ActionClass, AuthorizationDecision, AuthorizationRequest, EffectLedger, EffectRecord,
@@ -146,10 +147,14 @@ class VerificationTurn:
 
     def apply(self, change: FileChange, publish: Callable[[], ToolResult]) -> ToolResult:
         self._check_cancel()
+        began = now()
         path = change.path
+        emit("verification_started", "verifier", target=tag(path), existing=change.previous is not None,
+             size=len(change.source), previous=tag(change.expected), private={"path": path})
         # An outside file approval never includes discovery or execution of sibling project settings.
         config = VerificationConfig() if Path(path).is_absolute() else self._reload_config()
         static = check_python(path, change.source, config.allowed_imports)
+        emit("static_check", "verifier", syntax=static.syntax, names=static.names, imports=static.imports)
         reject = config.acceptance == "reject_regressions"
         old_static = None
         if reject and change.previous is not None:
@@ -223,6 +228,8 @@ class VerificationTurn:
                 # A non-matching file can still be an input to a project check.
                 self.project = CheckReport("NOT_RUN", detail="Workspace changed after verification.")
 
+        emit("verification_completed", "verifier", since=began, status=result.effect_status,
+             project=current.status, changed=result.source_changed, fingerprint=tag(self.files.get(path, (None, None))[1]))
         outcome = f"Edit {'rejected' if rejected else 'applied'}: {path}. Source changed: {'no' if rejected else 'yes'}."
         status = f"Syntax: {static.syntax}. Static analysis: {static.names}. Dependency restrictions: {static.imports}."
         report = describe(baseline, current, "REGRESSED" if static_regression else progress,

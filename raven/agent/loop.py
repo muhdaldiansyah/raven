@@ -17,6 +17,8 @@ from raven.chat.turn import (Reply, TurnBudget, check_current,
 from raven.engine import encode_request
 from raven.engine.stream import ToolCall, _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
+from raven import observations as obs
+from raven.telemetry import emit
 from . import contracts
 from .calculations import CALCULATION_STEPS, verify_answer
 from .claims import restore_groups
@@ -112,6 +114,7 @@ def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
     return prefix + "\n".join(parts)
 
 
+@obs.turn
 def run_agent_turn(
     port: int,
     alias: str,
@@ -150,8 +153,10 @@ def run_agent_turn(
                 agent.last_run = None
             if on_text:
                 on_text(direct)
+            emit("route_selected", "router", route="direct", reason="exact_answer")
             return Reply(direct, "stop")
     if agent is None:
+        emit("route_selected", "router", route="chat", reason="no_agent")
         return stream_chat(
             port, alias, prompt,
             max_tokens=max_tokens, on_text=on_text, on_status=on_status,
@@ -181,10 +186,13 @@ def run_agent_turn(
     request = None
     if not evidence and not (context and context.system_instructions):
         request = contracts.recognize(prompt, str(agent.workspace.root))
+    emit("route_selected", "router", route="contract" if request and not request.summary else "agent",
+         reason="summary" if request and request.summary else "bound_operations" if request else "model_tools")
     if request and not request.summary:
         turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                          recovery_current, stop_on_denial=True)
         turn.required_writes.update(request.outputs)
+        obs.objectives(turn, "objectives")
         return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
     fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
@@ -192,6 +200,7 @@ def run_agent_turn(
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     if request:
         turn.required_writes.update(request.outputs)
+    obs.objectives(turn, "objectives")
     output_tokens = 0
     decode_tps = None
     decoded = decode_ms = 0.0  # over every step: tool time and prefill are not decoding
@@ -246,6 +255,7 @@ def run_agent_turn(
                     and turn.dependency and not prompted_to_repair and iteration + 1 < MAX_ITERATIONS
                     and len(turn.effects) < MAX_TOOL_CALLS and time.monotonic() < budget.deadline):
                 prompted_to_repair = True
+                emit("recovery_started", "verifier", reason="missing_create")
                 turn.instruct(f"No file was created. Use the existing read to write only the requested "
                               f"summary to {request.destination} with write_file. Do not repeat the read.")
                 continue
@@ -280,12 +290,14 @@ def run_agent_turn(
             validate_answer(outcome)
             if not_run and iteration + 1 < MAX_ITERATIONS and time.monotonic() < budget.deadline:
                 # A call proposed alongside another never ran. Ask once; it is never run on its own.
+                emit("recovery_started", "verifier", reason="deferred_call")
                 prompted_not_run = True
                 turn.instruct("Not run yet: " + "; ".join(not_run.values()) + ". Call each one the request "
                               "still needs, one at a time. Otherwise say plainly that it was not done.")
                 continue
             if unread and iteration + 1 < MAX_ITERATIONS and time.monotonic() < budget.deadline:
                 # Asked about a file's content, it answered from memory. Ask once for a current read.
+                emit("recovery_started", "verifier", reason="missing_read")
                 prompted_to_read = True
                 turn.instruct(f"Read {', '.join(sorted(unread))} with read_file before answering. "
                               "Earlier observations may be stale.")
@@ -295,6 +307,7 @@ def run_agent_turn(
                 results = [item for key, item in agent.results.items() if key in turn.result_ids]
                 report = verify_answer(outcome.text, results, turn.consumed or (), agent.workspace)
                 missing = report.issues
+                emit("numeric_check", "verifier", status=report.status, issues=len(missing))
                 if (missing and report.status == "contradicted" and outcome.finish == "stop"
                         and not turn.unresolved and not turn.pending_reads and len(turn.effects) == 1):
                     restored = restore_groups(prompt, outcome.text, results)
@@ -308,6 +321,7 @@ def run_agent_turn(
                     and iteration + 1 < MAX_ITERATIONS and len(turn.effects) < MAX_TOOL_CALLS
                     and time.monotonic() < budget.deadline):
                 prompted_to_repair = True
+                emit("recovery_started", "verifier", reason="project" if needs_repair else "numeric")
                 if needs_repair:
                     turn.instruct(f"{status}\nContinue repairing the observed failure if possible. "
                                   "If you cannot proceed, report the unresolved state.")
@@ -322,6 +336,7 @@ def run_agent_turn(
                 continue
             text, finish = restored or outcome.text, outcome.finish
 
+        obs.objectives(turn, "completion_checked")
         status, check_outcome = turn.final_evidence(status, incomplete)
         if check_outcome == "incomplete" and (request or not outcome.tool_calls or text is None):
             if turn.pending_reads:
@@ -564,6 +579,7 @@ class _ToolTurn:
             outcome = "passed" if self.verification and self.verification.project.status == "PASS" else ""
             if not request.destination:
                 self.agent.last_run = record(self.trace, self.prompt)
+        obs.objectives(self, "completion_checked")
         if on_text:
             on_text(text)
         return Reply(text, "stop", tool_steps=len(self.effects), effects=tuple(self.effects),
@@ -909,6 +925,7 @@ class _ToolTurn:
             {"role": "tool", "tool_call_id": call_id,
              "content": _format_tool_message(result, read=call.name == "read_file", ids=keys)},
         ))
+        emit("tool_context", "raven", level="DEBUG", private={"message": self.messages[-1]["content"]})
         self.observe_progress(call, result)
         return True
 

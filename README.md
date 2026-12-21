@@ -165,3 +165,7 @@ On macOS or Linux, run `python3 -B -m unittest discover -s tests` without a mode
 ## License
 
 Raven is licensed under the [Apache License 2.0](LICENSE). It downloads llama.cpp (MIT), Kapitsa (Apache-2.0) on Apple Silicon, the Qwen3.5-4B model (Apache-2.0) and optional Python packages from pinned upstream sources and does not redistribute them. Each keeps its own license. Sources, attributions and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Local debugging
+
+Use `/debug status` or `/debug off` for the optional local [Tarsier observer](docs/research/tarsier-observability-v1/README.md). On POSIX the default is metadata in memory. Start with `RAVEN_MONITOR=off python3 run.py` to disable the socket.

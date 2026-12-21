@@ -253,6 +253,10 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             return 0
         if command not in ("/accept", "confirm draft"):
             chat.owner.draft = None
+        if command.split()[:1] == ["/debug"]:
+            from raven import telemetry
+            print(telemetry.command(prompt), flush=True)
+            continue
         if peers.handles(prompt):
             if peers.talking and peers.dialog is None and stripped and not stripped.startswith("/"):
                 print(f"You {glyphs.message_sep} {_sanitize(stripped)}", flush=True)

@@ -15,6 +15,7 @@ import threading
 import time
 
 from raven.engine.process import _attach_windows_job, _close_windows_job
+from raven import observations as obs
 from .registry import ActionClass, ToolResult
 from .workspace import Workspace, WorkspaceError, _is_secret_path
 
@@ -252,6 +253,7 @@ def _capture(proc, out, err, timeout, cancel_event) -> bool:
                 pipe.close()
 
 
+@obs.shell
 def run_shell_command(
     workspace: Workspace,
     command: str,
@@ -305,6 +307,8 @@ def run_shell_command(
                           action_class=action_class, effect_status="error", summary=f"run {command}",
                           code="START_FAILED")
 
+    obs.emit("process_started", "shell", pid=proc.pid, sandbox=use_sandbox, timeout_seconds=timeout,
+             private={"command": command, "cwd": str(workspace.root)})
     timed_out = _capture(proc, out, err, timeout, cancel_event)
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt

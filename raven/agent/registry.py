@@ -10,6 +10,7 @@ from pathlib import Path
 import threading
 from typing import TYPE_CHECKING
 
+from raven import observations as obs
 from raven.authorization import ActionClass, AuthorizationDecision, AuthorizationRequest, authorize_action
 from raven.chat.history import neutralize
 from .documents import FORMATS
@@ -269,6 +270,7 @@ class ToolRegistry:
             for spec in self._tools.values()
         ]
 
+    @obs.dispatch
     def dispatch(
         self,
         name: str,
@@ -366,6 +368,8 @@ class ToolRegistry:
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
 
+        obs.emit("tool_validated", "registry", name=obs.tool(name), level="DEBUG",
+                 target=obs.tag(args.get("path")), external=external, private={"resolved": args})
         one_time = external or (self.confirm_reads and spec.requires_workspace)
         if one_time or name in {"write_file", "edit_file", "delete_file"}:
             summary, preview = _one_time_scope(name, args, workspace_root)
@@ -394,6 +398,8 @@ class ToolRegistry:
             scope = spec.workspace
             if external:
                 scope = scope.for_operation(args["path"], recursive=name in {"list_files", "search_files"})
+            obs.emit("tool_started", "registry", name=obs.tool(name), action=action_class.value,
+                     approval="explicit" if one_time or action_class != ActionClass.READ_ONLY else "policy")
             result = spec.handler(args, ToolContext(cancel_event, question, apply_change, evidence, scope))
         except KeyboardInterrupt:
             if ledger is not None and action_class != ActionClass.READ_ONLY:

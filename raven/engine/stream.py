@@ -11,6 +11,7 @@ import threading
 import time
 
 from raven.engine import encode_request
+from raven import observations as obs
 from raven.errors import RavenError, StreamCleanupError
 from .control import _HOST, _REPLY_BYTES, request_fields
 from .sse import (_TOOL_ARGS_BYTES, _TOOL_STREAM_BYTES, _iter_sse_events, _parse_sse_chunk,
@@ -257,6 +258,7 @@ def _stream_completion(
     if len(body) > (_REQUEST_BYTES if request_bytes is None else request_bytes):
         raise RavenError("The request exceeds the transport byte limit")
 
+    obs.request(body)
     deadline = time.monotonic() + timeout_seconds
     events: queue.Queue[tuple[str, object]] = queue.Queue(maxsize=64)
     cancelled = threading.Event()
@@ -344,6 +346,9 @@ def _stream_completion(
                 continue
             if stopping():
                 raise KeyboardInterrupt
+            if kind in ("tool_seen", "text") and not getattr(obs.scope, "first", True):
+                obs.scope.first = True
+                obs.emit("first_chunk", "runtime", since=obs.scope.started, kind=kind)
             if kind == "tool_seen":
                 if guard is not None:
                     guard.suppress()
@@ -354,9 +359,12 @@ def _stream_completion(
                     on_text(value)
             elif kind == "done":
                 if text_tools and not value.tool_calls and (call := _text_tool_call(value.text, value.finish)):
-                    return replace(value, text="", tool_calls=(call,))
+                    value = replace(value, text="", tool_calls=(call,))
+                    obs.received(value)
+                    return value
                 if guard is not None:
                     guard.finish()
+                obs.received(value)
                 return value
             elif kind == "error":
                 raise value

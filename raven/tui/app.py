@@ -418,6 +418,10 @@ class Terminal:
         cmd = line.casefold()
         head = cmd.partition(" ")[0]
         manager = self.chat.manager
+        if cmd.split()[:1] == ["/debug"]:
+            from raven import telemetry
+            self.emit(_format_event("info", telemetry.command(line)))
+            return True
         if self.peers.handles(line):
             self.chat.owner.draft = None
             self.peer_command(line)
