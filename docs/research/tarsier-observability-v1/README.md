@@ -1,0 +1,5 @@
+# Local event protocol v1
+
+Baseline Raven 50b116d, Tarsier ad1a768. The plain and full-screen Foreground call run_agent_turn, then the shared chat or agent fitting path and the streaming engine. AgentEvent communicates UI progress only. The registry validates tools and requests authorization before handlers. EffectLedger, VerificationTurn, evidence IDs and pending writes drive completion. Shell output is bounded before it reaches the model. The conversation history can include synthesized workspace action text. A marker in prose is never an effect.
+
+One Raven process owns one private Unix stream in ~/.tarsier/run. Clients receive newline-framed JSON only. Metadata is the default. No client input controls the application. Turn, request and operation numbers are session-scoped. Producer sequence and monotonic nanoseconds establish order and timing. UTC timestamps are for presentation. Raw traces require an explicit session command. No extra model requests, workspace reads or changes to prompts. Records of application decisions are distinct from external diagnostics.
