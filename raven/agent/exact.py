@@ -1,14 +1,13 @@
 """Closed, self-contained requests. Decline anything that needs interpretation."""
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 import re
 
 from raven.errors import RavenError
 from .calculations import calculate
 from .claims import decimal
+from .output import literal, numeric_request
 
 _NUMBER = r"[0-9]+(?:[.,][0-9]+)*"
-_ONLY = re.compile(r"[.?]\s*(?:return (?:a )?|jawab )?(number only|angka saja|percentage only|"
-                   r"persen saja|two decimal places|dua desimal)\Z", re.I)
 _OPERATOR = {"times": "*", "dikali": "*", "divided by": "/", "dibagi": "/", "plus": "+",
              "tambah": "+", "minus": "-", "dikurangi": "-", "×": "*", "÷": "/"}
 _CHANGE = re.compile(
@@ -101,43 +100,28 @@ def _structured(text):
 
 
 def exact_answer(prompt: str) -> str | None:
-    if len(prompt) > 512 or "\n" in prompt or not (any(c.isdigit() for c in prompt) or "," in prompt):
+    if len(prompt) > 512 or "\n" in prompt:
         return None
-    text = prompt.strip().removesuffix(".").removesuffix("?")
+    text = prompt.strip().removesuffix(".")
+    if copied := literal(text):
+        return copied
+    if not (any(c.isdigit() for c in text) or "," in text):
+        return None
+    text = text.removesuffix("?")
     if structured := _structured(text):
         return structured
-    text = text.lower()
-    style = _ONLY.search(text)
-    if style:
-        text = text[:style.start()]
+    text, output = numeric_request(text)
     try:
         parsed = _formula(text)
         if not parsed:
             return None
         expr, suffix = parsed
-        if style and style[1] in ("percentage only", "persen saja") and suffix != "%":
-            return None
-        # The closed grammar supplies constants, never arbitrary model literals or result IDs.
         result = calculate({"expression": expr}, None, expr)
-        if not result.ok:
-            return None
-        value = Decimal(result.output)
-        if style and style[1] in ("dua desimal", "two decimal places"):
-            shown = format(value.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")
-        else:
-            shown = format(value, "f")
-            if "." in shown:
-                shown = shown.rstrip("0").rstrip(".")
-        if re.search(r"\b(?:berapa|hitung|dari|harga|dikali|dibagi)\b", text):
-            shown = shown.replace(".", ",")
-        if style and style[1] in ("number only", "angka saja"):
-            suffix = ""
-        if "≈" in result.summary and not style:
-            return "≈ " + shown + suffix
-        return shown + suffix
+        if result.ok:
+            return output.number(Decimal(result.output), suffix, "≈" in result.summary)
     except RavenError as exc:
         if str(exc) == "Division by zero":
-            return "Tidak terdefinisi." if text.startswith(("berapa", "hitung")) else "Undefined."
-        return None
+            return output.undefined or ("Tidak terdefinisi." if output.local else "Undefined.")
     except (ValueError, ArithmeticError):
         return None
+    return None
