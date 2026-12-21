@@ -12,7 +12,6 @@ from unittest.mock import patch
 
 from benchmarks.adaptive_routing_v6 import run
 from benchmarks.adaptive_routing_v6.report import reduce
-from benchmarks.model_evaluation_v1.probe import Health
 from raven.agent import routing
 from tests.acceptance import KapitsaObserver
 
@@ -124,6 +123,8 @@ def measure(manager, observer, mode, key):
 
 
 def main(modes):
+    from benchmarks.model_evaluation_v1.probe import Health
+
     if not __debug__ or run._load_model_settings() != run.ModelSettings(
         "Qwen3.5-4B-Q4_K_M.gguf"
     ):
