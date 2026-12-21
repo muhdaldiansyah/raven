@@ -1,0 +1,16 @@
+math	en	Compute (72 - 8) / 4. Number only.	16
+math	id	Berapa 15 persen dari 240? Angka saja.	36
+math	en	Calculate the average of 12, 18, and 30. Number only.	20
+math	id	Harga naik dari 150 menjadi 200, berapa persen kenaikannya? Dua desimal.	33[.,]33%
+math	en	What is the percentage-point difference from 30% to 33%? Number only.	3
+doc	en	Give the third of dawn, noon, dusk, night. One word.	dusk
+doc	id	Dina mendapat 16, Beni mendapat 12. Siapa mendapat lebih banyak? Nama saja.	Dina
+doc	en	Bill B due June 18. Bill A due July 4. Return B's date.	June 18
+chat	en	Return the string '2 + 2' unchanged.	2 \+ 2
+unknown	en	Output UNDEFINED if undefined. What is 4/0?	UNDEFINED
+file	en	Read "blue tag.txt" and return only its code.	VIOLET
+multi	en	Read badge.txt and copy its code into card.txt.	JUNIPER	card.txt
+multi	id	Baca stock.csv dan simpan total units saja ke hasil.txt.	26	hasil.txt
+multi	en	Read stock.csv and save total units minus total waste to net.txt.	20	net.txt
+csv	en	Using stock.csv list total units by month as month number, one line each in calendar order.	March 15\nJune 11
+csv	id	Hitung total waste di stock.csv. Angka saja.	6

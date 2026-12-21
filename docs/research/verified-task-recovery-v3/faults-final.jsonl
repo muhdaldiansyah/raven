@@ -1,0 +1,11 @@
+{"case": "wrong_target", "criterion_met": true, "model_calls": 0, "approvals": [], "injections_consumed": 0, "writes": 0, "effects": [["read_file", "ok"]], "outcome": ""}
+{"case": "wrong_id", "criterion_met": true, "model_calls": 0, "approvals": [true], "injections_consumed": 0, "writes": 1, "effects": [["query_csv", "ok"], ["calculate", "ok"], ["write_file", "ok"]], "outcome": ""}
+{"case": "omitted", "criterion_met": true, "model_calls": 0, "approvals": [true], "injections_consumed": 0, "writes": 1, "effects": [["query_csv", "ok"], ["calculate", "ok"], ["write_file", "ok"]], "outcome": ""}
+{"case": "invalid_literals", "criterion_met": true, "model_calls": 0, "approvals": [true], "injections_consumed": 0, "writes": 1, "effects": [["query_csv", "ok"], ["calculate", "ok"], ["write_file", "ok"]], "outcome": ""}
+{"case": "duplicate", "criterion_met": true, "model_calls": 0, "approvals": [true], "injections_consumed": 0, "writes": 1, "effects": [["query_csv", "ok"], ["calculate", "ok"], ["write_file", "ok"]], "outcome": ""}
+{"case": "wrong_order", "criterion_met": true, "model_calls": 0, "approvals": [], "injections_consumed": 0, "writes": 0, "effects": [["query_csv", "ok"]], "outcome": ""}
+{"case": "wrong_answer", "criterion_met": true, "model_calls": 3, "approvals": [], "injections_consumed": 3, "writes": 0, "effects": [["calculate", "ok"]], "outcome": ""}
+{"case": "revised_read", "criterion_met": true, "model_calls": 3, "approvals": [], "injections_consumed": 3, "writes": 0, "effects": [["read_file", "rejected"], ["read_file", "ok"]], "outcome": ""}
+{"case": "stale", "criterion_met": true, "model_calls": 0, "approvals": [true], "injections_consumed": 0, "writes": 0, "effects": [["query_csv", "ok"], ["calculate", "ok"], ["write_file", "unchanged"]], "outcome": "incomplete"}
+{"case": "denied", "criterion_met": true, "model_calls": 0, "approvals": [false], "injections_consumed": 0, "writes": 0, "effects": [["query_csv", "ok"], ["calculate", "ok"], ["write_file", "denied"]], "outcome": "incomplete"}
+{"case": "cancel", "criterion_met": true, "model_calls": 0, "approvals": [true], "injections_consumed": 0, "writes": 0, "effects": [["query_csv", "ok"], ["calculate", "ok"]], "outcome": "cancelled"}

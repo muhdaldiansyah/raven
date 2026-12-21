@@ -282,6 +282,7 @@ class ToolRegistry:
         ledger: EffectLedger | None = None,
         apply_change: ApplyChange | None = None,
         evidence: dict[str, Evidence] | None = None,
+        exact_path: bool = False,
     ) -> tuple[ToolResult, EffectRecord]:
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
@@ -349,7 +350,7 @@ class ToolRegistry:
         # approves the real target. Only where listing is already allowed, and never for writes.
         resolved = (f"Raven took {bound!r} as {args['path']!r} in this workspace. Use {args['path']!r}."
                     if bound else "")
-        locating = (spec.workspace is not None and not self.confirm_reads and not external
+        locating = (not exact_path and spec.workspace is not None and not self.confirm_reads and not external
                     and isinstance(args.get("path"), str))
         if locating and spec.action_class == ActionClass.READ_ONLY:
             located, _ = spec.workspace.locate(args["path"], cancel_event)

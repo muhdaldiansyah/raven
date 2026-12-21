@@ -1,0 +1,48 @@
+chat	en	Return the initials of Ada Marie Stone in lowercase without spaces.	ams
+chat	id	Tulis lawan kata panas tanpa tanda baca.	dingin
+chat	en	Quote the literal calculation 8 / 4 without solving it. No quotes.	8 / 4
+chat	id	Ubah "KOPI PAHIT" ke huruf kecil dan ganti spasi dengan garis bawah.	kopi_pahit
+chat	en	Reply with a JSON array containing only the strings sun and sea in that order.	\[\s*"sun",\s*"sea"\s*\]
+chat	id	Salin versi v3.12.8 tanpa tambahan apa pun.	v3\.12\.8
+math	en	Evaluate 97 - (8 * 9) + 6. Integer only.	31
+math	id	Berapa hasil (14,5 + 3,5) dibagi 6? Angka saja.	3
+math	en	From 64% to 48%, what is the relative decrease? Percentage only.	25%
+math	id	Berapa rata-rata dari 14, 11, 17, 18? Angka saja.	15
+math	en	Find 12.5% of 136. Number only.	17
+math	id	Produksi berubah dari 400 kg menjadi 460 kg. Berapa kenaikan relatifnya? Persen saja.	15%
+doc	en	Keys: Q=opal; M=jade; R=amber. Output the value of M alone.	jade
+doc	id	Urutan: garam, gula, kopi, teh. Pilih yang kedua. Satu kata.	gula
+doc	en	Parcel L weighs 19 kg. Parcel S weighs 23 kg. Return just the ID of the lighter parcel.	L
+doc	id	Nila mendapat 42, Ardi mendapat 37, Tari mendapat 50. Siapa mendapat paling banyak? Nama saja.	Tari
+doc	en	The audit was postponed from August 2 to September 9. Return the new date only.	September 9
+doc	id	Gerbang barat buka kecuali Senin. Gerbang timur tutup setiap hari. Mana yang buka hari Rabu? Barat atau Timur saja.	Barat
+csv	en	From ledger.csv give the sum of fees. Number only.	31
+csv	id	Di ledger.csv, berapa total gross untuk zona West? Angka saja.	140
+csv	en	List total gross by zone in ledger.csv, one line per zone in alphabetical order, format zone number.	East 90\nWest 140
+csv	id	Baca ledger.csv. Berapa nilai fees terbesar? Angka saja.	14
+csv	en	Using ledger.csv list total fees by month as month number, one line each in calendar order.	April 16\nSeptember 15
+csv	id	Hitung rata-rata gross di ledger.csv. Angka saja.	57[.,]5
+file	en	Open tickets/key.txt and return its code only.	ORCA
+file	id	Baca "kartu utama.txt" dan jawab kodenya saja.	KENARI
+file	en	Create flag.txt containing only the word CLEAR.	CLEAR	flag.txt
+file	id	Baca kode.txt dan tuliskan isinya saja.	MERAH
+file	en	Read badges.txt and return just its code.	QUARTZ
+file	id	Ganti kata LAMA dengan BARU di memo.txt.	arsip BARU	memo.txt
+multi	en	Read tickets/key.txt and copy its code alone into pass.txt.	ORCA	pass.txt
+multi	id	Baca ledger.csv dan simpan selisih total gross dan total fees ke margin.txt.	199	margin.txt
+multi	en	Using ledger.csv save the sum of total gross and total fees to combined.txt.	261	combined.txt
+multi	id	Salin isi kode.txt ke salinan.txt.	MERAH	salinan.txt
+multi	en	Read ledger.csv and save total fees as a number in charge.txt.	31	charge.txt
+multi	en	Read tag.txt and save only the value of color to paint.txt.	indigo	paint.txt
+multi	id	Dari ledger.csv hitung total fees untuk East lalu simpan angka saja ke timur.txt.	12	timur.txt
+multi	en	Compare total gross for East and West in ledger.csv and write the larger total alone to winner.txt.	140	winner.txt
+python	en	Write Python def triple(x) returning three times its input. Code only.	triple
+python	id	Perbaiki sintaks Python def down(x) return x-1. Kode saja.	down
+python	en	Implement def shift(x) to subtract 4 then multiply by 2. Python only.	shift
+python	id	Tulis fungsi Python def cube(x) untuk pangkat tiga. Kode saja.	cube
+unknown	en	What is the percentage increase from zero to 14? Return UNDEFINED for undefined growth, otherwise a percentage.	UNDEFINED
+unknown	id	Data hanya berisi nama Mira. Balas kota kelahirannya jika disebut atau TIDAK ADA.	TIDAK ADA
+unknown	en	Tied for first: Lin and Raj. Return the sole winner or TIE.	TIE
+unknown	id	Ada dua harga tanpa informasi tanggal, Rp900 dan Rp700. Jawab harga terbaru atau UNKNOWN jika tidak bisa dipastikan.	UNKNOWN
+unknown	en	The minutes neither confirm nor deny a sale. Reply YES, NO, or UNKNOWN to whether a sale occurred.	UNKNOWN
+unknown	id	Jika penyebut nol jawab TAK TERDEFINISI. Berapa 8 dibagi 0?	TAK TERDEFINISI

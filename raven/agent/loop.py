@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 import json
-from pathlib import PurePath
 import re
 import threading
 import time
@@ -16,10 +15,12 @@ from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS, MAX_OUTPUT
 from raven.chat.turn import (Reply, TurnBudget, check_current,
                              prepare_turn, stream_chat, validate_answer)
 from raven.engine import encode_request
-from raven.engine.stream import _CHAT_SECONDS, _stream_completion
+from raven.engine.stream import ToolCall, _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
+from . import contracts
 from .calculations import CALCULATION_STEPS, verify_answer
 from .claims import restore_groups
+from .exact import exact_answer
 from .read_validation import _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
@@ -140,6 +141,16 @@ def run_agent_turn(
 
     text_tools: the runtime cannot parse this template's tool calls, so they are read from the reply text.
     """
+    if (not evidence and (agent is None or agent.registry.confirm_reads)
+            and not (context and context.system_instructions)):
+        direct = exact_answer(prompt)
+        if direct is not None and len(direct.encode()) <= max_tokens:
+            check_current(cancel_event, recovery_current)
+            if agent:
+                agent.last_run = None
+            if on_text:
+                on_text(direct)
+            return Reply(direct, "stop")
     if agent is None:
         return stream_chat(
             port, alias, prompt,
@@ -167,6 +178,13 @@ def run_agent_turn(
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
                           on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt,
                           evidence=evidence, admit=admit)
+    request = None
+    if not evidence and not (context and context.system_instructions):
+        request = contracts.recognize(prompt, str(agent.workspace.root))
+    if request:
+        turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
+                         recovery_current, stop_on_denial=True)
+        return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
     fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
@@ -408,6 +426,8 @@ class _ToolTurn:
         self.rejected_reads: set[str] = set()
         self.pending_reads: set[str] = set()
         self.numeric_repair = False
+        self.dependency = None
+        self.last_result = None
         direct, _ = _direct_text(prompt)
         self.required_writes = set()
         creation = re.match(r"^(?:please |tolong )?(?:create|write|buat|buatkan) (?:file )?", direct, re.I)
@@ -432,6 +452,59 @@ class _ToolTurn:
         self.trace: list[Step] = []
         self.not_run: dict[tuple, str] = {}   # calls proposed alongside another, not yet proposed again
         self.last_arguments = ""
+
+    def complete_request(self, request, on_text):
+        """Use the same dispatch, deadline, ledger and project verification as model proposals."""
+        def call(name, **args):
+            check_current(self.budget.cancel_event, self.current)
+            if len(self.effects) >= MAX_TOOL_CALLS or time.monotonic() >= self.budget.deadline:
+                return ToolResult(False, "", "Budget exhausted"), ()
+            self.emit("tool_start", name)
+            self.execute(ToolCall(f"step_{len(self.effects)}", name, json.dumps(args)), exact_path=True)
+            result = self.last_result
+            if result.ok and name in ("read_file", "query_csv"):
+                if name == "query_csv":
+                    sources = {source for item in result.evidence for source in item.sources}
+                    if len(sources) != 1 or next(iter(sources))[0] != request.source:
+                        return ToolResult(False, "", "Missing or inconsistent source"), ()
+                    stamp = next(iter(sources))[1]
+                else:
+                    stamp = self.agent.workspace.last_fingerprint(request.source)
+                self.dependency = (request.source, stamp)
+            keys = self.trace[-1].keys if result.ok and name != "write_file" else ()
+            return result, keys
+
+        self.agent.last_run = None
+        text = contracts.execute(request, call)
+        status, _, incomplete = self.verification_status()
+        check_current(self.budget.cancel_event, self.current)
+        if not text or incomplete:
+            text = ("Tugas belum selesai." if request.indonesian else "Task incomplete.")
+            if self.effects:
+                last = self.effects[-1]
+                if last.status == "denied":
+                    text += " Izin ditolak." if request.indonesian else " Permission denied."
+                elif self.last_result and self.last_result.code == "STALE_FILE":
+                    text += " Sumber berubah." if request.indonesian else " Source changed."
+                elif (last.tool_name in ("read_file", "query_csv") and last.status == "error"
+                      and last.detail.removeprefix("Tool execution error: ") == f"Path does not exist: {request.source}"):
+                    text += (f" Berkas {request.source} tidak ditemukan." if request.indonesian
+                             else f" File {request.source} not found.")
+                elif last.status != "ok":
+                    text += f" {last.tool_name}: {last.status}."
+                elif last.tool_name == "write_file":
+                    text += " Berkas ditulis, verifikasi gagal." if request.indonesian else " File written, verification failed."
+                else:
+                    text += " Hasil tidak pasti." if request.indonesian else " The result is ambiguous."
+            outcome = "incomplete"
+        else:
+            outcome = "passed" if self.verification and self.verification.project.status == "PASS" else ""
+            if not request.destination:
+                self.agent.last_run = record(self.trace, self.prompt)
+        if on_text:
+            on_text(text)
+        return Reply(text, "stop", tool_steps=len(self.effects), effects=tuple(self.effects),
+                     verification_status=status, check_outcome=outcome, observations=tuple(self.observations))
 
     def fit_step(self, fitted, *, first, last=False):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""
@@ -530,7 +603,22 @@ class _ToolTurn:
         if self.verification is None:
             self.verification = VerificationTurn(self.agent.workspace, self.agent.ledger, self.budget.deadline,
                                                  self.authorize, self.budget.cancel_event)
-        return self.verification.apply(change, publish)
+        if not self.dependency:
+            return self.verification.apply(change, publish)
+
+        def guarded_publish():
+            # Approval and project checks may have taken time. Revalidate immediately before publication.
+            check_current(self.budget.cancel_event, self.current)
+            path, stamp = self.dependency
+            try:
+                if stamp is not None and self.agent.workspace.fingerprint(path) == stamp:
+                    return publish()
+            except (OSError, WorkspaceError):
+                pass
+            return ToolResult(False, "", "Source changed before publication.", code="STALE_FILE",
+                              effect_status="unchanged", target_path=change.path)
+
+        return self.verification.apply(change, guarded_publish)
 
     def verification_status(self):
         return self.verification.final_status() if self.verification is not None else ("", False, False)
@@ -653,7 +741,7 @@ class _ToolTurn:
             elif message["role"] == "assistant" and _OBSERVATIONS in message["content"]:
                 yield message["content"].partition(_OBSERVATIONS)[2]
 
-    def execute(self, call) -> bool:
+    def execute(self, call, *, exact_path=False) -> bool:
         """Return whether the model may continue after this proposal."""
         self.last_arguments = call.arguments
         self.not_run.pop(self.signature(call.name, call.arguments), None)
@@ -662,8 +750,14 @@ class _ToolTurn:
             workspace_root=str(self.agent.workspace.root), question=self.prompt,
             ledger=self.agent.ledger, apply_change=self.apply_change,
             untrusted=self._untrusted_sources() if call.name == "read_file" else (),
-            evidence=dict(self.agent.results),
+            evidence=dict(self.agent.results), exact_path=exact_path,
         )
+        if (result.code == "INAPPLICABLE" and call.name == "calculate" and not self.result_ids
+                and any(e.tool_name == "read_file" and e.status == "ok" and (e.target_path or "").endswith(".csv")
+                        for e in self.effects)):
+            result = replace(result, guidance="INAPPLICABLE: read_file supplies no result IDs. Use query_csv "
+                             "with the requested aggregates first, then calculate with its result IDs.")
+        self.last_result = result
         self.effects.append(effect)
         if result.ok and call.name in ("write_file", "edit_file"):
             self.required_writes.discard(effect.target_path)
