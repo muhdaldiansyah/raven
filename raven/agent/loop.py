@@ -16,7 +16,7 @@ from raven.chat import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS, MAX_OUTPUT
 from raven.chat.turn import (Reply, TurnBudget, check_current,
                              prepare_turn, stream_chat, validate_answer)
 from raven.engine import encode_request
-from raven.engine.stream import ToolCall, _CHAT_SECONDS, _stream_completion
+from raven.engine.stream import RawToolOutput, ToolCall, _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from raven import observations as obs
 from raven.telemetry import emit
@@ -26,6 +26,7 @@ from .claims import restore_groups
 from .exact import exact_answer
 from .read_validation import ReadDecision, assess_read, _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
+from .python_checks import standalone_issue
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
                        ToolResult, bound_tool_output, strict_parse_arguments)
 from .harness import StagnationTracker, compact_turn_messages
@@ -218,6 +219,11 @@ def run_agent_turn(
         return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
     note = _results_note(agent, prompt) + _tables_note(agent, prompt)
+    direct = _direct_text(prompt)[0]
+    single_file = execution.single_file_note(direct, max_tokens)
+    standalone = bool(single_file and execution.NO_LIBRARIES.search(direct))
+    corrected_source = False
+    note += single_file
     artifact = execution.subject(prompt, agent.ledger)
     if artifact and re.fullmatch(r"[\w/-]+\.py", artifact):
         if re.match(r"(?i)^(?:run|execute|jalankan|eksekusi) ", prompt):
@@ -261,7 +267,7 @@ def run_agent_turn(
         _, _, buffer_final = turn.verification_status()
         unread = turn.unread() if allow_tools and not prompted_to_read else set()
         not_run = dict(turn.not_run) if allow_tools and not prompted_not_run else {}
-        buffer_final = buffer_final or turn.protected or bool(turn.runs or turn.pending_reads or turn.unresolved or turn.result_ids or unread
+        buffer_final = buffer_final or standalone or turn.protected or bool(turn.runs or turn.pending_reads or turn.unresolved or turn.result_ids or unread
                                             or turn.not_run or turn.required_writes)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
@@ -275,6 +281,28 @@ def run_agent_turn(
                 timeout_seconds=min(step_timeout, remaining), cancel_event=cancel_event,
                 request_bytes=budget.request_bytes,
             )
+        except RawToolOutput as exc:
+            check_current(cancel_event, recovery_current)
+            output_tokens += exc.tokens or 0
+            # No parsing of markup from native runtimes. Only retry the first proposal,
+            # before any dispatch, and keep the original budget and authorization path.
+            if iteration == 0 and allow_tools and not turn.effects and time.monotonic() < budget.deadline:
+                emit("recovery_started", "verifier", reason="raw_tool_output")
+                if on_status:
+                    on_status("Incomplete tool proposal. Retrying once with a shorter response...")
+                turn.instruct(
+                    "The previous tool proposal was invalid or cut off. Nothing ran. "
+                    "Keep all original requirements. Use one complete native tool call if needed. "
+                    "Keep the implementation minimal and self-contained, under half the output limit. "
+                    "Avoid optional features, long comments and extra examples. Do not print tool markup."
+                    + single_file)
+                continue
+            text = "The model returned an invalid or incomplete tool call. That proposal was not executed."
+            if on_text:
+                on_text(text)
+            agent.last_run = None
+            return Reply(text, "stop", output_tokens=output_tokens or None, effects=tuple(turn.effects),
+                         tool_steps=len(turn.effects), check_outcome="incomplete")
         except StreamCleanupError:
             raise
         except RavenError as exc:
@@ -317,6 +345,23 @@ def run_agent_turn(
         elif outcome.tool_calls:
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
+            call = outcome.tool_calls[0]
+            if standalone and call.name == "write_file" and outcome.finish != "length" and not turn.effects:
+                try:
+                    issue = standalone_issue(strict_parse_arguments(call.arguments))
+                except (ValueError, RecursionError):
+                    issue = "Provide valid write_file arguments."
+                if issue:
+                    if corrected_source or iteration + 1 >= MAX_ITERATIONS:
+                        text = "No file written. " + issue
+                        if on_text:
+                            on_text(text)
+                        agent.last_run = None
+                        return Reply(text, "stop", output_tokens=output_tokens, check_outcome="incomplete")
+                    corrected_source = True
+                    emit("recovery_started", "verifier", reason="source_constraint")
+                    turn.instruct("No file was written. " + issue + single_file)
+                    continue
             continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
             if outcome.dropped:
                 turn.hold(outcome.dropped)
@@ -426,6 +471,10 @@ def run_agent_turn(
                     text += "\nOther operations remain unresolved."
                 history = f"Execution {item.key}, exit {item.exit}, functional check {item.functional}."
                 emit("response_source", "response", status="execution", key=item.key)
+        elif (standalone and not check_outcome and not turn.unresolved and len(turn.effects) == 1
+              and turn.effects[0].tool_name == "write_file" and turn.effects[0].status == "ok"):
+            # A valid file is not evidence that its algorithm works.
+            text = f"Saved {turn.effects[0].target_path}. Runtime behavior has not been verified."
         elif not request and execution.unsupported(prompt, text, turn.effects):
             emit("claim_rejected", "verifier", reason="missing_receipt")
             rejected = True
@@ -936,9 +985,10 @@ class _ToolTurn:
             "role": "assistant",
             "content": f"[Attempted tool call `{name}` was truncated at the output token limit before completion.]",
         })
+        advice = (execution.single_file_note(_direct_text(self.prompt)[0], limit)
+                  or " Split large file writes into smaller, focused modules or shorter edits, and continue.")
         self.instruct(f"Your `{name}` tool call was cut off at the output token limit ({limit} tokens) "
-                      "and was not executed. Split large file writes into smaller, focused modules or shorter edits, "
-                      "and continue.")
+                      "and was not executed." + advice)
         self.failure((name, "__truncated__"), "The tool call was truncated repeatedly.")
 
     def _untrusted_sources(self):

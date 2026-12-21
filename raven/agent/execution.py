@@ -174,6 +174,31 @@ def acknowledgement(prompt, item):
     return None
 
 
+NO_LIBRARIES = re.compile(
+    r"(?i)\b(?:without|no|tanpa) (?:any )?(?:python (?:library|libraries|modules?)|"
+    r"(?:libraries|imports?|pustaka|library) python)\b")
+
+
+def single_file_note(prompt, limit):
+    """Constrain size before decoding when splitting the implementation is forbidden."""
+    if not re.match(r"(?i)^(?:please |tolong )?(?:write|create|implement|build|buat(?:kan)?|tulis(?:kan)?)\b", prompt):
+        return ""
+    if not re.search(r"(?i)\b(?:(?:1|one|satu)(?: single)?|single)[ -](?:file|berkas)\b", prompt):
+        return ""
+    if not re.search(r"(?i)\b(?:code|kode|program|script|skrip|python|implementation)\b", prompt):
+        return ""
+    if re.search(r"(?i)\b(?:only show|show only|chat only|do not|don['’]t|never|jangan|jgn|tampilkan saja|"
+                 r"(?:without|tanpa) (?:writing|creating|saving|menulis|membuat|menyimpan))\b", prompt):
+        return ""
+    language = ""
+    if NO_LIBRARIES.search(prompt):
+        language = (" Python .py only. Zero imports. No math or random module. "
+                    "Use literal constants, arithmetic operators and built-ins only.")
+    return (f"\n[For this single file use write_file once with a simple relative path unless the user explicitly specifies otherwise.{language} "
+            f"Fit a runnable example into {min(650, max(1, limit // 2))} tokens. "
+            "Prefer a small concrete example with simple scalar expressions over a general framework. Avoid repetition.]")
+
+
 def protected(prompt):
     if re.match(r"(?i)^(?:write|buat(?:kan)?) (?:a |an |sebuah )?(?:story|poem|letter|cerita|puisi|surat)\b", prompt):
         return False

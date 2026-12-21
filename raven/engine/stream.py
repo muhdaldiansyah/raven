@@ -68,6 +68,14 @@ _TAG = "<tool_call>"
 _END_TAG = "</tool_call>"
 
 
+class RawToolOutput(RavenError):
+    """A native-tool runtime returned markup as text. Never dispatch the fragment."""
+
+    def __init__(self, tokens=None):
+        super().__init__("Unsupported raw tool-call output from model server")
+        self.tokens = tokens
+
+
 class _ToolTextGuard:
     """Buffer a possible raw <tool_call> prefix before displaying prose.
 
@@ -106,7 +114,7 @@ class _ToolTextGuard:
         if lower.startswith(_TAG):
             self._suppressed = True
             self._held = ""
-            raise RavenError("Unsupported raw tool-call output from model server")
+            raise RawToolOutput()
         self._flush()
 
     def finish(self) -> None:
@@ -325,6 +333,7 @@ def _stream_completion(
     worker = threading.Thread(target=_worker, daemon=True)
     text_tools = text_tools and allow_tool_calls
     guard = _ToolTextGuard(on_text, text_tools) if allow_tool_calls else None
+    rejected_raw = False
     # Prefill can be silent for seconds. Bound the delay before disconnecting
     # when another thread signals cancellation.
     poll_interval = 0.05 if cancel_event is not None else 0.2
@@ -354,10 +363,17 @@ def _stream_completion(
                     guard.suppress()
             elif kind == "text":
                 if guard is not None:
-                    guard.feed(value)
+                    try:
+                        guard.feed(value)
+                    except RawToolOutput:
+                        # Drain to DONE for token accounting and safe runtime reuse.
+                        rejected_raw = True
                 elif on_text is not None:
                     on_text(value)
             elif kind == "done":
+                if rejected_raw:
+                    obs.received(value)
+                    raise RawToolOutput(value.output_tokens)
                 if text_tools and not value.tool_calls and (call := _text_tool_call(value.text, value.finish)):
                     value = replace(value, text="", tool_calls=(call,))
                     obs.received(value)
