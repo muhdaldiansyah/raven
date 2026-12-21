@@ -78,7 +78,7 @@ def measure(manager, folder, index, task):
 
     def authorize(request):
         ok = bool(target and request.tool_name in ("write_file", "edit_file")
-                  and request.arguments.get("path") == target)
+                  and request.arguments.get("path") in (target, str(folder.resolve() / target)))
         decisions.append([request.tool_name, ok])
         return AuthorizationDecision(ok, "fixture only")
 
