@@ -155,7 +155,10 @@ class Foreground:
         if checked is None:
             return original
 
+        history = None
+
         def publish():
+            nonlocal history
             session = self.session
             tools = self.agent.prompt if self.agent else None
             if (session.pending is not self.context
@@ -232,11 +235,15 @@ class Foreground:
         """After worker join, require positive idle proof before committing or releasing."""
         session, context = self.session, self.context
 
+        history = None
+
         def publish():
+            nonlocal history
             if self.drafting and reply is not None:
                 self.owner.draft = self.proposal
             if reply is not None and context is not None:
-                session.commit(context, self.prompt, format_committed_reply(reply), finish=reply.finish,
+                history = format_committed_reply(reply)
+                session.commit(context, self.prompt, history, finish=reply.finish,
                                usage=reply.context_usage, output_reservation=reply.output_reservation,
                                query_augmented=reply.query_augmented)
 
@@ -250,6 +257,8 @@ class Foreground:
             if context is not None:
                 session.discard(context, outcome=outcome)
         committed = context is not None and session.is_committed(context)
+        if context is not None:
+            observations.committed(reply, committed, history)
         if committed and self.owner:
             self.storage_notice = self.owner.completed(session.state.turns[-1], reply)
         return committed

@@ -15,7 +15,8 @@ def safe(fn):
             try:
                 return fn(*args, **kwargs)
             except Exception:
-                tap.current.drops += 1
+                if tap.current:
+                    tap.current.drops += 1
     return report
 
 
@@ -24,8 +25,12 @@ def runtime(manager):
     if manager is None:
         return
     identity = manager.identity
-    emit("runtime_selected", "runtime", runtime=identity.runtime, decoding=identity.decoding,
-         checkpoint=identity.checkpoint, model=identity.model if identity.model == "Qwen3.5-4B" else "custom")
+    from .engine.server import KAPITSA_DFLASH, KAPITSA_IDENTITY
+    if identity in (KAPITSA_IDENTITY, KAPITSA_DFLASH):
+        emit("runtime_selected", "runtime", runtime=identity.runtime, decoding=identity.decoding,
+             checkpoint=identity.checkpoint, model=identity.model)
+    else:
+        emit("runtime_selected", "runtime", runtime="other", private={"identity": str(identity)})
 
 
 def turn(fn):
@@ -82,6 +87,13 @@ def finish(reply, start):
 
 
 @safe
+def committed(reply, committed, history):
+    emit("history_commit", "history", status="committed" if committed else "discarded",
+         source_turn=tap.current.turn, effects=len(getattr(reply, "effects", ())),
+         private={"assistant": history} if committed else None)
+
+
+@safe
 def request(body):
     scope.request = getattr(scope, "request", 0) + 1
     scope.started = now()
@@ -119,10 +131,7 @@ def objectives(turn, event):
 
 
 @safe
-def process(command, workspace, result, start, **details):
-    if result is None:
-        emit("process_started", "shell", private={"command": command, "cwd": str(workspace.root)})
-        return
+def process(command, workspace, result, start):
     try:
         args = shlex.split(command)
     except ValueError:
@@ -187,7 +196,7 @@ def tool_result(effect, result, start):
 @safe
 def evidence(key, result):
     emit("evidence_created", "evidence", key=key, parents=list(result.parents),
-         sources=[tag(s[0]) for s in result.sources], aggregate=result.operation if result.operation in
+         sources=[tag(s[0]) for s in result.sources], versions=[tag(s) for s in result.sources], aggregate=result.operation if result.operation in
          ("SUM", "MIN", "MAX", "AVG", "COUNT") else None,
          private={"value": result.value, "label": result.label, "group": result.group, "metric": result.metric,
-                  "unit": result.unit, "sources": [s[0] for s in result.sources]})
+                  "unit": result.unit, "scale": result.scale, "currency": result.currency, "sources": [s[0] for s in result.sources]})

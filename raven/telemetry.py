@@ -16,15 +16,15 @@ scope = threading.local()
 _LIMIT = 120_000
 _SECRET = re.compile(
     r"(?i)-----BEGIN [^-]*PRIVATE KEY|(?:authorization|bearer|password|passwd|api[-_ ]?key|"
-    r"access[-_ ]?token|secret|session[-_ ]?token|cookie)[\"'\\\s:=]+[^\s]{3,}|"
-    r"\b(?:sk-|gh[pousr]_|github_pat_|AKIA|xox[baprs]-)[\w-]{6,}|"
+    r"access[-_ ]?token|secret|session[-_ ]?token|cookie|client[-_ ]?secret)[\"'\\\s:=]+[^\s]{3,}|"
+    r"\btoken[\x22\x27\\\s]*[:=]|\b(?:sk-|gh[pousr]_|github_pat_|AKIA|xox[baprs]-)[\w-]{6,}|"
     r"\beyJ[\w-]+\.[\w-]+\.[\w-]+|://[^/\s]+:[^/\s]+@")
 _TOOLS = frozenset("read_file write_file edit_file delete_file list_files search_files "
                    "run_command calculate query_csv verify_change".split())
 
 
 def tool(name):
-    return name if name in _TOOLS else "unknown"
+    return name if isinstance(name, str) and name in _TOOLS else "unknown"
 
 
 def tag(value):
@@ -91,6 +91,7 @@ class Tap:
     def serve(self):
         client = None
         pending = bytearray()
+        deadline = None
         try:
             while True:
                 self.wake.clear()
@@ -136,14 +137,19 @@ class Tap:
                         self.connected = False
                         pending.clear()
                 if self.closing and not self.queue:
-                    break
+                    deadline = deadline or time.monotonic() + .12
+                    if not pending or time.monotonic() >= deadline:
+                        break
                 self.wake.wait(.025 if client is None or pending else .1)
         finally:
             if client is not None:
                 client.close()
             self.connected = False
             self.listener.close()
-            self.path.unlink(missing_ok=True)
+            try:
+                self.path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def emit(event, origin="raven", *, level="INFO", status="", since=None, private=None, **data):
@@ -192,7 +198,10 @@ def stop():
         current = None
         tap.closing = True
         tap.wake.set()
-        tap.worker.join(.2)
+        try:
+            tap.worker.join(.2)
+        except RuntimeError:
+            pass
 
 
 def command(text):

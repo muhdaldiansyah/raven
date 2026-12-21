@@ -307,7 +307,8 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
             payload, tokens = candidate, count
         check_current(cancel_event, recovery_current)
     emit("context_prepared", "context", since=began, tokens=tokens, capacity=capacity,
-         retained=fitted.retained, covered=fitted.covered_end, augmented=payload is not fitted.payload)
+         prior=len(context.turns) if context else 0, retained=fitted.retained,
+         covered=fitted.covered_end, augmented=payload is not fitted.payload)
     return PreparedTurn(payload, tokens, fitted.retained, fitted.covered_end,
                         query_augmented=payload is not fitted.payload)
 
