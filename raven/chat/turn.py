@@ -126,7 +126,7 @@ def _validate_template_control(prompt: str) -> None:
 
 
 def make_request(context: SessionState | None, prompt: str, max_tokens: int, capacity: int | None,
-                 tools: ToolPrompt | None = None) -> NormalRequest:
+                 tools: ToolPrompt | None = None, format_note: str = "") -> NormalRequest:
     if not isinstance(prompt, str) or not prompt or "\0" in prompt:
         raise RavenError("Prompt must be non-empty UTF-8 text")
     prompt_bytes, _, _ = _request_limits(capacity)
@@ -147,7 +147,7 @@ def make_request(context: SessionState | None, prompt: str, max_tokens: int, cap
     system = _system_prompt(conversation=context is not None,
                             system_instructions=context.system_instructions if context else "",
                             tools=tools)
-    return NormalRequest(system, prompt, max_tokens, tools.schemas if tools else None)
+    return NormalRequest(system + format_note, prompt, max_tokens, tools.schemas if tools else None)
 
 
 def check_current(cancel_event, recovery_current):
@@ -216,7 +216,7 @@ class PreparedTurn:
 
 def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cache_prompt,
                  recovery_current, on_notice, on_status,
-                 compact=None, tools: ToolPrompt | None = None, evidence="", admit=None) -> PreparedTurn:
+                 compact=None, tools: ToolPrompt | None = None, evidence="", admit=None, format_note="") -> PreparedTurn:
     """Fit once. Only changed inputs (compaction, evidence or tool steps) need new counts."""
     began = now()
     capacity, cancel_event = budget.capacity, budget.cancel_event
@@ -226,7 +226,7 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
             raise ProjectionError("Turn context belongs to a different model runtime")
     elif recovery_current is not None or compact is not None:
         raise ProjectionError("Managed recovery requires a V2 foreground snapshot")
-    request = make_request(context, prompt, max_tokens, capacity, tools)
+    request = make_request(context, prompt, max_tokens, capacity, tools, format_note)
     max_tokens = request.output_tokens
     payload = request.payload(alias, cache_prompt=cache_prompt)
     if on_status is not None:
@@ -327,12 +327,12 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 context_size: int | None = None,
                 recovery_current: Callable[[], bool] | None = None,
                 on_notice: Callable[[str], None] | None = None,
-                compact: Callable | None = None, evidence="", admit=None) -> Reply:
+                compact: Callable | None = None, evidence="", admit=None, format_note="") -> Reply:
     capacity = context.context_size if context else context_size
     budget = TurnBudget(port, capacity, cancel_event, timeout_seconds)
     fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
-                          on_notice=on_notice, on_status=on_status, compact=compact, evidence=evidence, admit=admit)
+                          on_notice=on_notice, on_status=on_status, compact=compact, evidence=evidence, admit=admit, format_note=format_note)
     remaining = budget.deadline - time.monotonic()
     if remaining <= 0:
         raise RavenError("The request timed out")

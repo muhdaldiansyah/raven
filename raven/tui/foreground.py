@@ -3,7 +3,7 @@ from functools import partial
 import threading
 
 from raven import observations
-from raven.agent import recipes
+from raven.agent import recipes, routing
 from raven.agent import ActionClass, build_agent_session, conversation_agent, format_committed_reply, run_agent_turn
 from raven.chat.session import ConversationSession
 from raven.chat.compaction_runtime import compact_context
@@ -116,6 +116,7 @@ class Foreground:
             agent = None
         self.agent = agent
         self.prompt = prompt
+        self.route = None
         command = prompt.strip().partition(" ")[0]
         self.drafting = (owner and owner.store and command.casefold() in ("/plan", "/teach", "raven,"))
         self.proposal = None
@@ -157,7 +158,7 @@ class Foreground:
 
         def publish():
             session = self.session
-            tools = self.agent.prompt if self.agent else None
+            tools = self.route.tools(self.agent)
             if (session.pending is not self.context
                     or make_request(self.context, self.prompt, self.max_tokens, session.context_size, tools) != request):
                 raise RavenError("Compaction request changed before publication")
@@ -216,8 +217,9 @@ class Foreground:
                 raise RavenError("Cannot read private references. Check owner storage.") from error
             if ids and on_notice:
                 on_notice("Private references: " + ", ".join(f"#{n}" for n in ids))
+        self.route = routing.select(self.prompt, self.agent, self.context)
         return run_agent_turn(
-            port, alias, self.prompt, agent=self.agent, max_tokens=self.max_tokens,
+            port, alias, self.prompt, agent=self.agent, max_tokens=self.max_tokens, route=self.route,
             on_text=on_text, on_status=on_status, on_event=on_event, on_authorize=on_authorize,
             child_poll=child.poll, cancel_event=self.cancel_event, context=self.context,
             cache_prompt=self.cache_prompt, timeout_seconds=timeout or _CHAT_SECONDS,

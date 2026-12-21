@@ -20,7 +20,7 @@ from raven.engine.stream import RawToolOutput, ToolCall, _CHAT_SECONDS, _stream_
 from raven.errors import RavenError, StreamCleanupError
 from raven import observations as obs
 from raven.telemetry import emit
-from . import contracts, execution
+from . import contracts, execution, routing
 from .calculations import CALCULATION_STEPS, verify_answer
 from .claims import restore_groups
 from .exact import exact_answer
@@ -134,6 +134,7 @@ def run_agent_turn(
     evidence: str = "",
     stop_on_denial: bool = False,
     text_tools: bool = False,
+    route: routing.Route | None = None,
 ) -> Reply:
     """Execute one unified conversational turn, using tools only when the model requests them.
 
@@ -150,20 +151,29 @@ def run_agent_turn(
                 on_text(direct)
             emit("route_selected", "router", route="direct", reason="exact_answer")
             return Reply(direct, "stop")
-    if agent is None:
-        emit("route_selected", "router", route="chat", reason="no_agent")
-        protected = execution.protected(prompt)
+    # Foreground chooses a turn scope. Explicit lower-level agent callers
+    # (including scripted fault injection) retain their requested registry.
+    if route is None:
+        route = routing.Route("model_tools", None) if agent else routing.Route("no_agent")
+    tools = route.tools(agent)
+    if tools is None:
+        if agent:
+            agent.last_run = None
+        emit("route_selected", "router", route="structured" if route.output else "chat", reason=route.reason)
+        protected = execution.protected(prompt) or bool(route.output)
         chat = stream_chat(
             port, alias, prompt,
             max_tokens=max_tokens, on_text=None if protected else on_text, on_status=on_status,
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
             context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,
-            compact=compact, evidence=evidence, admit=admit,
+            compact=compact, evidence=evidence, admit=admit, format_note=route.note,
         )
 
         if not protected:
             return chat
+        if route.output and chat.finish == "stop":
+            chat = replace(chat, text=routing.present(chat.text, route.output))
         if execution.unsupported(prompt, chat.text, ()):
             emit("claim_rejected", "verifier", reason="missing_receipt")
             chat = replace(chat, text="I cannot verify that action without an execution record.",
@@ -204,13 +214,13 @@ def run_agent_turn(
     budget = TurnBudget(port, capacity, cancel_event, step_timeout, total=total_budget)
     fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
-                          on_notice=on_notice, on_status=on_status, compact=compact, tools=agent.prompt,
+                          on_notice=on_notice, on_status=on_status, compact=compact, tools=tools,
                           evidence=evidence, admit=admit)
     request = None
     if not evidence and not (context and context.system_instructions):
         request = contracts.recognize(prompt, str(agent.workspace.root))
     emit("route_selected", "router", route="contract" if request and not request.summary else "agent",
-         reason="summary" if request and request.summary else "bound_operations" if request else "model_tools")
+         reason="summary" if request and request.summary else "bound_operations" if request else route.reason)
     if request and not request.summary:
         turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                          recovery_current, stop_on_denial=True)
@@ -362,6 +372,14 @@ def run_agent_turn(
                     emit("recovery_started", "verifier", reason="source_constraint")
                     turn.instruct("No file was written. " + issue + single_file)
                     continue
+            if route.names is not None and call.name not in route.names:
+                emit("tool_rejected", "router", reason="outside_route")
+                text = "That operation was outside the requested scope. Please clarify the task."
+                if on_text:
+                    on_text(text)
+                agent.last_run = None
+                return Reply(text, "stop", output_tokens=output_tokens, effects=tuple(turn.effects),
+                             tool_steps=len(turn.effects), check_outcome="incomplete")
             continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
             if outcome.dropped:
                 turn.hold(outcome.dropped)

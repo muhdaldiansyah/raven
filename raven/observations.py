@@ -101,6 +101,8 @@ def request(body):
     payload = json.loads(body)
     messages = payload.get("messages", [])
     emit("inference_requested", "runtime", bytes=len(body), messages=len(messages),
+         selected_tools=[tool(s.get("function", {}).get("name")) for s in payload.get("tools", [])],
+         system_chars=sum(len(m.get("content") or "") for m in messages if m.get("role") == "system"),
          roles=[m["role"] if m.get("role") in ("user", "assistant", "tool", "system") else "other"
                 for m in messages[-64:]], tools=len(payload.get("tools", [])), limit=payload.get("max_tokens"),
          cache_requested=payload.get("cache_prompt"), temperature=payload.get("temperature"), seed=payload.get("seed"),
