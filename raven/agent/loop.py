@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 import json
-from pathlib import PurePath
 import re
 import threading
 import time
@@ -487,6 +486,10 @@ class _ToolTurn:
                     text += " Izin ditolak." if request.indonesian else " Permission denied."
                 elif self.last_result and self.last_result.code == "STALE_FILE":
                     text += " Sumber berubah." if request.indonesian else " Source changed."
+                elif (last.tool_name in ("read_file", "query_csv") and last.status == "error"
+                      and last.detail.removeprefix("Tool execution error: ") == f"Path does not exist: {request.source}"):
+                    text += (f" Berkas {request.source} tidak ditemukan." if request.indonesian
+                             else f" File {request.source} not found.")
                 elif last.status != "ok":
                     text += f" {last.tool_name}: {last.status}."
                 elif last.tool_name == "write_file":

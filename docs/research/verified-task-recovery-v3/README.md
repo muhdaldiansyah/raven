@@ -121,3 +121,7 @@ echo "$out"
 ```
 
 Untuk kontrol hangat gunakan lima baris pertama benchmarks/verified/tasks.tsv sebagai satu-satunya panel history di salinan lokal live.py dan jalankan urutan di atas dengan satu pemanasan awal. Hasil waktu dan jalur usulan model dapat bervariasi. Hash SHA-256 JSONL asli yang tidak dipublikasikan adalah `f590d36b01ee7e35eb59acb06469d7d624ecf1bf78e6c0a0ad7d397b36845bc7` dan `8d06802023831726a2b9018271f504569a48674cda2118f4e7e50db3231ca4c2`. Manifest repositori mencakup berkas ringkas, definisi dan skrip. Milestone berikutnya sebaiknya memeriksa kewajiban tindakan yang belum terpenuhi pada jalur model bebas dan melanjutkan dari bukti sah tanpa mengulangi mutasi.
+
+### Pemeriksaan setelah pembekuan hasil
+
+Uji terpisah untuk sumber yang hilang menunjukkan bahwa pesan awal hanya menyebut kegagalan alat. Perubahan sesudah 1037a76 terbatas pada pelaporan nama sumber yang diminta bila dispatcher menyatakan berkas itu hilang, tes sumber teks dan CSV, serta penghapusan impor PurePath yang tidak digunakan. Seluruh 21 tes modul V3 dan Pyflakes lulus. Tidak ada insiden sumber hilang pada 208 rekaman. Tidak ada perubahan pemilihan rute, operasi, skor atau klaim tambahan dari panel terlindung. Angka live tetap milik 1037a76.

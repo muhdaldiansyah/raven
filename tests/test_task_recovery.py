@@ -83,6 +83,16 @@ class ContractTests(unittest.TestCase):
         reply = self.run_task("Read other.txt and return just its code.")
         self.assertEqual(reply.check_outcome, "incomplete")
         self.assertNotIn("WRONG", reply.text)
+        self.assertIn("other.txt not found", reply.text)
+
+    def test_missing_csv_reports_only_requested_source(self):
+        (self.root/"reports.csv").write_text("stock\n42\n")
+        reply = self.run_task("Baca report.csv dan simpan total stock ke akhir.txt.")
+        self.assertIn("report.csv tidak ditemukan", reply.text)
+        self.assertNotIn("reports.csv", reply.text)
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertFalse(self.requests)
+        self.assertFalse((self.root/"akhir.txt").exists())
 
     def test_quoted_and_absolute(self):
         (self.root/"kartu ü.txt").write_text("ALPHA")
