@@ -95,3 +95,35 @@ class Completion(TestCase):
         from raven.agent.contracts import recognize
         for prefix in ("Explain how to ", "Do not ", "If it rains, ", "Optionally ", "Imagine you "):
             self.assertIsNone(recognize(prefix + "read data.txt and save a summary to id.txt.", str(self.root)))
+
+    def test_aggregates(self):
+        (self.root/"runs.csv").write_text("kind,n\nZ,3\nC,2\nZ,7\nC,6\n")
+        avg = self.turn("Hitung rata-rata n di runs.csv. Angka saja.")
+        self.assertEqual(avg.text, "4,5")
+        rows = self.turn("List total n by kind in runs.csv, one line per kind in alphabetical order, format kind number.")
+        self.assertEqual(rows.text, "C 8\nZ 10")
+        self.assertFalse(self.approvals)
+
+
+class Semantics(TestCase):
+    def test_operations(self):
+        for question, value in [
+            ("Compute -5 * 8 + 1.", "-39"),
+            ("Compute 12 / -4.", "-3"),
+            ("What is 50 + 20% of 60?", "62"),
+            ("Find 6.25% of 80. Integer only.", "5"),
+            ("From 90 to 72, what is the relative decrease? Percentage only.", "20%"),
+            ("Harga naik dari 50 kg menjadi 55 kg. Berapa kenaikan relatifnya? Persen saja.", "10%"),
+            ("Hitung 2,5 kg ditambah 7 kg.", "9,5 kg"),
+            ("What is the relative increase from 0 to 120?", "Undefined."),
+            ("Keys: key=001; key2=009. Return the value of key alone.", "001"),
+            ("Box B weighs 19 kg. Box Q weighs 20 kg. Give the ID of the lighter box.", "B"),
+        ]:
+            self.assertEqual(exact_answer(question), value, question)
+
+    def test_ambiguous(self):
+        for q in ("Hitung 8 m ditambah 2 cm.", "From 5 g to 8 kg, what is the relative increase?",
+                  "Keys: a=123; A=234. Return the value of a.", "Compute 40 + 10%.",
+                  "What is the relative decrease from 5 to 9?", "Copy exactly",
+                  "Box B weighs 1 kg. Box Q weighs 1 kg. Give the ID of the lighter box."):
+            self.assertIsNone(exact_answer(q), q)

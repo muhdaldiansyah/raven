@@ -20,6 +20,8 @@ _UNDEFINED = re.compile(r"(?:if (?:undefined|the denominator is zero)|jika (?:pe
 
 def literal(prompt: str) -> str | None:
     match = _COPY.fullmatch(prompt)
+    if match and match[4] and match[4].lower() in ("exactly", "persis", "version", "versi", "filename", "kode"):
+        return None
     if match and (not match[4] or re.search(r"\b(?:exactly|persis|exact string|versi|version|"
                                             r"filename|nama berkas|kode|identifier)\b", prompt, re.I)):
         return next(x for x in match.groups() if x is not None)

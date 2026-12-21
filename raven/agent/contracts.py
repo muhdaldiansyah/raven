@@ -29,6 +29,12 @@ _SAVE = re.compile(rf"(?:read|using|baca) (?P<src>{_PATH}) (?:and save|save|dan 
 _GROUP = re.compile(rf"(?:using|from) (?P<src>{_PATH})[,]? (?:list|show) total (?P<a>{_FIELD}) by "
                     rf"(?P<key>{_FIELD}) as (?P=key) number, one line (?:each|per group) in "
                     r"(?P<order>calendar|alphabetical) order", re.I)
+_BY = re.compile(rf"(?:list|show) total (?P<a>{_FIELD}) by (?P<key>{_FIELD}) (?:from|in) "
+                 rf"(?P<src>{_PATH}), one line per (?:(?P=key)|group) in (?P<order>alphabetical|calendar) "
+                 r"order, format (?P=key) number", re.I)
+_AVERAGE = re.compile(rf"(?:find|calculate|what is|hitung|berapa) (?:the )?(?:average of|mean of|rata-rata) "
+                      rf"(?P<a>{_FIELD}) (?:in|from|di|dari) (?P<src>{_PATH})[.?] "
+                      r"(?:number only|(?:jawab )?angka saja)", re.I)
 _MONTHS = ("january february march april may june july august september october november december",
            "januari februari maret april mei juni juli agustus september oktober november desember")
 _MONTH = {month: i for language in _MONTHS for i, month in enumerate(language.split())}
@@ -55,7 +61,7 @@ def recognize(prompt: str, root: str) -> Request | None:
     if len(prompt) > 512:
         return None
     text = prompt.strip().removesuffix(".")
-    match = next((m for rule in (_READ, _SAVE, _GROUP, _TAG, _STORE, _EXTRACT, _SUMMARY)
+    match = next((m for rule in (_READ, _SAVE, _GROUP, _BY, _AVERAGE, _TAG, _STORE, _EXTRACT, _SUMMARY)
                   if (m := rule.fullmatch(text))), None)
     if not match:
         return None
@@ -85,7 +91,9 @@ def recognize(prompt: str, root: str) -> Request | None:
     if not src.lower().endswith(".csv"):
         return None
     a = parts["a"].lower()
-    if match.re is _GROUP:
+    if match.re is _AVERAGE:
+        return Request(src, view=f"SELECT AVG({a}) FROM data", indonesian=text.lower().startswith(("hitung", "berapa")))
+    if match.re in (_GROUP, _BY):
         key = parts["key"].lower()
         return Request(src, view=f"SELECT {key}, SUM({a}) FROM data GROUP BY {key}", order=parts["order"].lower())
     op, link = (parts[k] or "" for k in ("op", "link"))
@@ -151,6 +159,10 @@ def execute(request, call):
         if len(result.evidence) != 1:
             return None
         value = result.evidence[0].value
+        if not request.destination:
+            if result.evidence[0].operation != "AVG":
+                return None
+            return value.replace(".", ",") if request.indonesian else value
     elif request.field:
         lines = result.output.splitlines()[1:]
         value = field_value((line.partition(": ")[2] for line in lines), request.field)
