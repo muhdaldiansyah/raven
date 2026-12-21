@@ -12,6 +12,7 @@ from raven.engine.stream import _CHAT_SECONDS, _REQUEST_BYTES, _stream_completio
 from raven.engine import DEFAULT_CONTEXT_SIZE, encode_request
 from raven.models.registry import DEFAULT_MODEL
 from . import CONTEXT_MARGIN, DEFAULT_MAX_TOKENS, MAX_OUTPUT, PREPARE_RESERVE, SUMMARY_LIMIT
+from .grounding import SafeStream, fabricated_marker
 from .history import neutralize
 from .session import SessionState
 from .recovery import RECOVERY_POLICY, RecoveryStatus, fit_recovery, recent_statement, recovery_notice
@@ -335,16 +336,24 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     remaining = budget.deadline - time.monotonic()
     if remaining <= 0:
         raise RavenError("The request timed out")
+    stream = SafeStream(on_text) if on_text else None
     outcome = _stream_completion(
         port, alias, fitted.payload, allow_tool_calls=False,
-        on_text=on_text, child_poll=child_poll,
+        on_text=stream, child_poll=child_poll,
         timeout_seconds=remaining, cancel_event=cancel_event,
         request_bytes=budget.request_bytes,
     )
     check_current(cancel_event, recovery_current)
     validate_answer(outcome)
-    return Reply(outcome.text, outcome.finish, outcome.input_tokens, outcome.output_tokens,
+    rejected = fabricated_marker(prompt, outcome.text)
+    text = outcome.text
+    if rejected:
+        emit("claim_rejected", "verifier", reason="missing_receipt")
+        text = "I cannot verify that action without an execution record."
+    if stream:
+        stream.finish(rejected, text)
+    return Reply(text, outcome.finish, outcome.input_tokens, outcome.output_tokens,
                  outcome.decode_tps,
                  context_usage=(fitted.tokens, fitted.retained, fitted.covered_end) if context else None,
                  output_reservation=fitted.payload["max_tokens"] if context else None,
-                 query_augmented=fitted.query_augmented)
+                 check_outcome="incomplete" if rejected else "", query_augmented=fitted.query_augmented)

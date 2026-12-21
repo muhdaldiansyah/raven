@@ -4,6 +4,7 @@ from hashlib import sha256
 import re
 import shutil
 
+from raven.chat.grounding import fabricated_marker
 from raven.telemetry import emit, tag
 from .read_validation import read_target
 
@@ -26,7 +27,6 @@ SAVE = re.compile(r"(?i)(?:save (?:the )?(?:previous |last )?(?:result|output) t
 ACTION = re.compile(r"(?i)^(?:(?:please|tolong|can you|could you|try to) )?(?:run|execute|rerun|fix|debug|"
                     r"install|train|test|edit|modify|save|write|create|start|jalankan|eksekusi|perbaiki|"
                     r"ubah|simpan|buat(?:kan)?|pasang|latih|uji)\b")
-MARKER = re.compile(r"(?im)^\s*\[Workspace actions:.*")
 CLAIM = re.compile(r"(?i)\b(?:(?:i(?:'ve| have)?|we)\s+(?:successfully )?(?:ran|executed|installed|"
                    r"created|wrote|saved|updated|modified|trained)|(?:saya )?(?:telah|sudah) "
                    r"(?:menjalankan|menyimpan|membuat|melatih|memasang)|(?:all )?tests passed|"
@@ -185,7 +185,7 @@ def unsupported(prompt, text, effects):
     """Check action statements independently of permitted discussion and quotations."""
     if re.match(r"(?i)^(?:explain|quote|translate|copy|jelaskan|salin|terjemahkan)\b", prompt):
         return False
-    if MARKER.search(text):
+    if fabricated_marker(prompt, text):
         return True
     if not protected(prompt) or not CLAIM.search(text):
         return False
@@ -193,26 +193,6 @@ def unsupported(prompt, text, effects):
     return (not successful.intersection({"write_file", "edit_file"})
             or bool(re.search(r"(?i)\b(?:ran|executed|installed|trained|tests|training|accuracy|loss|"
                               r"menjalankan|melatih|memasang|akurasi)\b", text)))
-
-
-class SafeStream:
-    """Hold bracketed tails until the model/runtime marker check completes."""
-
-    def __init__(self, send):
-        self.send = send
-        self.pending = []
-
-    def __call__(self, chunk):
-        if self.pending or "[" in chunk:
-            self.pending.append(chunk)
-        else:
-            self.send(chunk)
-
-    def finish(self, rejected, text):
-        if rejected:
-            self.send(text)
-        elif self.pending:
-            self.send("".join(self.pending))
 
 
 class Attempts:

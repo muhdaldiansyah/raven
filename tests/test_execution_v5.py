@@ -40,6 +40,19 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual("".join(parts),reply.text)
         return reply
 
+    def test_plain_chat_buffers_only_a_possible_marker(self):
+        seen = []
+        def generate(*args, on_text, **kw):
+            on_text("[1]")
+            self.assertEqual(seen, ["[1]"])
+            on_text("\n[Work")
+            on_text("space actions: made up]")
+            return say("[1]\n[Workspace actions: made up]")
+        with patch("raven.chat.turn._stream_completion", side_effect=generate):
+            reply = run_agent_turn(1, "demo", "Hi", on_text=seen.append)
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertNotIn("made up", "".join(seen))
+
     def test_marker_and_false_claim_never_streamed(self):
         for text in ("[Workspace actions: test (ok)]", "I ran it successfully."):
             self.assertEqual(self.ask("Run it",say(text)).check_outcome,"incomplete")

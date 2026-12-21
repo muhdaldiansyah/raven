@@ -8,6 +8,7 @@ import re
 import threading
 import time
 
+from raven.chat.grounding import SafeStream
 from raven.chat.history import neutralize
 from raven.chat.session import SessionState
 from raven.chat.table import MAX_BYTES, mentions, read_table
@@ -151,25 +152,23 @@ def run_agent_turn(
     if agent is None:
         emit("route_selected", "router", route="chat", reason="no_agent")
         protected = execution.protected(prompt)
-        stream = execution.SafeStream(on_text) if on_text and not protected else None
         chat = stream_chat(
             port, alias, prompt,
-            max_tokens=max_tokens, on_text=stream, on_status=on_status,
+            max_tokens=max_tokens, on_text=None if protected else on_text, on_status=on_status,
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
             context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,
             compact=compact, evidence=evidence, admit=admit,
         )
 
-        rejected = execution.unsupported(prompt, chat.text, ())
-        if rejected:
+        if not protected:
+            return chat
+        if execution.unsupported(prompt, chat.text, ()):
             emit("claim_rejected", "verifier", reason="missing_receipt")
             chat = replace(chat, text="I cannot verify that action without an execution record.",
                            check_outcome="incomplete")
-        if protected and on_text:
+        if on_text:
             on_text(chat.text)
-        if stream:
-            stream.finish(rejected, chat.text)
         return chat
 
     agent.ledger.begin_turn()
@@ -268,7 +267,7 @@ def run_agent_turn(
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
             return turn.timeout(on_text)
-        stream = execution.SafeStream(on_text) if on_text and not buffer_final else None
+        stream = SafeStream(on_text) if on_text and not buffer_final else None
         try:
             outcome = _stream_completion(
                 port, alias, payload, allow_tool_calls=allow_tools, text_tools=text_tools,
