@@ -1,4 +1,5 @@
 """One turn transaction shared by the synchronous and threaded interfaces."""
+from dataclasses import replace
 from functools import partial
 import threading
 
@@ -11,6 +12,7 @@ from raven.chat.turn import check_current, make_request
 from raven.engine.control import _runtime_capabilities
 from raven.engine.stream import _CHAT_SECONDS
 from raven.errors import RavenError
+from raven.models.registry import DEFAULT_MODEL
 from raven.owner.console import Owner
 
 
@@ -219,6 +221,11 @@ class Foreground:
             if ids and on_notice:
                 on_notice("Private references: " + ", ".join(f"#{n}" for n in ids))
         self.route = routing.select(self.prompt, self.agent, self.context)
+        # Keep the system prefix stable. The existing temporary reference path
+        # counts the signature without altering the archived user message.
+        if self.route.note and self.context and self.context.runtime_model_id == DEFAULT_MODEL and not evidence:
+            evidence = self.route.note.strip()
+            self.route = replace(self.route, note="")
         return run_agent_turn(
             port, alias, self.prompt, agent=self.agent, max_tokens=self.max_tokens, route=self.route,
             on_text=on_text, on_status=on_status, on_event=on_event, on_authorize=on_authorize,
@@ -259,6 +266,10 @@ class Foreground:
         committed = context is not None and session.is_committed(context)
         if context is not None:
             observations.committed(reply, committed, history)
+        if self.agent:
+            self.agent.last_value = None
+            if committed and reply.exact_read:
+                self.agent.last_value = (session.state.turns[-1], reply.text)
         if committed and self.owner:
             self.storage_notice = self.owner.completed(session.state.turns[-1], reply)
         return committed

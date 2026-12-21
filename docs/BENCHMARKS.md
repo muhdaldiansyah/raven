@@ -381,6 +381,8 @@ The [CI workflow](../.github/workflows/regression.yml) specifies the full Ubuntu
 
 ## Research records
 
+- [V6.0.1 cache reuse, deterministic operations and model-mediated controls](research/cache-prefill-v6-0-1/README.md)
+
 - [Adaptive routing V6.0, matched local evaluation](research/adaptive-routing-v6/README.md)
 
 [Intelligence Attribution V1.1](research/intelligence-attribution-v1-1/README.md) separates Qwen, interactive prompting, tool routing and verification on paired historical and fresh tasks.

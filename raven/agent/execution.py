@@ -75,6 +75,17 @@ def safe_display(text):
     return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "�", text)
 
 
+def acknowledged_command(prompt):
+    """An explicit interpreter, local script and success acknowledgement, no shell syntax."""
+    if len(prompt) > 512:
+        return None
+    match = re.fullmatch(
+        r"(?i:(?:please |tolong )?(?:run|execute|jalankan|eksekusi)) "
+        r"(python3? \w[\w-]*\.py) (?i:(?:and|then|dan|lalu) (?:reply|respond|jawab|balas) "
+        r"(?:only |hanya )?)(OK|ok|Done|DONE|Selesai|SELESAI)(?i: only| saja)?[.]?", prompt.strip())
+    return match.groups() if match else None
+
+
 def simple_command(command):
     return bool(len(command) < 1024 and _PYTHON.fullmatch(command))
 
