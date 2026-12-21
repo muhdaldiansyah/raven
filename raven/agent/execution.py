@@ -162,6 +162,18 @@ def alternative(prompt, earlier, later):
                                  + re.escape(earlier.script) + r")[.! ]*", prompt))
 
 
+def acknowledgement(prompt, item):
+    """An explicit one-word acknowledgement applies only after a successful execution."""
+    if item.exit or item.functional not in ("NOT_TESTED", "PASSED"):
+        return None
+    match = re.search(r"(?i)(?:[.!]\s+|\b(?:and|then|dan|lalu)\s+)"
+                      r"(?:say|respond(?: with)?|reply(?: with)?|answer|jawab|balas|katakan)\s+"
+                      r"(?:(?:only|just|hanya)\s+)?([a-z][\w-]{0,31})(?:\s+(?:only|saja))?[.!]?$", prompt)
+    if match and match[1].lower() not in {"result", "output", "hasil", "hasilnya", "why", "reason", "status"}:
+        return match[1]
+    return None
+
+
 def protected(prompt):
     if re.match(r"(?i)^(?:write|buat(?:kan)?) (?:a |an |sebuah )?(?:story|poem|letter|cerita|puisi|surat)\b", prompt):
         return False

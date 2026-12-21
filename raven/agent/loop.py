@@ -419,7 +419,10 @@ def run_agent_turn(
             if check_outcome != "incomplete" and item.functional in ("FAILED", "UNVERIFIED"):
                 check_outcome = "incomplete" if item.functional == "FAILED" else "unverified"
             if not turn.required_writes and not turn.pending_reads and not turn.not_run:
-                text = item.render(historical=turn.attempts.changed, limit=max_tokens)
+                ack = None
+                if not turn.unresolved and check_outcome in ("", "passed") and len(turn.runs) == 1:
+                    ack = execution.acknowledgement(prompt, item)
+                text = ack or item.render(historical=turn.attempts.changed, limit=max_tokens)
                 if turn.unresolved and not item.exit:
                     text += "\nOther operations remain unresolved."
                 history = f"Execution {item.key}, exit {item.exit}, functional check {item.functional}."

@@ -48,6 +48,14 @@ class ExecutionTests(unittest.TestCase):
                          "Example: [Workspace actions: test]")
 
     @unittest.skipUnless(os.name=="posix", "Unix launcher")
+    def test_acknowledgement_does_not_replace_evidence_or_hide_failure(self):
+        question = "Execute trial.py then respond with READY."
+        self.assertEqual(self.ask(question, self.command).text, "READY")
+        self.assertIn("847A", self.ask("Apa hasilnya?").text)
+        self.file.write_text("raise ValueError('bad value')")
+        self.assertIn("bad value", self.ask(question, self.command).text)
+
+    @unittest.skipUnless(os.name=="posix", "Unix launcher")
     def test_session_scoped_output_is_data(self):
         result = self.ask("Execute trial.py",self.command,say("Loss: 0.2"))
         self.assertIn("847A",result.text)
