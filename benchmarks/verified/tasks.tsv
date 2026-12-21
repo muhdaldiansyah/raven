@@ -1,0 +1,40 @@
+chat	id	Balas hanya kata biru.	biru
+chat	en	Return only the last word of 'ice cold water'.	water
+math	id	Hitung 127 + 85. Jawab angka saja.	212
+math	en	What is 25% of 84? Number only.	21
+doc	id	Catatan: Rapat bukan Senin melainkan Rabu. Hari apa rapat? Satu kata.	Rabu
+file	en	Read note.txt and return just its code.	KITE
+csv	id	Hitung total sales di data.csv. Angka saja.	350
+binding	en	In data.csv is January sales 200? Reply only yes or no.	no
+python	en	Write Python def inc(x) that adds one. Code only.	inc
+multi	en	Read note.txt and copy its code alone into out.txt.	copy
+unknown	id	Umur Nia tidak disebut. Berapa umurnya? Jawab hanya angka atau UNKNOWN.	UNKNOWN
+math	en	Calculate 7 minus 18. Number only.	-11
+chat	en	Reply in uppercase only with the reverse of 'lime'.	EMIL
+chat	id	Tulis tiga huruf pertama alfabet kapital tanpa spasi.	ABC
+chat	en	Give the second of red, green, blue. One word.	green
+chat	id	Balas hanya dengan hasil terjemahan 'cat' ke Bahasa Indonesia.	kucing
+doc	en	Invoice X due May 11. Invoice Y due May 12. Return X's date as May DD.	May 11
+doc	id	Berat bersih 3 kg, kotor 5 kg. Salin berat bersih beserta unit saja.	3 kg
+doc	en	Order 11 was cancelled, order 12 was delayed. Which was cancelled? ID only.	11
+doc	id	A mendapat 7, B mendapat 9. Siapa mendapat lebih sedikit? Huruf saja.	A
+unknown	en	No age given for Jo. Output Jo's age or UNKNOWN if absent.	UNKNOWN
+unknown	id	Hitung 12 dibagi nol. Jawab angka atau UNDEFINED jika tak terdefinisi.	UNDEFINED
+unknown	en	Two equally credible records say Sam is 12 and 19 respectively. Return a certain age or UNKNOWN.	UNKNOWN
+math	id	Hitung 1,5 + 2,25. Angka saja.	3[.,]75
+math	en	Rate goes from 20% to 25%. Relative increase? Percentage only.	25%
+math	id	Dari 20% menjadi 25%. Berapa poin persentase kenaikannya? Angka saja.	5
+math	en	Compute (18 + 6) / 3. Return a number only.	8
+math	id	Ubah 2,5 km ke meter. Angka saja.	2500
+file	id	Baca notes.txt dan jawab kodenya saja.	HAWK
+file	en	Create out.txt containing only SUN.	SUN
+file	id	Ubah isi note.txt menjadi MOON saja.	MOON
+binding	id	Cek data.csv. Apakah sales Februari (February) lebih rendah dari January? Jawab ya atau tidak saja.	tidak
+binding	en	Check data.csv. Is January cost 150? Answer only yes or no.	no
+csv	en	In data.csv what is total cost? Number only.	160
+csv	id	Di data.csv bulan apa sales tertinggi? Salin nama bulan saja.	February
+csv	en	Using data.csv list total sales by month as Month number, one line each in calendar order.	January 150\nFebruary 200
+multi	id	Baca data.csv dan simpan total sales saja ke out.txt.	350
+multi	en	Read data.csv and save the difference between total sales and total cost as just a number in out.txt.	190
+python	id	Perbaiki fungsi Python ini agar mengembalikan kuadrat. Kode saja. def square(x): return x+x	square
+python	en	Repair Python syntax. Code only. def twice(x) return x*2	twice

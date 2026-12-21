@@ -1,11 +1,13 @@
 """Checked operations in a conversation. No shell, code evaluation or database."""
 from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal, Inexact, localcontext
+from itertools import islice
 import json
 import re
 
 from raven.chat.table import MAX_BYTES, conversational_view, mentions, project, read_table
 from raven.errors import RavenError
+from .claims import assess, entity, shows as _shows
 from .registry import MAX_TOOL_OUTPUT_BYTES, Evidence, ToolResult
 from .workspace import Workspace, WorkspaceError
 
@@ -24,40 +26,30 @@ _CLAIM = re.compile(
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
 CALCULATION_STEPS = ("Write one expression: result IDs for tool values, request numbers once each, "
                      "+ - * / and parentheses, e.g. E1 / (E1 + E2) * 100.")
-# Lex decimal tokens, including precision beyond the input limit. Skip IDs and list markers.
-_ANSWER_NUMBER = re.compile(
-    r"(?m)^[ \t]*\d+[.)][ \t]+|(?<!\w)([+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
-    r"(?:[eE][+−-]?\d{1,9})?)"
-)
+
+
+def verify_answer(text, results, consumed, workspace):
+    """Recheck each distinct file version once per draft."""
+    results = tuple(results)
+    fresh = {source: workspace is not None and _unchanged(workspace, *source)
+             for source in {s for item in results for s in item.sources}}
+    current = [item for item in results if all(fresh[s] for s in item.sources)]
+    operands = {Decimal(n) for n in consumed}
+    known = {Decimal(item.value) for item in current} | operands
+    stated = {"": _stated_results(text, known)}
+    if stated[""]:
+        # A calculation attributed to a group needs operands from that group.
+        for name in {entity(item).casefold() for item in current} - {""}:
+            local = {Decimal(item.value) for item in current if entity(item).casefold() == name}
+            stated[name] = _stated_results(text, local | operands)
+    return assess(text, current, operands, stated, stale=len(current) != len(results))
 
 
 def unsupported_numbers(text, results, consumed, workspace):
-    """Check decimal values, without inferring the intended operation from prose."""
-    numbers = {Decimal(n.replace(",", "").replace("−", "-")) for n in _ANSWER_NUMBER.findall(text) if n}
-    if not numbers:
-        return set()
-    values = {Decimal(item.value) for item in results
-              if all(_unchanged(workspace, path, stamp) for path, stamp in item.sources)}
-    values |= _stated_results(text, values | {Decimal(n) for n in consumed})
-    percent = "%" in text
-    supported = {n for n in numbers if any(_shows(n, v) or (percent and _shows(n, v * 100)) for v in values)}
-    # Operands can appear alongside results, but cannot substitute for a result.
-    if not supported:
-        return numbers
-    return numbers - supported - {Decimal(n) for n in consumed}
+    return {issue.observed for issue in verify_answer(text, results, consumed, workspace).issues}
 
 
-def _shows(shown: Decimal, value: Decimal) -> bool:
-    """Equal, or a displayed rounding that keeps at least three significant digits (33.33 for 33.3333)."""
-    if shown == value:
-        return True
-    places = max(0, -shown.as_tuple().exponent)
-    if -value.as_tuple().exponent <= places or len(shown.normalize().as_tuple().digits) < 3:
-        return False
-    return value.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP) == shown
-
-
-def _stated_results(text: str, known: set[Decimal]) -> set[Decimal]:
+def _stated_results(text: str, known: set[Decimal]) -> set[tuple[Decimal, bool]]:
     """Check the arithmetic a reply states ("2700 / 6250 = 43.2%", "0.3 (0.1 + 0.2)") over verified numbers."""
     found = set()
     for match in _CLAIM.finditer(text):
@@ -66,15 +58,17 @@ def _stated_results(text: str, known: set[Decimal]) -> set[Decimal]:
         parts = re.split(r"\s*([-+*/×÷])\s*", expression.replace(" x ", " × "))
         try:
             operands = [Decimal(n) for n in parts[::2]]
-            if not all(n in known or n in found for n in operands):
+            if not all(n in known or (n, False) in found for n in operands):
                 continue
             with localcontext(prec=440):
                 value = _evaluate(operands, ["*" if o == "×" else "/" if o == "÷" else o for o in parts[1::2]], [])
         except (ArithmeticError, RavenError, ValueError):
             continue
         stated = Decimal(result)
-        if _shows(stated, value) or (percent and _shows(stated, value * 100)):
-            found.add(stated)
+        scaled = percent and not re.search(r"[*×]\s*100$", expression)
+        with localcontext(prec=960):
+            if _shows(stated, value * 100 if scaled else value, bool(percent)):
+                found.add((stated, bool(percent)))
     return found
 
 
@@ -160,6 +154,9 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
                          + ". Write the result ID you mean.")
     if re.fullmatch(_REFERENCE, expression) and expression in known:
         # Naming one result is reporting it, not an error.
+        for path, stamp in known[expression].sources:
+            if workspace is None or not _unchanged(workspace, path, stamp):
+                raise RavenError(f"{path} changed after it was measured. Query it again for a current value.")
         value = known[expression].value
         return ToolResult(True, value, summary=f"{expression} = {value}", references=(expression,))
     # Validate all operands together, at every depth of parentheses.
@@ -202,7 +199,8 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
         value = _evaluate([value_of(a) for a in atoms], operators, rounded)
         if text is not None:
             group = _operands(node)
-            results.append(Evidence(format(value, "f"), origins([n for n in group if n in references]), text))
+            group_ids = tuple(n for n in group if n in references)
+            results.append(Evidence(format(value, "f"), origins(group_ids), text, parents=group_ids))
         return value
 
     # 440 digits hold 12 literals of 36 significant digits. Longer results are an error, never rounded.
@@ -216,7 +214,12 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
         f"{expression} = {re.sub(_REFERENCE, lambda m: known[m.group()].value, expression)}")
     if rounded:
         value = value.rstrip("0").rstrip(".") if "." in value else value
-    results.append(Evidence(value, sources, expression))
+    compact = expression.replace(" ", "")
+    percent = "/" in compact and compact.endswith("*100") and _PERCENT.search(question)
+    numerator = re.fullmatch(r"(E[0-9]+)/(?:E[0-9]+|[(]E[0-9]+(?:[+]E[0-9]+)+[)])(?:[*]100)?", compact)
+    group = known[numerator[1]].group if numerator else ()
+    results.append(Evidence(value, sources, expression, group=group, parents=tuple(references),
+                            unit="percent" if percent else "ratio" if numerator else ""))
     summary = f"{shown} ≈ {value} (quotient rounded to {_ROUNDED_DIGITS} digits)" if rounded else f"{shown} = {value}"
     return ToolResult(True, value, summary=summary, references=tuple(references),
                       evidence=tuple(results), consumed=frozenset(literals),
@@ -246,7 +249,7 @@ def _bind_values(expression, operands, known, workspace):
                     _unchanged(workspace, path, stamp) for path, stamp in item.sources))
             if fresh[key]:
                 matches.append(key)
-        if len({(known[k].label, known[k].sources) for k in matches}) > 1:
+        if len({known[k] for k in matches}) > 1:
             ambiguous.setdefault(literal, list(reversed(matches))[:6])
             return None
         key = next((k for k in matches if k not in used), matches[0] if matches else None)
@@ -306,11 +309,22 @@ def query_csv(workspace: Workspace, args, cancel, question):
         raise RavenError("Result too large. Ask for a smaller selection or aggregate")
     origin = ((source, Workspace._make_fingerprint(raw, metadata)),)
     row = len(answer.records) > 1
-    evidence = tuple(Evidence(format(v, "f") if isinstance(v, Decimal) else str(v), origin,
-                              f"{field}{f' row {i}' if row else ''} in {source}")
-                     for i, record in enumerate(answer.records, 1) for field, v in record.items()
-                     if isinstance(v, (Decimal, int)) and not isinstance(v, bool))
-    evidence = evidence if len(evidence) <= _MAX_EVIDENCE else ()
+
+    def measurements():
+        for i, record in enumerate(answer.records, 1):
+            group = tuple((k, v) for k, v in record.items() if isinstance(v, str))
+            for field, v in record.items():
+                if not isinstance(v, (Decimal, int)) or isinstance(v, bool):
+                    continue
+                value = format(v, "f") if isinstance(v, Decimal) else str(v)
+                op, _, column = field.partition("(")
+                label = f"{field}{f' row {i}' if row else ''} in {source}"
+                yield Evidence(value, origin, label, group, column.rstrip(")") or field,
+                               op if column else "", view=view)
+
+    evidence = tuple(islice(measurements(), _MAX_EVIDENCE + 1))
+    if len(evidence) > _MAX_EVIDENCE:
+        evidence = ()
     spare = sorted(mentions(question) - answer.grounded)
     guidance = (f"This view did not use {', '.join(spare)} from the request. If it is a filter, threshold or "
                 "limit, query again with it. Otherwise use it in calculate with the result IDs.") if spare else ""

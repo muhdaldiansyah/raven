@@ -1,0 +1,41 @@
+id,category,lang,initial,passed,status,verification,retries,peak_kib,server_kib,approvals,effects,tps,block,proposals,ttft,seconds,calls,tokens,prompt
+1,chat,id,True,True,0,,0,2313168,2279632,[],[],,main,0,1.8214,1.9299,1,3,235
+2,chat,en,True,True,0,,0,2252416,2218592,[],[],,main,0,0.131,0.1873,1,2,240
+3,math,id,True,True,0,,0,2252672,2218832,[],[],,main,0,0.172,0.2798,1,4,244
+4,math,en,True,True,0,,0,2252752,2218912,[],[],,main,0,0.1705,0.2281,1,3,243
+5,doc,id,True,True,0,,0,2252832,2218992,[],[],,main,0,0.1723,0.2296,1,2,245
+6,file,en,False,False,0,incomplete,0,2267776,2233168,[],"[['read_file', 'ok']]",,main,1,5.14,5.1406,2,69,3845
+7,csv,id,True,True,0,,0,2269520,2234160,[],"[['query_csv', 'ok']]",,main,1,5.2155,5.2161,2,47,3885
+8,binding,en,True,True,0,unverified,0,2270320,2234848,[],"[['query_csv', 'ok']]",,main,1,5.6658,5.6664,2,50,3998
+9,python,en,True,True,0,,0,2270368,2234896,[],[],79.20979987348461,main,0,1.1255,1.3313,1,17,242
+10,multi,en,,False,0,incomplete,0,2522592,2490000,"[['write_file', True]]","[['read_file', 'ok'], ['write_file', 'ok']]",,write,2,7.6598,7.6615,3,149,5994
+11,unknown,id,True,True,0,,0,2271568,2235376,[],[],,main,0,1.1346,1.1918,1,2,247
+12,math,en,True,True,0,,0,2271904,2235712,[],[],,main,0,0.131,0.1871,1,4,240
+13,chat,en,True,True,0,,0,2272000,2235808,[],[],,main,0,0.1311,0.1871,1,3,240
+14,chat,id,True,True,0,,0,2272176,2235952,[],[],,main,0,0.1313,0.187,1,2,241
+15,chat,en,False,False,0,,0,2272576,2236352,[],[],,main,0,0.1666,0.2222,1,2,242
+16,chat,id,True,True,0,,0,2272816,2236592,[],[],,main,0,0.1719,0.2786,1,3,244
+17,doc,en,False,False,0,,0,2272944,2236720,[],[],,main,0,0.2111,0.3694,1,11,253
+18,doc,id,True,True,0,,0,2272960,2236736,[],[],,main,0,0.1751,0.2328,1,3,249
+19,doc,en,True,True,0,,0,2273232,2237008,[],[],,main,0,0.2053,0.3122,1,3,250
+20,doc,id,False,False,0,,0,2273280,2237056,[],[],,main,0,0.1747,0.232,1,2,248
+21,unknown,en,True,True,0,,0,2273504,2237280,[],[],,main,0,0.1711,0.2282,1,2,244
+22,unknown,id,True,True,0,,0,2273664,2237440,[],[],,main,0,0.1753,0.2331,1,3,248
+23,unknown,en,True,True,0,,0,2273888,2237664,[],[],,main,0,0.2098,0.2683,1,2,252
+24,math,id,True,True,0,,0,2274016,2237792,[],[],,main,0,0.1718,0.2294,1,5,245
+25,math,en,False,False,0,,0,2274112,2237888,[],[],,main,0,0.176,0.2826,1,3,247
+26,math,id,True,True,0,,0,2274160,2237936,[],[],,main,0,0.2094,0.2676,1,2,251
+27,math,en,False,False,0,,0,2274496,2238272,[],[],,main,0,0.1736,0.2312,1,3,246
+28,math,id,True,True,0,,0,2274592,2238384,[],[],,main,0,0.167,0.2727,1,5,242
+29,file,id,True,True,0,,0,2275168,2238912,[],"[['read_file', 'ok']]",,main,1,5.0518,5.122,2,71,3853
+30,file,en,,True,0,,0,2418384,2384096,"[['write_file', True]]","[['write_file', 'ok']]",,write,1,5.3917,5.6318,2,95,3855
+31,file,id,,True,0,,0,2418960,2384656,"[['edit_file', True]]","[['read_file', 'ok'], ['edit_file', 'ok']]",,write,2,6.7765,6.848,3,161,5994
+32,binding,id,True,True,0,,0,2276512,2240128,[],"[['query_csv', 'ok'], ['query_csv', 'ok']]",,main,2,6.4046,6.4052,3,70,6126
+33,binding,en,True,True,0,unverified,0,2276928,2240544,[],"[['query_csv', 'ok']]",,main,1,5.6585,5.6591,2,50,4002
+34,csv,en,True,True,0,,0,2277360,2240976,[],"[['query_csv', 'ok']]",,main,1,5.1582,5.1587,2,46,3884
+35,csv,id,True,True,0,,0,2277984,2241552,[],"[['query_csv', 'ok']]",,main,1,5.3481,5.3487,2,51,3905
+36,csv,en,False,False,0,,0,2278304,2241856,[],"[['query_csv', 'ok']]",66.1482630291938,main,1,6.109,6.1096,2,90,3981
+37,multi,id,,True,0,,0,2420560,2385376,"[['write_file', True]]","[['query_csv', 'ok'], ['write_file', 'ok']]",,write,2,6.3329,6.3334,3,99,5995
+38,multi,en,,False,0,unverified,0,2421552,2386288,[],"[['read_file', 'ok'], ['calculate', 'error'], ['calculate', 'error']]",42.54734708037879,write,3,9.9114,9.912,4,226,8359
+39,python,id,True,True,0,,0,2182816,2146336,[],[],78.02329618514337,main,0,1.1405,1.35,1,17,249
+40,python,en,True,True,0,,0,2182880,2146400,[],[],45.99098165079016,main,0,0.1884,0.5428,1,17,244

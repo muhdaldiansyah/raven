@@ -358,6 +358,36 @@ class ResultChainingTests(unittest.TestCase):
                          calculate=None, defer=True)
         self.assertEqual(answer.grounded, frozenset({"3000"}))
 
+    def test_bound_group_draft_is_restored_without_regeneration(self):
+        (self.root / "sales.csv").write_text("month,sales\nJanuari,150\nFebruari,200\n")
+        query = call("query_csv", path="sales.csv", view="SELECT month, SUM(sales) FROM data GROUP BY month")
+        reply = self.turn("Total sales per month in sales.csv", query, text="Januari 200, Februari 150.")
+        self.assertEqual(len(self.sent), 2)
+        self.assertEqual(reply.text, "Januari 150\nFebruari 200")
+        self.assertEqual(self.agent.results["E1"].group, (("month", "Januari"),))
+
+    def test_replay_rejects_swapped_group_identity_even_with_equal_values(self):
+        from raven.agent import recipes
+        csv = self.root / "sales.csv"
+        csv.write_text("month,sales\nJan,150\nFeb,150\n")
+        query = call("query_csv", path="sales.csv", view="SELECT month, SUM(sales) FROM data GROUP BY month")
+        self.turn("Total sales per month in sales.csv", query, text="Jan 150, Feb 150")
+        csv.write_text("month,sales\nFeb,150\nJan,150\n")
+        self.assertIn("groups changed", recipes.save(self.agent, "monthly"))
+        self.assertEqual(self.agent.recipes, {})
+
+    def test_ratio_in_indonesian(self):
+        reply = self.turn("Divide 1 by 3", call("calculate", expression="1 / 3"), text="33,33%")
+        self.assertEqual(reply.text, "33,33%")
+
+    def test_percentage_does_not_excuse_unrelated_result(self):
+        (self.root / "sales.csv").write_text("month,sales\nJanuari,150\nFebruari,200\n")
+        query = call("query_csv", path="sales.csv", view="SELECT month, SUM(sales) FROM data GROUP BY month")
+        draft = "Januari 15000 juta, pertumbuhan 33.33%."
+        reply = self.turn("Growth in sales.csv", query, call("calculate", expression="(E2 - E1) / E1"),
+                          _StreamOutcome(draft, "stop"), text=draft)
+        self.assertEqual(reply.check_outcome, "unverified")
+
 
 if __name__ == "__main__":
     unittest.main()

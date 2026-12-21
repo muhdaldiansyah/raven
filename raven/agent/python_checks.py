@@ -45,7 +45,12 @@ def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str
         tree = ast.parse(source, filename=path)
         compile(tree, path, "exec", dont_inherit=True)
     except SyntaxError as exc:
-        return PythonChecks("FAIL", findings=(Finding("syntax", exc.lineno or 1, exc.msg),))
+        message = exc.msg
+        if isinstance(exc, IndentationError):
+            message = f"{type(exc).__name__}: {message}"
+        elif exc.text and exc.text.lstrip().startswith("```"):
+            message = "Markdown fence in Python source. Remove the fences and keep only Python code."
+        return PythonChecks("FAIL", findings=(Finding("syntax", exc.lineno or 1, message),))
     except (ValueError, RecursionError) as exc:
         return PythonChecks("ERROR", findings=(Finding("analysis", 1, str(exc)),))
 

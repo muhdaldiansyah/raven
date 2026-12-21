@@ -66,6 +66,37 @@ class TurnEvidenceTests(unittest.TestCase):
         self.assertEqual(reply.check_outcome, "unverified")
         self.assertIn("calculate", reply.verification_status)
 
+    def test_creation_claim_requires_a_write(self):
+        reply = self.turn("Create report.txt and note.txt", call("write_file", path="report.txt", content="ok"),
+                          text="Created both files.")
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertIn("note.txt", reply.text)
+        self.assertEqual((self.root / "report.txt").read_text(), "ok")
+
+    def test_missing_creation_is_not_streamed(self):
+        reply = self.turn("Create report.txt", text="Created report.txt.")
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertNotIn("Created", reply.text)
+
+    def test_wrong_copy_source_is_corrected_before_publication(self):
+        (self.root / "aa.txt").write_text("wrong")
+        reply = self.turn("Read a.txt and copy its content into b.txt.", call("read_file", path="aa.txt"),
+                          self.read, call("write_file", path="b.txt", content="Lantern"))
+        self.assertEqual(reply.effects[0].status, "rejected")
+        self.assertEqual((self.root / "b.txt").read_text(), "Lantern")
+
+    def test_answer_retry_cannot_overwrite_a_completed_action(self):
+        write = call("write_file", path="report.txt", content="kept")
+        overwrite = call("write_file", path="report.txt", content="lost", overwrite=True)
+        prompts = [write, self.extra, _StreamOutcome("99", "stop"), overwrite]
+        with patch("raven.agent.loop._stream_completion", side_effect=prompts) as stream:
+            reply = run_agent_turn(1, "local", "Create report.txt and add 3.7 and 0.3", agent=self.agent,
+                                   on_authorize=lambda _: AuthorizationDecision(True))
+        self.assertEqual(stream.call_count, 4)
+        self.assertEqual((self.root / "report.txt").read_text(), "kept")
+        self.assertEqual(len(reply.effects), 2)
+        self.assertEqual(reply.check_outcome, "incomplete")
+
     def test_valid_calculation(self):
         reply = self.turn("Add 3.7 and 0.3", self.extra, text="4")
         self.assertEqual((reply.text, reply.verification_status), ("4", ""))
