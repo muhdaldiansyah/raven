@@ -15,6 +15,9 @@ def main(argv: list[str] | None = None) -> int:
         print("Error: Raven requires Python 3.12 or later.", file=sys.stderr)
         return 1
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "voice":
+        from raven.voice import launch
+        return launch(argv[1:])
     if argv and argv[0] in OBSERVE:
         from raven.observability.__main__ import run
         return run(argv)
@@ -23,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
         return launch(argv)
     parser = argparse.ArgumentParser(
         prog="run.py", description="Minimal local terminal AI chat",
-        epilog="Commands (use COMMAND --help): " + ", ".join(OBSERVE + LAB)
+        epilog="Commands (use COMMAND --help): " + ", ".join(OBSERVE + LAB + ("voice",))
                + ". Use -- before a literal command word as a prompt, e.g. run.py -- monitor.",
     )
     parser.add_argument("prompt", nargs="?", help="send one prompt or omit it for interactive chat")

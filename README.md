@@ -174,6 +174,27 @@ On macOS or Linux, run `python3 -B -m unittest discover -s tests` without a mode
 
 Raven is licensed under the [Apache License 2.0](LICENSE). It downloads llama.cpp (MIT), Kapitsa (Apache-2.0) on Apple Silicon, the Qwen3.5-4B model (Apache-2.0) and optional Python packages from pinned upstream sources and does not redistribute them. Each keeps its own license. Sources, attributions and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Experimental voice terminal
+
+On Apple Silicon, use a trusted local VoiceLab checkout with its audio dependencies
+and default speech assets installed. Select a local chat model in Raven first.
+Close other Raven sessions in this workspace. From the Raven directory, run
+
+```bash
+../voicelab/.venv/bin/python run.py voice --voicelab ../voicelab
+```
+
+Use Python 3.12 or 3.13. The path executes local Python code. You can also set
+`RAVEN_VOICELAB` to the absolute checkout path. Use `--assets DIR` to override
+the default VoiceLab models directory. No audio packages are required for text chat.
+
+Press Enter to record one utterance. Review the transcript and type `y` to send
+it to local chat. Typed messages go directly to chat. Replies are spoken aloud
+and may include previous conversation details. Both inputs share one session.
+Use `/reset` to clear it or `/quit` to close the audio worker and model.
+This terminal has no workspace or web tools. It supports half-duplex only.
+Use `python run.py -- voice` to send the literal word as a normal prompt.
+
 ## Local debugging
 
 Use `/debug status` or `/debug off` for the optional local [Tarsier observer](docs/research/tarsier-observability-v1/README.md). On POSIX the default is metadata in memory. Start with `RAVEN_MONITOR=off python3 run.py` to disable the socket.
