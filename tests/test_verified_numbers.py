@@ -18,3 +18,51 @@ class VerifiedNumbers(unittest.TestCase):
         ]:
             with self.subTest(text=text):
                 self.assertEqual(bool(unsupported_numbers(text, evidence, (), None)), reject)
+
+    def test_local_display(self):
+        for text, value in [
+            ("Rp1.500.000", "1500000"), ("1.500,25", "1500.25"), ("1500,25", "1500.25"),
+            ("$1,500.00", "1500"), ("1,500.25", "1500.25"), ("(12,75)", "-12.75"),
+            ("-12,75%", "-0.1275"), ("+1.5e3", "1500"), ("0.25", "0.25"),
+            ("33%", "0.333333333333"), ("33,3%", "0.333333333333"),
+        ]:
+            with self.subTest(text=text):
+                self.assertFalse(unsupported_numbers(text, [Evidence(value)], (), None))
+        for text in ["1.234", "1,234", "10.000", "12,34,56", "25%", "25 percentage points"]:
+            self.assertTrue(unsupported_numbers(text, [Evidence(x) for x in ("1234", "1.234", "10000", "25")],
+                                                (), None), text)
+
+    def test_schema(self):
+        rows = [Evidence(n, group=(("month", month),), metric="sales", operation="SUM",
+                         currency="IDR", scale="million") for month, n in [("Jan", "150"), ("Jan East", "200")]]
+        for text in ["Jan sales 150 million IDR", "Jan East sales Rp 200 juta", "Jan East > Jan",
+                     "Jan East is higher than Jan", "Jan East tertinggi"]:
+            self.assertFalse(unsupported_numbers(text, rows, (), None), text)
+        for text in ["Jan sales 200", "Jan East sales 150", "Jan expenses 150", "Jan sales 150 billion",
+                     "Jan sales USD 150 million", "Jan average sales 150", "Jan > Jan East",
+                     "Jan is higher than Jan East", "Jan tertinggi", "Jan East terendah"]:
+            self.assertTrue(unsupported_numbers(text, rows, (), None), text)
+
+    def test_non_claims(self):
+        text = "1. Qwen3.5-4B v2.1.0, port 8080, 2026-01-01, E123, data2.csv, `x=9`."
+        self.assertFalse(unsupported_numbers(text, [Evidence("1")], (), None))
+
+    def test_percent_direction_and_points(self):
+        for text in ["growth 25%", "increase 25%", "naik 25%"]:
+            self.assertFalse(unsupported_numbers(text, [Evidence("0.25", label="growth")], (), None))
+        for text in ["decreased by 25%", "turun 25%", "25 percentage points"]:
+            self.assertTrue(unsupported_numbers(text, [Evidence("0.25", label="growth")], (), None))
+
+    def test_scales_and_grouping(self):
+        for text, value in [("Rp 1,5 juta", "1500000"), ("2,5 miliar", "2500000000"),
+                            ("$1.5 million", "1500000"), ("2.5 billion", "2500000000"),
+                            ("Rp1.500", "1500"), ("$1,500", "1500")]:
+            self.assertFalse(unsupported_numbers(text, [Evidence(value, scale="base")], (), None), text)
+
+    def test_equal_values_and_conflict(self):
+        jan = Evidence("150", label="January")
+        feb = Evidence("150", label="February")
+        self.assertFalse(unsupported_numbers("January 150", [jan, jan, feb], (), None))
+        self.assertTrue(unsupported_numbers("January 150", [jan, Evidence("200", label="January")], (), None))
+        self.assertTrue(unsupported_numbers("January > February", [jan, feb], (), None))
+        self.assertFalse(unsupported_numbers("January = February", [jan, feb], (), None))
