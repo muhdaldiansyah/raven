@@ -41,4 +41,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--csv, --csv-calc and --edit require a prompt and piped input")
 
     from raven.app import run
-    return run(args)
+    from raven import telemetry
+    import os
+    if os.environ.get("RAVEN_MONITOR", "").lower() != "off" and not args.setup and not args.messaging_only:
+        telemetry.start()
+    try:
+        return run(args)
+    finally:
+        telemetry.stop()
