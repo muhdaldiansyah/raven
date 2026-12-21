@@ -96,3 +96,11 @@ class VerifiedNumbers(unittest.TestCase):
         self.assertFalse(unsupported_numbers("A (45) was recorded.", rows, (), None))
         self.assertTrue(unsupported_numbers("A = 30", rows, (), None))
         self.assertTrue(unsupported_numbers("A and B 30", rows, (), None))
+
+    def test_unknown_groups_and_untyped_large_ratios(self):
+        rows = [Evidence("150", label="Jan"), Evidence("200", label="Feb")]
+        for text in ("Mar 150", "Jan 15000%", "Jan greater than Feb", "Jan expenses 150"):
+            self.assertTrue(unsupported_numbers(text, rows, (), None), text)
+        self.assertFalse(unsupported_numbers("Jan 150 in 2026", rows, (), None))
+        self.assertFalse(unsupported_numbers("Jan less than Feb", rows, (), None))
+        self.assertFalse(unsupported_numbers("250%", [Evidence("2.5", unit="ratio")], (), None))

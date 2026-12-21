@@ -9,7 +9,7 @@ _SCALE = {"base": 1, "juta": 10**6, "million": 10**6, "miliar": 10**9, "billion"
 _CURRENCY = {"rp": "IDR", "idr": "IDR", "$": "USD", "usd": "USD"}
 _SKIP = re.compile(
     r"```[\s\S]*?```|`[^`\n]*`|“[^”]*”|\b(?:port|account|id)\s*#?\d+|"
-    r"\b\d{4}-\d\d-\d\d\b|\b(?=[\w.-]*\d)[\w.-]+\.(?:csv|txt|py|pdf)\b|"
+    r"\b(?:in|tahun|pada) (?:19|20)\d{2}\b|\b\d{4}-\d\d-\d\d\b|\b(?=[\w.-]*\d)[\w.-]+\.(?:csv|txt|py|pdf)\b|"
     r"\b(?!rp|idr|usd)[a-z][a-z_]*\d+(?:\.\d+)+(?:-\w+)?|^[ \t]*\d+[.)][ \t]+", re.I | re.M)
 _NUMBER = re.compile(
     r"(?<![\w.])(?P<open>\()?(?:(?P<currency>Rp|IDR|USD|\$)[ \t]*)?"
@@ -128,7 +128,7 @@ def change(text, rows):
 
 def relation(text, rows):
     """Only explicit binary comparisons and extrema over one comparable series."""
-    match = re.fullmatch(r"(.+?)\s+(?:is )?(higher than|lower than|equal to|lebih tinggi dari|"
+    match = re.fullmatch(r"(.+?)\s+(?:is )?(higher than|lower than|greater than|less than|equal to|lebih tinggi dari|"
                          r"lebih rendah dari|>|<|=|highest|lowest|tertinggi|terendah)(?: (.+))?", text.strip(" ."), re.I)
     if not match:
         return None
@@ -152,7 +152,7 @@ def relation(text, rows):
         if op in ("=", "equal to"):
             ok = a == b
         else:
-            ok = a > b if op in (">", "higher than", "lebih tinggi dari") else a < b
+            ok = a > b if op in (">", "higher than", "greater than", "lebih tinggi dari") else a < b
     else:
         return Issue("unsupported", "missing comparison", op)
     return False if ok else Issue("contradicted", "comparison direction", op)
@@ -192,10 +192,14 @@ def assess(text: str, rows: list[Evidence], operands, stated, *, stale=False) ->
         metrics = mentions(prefix, {r.metric for r in rows} | {"sales", "expenses", "cost", "revenue"})
         ops = mentions(prefix, _OPS)
         sources = mentions(prefix, {source for r in rows for source, _ in r.sources})
+        if (not name and not metrics and not ops and len(rows) > 1 and all(entity(r) for r in rows)
+                and re.fullmatch(r"[^\W\d_]+[:=]?", prefix)):
+            issues.append(Issue("unsupported", "unknown group", raw))
+            continue
         if sources:
             pool = [r for r in pool if any(path in sources for path, _ in r.sources)]
         if metrics:
-            pool = [r for r in pool if not r.metric or r.metric in metrics]
+            pool = [r for r in pool if r.metric in metrics or (not r.metric and not name)]
         if ops:
             pool = [r for r in pool if not r.operation or r.operation == _OPS[ops[0]]]
         if unit in ("%", "percent", "persen") and any(r.unit in ("ratio", "percent") for r in pool):
@@ -237,7 +241,8 @@ def matches(row: Evidence, shown: Decimal, currency, unit, prefix):
         return False
     value = Decimal(row.value)
     if unit in ("%", "percent", "persen"):
-        if row.currency or row.scale or row.unit not in ("", "ratio", "percent"):
+        if (row.currency or row.scale or row.unit not in ("", "ratio", "percent")
+                or (not row.unit and abs(value) > 1)):
             return False
         if re.search(r"\b(decreased?|turun|menurun)\b", prefix):
             if value >= 0:
