@@ -1,0 +1,6 @@
+# Optional Apple Silicon laboratory, Python 3.12. Keep outside the Raven runtime.
+mlx==0.33.0
+mlx-lm==0.32.2
+numpy==2.5.5
+transformers==5.27.1
+tokenizers==0.23.3

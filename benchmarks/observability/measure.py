@@ -25,7 +25,7 @@ def run(manager, arm, dest):
         from raven import telemetry
         if arm != "off":
             telemetry.start("trace" if arm == "trace" else "metadata")
-            cmd = [str(Path.home()/"tarsier/start"), "monitor", "--session", telemetry.current.session]
+            cmd = [sys.executable, str(Path(__file__).resolve().parents[2]/"run.py"), "monitor", "--session", telemetry.current.session]
             with (dest/f"{arm}.log").open("x") as log:
                 monitor = subprocess.Popen(cmd + {"verbose": ["--verbose"], "trace": ["--trace"],
                                                   "record": ["--record"]}.get(arm, []),

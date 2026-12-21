@@ -38,7 +38,8 @@ class PythonChecks:
         return bool(current - before)
 
 
-def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str] | None = None) -> PythonChecks:
+def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str] | None = None,
+                 *, no_imports=False) -> PythonChecks:
     if source is None or not path.lower().endswith(".py"):
         return PythonChecks()
     try:
@@ -54,6 +55,9 @@ def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str
     except (ValueError, RecursionError) as exc:
         return PythonChecks("ERROR", findings=(Finding("analysis", 1, str(exc)),))
 
+    if no_imports and any(isinstance(node, (ast.Import, ast.ImportFrom)) or
+                          isinstance(node, ast.Name) and node.id == "__import__" for node in ast.walk(tree)):
+        return PythonChecks("PASS", imports="FAIL")
     findings: list[Finding] = []
     local = str(local_path(_PYFLAKES_DIR))  # the pinned copy setup installs, ahead of any global one
     if local not in sys.path and Path(local).is_dir():
@@ -87,3 +91,23 @@ def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str
         imports = "FAIL" if any(f.kind == "import" for f in findings) else "PASS"
 
     return PythonChecks("PASS", names, imports, tuple(sorted(findings, key=lambda finding: finding.line)))
+
+
+def standalone_issue(arguments: dict) -> str:
+    """Preflight a requested import-free Python file without executing any source."""
+    path, content = arguments.get("path"), arguments.get("content")
+    if not isinstance(path, str) or not path.lower().endswith(".py"):
+        return "Supply a Python .py path and content together."
+    if not isinstance(content, str) or not content.strip():
+        return "Supply complete Python source."
+    try:
+        checks = check_python(path, content.encode("utf-8"), no_imports=True)
+    except UnicodeError:
+        return "Supply valid UTF-8 Python source."
+    if checks.syntax != "PASS":
+        return "Correct the Python syntax."
+    if checks.imports == "FAIL":
+        return "Remove all imports, including standard modules. Use built-in arithmetic and fixed values."
+    if checks.names == "FAIL":
+        return "Undefined names detected. Define every variable and function locally without using modules."
+    return ""

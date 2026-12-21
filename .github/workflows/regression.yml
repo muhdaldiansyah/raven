@@ -68,6 +68,6 @@ jobs:
       - run: python -S -B run.py --help
       - name: Paths, SQLite, subprocesses, streaming, context and authorization
         run: >-
-          python -S -B -m unittest -v test_platform test_entrypoints
+          python -S -B -m unittest -v test_platform test_entrypoints test_unified_cli
           test_run.InferenceTests test_operation_gate test_context_projection
           test_alpha_contract test_turn_evidence test_read_validation

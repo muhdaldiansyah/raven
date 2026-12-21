@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 from raven.agent import AuthorizationDecision, build_agent_session, run_agent_turn
 from raven.engine import control
 from raven.engine.control import ModelCapabilities
-from raven.engine.stream import ToolCall, _StreamOutcome, _ToolTextGuard, _stream_completion, _text_tool_call
+from raven.engine.stream import RawToolOutput, ToolCall, _StreamOutcome, _ToolTextGuard, _stream_completion, _text_tool_call
 from raven.errors import RavenError
 from raven.tui.foreground import Foreground, InteractiveSession
 
@@ -86,6 +86,19 @@ class StreamTests(unittest.TestCase):
         prose.feed("Nine.")
         self.assertEqual(shown, ["Nine."])
 
+    def test_native_cutoff_is_drained_and_hidden(self):
+        from test_run import _sse_event, sse_server
+        chunks = (_sse_event([{"index": 0, "delta": {"content": "<tool_"}}]),
+                  _sse_event([{"index": 0, "delta": {"content": "call>\n<function=write_file>partial"}}]),
+                  _sse_event([{"index": 0, "delta": {}, "finish_reason": "length"}],
+                             usage={"prompt_tokens": 30, "completion_tokens": 64}),
+                  b"data: [DONE]\n\n")
+        shown = []
+        with sse_server(lambda *_: (200, chunks)) as port, self.assertRaises(RawToolOutput) as raised:
+            _stream_completion(port, "raven-test", {"messages": []}, allow_tool_calls=True, on_text=shown.append)
+        self.assertEqual(raised.exception.tokens, 64)
+        self.assertEqual(shown, [])
+
     def test_streamed_call_becomes_a_tool_call_and_is_never_shown(self):
         from test_run import _sse_event, sse_server
         chunks = (*(_sse_event([{"index": 0, "delta": {"content": part}}]) for part in (SMOLLM3[:12], SMOLLM3[12:])),
@@ -104,6 +117,82 @@ class StreamTests(unittest.TestCase):
 
 
 class AgentTests(unittest.TestCase):
+    def test_single_file_constraints_are_scoped(self):
+        from raven.agent.execution import single_file_note
+        self.assertIn("Zero imports", single_file_note("Write a program in one file without Python libraries", 2048))
+        self.assertIn("write_file", single_file_note("Buat kode dalam satu berkas", 1024))
+        for question in ("Explain single file code", "Create a program", "Write a poem in one file",
+                         "Write a program in one file but do not save it"):
+            self.assertEqual(single_file_note(question, 1024), "")
+
+    def test_invalid_standalone_source_never_reaches_approval(self):
+        import json
+        prompt = "Create a program in one file without any Python libraries"
+        def proposed(content):
+            call = ToolCall("w", "write_file", json.dumps({"path": "sample.py", "content": content}))
+            return _StreamOutcome("", "tool_calls", 100, 40, tool_calls=(call,))
+        with TemporaryDirectory() as tmp:
+            agent = build_agent_session(tmp)
+            approve = Mock(return_value=AuthorizationDecision(True))
+            bad = proposed("from math import sin")
+            good = proposed("print(3 ** 2)")
+            with patch("raven.agent.loop._stream_completion", side_effect=[bad, proposed("def f(:")]):
+                reply = run_agent_turn(1, "local", prompt, agent=agent, on_authorize=approve)
+            self.assertEqual(reply.check_outcome, "incomplete")
+            approve.assert_not_called()
+            self.assertFalse(Path(tmp, "sample.py").exists())
+            with patch("raven.agent.loop._stream_completion", side_effect=[
+                    bad, good, _StreamOutcome("It works!", "stop", 111, 1)]):
+                reply = run_agent_turn(1, "local", prompt, agent=agent, on_authorize=approve)
+            self.assertIn("not been verified", reply.text)
+            self.assertEqual(approve.call_count, 1)
+            self.assertEqual(Path(tmp, "sample.py").read_text(), "print(3 ** 2)")
+
+    def test_native_raw_retry_checks_approval_and_counts_discarded_tokens(self):
+        for approved in (False, True):
+            with self.subTest(approved=approved), TemporaryDirectory() as tmp:
+                agent = build_agent_session(tmp, confirm_reads=True)
+                authorize = Mock(return_value=AuthorizationDecision(approved))
+                write = ToolCall("id", "write_file", '{"path":"n.txt","content":"complete"}')
+                steps = [RawToolOutput(80), _StreamOutcome("", "tool_calls", 100, 20, tool_calls=(write,)),
+                         _StreamOutcome("Done.", "stop", 110, 2)]
+                with patch("raven.agent.loop._stream_completion", side_effect=steps) as generate:
+                    reply = run_agent_turn(1, "local", "Create n.txt", agent=agent, max_tokens=80,
+                                           on_authorize=authorize, stop_on_denial=True)
+                self.assertEqual(authorize.call_count, 1)
+                self.assertEqual(len(reply.effects), 1)
+                self.assertEqual(reply.output_tokens, 102 if approved else 100)
+                self.assertIn("invalid or cut off", generate.call_args_list[1].args[2]["messages"][2]["content"])
+                self.assertEqual(Path(tmp,"n.txt").exists(), approved)
+                if approved:
+                    self.assertEqual(Path(tmp,"n.txt").read_text(), "complete")
+
+    def test_repeated_raw_replies_stop_without_dispatch(self):
+        with TemporaryDirectory() as tmp:
+            agent = build_agent_session(tmp)
+            approve, shown = Mock(), []
+            with patch("raven.agent.loop._stream_completion", side_effect=RawToolOutput(64)) as generate:
+                reply = run_agent_turn(1, "local", "Write a program", agent=agent,
+                                       on_text=shown.append, on_authorize=approve)
+            self.assertEqual(generate.call_count, 2)
+            approve.assert_not_called()
+            self.assertEqual(reply.check_outcome, "incomplete")
+            self.assertEqual(reply.output_tokens, 128)
+            self.assertEqual(shown, [reply.text])
+            self.assertFalse(reply.effects)
+
+    def test_raw_following_write_cannot_repeat_it(self):
+        with TemporaryDirectory() as tmp:
+            agent = build_agent_session(tmp)
+            approve = Mock(return_value=AuthorizationDecision(True))
+            call = ToolCall("id","write_file",'{"path":"note.txt","content":"once"}')
+            with patch("raven.agent.loop._stream_completion", side_effect=[
+                    _StreamOutcome("", "tool_calls", 100, 18, tool_calls=(call,)), RawToolOutput(60)]) as generate:
+                reply = run_agent_turn(1, "local", "Create note.txt", agent=agent, on_authorize=approve)
+            self.assertEqual(reply.check_outcome, "incomplete")
+            self.assertEqual((generate.call_count, approve.call_count, len(reply.effects)), (2,1,1))
+            self.assertEqual(Path(tmp, "note.txt").read_text(), "once")
+
     def test_text_call_runs_and_its_text_stays_in_history(self):
         with TemporaryDirectory() as tmp:
             Path(tmp, "notes.txt").write_text("Teh meeting starts at nine.\n", encoding="utf-8")

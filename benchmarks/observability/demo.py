@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 import tempfile
 import time
 from unittest.mock import patch
@@ -24,7 +25,7 @@ def wait(connected):
 def attach():
     session = telemetry.current.session
     print("session", session, flush=True)
-    child = subprocess.Popen([str(Path.home()/"tarsier/start"), "monitor", "--json", "--trace",
+    child = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parents[2]/"run.py"), "monitor", "--json", "--trace",
                               "--session", session, "--record-sensitive"], stdout=subprocess.DEVNULL)
     try:
         wait(True)

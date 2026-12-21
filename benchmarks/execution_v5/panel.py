@@ -90,6 +90,18 @@ def panel(m):
 
 
 def faults():
+    # Both launcher names may exist on the host. Only python3 should resolve.
+    with tempfile.TemporaryDirectory() as directory:
+        launchers = Path(directory)
+        (launchers / "python3").symlink_to(sys.executable)
+        sandbox = Path("/usr/bin/sandbox-exec")
+        if sandbox.is_file():
+            (launchers / sandbox.name).symlink_to(sandbox)
+        with patch.dict(os.environ, PATH=str(launchers)):
+            _faults()
+
+
+def _faults():
     run = lambda cmd: tool("run_command", command=cmd)
     cmd = run("python3 test.py")
     read = tool("read_file", path="test.py")
@@ -128,7 +140,7 @@ def faults():
                     cancel.set()
                 return AuthorizationDecision(criterion != "deny")
             try:
-                with patch.dict(os.environ, PATH="/usr/bin:/bin"), patch("raven.agent.loop._stream_completion",
+                with patch("raven.agent.loop._stream_completion",
                          side_effect=lambda *a, **k: next(responses,say("Done."))):
                     reply = run_agent_turn(1,"fixture",question,agent=agent,on_authorize=authorize,
                                            stop_on_denial=True,cancel_event=cancel)

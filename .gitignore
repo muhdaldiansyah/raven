@@ -16,3 +16,14 @@ AGENTS.md
 /research/
 /iterations/
 /qualification/
+
+# Private laboratory inputs, generated candidates and tensors
+/runs/
+/experiments/tetra/runs/
+/experiments/tetra/artifacts
+*.safetensors
+*.gguf
+*.pt
+*.npz
+*.npy
+.pytest_cache/

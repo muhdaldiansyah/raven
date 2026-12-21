@@ -274,3 +274,14 @@ SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## Optional local experiments
+
+Raven adapts source from the author's Tarsier and Tetra projects. See the
+[migration manifest](docs/architecture/unified-v1/README.md) for revisions.
+The WriteSAE implementation references [JackYoung27/writesae](https://github.com/JackYoung27/writesae/tree/c46283e3f052ea0c693f9ad422a733d62c736309)
+([MIT notice](docs/architecture/unified-v1/WriteSAE-LICENSE.txt)).
+The S0 protocol references [JackYoung27/s0-tuning](https://github.com/JackYoung27/s0-tuning/tree/fb4f561ae46e6888b36cf945a579ccd30ec75833)
+and the Python evaluation uses a separately supplied [OpenAI HumanEval](https://github.com/openai/human-eval/tree/b9453e8f1865df0a0057a1383767caa400acfbcf) archive.
+No upstream checkpoint, upstream conversion source tree, HumanEval dataset
+or optional Python distribution is included.
