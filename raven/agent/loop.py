@@ -181,14 +181,17 @@ def run_agent_turn(
     request = None
     if not evidence and not (context and context.system_instructions):
         request = contracts.recognize(prompt, str(agent.workspace.root))
-    if request:
+    if request and not request.summary:
         turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                          recovery_current, stop_on_denial=True)
+        turn.required_writes.update(request.outputs)
         return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
     fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
+    if request:
+        turn.required_writes.update(request.outputs)
     output_tokens = 0
     decode_tps = None
     decoded = decode_ms = 0.0  # over every step: tool time and prefill are not decoding
@@ -439,6 +442,17 @@ class _ToolTurn:
                 if not join:
                     break
                 pos = join.end()
+        # Reporting only. Never derive executable instructions from this broader pattern.
+        if (len(direct) <= 512 and not _BAN.search(direct)
+                and re.match(r"(?i)^(?:please |tolong )?(?:read|baca|extract|ambil|calculate|hitung|"
+                             r"query|compare|bandingkan|summarize|ringkas)\b", direct)
+                and not re.search(r"(?i)\b(?:if|unless|jika|bila|kalau|maybe|optional\w*|boleh|could|"
+                                  r"or|atau|explain|jelaskan|how|cara|example|contoh)\b", direct)):
+            for clause in re.finditer(r"(?i)\b(?:and|then|dan|lalu|kemudian)\s+(?:save|write|create|"
+                                      r"export|simpan|tulis|buat|salin)\s+(?:[^.!?;\n]{0,96}?\b"
+                                      r"(?:to|in|into|as|ke|di|sebagai)\s+)?", direct):
+                if target := _NAME.match(direct, clause.end()):
+                    self.required_writes.add(str(read_target(target[0], str(agent.workspace.root))))
         self.correcting_read = False
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
@@ -496,6 +510,13 @@ class _ToolTurn:
                     text += " Berkas ditulis, verifikasi gagal." if request.indonesian else " File written, verification failed."
                 else:
                     text += " Hasil tidak pasti." if request.indonesian else " The result is ambiguous."
+            if len(request.outputs) > 1:
+                written = [e.target_path for e in self.effects if e.tool_name == "write_file" and e.status == "ok"]
+                if written:
+                    text += (" Ditulis: " if request.indonesian else " Written: ") + ", ".join(written) + "."
+                if self.required_writes:
+                    text += (" Belum dikonfirmasi: " if request.indonesian else " Unconfirmed: ") + ", ".join(
+                        sorted(self.required_writes)) + "."
             outcome = "incomplete"
         else:
             outcome = "passed" if self.verification and self.verification.project.status == "PASS" else ""
