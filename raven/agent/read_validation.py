@@ -28,7 +28,8 @@ _GENERAL = re.compile(r"(?:(?:any|the|that) files?|anything|apa pun|apapun|it)?\
 # follow-up ("and investigate ...") can legitimately require other files.
 _PREFIX = re.compile(r"\s*(?:(?:please|tolong|can you|could you)\s+)?", re.I)
 _SUFFIX = re.compile(
-    r"(?:\s+(?:now|please|sekarang|and (?:tell|give|show) me (?:the )?\w+(?: only)?))?[.!?\s]*", re.I)
+    r"(?:\s+and (?:return|copy|report|show) (?:just |only )?(?:its |the )?\w+(?: alone)?(?: (?:into|to) [\w./-]+)?"
+    r"|\s+(?:now|please|sekarang|and (?:tell|give|show) me (?:the )?\w+(?: only)?))?[.!?\s]*", re.I)
 
 
 def _directives(text):

@@ -66,3 +66,20 @@ class VerifiedNumbers(unittest.TestCase):
         self.assertTrue(unsupported_numbers("January 150", [jan, Evidence("200", label="January")], (), None))
         self.assertTrue(unsupported_numbers("January > February", [jan, feb], (), None))
         self.assertFalse(unsupported_numbers("January = February", [jan, feb], (), None))
+
+    def test_explicit_change(self):
+        rates = [Evidence("0.20", label="A", unit="ratio"), Evidence("0.25", label="B", unit="ratio")]
+        for text in ("From A to B increase 25%", "From A to B increase 5 percentage points",
+                     "Dari A ke B naik 5 poin persentase", "From B to A decrease 20%"):
+            self.assertFalse(unsupported_numbers(text, rates, (), None), text)
+        for text in ("From A to B increase 5%", "From A to B decrease 25%", "From B to A increase 20%"):
+            self.assertTrue(unsupported_numbers(text, rates, (), None), text)
+        self.assertTrue(unsupported_numbers("From A to B increase 25%", [Evidence("0", label="A"),
+                                            Evidence("25", label="B")], (), None))
+
+    def test_python_diagnostic(self):
+        from raven.agent.python_checks import check_python
+        for code, detail in [(b"```python\nx=1\n```", "Markdown"), (b"def f():\nx=1", "IndentationError")]:
+            report = check_python("a.py", code)
+            self.assertEqual(report.syntax, "FAIL")
+            self.assertIn(detail, report.findings[0].message)

@@ -18,7 +18,8 @@ from raven.chat.turn import (Reply, TurnBudget, check_current,
 from raven.engine import encode_request
 from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
-from .calculations import CALCULATION_STEPS, unsupported_numbers
+from .calculations import CALCULATION_STEPS, verify_answer
+from .claims import restore_groups
 from .read_validation import _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
@@ -188,7 +189,7 @@ def run_agent_turn(
         unread = turn.unread() if allow_tools and not prompted_to_read else set()
         not_run = dict(turn.not_run) if allow_tools and not prompted_not_run else {}
         buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids or unread
-                                            or turn.not_run)
+                                            or turn.not_run or turn.required_writes)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
@@ -217,6 +218,7 @@ def run_agent_turn(
                 decode_ms += outcome.predicted_ms
 
         missing = None
+        restored = None
         if outcome.tool_calls and turn.force_final and allow_tools:
             # Asked to report, it proposed another action. Ask once more without tools (re-prefill).
             turn.final_tools = False
@@ -253,8 +255,16 @@ def run_agent_turn(
                 continue
             status, needs_repair, incomplete = turn.verification_status()
             if turn.result_ids:
-                results = (agent.results[k] for k in turn.result_ids if k in agent.results)
-                missing = unsupported_numbers(outcome.text, results, turn.consumed or (), agent.workspace)
+                results = [item for key, item in agent.results.items() if key in turn.result_ids]
+                report = verify_answer(outcome.text, results, turn.consumed or (), agent.workspace)
+                missing = report.issues
+                if (missing and report.status == "contradicted" and outcome.finish == "stop"
+                        and not turn.unresolved and not turn.pending_reads and len(turn.effects) == 1):
+                    restored = restore_groups(prompt, outcome.text, results)
+                    if restored and verify_answer(restored, results, (), agent.workspace).status == "verified":
+                        missing = None
+                    else:
+                        restored = None
                 check_current(cancel_event, recovery_current)
             if (allow_tools and (needs_repair or (missing and not turn.unresolved and not turn.pending_reads))
                     and not prompted_to_repair and not turn.correcting_read
@@ -265,12 +275,15 @@ def run_agent_turn(
                     turn.instruct(f"{status}\nContinue repairing the observed failure if possible. "
                                   "If you cannot proceed, report the unresolved state.")
                 else:
-                    values = ", ".join(map(str, sorted(missing)[:3]))
+                    turn.numeric_repair = True
+                    values = ", ".join(f"{i.observed} ({i.reason}" +
+                                       (f", expected {i.expected}" if i.expected else "") + ")"
+                                       for i in missing[:3])
                     turn.instruct(f"Your draft includes unverified values: {values}. "
                                   f"Follow the original request in order. {CALCULATION_STEPS} "
-                                  "Report only results returned by the tools.")
+                                  "Report only tool results. Do not repeat completed actions.")
                 continue
-            text, finish = outcome.text, outcome.finish
+            text, finish = restored or outcome.text, outcome.finish
 
         status, check_outcome = turn.final_evidence(status, incomplete)
         if check_outcome == "incomplete" and (not outcome.tool_calls or text is None):
@@ -279,6 +292,8 @@ def run_agent_turn(
                         if turn.unresolved else "I couldn't complete the requested file read.")
             elif turn.not_run:
                 text = "I couldn't complete the request. Not run: " + "; ".join(turn.not_run.values()) + "."
+            elif turn.required_writes:
+                text = "File change not confirmed: " + ", ".join(sorted(turn.required_writes)) + "."
             elif incomplete:
                 text = "Verification left the implementation incomplete."
             elif any(code != "TRUNCATED" for _, code in turn.unresolved.values()):
@@ -392,6 +407,14 @@ class _ToolTurn:
         self.unresolved: dict[tuple[str, str], tuple[EffectRecord, str]] = {}
         self.rejected_reads: set[str] = set()
         self.pending_reads: set[str] = set()
+        self.numeric_repair = False
+        direct, _ = _direct_text(prompt)
+        self.required_writes = set()
+        creation = re.match(r"^(?:please |tolong )?(?:create|write|buat|buatkan) (?:file )?", direct, re.I)
+        if creation and _NAME.match(direct, creation.end()) and not _BAN.search(direct):
+            targets = re.split(r" (?:with|containing|berisi|dengan) ", direct, maxsplit=1, flags=re.I)[0]
+            self.required_writes = {str(read_target(path, str(agent.workspace.root)))
+                                    for path in _NAME.findall(targets)}
         self.correcting_read = False
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
@@ -516,6 +539,9 @@ class _ToolTurn:
                 check_outcome = "incomplete"
             elif self.verification.files and self.verification.project.status == "PASS":
                 check_outcome = "passed"
+        if self.required_writes:
+            status = (status + " File change not confirmed: " + ", ".join(sorted(self.required_writes)) + ".").strip()
+            check_outcome = "incomplete"
         if self.pending_reads:
             check_outcome = "incomplete"
         if self.not_run:
@@ -572,6 +598,15 @@ class _ToolTurn:
                                  if alternatives and self.pending_reads
                                  else "I couldn't correct the file read. Please clarify the request.")
             return False
+        if (call.name in ("write_file", "edit_file") and not self.read_requests
+                and re.match(r"(?i)^read [\w./-]+ and copy\b", self.prompt)):
+            self.not_run[("copy", "")] = "copy without a confirmed source read"
+            self.stop_message = "I couldn't confirm the source read. Copy skipped."
+            return False
+        if self.numeric_repair and call.name not in {"calculate", "read_file", "query_csv"}:
+            self.not_run[("repair", "")] = "additional action during numerical correction"
+            self.stop_message = "I couldn't verify the answer. No further changes were made."
+            return False
         if outcome.finish == "length":
             self.truncated(call.name, limit)
         else:
@@ -626,6 +661,8 @@ class _ToolTurn:
             evidence=dict(self.agent.results),
         )
         self.effects.append(effect)
+        if result.ok and call.name in ("write_file", "edit_file"):
+            self.required_writes.discard(effect.target_path)
         if effect.target_path:
             self.not_run.pop((call.name, effect.target_path), None)
         keys: list[str] = []

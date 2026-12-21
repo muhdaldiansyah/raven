@@ -10,7 +10,7 @@ _CURRENCY = {"rp": "IDR", "idr": "IDR", "$": "USD", "usd": "USD"}
 _SKIP = re.compile(
     r"```[\s\S]*?```|`[^`\n]*`|“[^”]*”|\b(?:port|account|id)\s*#?\d+|"
     r"\b\d{4}-\d\d-\d\d\b|\b[\w.-]+\.(?:csv|txt|py|pdf)\b|"
-    r"\b(?!rp|idr|usd)[a-z]\w*?\d+(?:\.\d+)+(?:-\w+)?|^[ \t]*\d+[.)][ \t]+", re.I | re.M)
+    r"\b(?!rp|idr|usd)[a-z][a-z_]*\d+(?:\.\d+)+(?:-\w+)?|^[ \t]*\d+[.)][ \t]+", re.I | re.M)
 _NUMBER = re.compile(
     r"(?<![\w.])(?P<open>\()?(?:(?P<currency>Rp|IDR|USD|\$)[ \t]*)?"
     r"(?P<number>[+−-]?(?:\d+(?:[.,]\d+)*|\.\d+)(?:e[+−-]?\d+)?)"
@@ -83,6 +83,49 @@ def mentions(prefix, candidates):
     return [x for x in candidates if x and re.search(r"(?<!\w)" + re.escape(x) + r"(?!\w)", prefix, re.I)]
 
 
+def change(text, rows):
+    """A stated direction supplies the baseline. Never infer chronology from row order."""
+    m = re.fullmatch(r"(?:from|dari) (.+?) (?:to|ke) (.+?)[,:]? (increase|decrease|naik|turun|difference|selisih)"
+                     r"(?: by)? (.+)", text.strip(" ."), re.I)
+    if not m:
+        return None
+    left, right, direction, amount = m.groups()
+    pair = [[r for r in rows if entity(r).casefold() == key.casefold()] for key in (left, right)]
+    if any(len(items) != 1 for items in pair):
+        return Issue("ambiguous", "missing or conflicting baseline", "change")
+    (a,), (b,) = pair
+    if (a.metric, a.unit, a.currency, a.scale, a.operation) != (b.metric, b.unit, b.currency, b.scale, b.operation):
+        return Issue("ambiguous", "incompatible measurements", "change")
+    with localcontext(prec=960):
+        start = Decimal(a.value)
+        delta = Decimal(b.value) - start
+        direction = direction.casefold()
+        if direction in ("decrease", "turun"):
+            delta = -delta
+        elif direction in ("difference", "selisih"):
+            delta = abs(delta)
+        if delta < 0 or (not delta and direction not in ("difference", "selisih")):
+            return Issue("contradicted", "comparison direction", direction)
+        unit = a.unit
+        if amount.endswith("%"):
+            if start <= 0:
+                return Issue("unsupported", "nonpositive baseline", "change")
+            delta, unit = delta / start, "ratio"
+        elif amount.lower().endswith(("percentage points", "poin persentase")):
+            if unit not in ("percent", "ratio"):
+                return Issue("unsupported", "rate required", "change")
+            delta, unit = delta * (100 if unit == "ratio" else 1), "pp"
+        number = _NUMBER.fullmatch(amount)
+        if number:
+            try:
+                shown = decimal(number["number"], None)
+            except (ArithmeticError, ValueError):
+                return Issue("ambiguous", "number format", "change")
+            if matches(Evidence(str(delta), unit=unit), shown, None, (number["unit"] or "").lower(), ""):
+                return False
+        return Issue("contradicted", "change amount", "change")
+
+
 def relation(text, rows):
     """Only explicit binary comparisons and extrema over one comparable series."""
     match = re.fullmatch(r"(.+?)\s+(?:is )?(higher than|lower than|equal to|lebih tinggi dari|"
@@ -112,7 +155,9 @@ def relation(text, rows):
 
 
 def assess(text, rows, operands, stated, *, stale=False):
-    comparison = relation(text, rows)
+    comparison = change(text, rows)
+    if comparison is None:
+        comparison = relation(text, rows)
     if comparison is not None:
         return Assessment((comparison,) if comparison else (), 1)
     text = _SKIP.sub(" ", text)
@@ -191,3 +236,33 @@ def matches(row: Evidence, shown: Decimal, currency, unit, prefix):
     elif unit and row.unit and row.unit != unit:
         return False
     return shows(shown, value)
+
+
+def restore_groups(prompt, draft, rows):
+    """Rebuild a complete simple grouped sum only. Never edit free prose."""
+    if not rows or not re.search(r"\b(total|sum|jumlah)\b", prompt, re.I):
+        return None
+    first = rows[0]
+    if len(first.group) != 1 or first.operation != "SUM" or not first.sources:
+        return None
+    key = first.group[0][0]
+    view = f"SELECT {key}, SUM({first.metric}) FROM data GROUP BY {key}"
+    if (first.view != view or first.metric not in prompt.casefold() or key not in prompt.casefold()
+            or first.sources[0][0] not in prompt):
+        return None
+    amounts = {}
+    for row in rows:
+        name = entity(row)
+        if (row.view != view or row.sources != first.sources or not re.fullmatch(r"[^\W\d_]{1,40}", name)
+                or name.casefold() in amounts):
+            return None
+        amounts[name.casefold()] = (name, row.value)
+    pairs = re.split(r",\s+|\n", draft.strip().removesuffix("."))
+    order = []
+    for pair in pairs:
+        match = re.fullmatch(r"([^\W\d_]+):? +[+-]?\d+(?:[.,]\d+)?", pair)
+        if not match or match[1].casefold() not in amounts:
+            return None
+        order.append(match[1].casefold())
+    if len(order) == len(amounts) and set(order) == amounts.keys():
+        return "\n".join(" ".join(amounts[k]) for k in order)
