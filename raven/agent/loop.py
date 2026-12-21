@@ -24,7 +24,7 @@ from .exact import exact_answer
 from .read_validation import _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
-                       ToolResult, bound_tool_output)
+                       ToolResult, bound_tool_output, strict_parse_arguments)
 from .harness import StagnationTracker, compact_turn_messages
 from .tools import AgentSession
 from .workspace import WorkspaceError
@@ -240,11 +240,25 @@ def run_agent_turn(
 
         missing = None
         restored = None
-        if outcome.tool_calls and turn.force_final and allow_tools:
+        if request:
+            # Only open-ended summaries need generation within a bound file contract.
+            if (allow_tools and not turn.force_final and not outcome.tool_calls and outcome.finish == "stop"
+                    and turn.dependency and not prompted_to_repair and iteration + 1 < MAX_ITERATIONS
+                    and len(turn.effects) < MAX_TOOL_CALLS and time.monotonic() < budget.deadline):
+                prompted_to_repair = True
+                turn.instruct(f"No file was created. Use the existing read to write only the requested "
+                              f"summary to {request.destination} with write_file. Do not repeat the read.")
+                continue
+            if turn.summary_step(request, outcome, allow_tools):
+                continue
+            status, _, incomplete = turn.verification_status()
+            text = ("Tersimpan di " if request.indonesian else "Saved to ") + request.destination + "."
+            finish, buffer_final = "stop", True
+        elif outcome.tool_calls and turn.force_final and allow_tools:
             # Asked to report, it proposed another action. Ask once more without tools (re-prefill).
             turn.final_tools = False
             continue
-        if outcome.tool_calls:
+        elif outcome.tool_calls:
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
             continuing = turn.handle_call(outcome, payload["max_tokens"], on_status)
@@ -307,7 +321,7 @@ def run_agent_turn(
             text, finish = restored or outcome.text, outcome.finish
 
         status, check_outcome = turn.final_evidence(status, incomplete)
-        if check_outcome == "incomplete" and (not outcome.tool_calls or text is None):
+        if check_outcome == "incomplete" and (request or not outcome.tool_calls or text is None):
             if turn.pending_reads:
                 text = ("I couldn't read " + ", ".join(sorted(turn.pending_reads)) + "." + turn.alternatives()
                         if turn.unresolved else "I couldn't complete the requested file read.")
@@ -466,6 +480,41 @@ class _ToolTurn:
         self.trace: list[Step] = []
         self.not_run: dict[tuple, str] = {}   # calls proposed alongside another, not yet proposed again
         self.last_arguments = ""
+
+    def summary_step(self, request, outcome, allow_tools):
+        """Admit only one full read followed by a create. Never execute a second mutation."""
+        if (not allow_tools or self.force_final or self.unresolved or outcome.finish == "length"
+                or len(outcome.tool_calls) != 1 or outcome.dropped or len(self.effects) >= MAX_TOOL_CALLS
+                or time.monotonic() >= self.budget.deadline):
+            return False
+        call = outcome.tool_calls[0]
+        reading = not self.effects
+        expected = request.source if reading else request.destination
+        if call.name != ("read_file" if reading else "write_file"):
+            return False
+        try:
+            args = strict_parse_arguments(call.arguments)
+        except (ValueError, RecursionError):
+            return False
+        if reading:
+            if set(args) != {"path"} or not isinstance(args["path"], str):
+                return False
+            # The explicit source is the only read in this contract, even if the model guessed another.
+            call = replace(call, arguments=json.dumps({"path": expected}))
+        elif (not self.dependency or args.get("overwrite") or not str(args.get("content", "")).strip()
+              or _proposed_path(call.arguments, str(self.agent.workspace.root)) != expected):
+            return False
+        self.emit("tool_start", call.name)
+        self.execute(call, exact_path=True)
+        result = self.last_result
+        if not reading and (not result.ok or not result.source_changed or result.target_path != expected):
+            self.required_writes.add(expected)
+        if reading and result.ok and not result.truncated and result.target_path == expected:
+            stamp = self.agent.workspace.last_fingerprint(expected)
+            if stamp is not None:
+                self.dependency = expected, stamp
+                return True
+        return False
 
     def complete_request(self, request, on_text):
         """Use the same dispatch, deadline, ledger and project verification as model proposals."""

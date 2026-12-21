@@ -127,3 +127,62 @@ class Semantics(TestCase):
                   "What is the relative decrease from 5 to 9?", "Copy exactly",
                   "Box B weighs 1 kg. Box Q weighs 1 kg. Give the ID of the lighter box."):
             self.assertIsNone(exact_answer(q), q)
+
+
+class Recovery(TestCase):
+    def test_missing_summary(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from threading import Event
+        from raven.agent import AuthorizationDecision, build_agent_session
+        from raven.engine.stream import ToolCall, _StreamOutcome
+        import json
+
+        def call(name, **kwargs):
+            return _StreamOutcome("", "tool_calls", tool_calls=(ToolCall("id", name, json.dumps(kwargs)),))
+
+        read = call("read_file", path="drafts.txt")
+        write = call("write_file", path="short.txt", content="Rain")
+        draft = _StreamOutcome("Saved!", "stop")
+        for case in ("missing", "duplicate", "repeat", "wrong", "cancel", "stale", "denied", "truncated", "complete"):
+            with self.subTest(case=case), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                src, dest = root/"draft.txt", root/"short.txt"
+                src.write_text("Rain is expected.")
+                agent = build_agent_session(root)
+                cancel = Event()
+                chunks = []
+
+                def authorize(req):
+                    self.assertEqual(req.arguments["path"], "short.txt")
+                    if case == "stale":
+                        src.write_text("Sun.")
+                    if case == "cancel":
+                        cancel.set()
+                    return AuthorizationDecision(case != "denied")
+
+                retry = {"repeat": draft, "duplicate": read, "wrong": call("delete_file", path="draft.txt"),
+                         "truncated": _StreamOutcome("", "length", tool_calls=write.tool_calls)}.get(case, write)
+                outputs = [read, write] if case == "complete" else [read, draft, retry]
+                with patch("raven.agent.loop._stream_completion", side_effect=outputs) as stream:
+                    try:
+                        reply = run_agent_turn(1, "local", "Read draft.txt and save a summary to short.txt.",
+                                               agent=agent, on_text=chunks.append, on_authorize=authorize,
+                                               cancel_event=cancel)
+                    except KeyboardInterrupt:
+                        if case != "cancel":
+                            raise
+                        self.assertFalse(dest.exists())
+                        continue
+                self.assertNotEqual(case, "cancel")
+                self.assertEqual(stream.call_count, len(outputs))
+                self.assertEqual(chunks, [reply.text])
+                self.assertNotIn("Saved!", chunks)
+                self.assertEqual(reply.effects[0].target_path, "draft.txt")
+                self.assertEqual(sum(e.tool_name == "read_file" for e in reply.effects), 1)
+                if case in ("missing", "complete"):
+                    self.assertEqual(dest.read_text(), "Rain")
+                    self.assertEqual(len(reply.effects), 2)
+                else:
+                    self.assertFalse(dest.exists())
+                    self.assertEqual(reply.check_outcome, "incomplete")

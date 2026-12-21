@@ -1,0 +1,4 @@
+multi	en	Read dispatch.txt and save a short summary to update.txt.	manual	update.txt
+multi	id	Baca jadwal.txt lalu simpan ringkasan ke info.txt.	manual	info.txt
+multi	en	Open memo.txt and write a brief summary in status.txt.	manual	status.txt
+multi	id	Baca peta.txt dan tulis ringkasan singkat ke rute.txt.	manual	rute.txt
