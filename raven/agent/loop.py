@@ -219,6 +219,15 @@ def run_agent_turn(
     request = None
     if not evidence and not (context and context.system_instructions):
         request = contracts.recognize(prompt, str(agent.workspace.root))
+        if route.reason == "mutation" and agent.registry.confirm_reads:
+            request = (request or contracts.literal_create(prompt)
+                       or contracts.copy_previous(prompt, agent.last_value, context))
+        if route.reason == "execution" and route.names and "run_command" in route.names:
+            if command := execution.acknowledged_command(prompt):
+                emit("route_selected", "router", route="contract", reason="explicit_command")
+                turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
+                                 recovery_current, stop_on_denial=True)
+                return turn.run_command(command[0], on_text, max_tokens, acknowledgement=command[1])
         if request and request.outputs and route.names is not None and "write_file" not in route.names:
             request = None
     emit("route_selected", "router", route="contract" if request and not request.summary else "agent",
@@ -260,7 +269,8 @@ def run_agent_turn(
             return turn.save_output(save[1], previous, on_text)
         if (previous.script and previous.script == artifact and execution.REPEAT.fullmatch(prompt.strip())
                 and execution.simple_command(previous.command)):
-            return turn.rerun(previous, on_text, max_tokens)
+            emit("execution_retrieved", "evidence", key=previous.key, source_turn=previous.turn, freshness="command_only")
+            return turn.run_command(previous.command, on_text, max_tokens)
     obs.objectives(turn, "objectives")
     output_tokens = 0
     decode_tps = None
@@ -672,17 +682,19 @@ class _ToolTurn:
                 return True
         return False
 
-    def rerun(self, previous, on_text, limit):
+    def run_command(self, command, on_text, limit, *, acknowledgement=""):
         """A new explicit request needs its own command approval even after a success."""
         check_current(self.budget.cancel_event, self.current)
         self.agent.last_run = None
-        emit("execution_retrieved", "evidence", key=previous.key, source_turn=previous.turn, freshness="command_only")
         self.emit("tool_start", "run_command")
-        self.execute(ToolCall("repeat", "run_command", json.dumps({"command": previous.command})))
+        self.execute(ToolCall("command", "run_command", json.dumps({"command": command})))
         obs.objectives(self, "completion_checked")
         status, verdict = self.final_evidence("", False)
         item = self.last_result.execution
         text = item.render(limit=limit) if item else "No completed execution."
+        if (acknowledgement and item and self.last_result.ok and item.exit == 0 and not verdict
+                and not item.clipped and not item.nonfinite and item.functional == "NOT_TESTED"):
+            text = acknowledgement
         if item and item.functional == "UNVERIFIED" and not verdict:
             verdict = "unverified"
         if on_text:
@@ -734,6 +746,7 @@ class _ToolTurn:
 
         self.agent.last_run = None
         text = contracts.execute(request, call)
+        exact_read = bool(text and not request.destination and not request.view)
         status, _, incomplete = self.verification_status()
         check_current(self.budget.cancel_event, self.current)
         if not text or incomplete:
@@ -770,7 +783,8 @@ class _ToolTurn:
         if on_text:
             on_text(text)
         return Reply(text, "stop", tool_steps=len(self.effects), effects=tuple(self.effects),
-                     verification_status=status, check_outcome=outcome, observations=tuple(self.observations))
+                     verification_status=status, check_outcome=outcome, observations=tuple(self.observations),
+                     exact_read=exact_read and not incomplete)
 
     def fit_step(self, fitted, *, first, last=False):
         """Reuse the admitted count once. Recount exactly after transcript or tool-policy changes."""

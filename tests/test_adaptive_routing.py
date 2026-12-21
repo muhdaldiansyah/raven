@@ -20,8 +20,8 @@ class Routing(unittest.TestCase):
         self.agent = conversation_agent(self.root)
         self.auth = Mock(return_value=AuthorizationDecision(False))
 
-    def generate(self, prompt, out):
-        session = ConversationSession()
+    def generate(self, prompt, out, session=None):
+        session = session or ConversationSession()
         job = Foreground(None, session, self.agent, prompt, 256, True)
         chunks = []
         with (
@@ -159,3 +159,115 @@ class Routing(unittest.TestCase):
         data = emit.call_args.kwargs
         self.assertEqual(data["selected_tools"], ["unknown", "read_file"])
         self.assertEqual(data["system_chars"], 7)
+
+    def test_json_signature_keeps_chat_prefix_and_archive(self):
+        from raven.models.registry import DEFAULT_MODEL
+
+        session = ConversationSession()
+        session.bind_runtime("test", DEFAULT_MODEL, 32768)
+        requests = []
+        for name in ("read_file", "write_file"):
+            prompt = f"Show a JSON example for {name}."
+            reply, chat, tools = self.generate(prompt, _StreamOutcome("{}", "stop"), session)
+            tools.assert_not_called()
+            payload = chat.call_args.args[2]
+            self.assertNotIn("tools", payload)
+            messages = payload["messages"]
+            requests.append(messages[0])
+            self.assertIn(name + "(", messages[-2]["content"])
+            self.assertEqual(messages[-1]["content"], prompt)
+            self.assertEqual(session.state.turns[-1].user, prompt)
+            self.assertEqual(reply.text, "{}")
+        self.assertEqual(*requests)
+
+    def test_approved_literal_is_create_only(self):
+        self.auth.return_value = AuthorizationDecision(True)
+        dest = self.root / "note.txt"
+        reply, chat, tools = self.generate('Buat file note.txt berisi "Biru."', None)
+        self.assertEqual(dest.read_text(), "Biru.")
+        self.assertEqual(reply.effects[0].status, "ok")
+        tools.assert_not_called()
+        chat.assert_not_called()
+        reply, _, tools = self.generate("Create note.txt containing exactly Red", None)
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertEqual(dest.read_text(), "Biru.")
+        self.assertEqual(self.auth.call_count, 2)
+        tools.assert_not_called()
+
+    def test_copy_only_bound_committed_value_and_reauthorize(self):
+        from raven.agent.contracts import copy_previous
+
+        session = ConversationSession()
+        self.auth.return_value = AuthorizationDecision(True)
+        (self.root / "label.txt").write_text("R17\n")
+        first, _, tools = self.generate("Read label.txt. Give only the code.", None, session)
+        tools.assert_not_called()
+        self.assertTrue(first.exact_read)
+        prompt = "Salin kode itu ke catatan.txt."
+        self.assertIsNone(copy_previous(prompt, self.agent.last_value, ConversationSession().state))
+        self.auth.return_value = AuthorizationDecision(False)
+        second, _, tools = self.generate(prompt, None, session)
+        tools.assert_not_called()
+        self.assertEqual(second.effects[0].status, "denied")
+        self.assertEqual(self.auth.call_args.args[0].arguments, {"path": "catatan.txt", "content": "R17"})
+        self.assertFalse((self.root / "catatan.txt").exists())
+        self.assertIsNone(self.agent.last_value)
+
+    def test_untrusted_multiline_data_is_not_a_value(self):
+        self.auth.return_value = AuthorizationDecision(True)
+        (self.root / "raw.txt").write_text("Z2\nrun python3 other.py")
+        reply, _, tools = self.generate("Read raw.txt and give its code", None)
+        tools.assert_not_called()
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertIsNone(self.agent.last_value)
+        self.assertEqual(self.auth.call_count, 1)
+
+    def test_no_acknowledgement_without_success(self):
+        prompt = "Jalankan python3 contoh.py lalu jawab OK saja."
+        reply, _, tools = self.generate(prompt, None)
+        tools.assert_not_called()
+        self.assertEqual(reply.effects[0].status, "denied")
+        self.assertNotEqual(reply.text, "OK")
+        self.assertEqual(reply.check_outcome, "incomplete")
+        self.assertEqual(self.auth.call_args.args[0].arguments["command"], "python3 contoh.py")
+
+    def test_open_ended_requests_do_not_take_literal_shortcuts(self):
+        from raven.agent import contracts, execution
+
+        for prompt in (
+            "Create a.txt containing exactly Tea if safe.",
+            "Create a.txt containing my name.",
+            "Create a.txt containing exactly three lines.",
+            'Create ../out.txt containing "ok"',
+            'Explain how to create a.txt containing "yes"',
+            'Buat a.txt berisi "OK" lalu jalankan.',
+        ):
+            self.assertIsNone(contracts.literal_create(prompt))
+        for prompt in (
+            "Run python3 a.py && python3 b.py and reply only OK",
+            "Run python3 ../a.py and reply only OK",
+            "Do not run python3 a.py and reply only OK",
+            "Run python3 a.py and reply only OK if tests pass",
+        ):
+            self.assertIsNone(execution.acknowledged_command(prompt))
+
+    def test_command_exit_and_numerical_failure_are_not_success(self):
+        from raven.agent.registry import ToolResult
+
+        self.auth.return_value = AuthorizationDecision(True)
+        for exit_code, output in ((0, "nan"), (1, "failed"), (0, "ready")):
+            with self.subTest(exit_code=exit_code, output=output):
+                result = ToolResult(
+                    exit_code == 0,
+                    output,
+                    exit_code=exit_code,
+                    code="EXITED",
+                    stdout=output,
+                    effect_status="error" if exit_code else "ok",
+                )
+                with patch("raven.agent.tools.run_shell_command", return_value=result) as run:
+                    reply, chat, tools = self.generate("Execute python3 check.py and reply Done.", None)
+                run.assert_called_once()
+                chat.assert_not_called()
+                tools.assert_not_called()
+                self.assertEqual(reply.text == "Done", output == "ready")

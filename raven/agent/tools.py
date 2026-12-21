@@ -35,6 +35,7 @@ class AgentSession:
         self._issued = 0
         # RAM only: the last verified read-only run, and the recipes the person saved from such runs.
         self.last_run = None
+        self.last_value = None  # one committed, exact, read-only answer and its turn
         self.recipes = {}
 
     def remember(self, result: Evidence) -> str:
@@ -67,6 +68,7 @@ class AgentSession:
         self.results.clear()
         self._issued = 0
         self.last_run = None
+        self.last_value = None
 
 
 def conversation_agent(root: Path | str) -> AgentSession:

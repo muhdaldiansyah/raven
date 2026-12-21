@@ -7,10 +7,12 @@ from .read_validation import _NAME, read_target
 
 _PATH = r'(?:"[\w ./-]+"|[\w./-]+)'
 _FIELD = r"[a-z_][a-z_0-9]{0,47}"
-_READ = re.compile(rf"(?:read|open|baca) (?P<src>{_PATH}) (?:"
-                   r"and (?:return|give) (?:(?:just|only) )?(?:its |the )?code(?: only)?|"
-                   r"dan (?:jawab|berikan) kodenya saja|"
-                   rf"and copy (?:its |the )?code(?: alone)? (?:into|to) (?P<dst>{_PATH}))", re.I)
+_READ = re.compile(
+    rf"(?:read|open|baca|buka) (?P<src>{_PATH})(?:"
+    r"(?:,? (?:and|then|dan|lalu)|[.]) (?:return|give|report|reply|jawab|berikan|tampilkan) "
+    r"(?:(?:just|only|hanya) )?(?:dengan )?(?:its |the )?(?:code|word|kode|kata)(?:nya)?"
+    r"(?: di dalamnya)?(?: only| saja)?(?:\. (?:do not modify anything|jangan ubah apa pun))?|"
+    rf" and copy (?:its |the )?code(?: alone)? (?:into|to) (?P<dst>{_PATH}))", re.I)
 _VALUE = rf"(?:(?:just |only )?(?:(?:the )?value of|nilai|field) )(?P<field>{_FIELD})(?: only| saja)?"
 _DEST = rf"(?:in|into|to|ke) (?P<dst>{_PATH})(?: (?:and|dan) (?P<second>{_PATH}))?"
 _TAG = re.compile(rf"(?:read|open|baca|buka) (?P<src>{_PATH})[,]? (?:and|then|dan|lalu) "
@@ -51,6 +53,7 @@ class Request:
     field: str = ""
     second: str = ""
     summary: bool = False
+    literal: str = ""
 
     @property
     def outputs(self):
@@ -69,6 +72,45 @@ def compound_outputs(direct: str, root: str):
                                   r"(?:to|in|into|as|ke|di|sebagai)\s+)?", direct):
             if target := _NAME.match(direct, clause.end()):
                 yield str(read_target(target[0], root))
+
+
+_CREATE = re.compile(
+    r'(?:please |tolong )?(?:create|buat(?:kan)?) (?:file )?([\w-]+\.txt) '
+    r'(?:containing|with content|berisi) (?P<exact>exactly |persis )?'
+    r'(?:"([^"\r\n]{1,256})"|([\w-]+(?: [\w-]+){0,7}))\.?', re.I)
+_CONDITION = re.compile(
+    r"\b(?:if|unless|when|and|then|but|or|except|without|not|don't|no|only|from|previous|"
+    r"words?|lines?|characters?|bytes?|copies|digits?|jika|bila|kalau|dan|atau|lalu|kecuali|"
+    r"tanpa|jangan|tidak|hanya|dari|sebelumnya|kata|baris|karakter|salinan|angka)\b", re.I)
+
+
+_COPY = re.compile(
+    r"(?:(?:copy|save|write) (?:that|the previous) (?:code|word|value) (?:to|into)|"
+    r"(?:salin|simpan|tulis) (?:kode|kata|nilai) (?:itu|tadi) ke) ([\w-]+\.txt)\.?", re.I)
+
+
+def copy_previous(prompt, last, context):
+    """Only a committed single value can supply content. Never infer the destination."""
+    if last and context and context.turns and context.turns[-1] is last[0]:
+        match = _COPY.fullmatch(prompt.strip())
+        if match and re.fullmatch(r"[\w./+-]{1,128}", last[1]):
+            return Request("", match[1], literal=last[1],
+                           indonesian=bool(re.match(r"(?i)(salin|simpan|tulis) ", prompt.strip())))
+    return None
+
+
+def literal_create(prompt):
+    """New local text only. Quotes delimit punctuation. Never interpolate or overwrite."""
+    match = _CREATE.fullmatch(prompt.strip()) if len(prompt) <= 512 else None
+    if not match:
+        return None
+    path, exact, quoted, plain = match.groups()
+    if plain and (_CONDITION.search(plain) or not exact):
+        return None
+    if not (quoted or plain).strip():
+        return None
+    return Request("", path, literal=quoted or plain,
+                   indonesian=bool(re.match(r"(?i)(?:tolong |buat)", prompt.strip())))
 
 
 def recognize(prompt: str, root: str) -> Request | None:
@@ -155,6 +197,8 @@ def field_value(lines, field):
 
 def execute(request, call):
     """At most one source read, one calculation and two distinct creates. A failed dependency stops here."""
+    if request.literal:
+        return _save(request, call, request.literal)
     if request.view:
         result, keys = call("query_csv", path=request.source, view=request.view)
     else:
@@ -189,6 +233,10 @@ def execute(request, call):
         if not code:
             return None
         value = code[1]
+    return _save(request, call, value)
+
+
+def _save(request, call, value):
     if not request.destination:
         return value
     for path in request.outputs:

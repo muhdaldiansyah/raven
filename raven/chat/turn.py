@@ -81,6 +81,7 @@ class Reply:
     check_outcome: str = ""  # current verifier metadata, independent of model prose
     query_augmented: bool = False
     history_text: str | None = None
+    exact_read: bool = False
 
 
 def _attributed_prefix(state, tools) -> int:
