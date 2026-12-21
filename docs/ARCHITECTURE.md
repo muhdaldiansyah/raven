@@ -51,6 +51,10 @@ Keep new tool implementations separate from their schemas. Handlers receive vali
 
 ## A turn, step by step
 
+Before model generation, `agent/exact.py` can answer a complete arithmetic expression or explicit list, date or score selection in ordinary chat. It uses the existing decimal parser and calculator with no workspace access. Extra instructions, attached evidence or unsupported wording keep the normal path.
+
+For a small set of explicit file requests, `agent/contracts.py` binds the literal source and optional destination after fitting the turn. It requests a code read or grouped sum, or a read, optional calculation by evidence ID and one approved text creation. The existing dispatcher checks permissions and records each step. Approximate path lookup is disabled for these requests. Raven rechecks the source fingerprint before publishing and verifies the destination. A failed dependency ends this path as incomplete. General model turns still follow the sequence below. See the [matched V3 evaluation](research/verified-task-recovery-v3/README.md).
+
 1. **Fit.** `chat/turn.py` builds the request from the session instructions, any memory records you opened, recent exchanges, a summary when needed, and the exact current prompt, counted with the active model's tokenizer.
 2. **Generate.** One foreground generation streams to the terminal. On a tool-capable terminal session, the model may propose a tool call instead of, or before, answering.
 3. **Validate.** The registry checks the proposal's arguments and the workspace boundary. Reads are also checked against the request: explicit prohibitions, clear target mismatches, and instructions that came from untrusted data are rejected, and the model may revise a rejected read up to twice per turn.
