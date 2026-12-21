@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from raven.authorization import ActionClass, AuthorizationDecision, AuthorizationRequest, authorize_action
 from raven.chat.history import neutralize
 from .documents import FORMATS
-from .read_validation import PATH_MISMATCH, ReadDecision, assess_read, read_target
+from .read_validation import ReadDecision, assess_read, read_target
 
 if TYPE_CHECKING:
     from .workspace import ApplyChange, Workspace
@@ -451,10 +451,6 @@ def _read_stop(verdict: ReadDecision, reason="", path="", root="") -> tuple[Tool
         guidance = ("No file was read by this call. Recheck the user's instruction. "
                     "Correct the read_file proposal only if supported. Otherwise answer directly "
                     "or ask for clarification. Do not retry that target or switch tools.")
-        if reason == PATH_MISMATCH:
-            guidance = ("No file was read. Call read_file with the exact relative or absolute path "
-                        "from the user request. Copy the filename character for character. "
-                        "Do not list files or switch tools.")
     result = ToolResult(False, "", error=error, code=f"READ_{verdict.name}", guidance=guidance,
                         effect_status="rejected", summary=summary, target_path=target)
     return result, EffectRecord("read_file", ActionClass.READ_ONLY, summary, "rejected")

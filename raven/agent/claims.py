@@ -177,7 +177,8 @@ def assess(text: str, rows: list[Evidence], operands, stated, *, stale=False) ->
         except (ArithmeticError, ValueError):
             issues.append(Issue("ambiguous", "number format", raw[:64]))
             continue
-        if match["open"] and match["close"]:
+        # Accounting notation for standalone amounts. In prose a parenthesis can be an aside.
+        if match["open"] and match["close"] and (currency or not prefix or prefix.endswith(":")):
             shown = shown.copy_negate()
         if match["currency"] and match["suffix"] and _CURRENCY[match["suffix"].lower()] != currency:
             issues.append(Issue("ambiguous", "conflicting currencies", raw))
@@ -201,12 +202,12 @@ def assess(text: str, rows: list[Evidence], operands, stated, *, stale=False) ->
             pool = [r for r in pool if r.unit in ("ratio", "percent")]
         elif name:
             pool = [r for r in pool if r.unit != "percent"]
-        if name and not ops and any(r.operation for r in pool) and any(not r.operation for r in pool):
+        if name and not ops and any(r.operation for r in pool):
             # An aggregate supersedes the same raw group only when there is one aggregate.
             pool = [r for r in pool if r.operation]
         derived = (shown, unit == "%") in stated.get(name, ())
-        if derived and not currency and unit not in _SCALE and pool and len({(r.metric, r.sources, r.view, r.unit, r.scale, r.currency)
-                                                    for r in pool}) == 1:
+        if (derived and not currency and unit not in _SCALE and pool
+                and len({(r.metric, r.sources, r.view, r.unit, r.scale, r.currency) for r in pool}) == 1):
             checked += 1
             continue
         if name and len({(r.metric, r.operation, r.sources, Decimal(r.value), r.unit, r.currency, r.scale, r.view)
@@ -218,7 +219,7 @@ def assess(text: str, rows: list[Evidence], operands, stated, *, stale=False) ->
                 checked += 1
             elif not name and not currency and not metrics and unit not in _SCALE and derived:
                 checked += 1
-            elif not name and not unit and shown in operands:
+            elif not name and not unit and not currency and not metrics and shown in operands:
                 inputs.append(raw)
             else:
                 reason = "stale evidence" if stale else "entity or metric mismatch" if name else "unsupported value"

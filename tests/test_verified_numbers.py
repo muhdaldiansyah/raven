@@ -89,3 +89,10 @@ class VerifiedNumbers(unittest.TestCase):
         self.assertFalse(unsupported_numbers("A 5 (2 + 3), B 7", rows, (), None))
         self.assertTrue(unsupported_numbers("A 9 (2 + 7), B 7", rows, (), None))
         self.assertTrue(unsupported_numbers("2 / 3 = 66.67%, extra 66.67", rows, (), None))
+
+    def test_parenthesis_in_prose_and_equals(self):
+        rows = [Evidence("45", label="A"), Evidence("30", label="B")]
+        self.assertFalse(unsupported_numbers("A = 45", rows, (), None))
+        self.assertFalse(unsupported_numbers("A (45) was recorded.", rows, (), None))
+        self.assertTrue(unsupported_numbers("A = 30", rows, (), None))
+        self.assertTrue(unsupported_numbers("A and B 30", rows, (), None))
