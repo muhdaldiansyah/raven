@@ -219,6 +219,8 @@ def run_agent_turn(
     request = None
     if not evidence and not (context and context.system_instructions):
         request = contracts.recognize(prompt, str(agent.workspace.root))
+        if request and request.outputs and route.names is not None and "write_file" not in route.names:
+            request = None
     emit("route_selected", "router", route="contract" if request and not request.summary else "agent",
          reason="summary" if request and request.summary else "bound_operations" if request else route.reason)
     if request and not request.summary:

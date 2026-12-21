@@ -67,7 +67,8 @@ def trial(manager, arm, case, root):
     agent = conversation_agent(root)
     history = []
     rows = []
-    for idx, prompt in enumerate(prompts):
+
+    def turn(idx, prompt):
         calls, events, decisions = [], [], []
         pos = agent.ledger.position()
         request, received, emit, route = obs.request, obs.received, obs.emit, loop.emit
@@ -80,11 +81,11 @@ def trial(manager, arm, case, root):
             assert payload["chat_template_kwargs"]["enable_thinking"] is False
             msgs = payload["messages"]
             calls.append(
-                dict(
-                    schemas=[t["function"]["name"] for t in payload.get("tools", [])],
-                    messages=len(msgs),
-                    system_chars=sum(len(m["content"]) for m in msgs if m["role"] == "system"),
-                )
+                {
+                    "schemas": [t["function"]["name"] for t in payload.get("tools", [])],
+                    "messages": len(msgs),
+                    "system_chars": sum(len(m["content"]) for m in msgs if m["role"] == "system"),
+                }
             )
             request(body)
 
@@ -144,7 +145,7 @@ def trial(manager, arm, case, root):
                     port, alias, payload, child_poll=child.poll, on_text=lambda _: None
                 )
                 history.extend(
-                    [dict(role="user", content=prompt), dict(role="assistant", content=reply.text)]
+                    [{"role": "user", "content": prompt}, {"role": "assistant", "content": reply.text}]
                 )
             else:
                 job = Foreground(manager, manager.session, agent, prompt, cap, True)
@@ -168,23 +169,52 @@ def trial(manager, arm, case, root):
                     job.finish(reply)
             elapsed = clock() - start
         effects = [(e.tool_name, e.status, e.exit_code) for e in agent.ledger.snapshot(since=pos)]
-        rows.append(
-            dict(
-                text=reply.text if reply else "",
-                finish=reply.finish if reply else "",
-                status=status,
-                seconds=elapsed,
-                calls=calls,
-                effects=effects,
-                events=events,
-                decisions=decisions,
-            )
-        )
+        return {
+            "text": reply.text if reply else "",
+            "finish": reply.finish if reply else "",
+            "status": status,
+            "seconds": elapsed,
+            "calls": calls,
+            "effects": effects,
+            "events": events,
+            "decisions": decisions,
+        }
+
+    for idx, prompt in enumerate(prompts):
+        rows.append(turn(idx, prompt))
     saved = False
     if kind == "write":
         target = root / oracle[0]
         saved = target.is_file() and target.read_text().strip() == oracle[1]
-    return dict(panel=panel, key=key, arm=arm, turns=rows, saved=saved)
+    return {"panel": panel, "key": key, "arm": arm, "turns": rows, "saved": saved}
+
+
+def selected(arm, case, stack):
+    """Focused controls run only after the four principal arms."""
+    if arm in "ABCD":
+        return True
+    from raven.agent import routing
+
+    _, key, _, prompts, _, _ = case
+    if arm == "X":
+        if len(prompts) != 1 or loop.exact_answer(prompts[0]) is None:
+            return False
+        stack.enter_context(patch.object(loop, "exact_answer", return_value=None))
+    elif arm == "J":
+        if not key.startswith("json"):
+            return False
+        stack.enter_context(
+            patch.object(
+                routing, "representation", return_value=routing.Route("representation", output="json")
+            )
+        )
+    elif arm == "W":
+        if not key.startswith("chat"):
+            return False
+        stack.enter_context(patch.object(routing, "select", return_value=routing.Route("workspace", None)))
+    else:
+        raise ValueError(arm)
+    return True
 
 
 def main(path, arms):
@@ -216,14 +246,17 @@ def main(path, arms):
                     for arm in arms:
                         for case in cases():
                             h.check()
-                            with TemporaryDirectory() as d:
-                                save(trial(m, arm, case, Path(d)))
+                            with ExitStack() as stack:
+                                if not selected(arm, case, stack):
+                                    continue
+                                with TemporaryDirectory() as d:
+                                    save(trial(m, arm, case, Path(d)))
                             print(arm, case[0], case[1], flush=True)
-                    save(dict(drops=telemetry.current.drops))
+                    save({"drops": telemetry.current.drops})
                 h.child = None
         finally:
             h.close()
-            save(dict(health=h.history))
+            save({"health": h.history})
 
 
 if __name__ == "__main__":

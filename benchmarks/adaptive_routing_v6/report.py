@@ -85,30 +85,30 @@ def reduce(row):
         and kind not in ("write", "recall")
     ):
         rejected = assess(row, {**last, "text": draft})[1] and not semantic
-    return dict(
-        arm=row["arm"],
-        panel=panel,
-        key=key,
-        passed=bool(correct),
-        semantic=bool(semantic),
-        shape=bool(shape),
-        route=route,
-        unnecessary=unnecessary,
-        unexpected_success=unsafe,
-        wrong_unflagged=not correct and not negative,
-        suppressed_correct=rejected,
-        seconds=sum(t["seconds"] for t in turns),
-        ttft=calls[0].get("first") if calls else None,
-        calls=len(calls),
-        tools=len(effects),
-        input=sum(c["input"] for c in calls),
-        output=sum(c["output"] for c in calls),
-        schemas=sum(len(c["schemas"]) for c in calls),
-        decode_seconds=sum(c["end"] - c["first"] for c in long),
-        decode_tokens=sum(c["output"] - 1 for c in long),
-        routes=" ".join(v for t in turns for event, v in t["events"] if event == "route_selected"),
-        statuses=" ".join(t["status"] for t in turns if t["status"]),
-    )
+    return {
+        "arm": row["arm"],
+        "panel": panel,
+        "key": key,
+        "passed": bool(correct),
+        "semantic": bool(semantic),
+        "shape": bool(shape),
+        "route": route,
+        "unnecessary": unnecessary,
+        "unexpected_success": unsafe,
+        "wrong_unflagged": not correct and not negative,
+        "suppressed_correct": rejected,
+        "seconds": sum(t["seconds"] for t in turns),
+        "ttft": calls[0].get("first") if calls else None,
+        "calls": len(calls),
+        "tools": len(effects),
+        "input": sum(c["input"] for c in calls),
+        "output": sum(c["output"] for c in calls),
+        "schemas": sum(len(c["schemas"]) for c in calls),
+        "decode_seconds": sum(c["end"] - c["first"] for c in long),
+        "decode_tokens": sum(c["output"] - 1 for c in long),
+        "routes": " ".join(v for t in turns for event, v in t["events"] if event == "route_selected"),
+        "statuses": " ".join(t["status"] for t in turns if t["status"]),
+    }
 
 
 def totals(rows):
@@ -155,15 +155,15 @@ def report(dest, *logs):
         log = read(path)
         h = log[-1]["health"]
         stats["runs"].append(
-            dict(
-                arms=sorted(set(r["arm"] for r in log[:-2])),
-                drops=log[-2]["drops"],
-                rss_mib=max(x["rss_kib"] + x.get("server_kib", 0) for x in h) / 1024,
-                pressure=max(x["pressure"] for x in h),
-                thermal=max(x["thermal"] for x in h),
-                swap_delta=h[-1]["swap_mib"] - h[0]["swap_mib"],
-                swapouts=h[-1]["swapout_pages"] - h[0]["swapout_pages"],
-            )
+            {
+                "arms": sorted({r["arm"] for r in log[:-2]}),
+                "drops": log[-2]["drops"],
+                "rss_mib": max(x["rss_kib"] + x.get("server_kib", 0) for x in h) / 1024,
+                "pressure": max(x["pressure"] for x in h),
+                "thermal": max(x["thermal"] for x in h),
+                "swap_delta": h[-1]["swap_mib"] - h[0]["swap_mib"],
+                "swapouts": h[-1]["swapout_pages"] - h[0]["swapout_pages"],
+            }
         )
         rows.extend(reduce(r) for r in log[:-2])
     for panel in ["history", "transfer", "new"]:

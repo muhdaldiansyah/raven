@@ -160,7 +160,8 @@ class Foreground:
             session = self.session
             tools = self.route.tools(self.agent)
             if (session.pending is not self.context
-                    or make_request(self.context, self.prompt, self.max_tokens, session.context_size, tools) != request):
+                    or make_request(self.context, self.prompt, self.max_tokens, session.context_size,
+                                    tools, self.route.note) != request):
                 raise RavenError("Compaction request changed before publication")
             session.discard(self.context)
             if not session.publish_compaction(checked.candidate, checked,
