@@ -3,6 +3,7 @@ from pathlib import Path
 
 from raven.chat.context_projection import ToolPrompt
 from .calculations import calculate, query_csv
+from raven import observations
 from .registry import ActionClass, EffectLedger, Evidence, ToolRegistry, ToolSpec, object_schema
 from .shell import MAX_SHELL_TIMEOUT, classify_command, run_shell_command
 from .workspace import MAX_LIST_ENTRIES, Workspace
@@ -39,6 +40,7 @@ class AgentSession:
         self._issued += 1
         key = f"E{self._issued}"
         self.results[key] = result
+        observations.evidence(key, result)
         if len(self.results) > MAX_RESULTS:
             del self.results[next(iter(self.results))]
         return key

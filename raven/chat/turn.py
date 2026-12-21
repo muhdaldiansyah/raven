@@ -5,6 +5,7 @@ from datetime import datetime
 import threading
 import time
 
+from raven.telemetry import emit, now
 from raven.errors import RavenError
 from raven.engine.context import _count_context_tokens
 from raven.engine.stream import _CHAT_SECONDS, _REQUEST_BYTES, _stream_completion
@@ -215,6 +216,7 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
                  recovery_current, on_notice, on_status,
                  compact=None, tools: ToolPrompt | None = None, evidence="", admit=None) -> PreparedTurn:
     """Fit once. Only changed inputs (compaction, evidence or tool steps) need new counts."""
+    began = now()
     capacity, cancel_event = budget.capacity, budget.cancel_event
     check_current(cancel_event, recovery_current)
     if context is not None:
@@ -252,6 +254,7 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
         # foreground budget even on a smaller, slower runtime.
         started = time.monotonic()
         fitted = compact(request, fitted)
+        emit("context_compacted", "context", since=began)
         budget.deadline += time.monotonic() - started
         if on_status is not None:
             on_status("Generating...")
@@ -303,6 +306,8 @@ def prepare_turn(budget: TurnBudget, alias, prompt, max_tokens, *, context, cach
         else:
             payload, tokens = candidate, count
         check_current(cancel_event, recovery_current)
+    emit("context_prepared", "context", since=began, tokens=tokens, capacity=capacity,
+         retained=fitted.retained, covered=fitted.covered_end, augmented=payload is not fitted.payload)
     return PreparedTurn(payload, tokens, fitted.retained, fitted.covered_end,
                         query_augmented=payload is not fitted.payload)
 

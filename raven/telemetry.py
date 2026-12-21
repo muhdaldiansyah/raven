@@ -29,8 +29,12 @@ def tool(name):
 
 def tag(value):
     """Opaque correlation only within this run. No persistent fingerprint of user content."""
-    if current and value:
-        return blake2s(str(value).encode("utf8", "replace"), key=current.key, digest_size=10).hexdigest()
+    tap = current
+    if tap and value:
+        try:
+            return blake2s(str(value).encode("utf8", "replace"), key=tap.key, digest_size=10).hexdigest()
+        except Exception:
+            tap.drops += 1
 
 
 def now():

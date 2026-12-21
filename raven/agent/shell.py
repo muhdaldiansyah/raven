@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+
+from raven import observations as obs
 import hashlib
 from pathlib import Path
 import re
@@ -252,6 +254,7 @@ def _capture(proc, out, err, timeout, cancel_event) -> bool:
                 pipe.close()
 
 
+@obs.shell
 def run_shell_command(
     workspace: Workspace,
     command: str,
@@ -305,6 +308,7 @@ def run_shell_command(
                           action_class=action_class, effect_status="error", summary=f"run {command}",
                           code="START_FAILED")
 
+    obs.process(command, workspace, None, None)
     timed_out = _capture(proc, out, err, timeout, cancel_event)
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt

@@ -2,6 +2,7 @@
 from functools import partial
 import threading
 
+from raven import observations
 from raven.agent import recipes
 from raven.agent import ActionClass, build_agent_session, conversation_agent, format_committed_reply, run_agent_turn
 from raven.chat.session import ConversationSession
@@ -171,6 +172,7 @@ class Foreground:
 
     def generate(self, port, alias, child, *, on_text, on_event, on_authorize, on_notice,
                  on_status=None, on_owner=lambda action: action(), timeout=None, context_size=None):
+        observations.runtime(self.manager)
         admit = None
         if self.manager and self.context and self.manager.preparing_checkpoint:
             # Kapitsa can count the actual prompt while its single slot is busy.
