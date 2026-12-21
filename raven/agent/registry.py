@@ -38,6 +38,14 @@ class Evidence:
     value: str
     sources: tuple[tuple[str, tuple], ...] = ()
     label: str = ""  # from validated parts only: never cell text
+    group: tuple[tuple[str, str], ...] = ()  # untrusted data, never place in instructions
+    metric: str = ""
+    operation: str = ""
+    unit: str = ""
+    currency: str = ""
+    scale: str = ""
+    parents: tuple[str, ...] = ()
+    view: str = ""
 
 
 @dataclass(frozen=True)
