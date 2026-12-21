@@ -19,7 +19,7 @@ from raven.engine.stream import ToolCall, _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from raven import observations as obs
 from raven.telemetry import emit
-from . import contracts
+from . import contracts, execution
 from .calculations import CALCULATION_STEPS, verify_answer
 from .claims import restore_groups
 from .exact import exact_answer
@@ -69,19 +69,12 @@ class AgentEvent:
 
 def format_committed_reply(reply: Reply) -> str:
     """Return assistant text for ConversationSession commit, recording actual workspace effects."""
-    effects = [
-        e for e in getattr(reply, "effects", ())
-        if getattr(e, "action_class", ActionClass.READ_ONLY) != ActionClass.READ_ONLY
-    ]
-    text = reply.text
+    text = getattr(reply, "history_text", None) or reply.text
     if reply.verification_status:
         text += f"\n\n{reply.verification_status}"
     if getattr(reply, "observations", ()):
         text += _OBSERVATIONS + json.dumps(reply.observations, ensure_ascii=False)
-    if not effects:
-        return text
-    summary = "; ".join(f"{e.summary} ({e.status})" for e in effects[:8])
-    return f"{text}\n\n[Workspace actions: {summary}]"
+    return text
 
 
 def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
@@ -157,15 +150,35 @@ def run_agent_turn(
             return Reply(direct, "stop")
     if agent is None:
         emit("route_selected", "router", route="chat", reason="no_agent")
-        return stream_chat(
+        protected = execution.protected(prompt)
+        chat = stream_chat(
             port, alias, prompt,
-            max_tokens=max_tokens, on_text=on_text, on_status=on_status,
+            max_tokens=max_tokens, on_text=None if protected else on_text, on_status=on_status,
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
             context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,
             compact=compact, evidence=evidence, admit=admit,
         )
 
+        if execution.unsupported(prompt, chat.text, ()):
+            emit("claim_rejected", "verifier", reason="missing_receipt")
+            chat = replace(chat, text="I cannot verify that action without an execution record.",
+                           check_outcome="incomplete")
+        if protected and on_text:
+            on_text(chat.text)
+        return chat
+
+    agent.ledger.begin_turn()
+    previous = agent.ledger.latest()
+    if previous and execution.RECALL.fullmatch(prompt.strip()) and not evidence and not (
+            context and context.system_instructions):
+        check_current(cancel_event, recovery_current)
+        text = execution.retrieve(agent, previous, max_tokens)
+        emit("route_selected", "router", route="direct", reason="historical_execution")
+        agent.last_run = None
+        if on_text:
+            on_text(text)
+        return Reply(text, "stop", history_text=f"Reported historical execution {previous.key}.")
     unknown = [key for key in dict.fromkeys(_RESULT_ID.findall(prompt)) if key not in agent.results]
     if unknown and _ARITHMETIC.search(prompt):
         # A result ID is Raven's own record: answer from it without the model.
@@ -195,7 +208,14 @@ def run_agent_turn(
         obs.objectives(turn, "objectives")
         return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
-    fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
+    note = _results_note(agent, prompt) + _tables_note(agent, prompt)
+    artifact = execution.subject(prompt, agent.ledger)
+    if artifact and re.fullmatch(r"[\w/-]+\.py", artifact):
+        note += f"\n[Previous or named artifact: {artifact}. Read the current file before editing.]"
+        if previous and previous.script == artifact and execution.DEBUG.match(prompt):
+            note += f" Prior exit {previous.exit}. Check current behavior before claiming success."
+            emit("execution_retrieved", "evidence", key=previous.key, source_turn=previous.turn, freshness="historical")
+    fitted = _append_note(budget, fitted, note)
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     if request:
@@ -218,7 +238,7 @@ def run_agent_turn(
         _, _, buffer_final = turn.verification_status()
         unread = turn.unread() if allow_tools and not prompted_to_read else set()
         not_run = dict(turn.not_run) if allow_tools and not prompted_not_run else {}
-        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids or unread
+        buffer_final = buffer_final or turn.protected or bool(turn.runs or turn.pending_reads or turn.unresolved or turn.result_ids or unread
                                             or turn.not_run or turn.required_writes)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
@@ -357,6 +377,21 @@ def run_agent_turn(
                 check_outcome = "unverified"
         if text is None:
             continue
+        history = None
+        if turn.runs:
+            item = list(turn.runs.values())[-1]
+            if check_outcome != "incomplete" and item.functional in ("FAILED", "UNVERIFIED"):
+                check_outcome = "incomplete" if item.functional == "FAILED" else "unverified"
+            if not turn.required_writes and not turn.pending_reads and not turn.not_run:
+                text = item.render(limit=max_tokens)
+                if turn.unresolved and not item.exit:
+                    text += "\nOther operations remain unresolved."
+                history = f"Execution {item.key}, exit {item.exit}, functional check {item.functional}."
+                emit("response_source", "response", status="execution", key=item.key)
+        elif not request and execution.unsupported(prompt, text, turn.effects):
+            emit("claim_rejected", "verifier", reason="missing_receipt")
+            text = "I cannot verify that action from the current tool records."
+            check_outcome = "incomplete"
         verified = check_outcome in ("", "passed") and not turn.unresolved and not turn.had_failures()
         agent.last_run = record(turn.trace, prompt) if verified else None
         # Raven's status is reported beside the answer by the terminal, never as model text.
@@ -368,7 +403,7 @@ def run_agent_turn(
             context_usage=(input_tokens, fitted.retained, fitted.covered_end) if context else None,
             output_reservation=min(fitted.payload["max_tokens"], payload["max_tokens"]) if context else None,
             tool_steps=len(turn.effects), effects=tuple(turn.effects), verification_status=status,
-            observations=tuple(turn.observations), check_outcome=check_outcome,
+            observations=tuple(turn.observations), check_outcome=check_outcome, history_text=history,
             query_augmented=fitted.query_augmented,
         )
     raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
@@ -447,6 +482,8 @@ class _ToolTurn:
         self.stop_on_denial = stop_on_denial or agent.registry.confirm_reads
         self.agent = agent
         self.prompt = prompt
+        self.protected = execution.protected(prompt)
+        self.runs = {}
         self.budget = budget
         self.messages = list(messages)
         self.on_event = on_event
@@ -838,6 +875,9 @@ class _ToolTurn:
                              "with the requested aggregates first, then calculate with its result IDs.")
         self.last_result = result
         self.effects.append(effect)
+        if result.execution:
+            self.runs.pop((call.name, call.arguments), None)
+            self.runs[(call.name, call.arguments)] = result.execution
         if result.ok and call.name in ("write_file", "edit_file"):
             self.required_writes.discard(effect.target_path)
         if effect.target_path:

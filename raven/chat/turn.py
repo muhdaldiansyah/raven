@@ -79,6 +79,7 @@ class Reply:
     observations: tuple[str, ...] = ()
     check_outcome: str = ""  # current verifier metadata, independent of model prose
     query_augmented: bool = False
+    history_text: str | None = None
 
 
 def _attributed_prefix(state, tools) -> int:

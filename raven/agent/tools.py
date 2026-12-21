@@ -5,7 +5,8 @@ from raven.chat.context_projection import ToolPrompt
 from .calculations import calculate, query_csv
 from raven import observations
 from .registry import ActionClass, EffectLedger, Evidence, ToolRegistry, ToolSpec, object_schema
-from .shell import MAX_SHELL_TIMEOUT, classify_command, run_shell_command
+from .shell import MAX_SHELL_TIMEOUT, classify_command, run_shell_command, sanitized_env
+from .execution import observe
 from .workspace import MAX_LIST_ENTRIES, Workspace
 
 
@@ -240,6 +241,7 @@ def register_shell_tools(registry: ToolRegistry, workspace: Workspace) -> None:
             timeout_seconds={"type": "integer", "minimum": 1, "maximum": MAX_SHELL_TIMEOUT},
         ),
         action_class=ActionClass.PROCESS_EXEC,
-        handler=lambda args, ctx: run_shell_command(workspace, **args, cancel_event=ctx.cancel_event),
+        handler=lambda args, ctx: observe(workspace, registry.confirm_reads, args, ctx,
+                                          run_shell_command, sanitized_env()),
         describe_action=_describe,
     ))
