@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 import re
 
-from .read_validation import read_target
+from .read_validation import _NAME, read_target
 
 _PATH = r'(?:"[\w ./-]+"|[\w./-]+)'
 _FIELD = r"[a-z_][a-z_0-9]{0,47}"
@@ -55,6 +55,20 @@ class Request:
     @property
     def outputs(self):
         return tuple(path for path in (self.destination, self.second) if path)
+
+
+def compound_outputs(direct: str, root: str):
+    # Reporting only. Never derive executable instructions from this broader pattern.
+    if (len(direct) <= 512
+            and re.match(r"(?i)^(?:please |tolong )?(?:read|baca|extract|ambil|calculate|hitung|"
+                         r"query|compare|bandingkan|summarize|ringkas)\b", direct)
+            and not re.search(r"(?i)\b(?:if|unless|jika|bila|kalau|maybe|optional\w*|boleh|could|"
+                              r"or|atau|explain|jelaskan|how|cara|example|contoh)\b", direct)):
+        for clause in re.finditer(r"(?i)\b(?:and|then|dan|lalu|kemudian)\s+(?:save|write|create|"
+                                  r"export|simpan|tulis|buat|salin)\s+(?:[^.!?;\n]{0,96}?\b"
+                                  r"(?:to|in|into|as|ke|di|sebagai)\s+)?", direct):
+            if target := _NAME.match(direct, clause.end()):
+                yield str(read_target(target[0], root))
 
 
 def recognize(prompt: str, root: str) -> Request | None:

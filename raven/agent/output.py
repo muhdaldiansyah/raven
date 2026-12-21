@@ -17,9 +17,14 @@ _END = re.compile(rf"[.?]\s*({_STYLE})\Z", re.I)
 _UNDEFINED = re.compile(r"(?:if (?:undefined|the denominator is zero)|jika (?:penyebut|pembagi) nol),? "
                         r"(?:reply|return|jawab) ([\w-]+(?: [\w-]+){0,2})[.] ", re.I)
 
+_OTHERWISE = re.compile(r"[?.] (?:return|reply) ([\w-]+) (?:if undefined|for undefined (?:growth|results?))"
+                        r"(?:, otherwise a percentage)?\Z", re.I)
+
 
 def literal(prompt: str) -> str | None:
     match = _COPY.fullmatch(prompt)
+    if match and re.fullmatch(r"""(?:copy|salin) ["'‘][^"'’]+["'’]""", prompt, re.I):
+        return None
     if match and match[4] and match[4].lower() in ("exactly", "persis", "version", "versi", "filename", "kode"):
         return None
     if match and (not match[4] or re.search(r"\b(?:exactly|persis|exact string|versi|version|"
@@ -54,11 +59,17 @@ class Output:
 
 def numeric_request(text: str) -> tuple[str, Output]:
     undefined = _UNDEFINED.match(text)
+    percentage = False
     if undefined:
         text = text[undefined.end():]
+    else:
+        undefined = _OTHERWISE.search(text)
+        if undefined:
+            percentage = undefined[0].lower().endswith("otherwise a percentage")
+            text = text[:undefined.start()]
     style = _PREFIX.match(text) or _END.search(text)
     if style:
         text = text[style.end():] if not style.start() else text[:style.start()]
     local = bool(re.search(r"\b(?:berapa|hitung|dari|harga|dikali|dibagi)\b", text, re.I))
-    return text.lower(), Output(re.sub(r"^(?:return (?:a )?|jawab )", "", style[1].lower()) if style else "",
-                                local, undefined[1] if undefined else "")
+    mode = re.sub(r"^(?:return (?:a )?|jawab )", "", style[1].lower()) if style else ""
+    return text.lower(), Output("percentage only" if percentage else mode, local, undefined[1] if undefined else "")

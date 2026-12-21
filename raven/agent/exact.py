@@ -18,8 +18,7 @@ _CHANGE = re.compile(
     rf"({_NUMBER})(%| {_UNIT})? (?:to|ke|menjadi) ({_NUMBER})(%| {_UNIT})?"
     r"(?:[.,?] (?:what is the )?(relative increase|relative decrease|berapa persen kenaikannya|"
     r"berapa persen penurunannya|berapa (?:kenaikan|penurunan) relatifnya|berapa poin persentase kenaikannya))?")
-_ZERO_BASE = re.compile(rf"what is the percentage (?:increase|growth) from (?:zero|0) to ({_NUMBER})[?] "
-                        r"return ([\w-]+) (?:if undefined|for undefined growth)(?:, otherwise a percentage)?", re.I)
+
 
 
 def _literal(raw):
@@ -28,6 +27,8 @@ def _literal(raw):
 
 def _formula(text):
     """Produce a calculator expression and display suffix, using only parsed input."""
+    text = re.sub(r"^(?:what is the )?percentage (?:increase|growth) from ", "relative increase from ", text)
+    text = text.replace("from zero to ", "from 0 to ")
     change = _CHANGE.fullmatch(text)
     if change:
         before, direction, start, mark, end, other, after = change.groups()
@@ -146,9 +147,6 @@ def exact_answer(prompt: str) -> str | None:
     try:
         if structured := _structured(text):
             return structured
-        if zero := _ZERO_BASE.fullmatch(text):
-            if decimal(zero[1], None) > 0:
-                return zero[2]
         text, output = numeric_request(text)
         parsed = _formula(text)
         if not parsed:

@@ -252,7 +252,9 @@ def run_agent_turn(
             if turn.summary_step(request, outcome, allow_tools):
                 continue
             status, _, incomplete = turn.verification_status()
-            text = ("Tersimpan di " if request.indonesian else "Saved to ") + request.destination + "."
+            text = None
+            if not turn.required_writes and not incomplete:
+                text = ("Tersimpan di " if request.indonesian else "Saved to ") + request.destination + "."
             finish, buffer_final = "stop", True
         elif outcome.tool_calls and turn.force_final and allow_tools:
             # Asked to report, it proposed another action. Ask once more without tools (re-prefill).
@@ -456,17 +458,8 @@ class _ToolTurn:
                 if not join:
                     break
                 pos = join.end()
-        # Reporting only. Never derive executable instructions from this broader pattern.
-        if (len(direct) <= 512 and not _BAN.search(direct)
-                and re.match(r"(?i)^(?:please |tolong )?(?:read|baca|extract|ambil|calculate|hitung|"
-                             r"query|compare|bandingkan|summarize|ringkas)\b", direct)
-                and not re.search(r"(?i)\b(?:if|unless|jika|bila|kalau|maybe|optional\w*|boleh|could|"
-                                  r"or|atau|explain|jelaskan|how|cara|example|contoh)\b", direct)):
-            for clause in re.finditer(r"(?i)\b(?:and|then|dan|lalu|kemudian)\s+(?:save|write|create|"
-                                      r"export|simpan|tulis|buat|salin)\s+(?:[^.!?;\n]{0,96}?\b"
-                                      r"(?:to|in|into|as|ke|di|sebagai)\s+)?", direct):
-                if target := _NAME.match(direct, clause.end()):
-                    self.required_writes.add(str(read_target(target[0], str(agent.workspace.root))))
+        if not _BAN.search(direct):
+            self.required_writes.update(contracts.compound_outputs(direct, str(agent.workspace.root)))
         self.correcting_read = False
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
@@ -500,7 +493,7 @@ class _ToolTurn:
             if set(args) != {"path"} or not isinstance(args["path"], str):
                 return False
             # The explicit source is the only read in this contract, even if the model guessed another.
-            call = replace(call, arguments=json.dumps({"path": expected}))
+            call = replace(call, arguments=json.dumps({"path": expected}), text="")
         elif (not self.dependency or args.get("overwrite") or not str(args.get("content", "")).strip()
               or _proposed_path(call.arguments, str(self.agent.workspace.root)) != expected):
             return False

@@ -186,3 +186,21 @@ class Recovery(TestCase):
                 else:
                     self.assertFalse(dest.exists())
                     self.assertEqual(reply.check_outcome, "incomplete")
+
+
+class Adversarial(TestCase):
+    def test_conditional_format(self):
+        self.assertEqual(exact_answer("What is the percentage growth from zero to 12? "
+                                      "Return N_A if undefined, otherwise a percentage."), "N_A")
+        self.assertEqual(exact_answer("Calculate 18 / 0. Return MISSING if undefined."), "MISSING")
+        self.assertIsNone(exact_answer("Calculate 4 + 5. Return NONE if undefined, otherwise a percentage."))
+        self.assertIsNone(exact_answer('Copy "doc.txt".'))
+
+    def test_report_only(self):
+        from raven.agent.contracts import compound_outputs
+        for prompt in ("Read a.txt and save a copy to b.txt.", "Extract notes from a.txt then write b.txt.",
+                       "Hitung nilai dalam a.csv lalu simpan ke b.txt."):
+            self.assertEqual(list(compound_outputs(prompt, ".")), ["b.txt"])
+        for prompt in ("Explain how to read a.txt and save to b.txt.",
+                       "Read a.txt and optionally write b.txt.", "Read a.txt and write b.txt if necessary."):
+            self.assertEqual(list(compound_outputs(prompt, ".")), [])
