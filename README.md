@@ -35,6 +35,14 @@ python3 run.py
 - A fresh installation opens offline without a model. Enter **`/model`** to install one. Raven lists the llama.cpp runtime and the recommended Qwen3.5-4B model (about 3 GB), asks before downloading, and verifies the runtime and model downloads by size and SHA-256. On Apple Silicon with macOS 14 or later it also lists [Kapitsa](docs/USAGE.md#kapitsa), an optional faster runtime for that model (about 4.6 GB to download, 3.1 GB kept). To use your own model, put a trusted chat GGUF file in `models/`.
 - The **full-screen terminal UI** and the optional document and code-check packages come from `python3 run.py --setup`. Raven uses the Plain terminal when they are missing. Running `--setup` again offers any optional package that is still missing, for example after an interrupted install. Everything installs inside the Raven folder.
 
+## Optional tools
+
+Open a second terminal in Raven and run `python3 run.py monitor` on macOS or Linux.
+The observer needs only Python. It does not start a model. For recorded sessions,
+offline evaluation, independent MLX debugging and experimental tuning, see the
+[Unified Architecture V1 guide](docs/architecture/unified-v1/README.md).
+Use `python3 run.py -- monitor` to send a reserved command name as a prompt.
+
 ## Your first task
 
 The example above uses the included [`examples/sales.csv`](examples/sales.csv).
