@@ -204,3 +204,46 @@ class Adversarial(TestCase):
         for prompt in ("Explain how to read a.txt and save to b.txt.",
                        "Read a.txt and optionally write b.txt.", "Read a.txt and write b.txt if necessary."):
             self.assertEqual(list(compound_outputs(prompt, ".")), [])
+
+    def test_uncertain_create_never_repeated(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from raven.agent import AuthorizationDecision, build_agent_session
+        from raven.agent.registry import ToolResult
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"item.txt").write_text("value=001")
+            agent = build_agent_session(root)
+            uncertain = ToolResult(False, "", "unknown status", effect_status="uncertain")
+            with patch.object(agent.workspace, "write_file", return_value=uncertain) as create:
+                reply = run_agent_turn(1, "local", "Read item.txt and save the value of value to out.txt.",
+                                       agent=agent, on_authorize=lambda req: AuthorizationDecision(True))
+            create.assert_called_once()
+            self.assertEqual(reply.check_outcome, "incomplete")
+            self.assertEqual(reply.effects[-1].status, "uncertain")
+            self.assertNotIn("Saved", reply.text)
+
+    def test_cancel_second_create_preserves_first(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from threading import Event
+        from raven.agent import AuthorizationDecision, build_agent_session
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"item.txt").write_text("value=001")
+            agent = build_agent_session(root)
+            cancel = Event()
+
+            def approve(request):
+                if request.arguments["path"] == "second.txt":
+                    cancel.set()
+                return AuthorizationDecision(True)
+
+            with self.assertRaises(KeyboardInterrupt):
+                run_agent_turn(1, "local", "Read item.txt and save the value of value to first.txt and second.txt.",
+                               agent=agent, on_authorize=approve, cancel_event=cancel)
+            self.assertEqual((root/"first.txt").read_bytes(), b"001")
+            self.assertFalse((root/"second.txt").exists())
+            self.assertEqual([e.tool_name for e in agent.ledger.snapshot()], ["read_file", "write_file"])
