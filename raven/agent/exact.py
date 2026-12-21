@@ -25,10 +25,41 @@ def _literal(raw):
     return format(decimal(raw, None), "f")
 
 
+_RATE = r"(?:rises|increases|falls|decreases|drops|naik|turun)(?: by)? "
+_STEP = rf"{_RATE}{_NUMBER} ?%"
+_NEXT = r",? (?:then|and then|lalu|kemudian) "
+_SERIES = rf"{_STEP}(?:{_NEXT}{_STEP}){{0,2}}"
+_QUANTITY = r"(?:price|value|amount|balance|harga|nilai|saldo)"
+_FINAL = rf"(?:what is the|berapa) (?:final |ending )?(?P=subject)(?: akhir(?:nya)?)?"
+
+
+def _compound(text):
+    """Translate a closed chain of percentage changes into exact calculator input."""
+    match = re.fullmatch(
+        rf"(?:a |the )?(?P<subject>{_QUANTITY}) ({_SERIES})[.] (?:starting at|starting from|awalnya|mulai dari) "
+        rf"({_NUMBER}), {_FINAL}", text)
+    if match:
+        _, steps, start = match.groups()
+    else:
+        match = re.fullmatch(rf"(?:a |the )?(?P<subject>{_QUANTITY}) (?:of )?({_NUMBER}) ({_SERIES})(?:[.] {_FINAL})?", text)
+        if not match:
+            return None
+        _, start, steps = match.groups()
+    expression = _literal(start)
+    for step in re.split(_NEXT, steps):
+        direction = "-" if step.startswith(("falls", "drops", "decreases", "turun")) else "+"
+        rate = _literal(re.sub("^" + _RATE, "", step).rstrip(" %"))
+        expression += f"*(100{direction}{rate})/100"
+    return expression, ""
+
+
 def _formula(text):
     """Produce a calculator expression and display suffix, using only parsed input."""
     text = re.sub(r"^(?:what is the )?percentage (?:increase|growth) from ", "relative increase from ", text)
     text = text.replace("from zero to ", "from 0 to ")
+    text = text.replace("−", "-")
+    if "%" in text and (compound := _compound(text)):
+        return compound
     change = _CHANGE.fullmatch(text)
     if change:
         before, direction, start, mark, end, other, after = change.groups()

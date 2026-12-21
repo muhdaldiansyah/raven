@@ -134,7 +134,7 @@ class ConversationTests(unittest.TestCase):
              patch("raven.agent.loop._stream_completion", side_effect=[
                  call("read_file", path="log.txt"), call("read_file", path="large.txt"),
                  _StreamOutcome("A", "stop")]) as complete:
-            op = Foreground(None, history, self.agent, "initial", 128, True)
+            op = Foreground(None, history, self.agent, "Read log.txt and large.txt", 128, True)
             reply = op.generate(1, "local", Mock(poll=lambda: None), on_text=None, on_event=None,
                                 on_authorize=approve, on_notice=None)
             self.assertTrue(op.finish(reply))

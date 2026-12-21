@@ -381,6 +381,8 @@ The [CI workflow](../.github/workflows/regression.yml) specifies the full Ubuntu
 
 ## Research records
 
+- [Adaptive routing V6.0, matched local evaluation](research/adaptive-routing-v6/README.md)
+
 [Intelligence Attribution V1.1](research/intelligence-attribution-v1-1/README.md) separates Qwen, interactive prompting, tool routing and verification on paired historical and fresh tasks.
 
 [Model Evaluation V1](research/model-evaluation-v1/README.md) compares Qwen3.5-4B on MLX and Kapitsa with a file-backed Nemotron Cascade 3 experiment on the same M2.
