@@ -9,7 +9,7 @@ _SCALE = {"base": 1, "juta": 10**6, "million": 10**6, "miliar": 10**9, "billion"
 _CURRENCY = {"rp": "IDR", "idr": "IDR", "$": "USD", "usd": "USD"}
 _SKIP = re.compile(
     r"```[\s\S]*?```|`[^`\n]*`|“[^”]*”|\b(?:port|account|id)\s*#?\d+|"
-    r"\b\d{4}-\d\d-\d\d\b|\b[\w.-]+\.(?:csv|txt|py|pdf)\b|"
+    r"\b\d{4}-\d\d-\d\d\b|\b(?=[\w.-]*\d)[\w.-]+\.(?:csv|txt|py|pdf)\b|"
     r"\b(?!rp|idr|usd)[a-z][a-z_]*\d+(?:\.\d+)+(?:-\w+)?|^[ \t]*\d+[.)][ \t]+", re.I | re.M)
 _NUMBER = re.compile(
     r"(?<![\w.])(?P<open>\()?(?:(?P<currency>Rp|IDR|USD|\$)[ \t]*)?"
@@ -33,13 +33,13 @@ class Assessment:
     checked: int
 
     @property
-    def status(self):
+    def status(self) -> str:
         if self.issues:
             return self.issues[0].status
         return "verified" if self.checked else "not_applicable"
 
 
-def decimal(raw, currency):
+def decimal(raw: str, currency: str | None) -> Decimal:
     mantissa, sep, power = raw.lower().replace("−", "-").partition("e")
     if len(raw) > 460 or (sep and (len(power) > 4 or abs(int(power)) > 440)):
         raise ValueError
@@ -63,7 +63,7 @@ def decimal(raw, currency):
     return Decimal(mantissa + sep + power)
 
 
-def shows(shown, value, percent=False):
+def shows(shown: Decimal, value: Decimal, percent: bool = False) -> bool:
     if shown == value:
         return True
     places = max(0, -shown.as_tuple().exponent)
@@ -73,7 +73,7 @@ def shows(shown, value, percent=False):
         return value.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP) == shown
 
 
-def entity(item):
+def entity(item: Evidence) -> str:
     if item.group:
         return " ".join(v for _, v in item.group)
     return item.label if not item.metric and not re.search(r"\d|[+*/]", item.label) else ""
@@ -133,10 +133,14 @@ def relation(text, rows):
     if not match:
         return None
     left, op, right = match.groups()
+    if op == "=" and right and _NUMBER.fullmatch(right):
+        return None  # entity = amount, not two entities
     values = {entity(r).casefold(): Decimal(r.value) for r in rows}
     if left.casefold() not in values:
+        if right and right.casefold() in values and op != "=":
+            return Issue("unsupported", "missing comparison", op)
         return None
-    if (len(values) != len(rows) or "" in values or
+    if (len(values) < 2 or len(values) != len(rows) or "" in values or
             len({(r.metric, r.operation, r.currency, r.scale, r.unit, r.sources) for r in rows}) != 1):
         return Issue("ambiguous", "incompatible series", op)
     a = values[left.casefold()]
@@ -154,7 +158,7 @@ def relation(text, rows):
     return False if ok else Issue("contradicted", "comparison direction", op)
 
 
-def assess(text, rows, operands, stated, *, stale=False):
+def assess(text: str, rows: list[Evidence], operands, stated, *, stale=False) -> Assessment:
     comparison = change(text, rows)
     if comparison is None:
         comparison = relation(text, rows)
@@ -175,11 +179,20 @@ def assess(text, rows, operands, stated, *, stale=False):
             continue
         if match["open"] and match["close"]:
             shown = shown.copy_negate()
+        if match["currency"] and match["suffix"] and _CURRENCY[match["suffix"].lower()] != currency:
+            issues.append(Issue("ambiguous", "conflicting currencies", raw))
+            continue
         names = mentions(prefix, {entity(r).casefold() for r in rows})
         name = max(names, key=len, default="")
+        if name and any(n not in name for n in names):
+            issues.append(Issue("ambiguous", "multiple entities", raw))
+            continue
         pool = [r for r in rows if not name or entity(r).casefold() == name]
         metrics = mentions(prefix, {r.metric for r in rows} | {"sales", "expenses", "cost", "revenue"})
         ops = mentions(prefix, _OPS)
+        sources = mentions(prefix, {source for r in rows for source, _ in r.sources})
+        if sources:
+            pool = [r for r in pool if any(path in sources for path, _ in r.sources)]
         if metrics:
             pool = [r for r in pool if not r.metric or r.metric in metrics]
         if ops:
@@ -188,16 +201,22 @@ def assess(text, rows, operands, stated, *, stale=False):
             pool = [r for r in pool if r.unit in ("ratio", "percent")]
         elif name:
             pool = [r for r in pool if r.unit != "percent"]
-        if name and not ops and any(r.operation for r in pool):
+        if name and not ops and any(r.operation for r in pool) and any(not r.operation for r in pool):
+            # An aggregate supersedes the same raw group only when there is one aggregate.
             pool = [r for r in pool if r.operation]
-        if name and len({(r.metric, r.operation, r.sources, r.value, r.unit, r.currency, r.scale)
+        derived = (shown, unit == "%") in stated.get(name, ())
+        if derived and not currency and unit not in _SCALE and pool and len({(r.metric, r.sources, r.view, r.unit, r.scale, r.currency)
+                                                    for r in pool}) == 1:
+            checked += 1
+            continue
+        if name and len({(r.metric, r.operation, r.sources, Decimal(r.value), r.unit, r.currency, r.scale, r.view)
                          for r in pool}) > 1:
             issues.append(Issue("ambiguous", "conflicting measurements", raw))
             continue
         with localcontext(prec=960):
             if any(matches(r, shown, currency, unit, prefix) for r in pool):
                 checked += 1
-            elif not name and shown in stated:
+            elif not name and not currency and not metrics and unit not in _SCALE and derived:
                 checked += 1
             elif not name and not unit and shown in operands:
                 inputs.append(raw)
@@ -229,6 +248,8 @@ def matches(row: Evidence, shown: Decimal, currency, unit, prefix):
     if unit.startswith(("percentage point", "poin persentase")):
         return row.unit == "pp" and shows(shown, value)
     if unit in _SCALE:
+        if row.unit and row.unit not in ("currency", "amount"):
+            return False
         if row.scale:
             if row.scale not in _SCALE:
                 return False
@@ -238,7 +259,7 @@ def matches(row: Evidence, shown: Decimal, currency, unit, prefix):
     return shows(shown, value)
 
 
-def restore_groups(prompt, draft, rows):
+def restore_groups(prompt: str, draft: str, rows: list[Evidence]) -> str | None:
     """Rebuild a complete simple grouped sum only. Never edit free prose."""
     if not rows or not re.search(r"\b(total|sum|jumlah)\b", prompt, re.I):
         return None

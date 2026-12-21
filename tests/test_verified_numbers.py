@@ -83,3 +83,9 @@ class VerifiedNumbers(unittest.TestCase):
             report = check_python("a.py", code)
             self.assertEqual(report.syntax, "FAIL")
             self.assertIn(detail, report.findings[0].message)
+
+    def test_local_arithmetic_uses_only_the_named_group(self):
+        rows = [Evidence("2", label="A"), Evidence("3", label="A"), Evidence("7", label="B")]
+        self.assertFalse(unsupported_numbers("A 5 (2 + 3), B 7", rows, (), None))
+        self.assertTrue(unsupported_numbers("A 9 (2 + 7), B 7", rows, (), None))
+        self.assertTrue(unsupported_numbers("2 / 3 = 66.67%, extra 66.67", rows, (), None))

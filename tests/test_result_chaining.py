@@ -366,6 +366,16 @@ class ResultChainingTests(unittest.TestCase):
         self.assertEqual(reply.text, "Januari 150\nFebruari 200")
         self.assertEqual(self.agent.results["E1"].group, (("month", "Januari"),))
 
+    def test_replay_rejects_swapped_group_identity_even_with_equal_values(self):
+        from raven.agent import recipes
+        csv = self.root / "sales.csv"
+        csv.write_text("month,sales\nJan,150\nFeb,150\n")
+        query = call("query_csv", path="sales.csv", view="SELECT month, SUM(sales) FROM data GROUP BY month")
+        self.turn("Total sales per month in sales.csv", query, text="Jan 150, Feb 150")
+        csv.write_text("month,sales\nFeb,150\nJan,150\n")
+        self.assertIn("groups changed", recipes.save(self.agent, "monthly"))
+        self.assertEqual(self.agent.recipes, {})
+
     def test_ratio_in_indonesian(self):
         reply = self.turn("Divide 1 by 3", call("calculate", expression="1 / 3"), text="33,33%")
         self.assertEqual(reply.text, "33,33%")

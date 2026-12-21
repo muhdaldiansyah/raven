@@ -7,7 +7,7 @@ import re
 
 from raven.chat.table import MAX_BYTES, conversational_view, mentions, project, read_table
 from raven.errors import RavenError
-from .claims import assess, shows as _shows
+from .claims import assess, entity, shows as _shows
 from .registry import MAX_TOOL_OUTPUT_BYTES, Evidence, ToolResult
 from .workspace import Workspace, WorkspaceError
 
@@ -26,6 +26,8 @@ _CLAIM = re.compile(
 _MAX_EVIDENCE = 12  # values per result, the most calculate can combine
 CALCULATION_STEPS = ("Write one expression: result IDs for tool values, request numbers once each, "
                      "+ - * / and parentheses, e.g. E1 / (E1 + E2) * 100.")
+
+
 def verify_answer(text, results, consumed, workspace):
     """Recheck each distinct file version once per draft."""
     results = tuple(results)
@@ -34,14 +36,20 @@ def verify_answer(text, results, consumed, workspace):
     current = [item for item in results if all(fresh[s] for s in item.sources)]
     operands = {Decimal(n) for n in consumed}
     known = {Decimal(item.value) for item in current} | operands
-    return assess(text, current, operands, _stated_results(text, known), stale=len(current) != len(results))
+    stated = {"": _stated_results(text, known)}
+    if stated[""]:
+        # A calculation attributed to a group needs operands from that group.
+        for name in {entity(item).casefold() for item in current} - {""}:
+            local = {Decimal(item.value) for item in current if entity(item).casefold() == name}
+            stated[name] = _stated_results(text, local | operands)
+    return assess(text, current, operands, stated, stale=len(current) != len(results))
 
 
 def unsupported_numbers(text, results, consumed, workspace):
     return {issue.observed for issue in verify_answer(text, results, consumed, workspace).issues}
 
 
-def _stated_results(text: str, known: set[Decimal]) -> set[Decimal]:
+def _stated_results(text: str, known: set[Decimal]) -> set[tuple[Decimal, bool]]:
     """Check the arithmetic a reply states ("2700 / 6250 = 43.2%", "0.3 (0.1 + 0.2)") over verified numbers."""
     found = set()
     for match in _CLAIM.finditer(text):
@@ -50,15 +58,17 @@ def _stated_results(text: str, known: set[Decimal]) -> set[Decimal]:
         parts = re.split(r"\s*([-+*/×÷])\s*", expression.replace(" x ", " × "))
         try:
             operands = [Decimal(n) for n in parts[::2]]
-            if not all(n in known or n in found for n in operands):
+            if not all(n in known or (n, False) in found for n in operands):
                 continue
             with localcontext(prec=440):
                 value = _evaluate(operands, ["*" if o == "×" else "/" if o == "÷" else o for o in parts[1::2]], [])
         except (ArithmeticError, RavenError, ValueError):
             continue
         stated = Decimal(result)
-        if _shows(stated, value) or (percent and _shows(stated, value * 100)):
-            found.add(stated)
+        scaled = percent and not re.search(r"[*×]\s*100$", expression)
+        with localcontext(prec=960):
+            if _shows(stated, value * 100 if scaled else value, bool(percent)):
+                found.add((stated, bool(percent)))
     return found
 
 
@@ -144,6 +154,9 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
                          + ". Write the result ID you mean.")
     if re.fullmatch(_REFERENCE, expression) and expression in known:
         # Naming one result is reporting it, not an error.
+        for path, stamp in known[expression].sources:
+            if workspace is None or not _unchanged(workspace, path, stamp):
+                raise RavenError(f"{path} changed after it was measured. Query it again for a current value.")
         value = known[expression].value
         return ToolResult(True, value, summary=f"{expression} = {value}", references=(expression,))
     # Validate all operands together, at every depth of parentheses.
@@ -202,8 +215,8 @@ def calculate(args, cancel, question, evidence=None, workspace: Workspace | None
     if rounded:
         value = value.rstrip("0").rstrip(".") if "." in value else value
     compact = expression.replace(" ", "")
-    percent = compact.endswith("*100") and _PERCENT.search(question)
-    numerator = re.match(r"^[(]*(E[0-9]+)/", compact)
+    percent = "/" in compact and compact.endswith("*100") and _PERCENT.search(question)
+    numerator = re.fullmatch(r"(E[0-9]+)/(?:E[0-9]+|[(]E[0-9]+(?:[+]E[0-9]+)+[)])(?:[*]100)?", compact)
     group = known[numerator[1]].group if numerator else ()
     results.append(Evidence(value, sources, expression, group=group, parents=tuple(references),
                             unit="percent" if percent else "ratio" if numerator else ""))
@@ -296,6 +309,7 @@ def query_csv(workspace: Workspace, args, cancel, question):
         raise RavenError("Result too large. Ask for a smaller selection or aggregate")
     origin = ((source, Workspace._make_fingerprint(raw, metadata)),)
     row = len(answer.records) > 1
+
     def measurements():
         for i, record in enumerate(answer.records, 1):
             group = tuple((k, v) for k, v in record.items() if isinstance(v, str))

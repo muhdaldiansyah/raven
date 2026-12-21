@@ -412,9 +412,13 @@ class _ToolTurn:
         self.required_writes = set()
         creation = re.match(r"^(?:please |tolong )?(?:create|write|buat|buatkan) (?:file )?", direct, re.I)
         if creation and _NAME.match(direct, creation.end()) and not _BAN.search(direct):
-            targets = re.split(r" (?:with|containing|berisi|dengan) ", direct, maxsplit=1, flags=re.I)[0]
-            self.required_writes = {str(read_target(path, str(agent.workspace.root)))
-                                    for path in _NAME.findall(targets)}
+            pos = creation.end()
+            while target := _NAME.match(direct, pos):
+                self.required_writes.add(str(read_target(target[0], str(agent.workspace.root))))
+                join = re.compile(r"(?:,\s*| (?:and|dan) )", re.I).match(direct, target.end())
+                if not join:
+                    break
+                pos = join.end()
         self.correcting_read = False
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
@@ -598,7 +602,7 @@ class _ToolTurn:
                                  if alternatives and self.pending_reads
                                  else "I couldn't correct the file read. Please clarify the request.")
             return False
-        if (call.name in ("write_file", "edit_file") and not self.read_requests
+        if (call.name in ("write_file", "edit_file") and (not self.read_requests or self.pending_reads)
                 and re.match(r"(?i)^read [\w./-]+ and copy\b", self.prompt)):
             self.not_run[("copy", "")] = "copy without a confirmed source read"
             self.stop_message = "I couldn't confirm the source read. Copy skipped."
@@ -723,7 +727,9 @@ class _ToolTurn:
             if effect.action_class == ActionClass.READ_ONLY:
                 # A recipe replays what Raven executed: bound paths and result IDs, not retyped values.
                 self.trace.append(Step(call.name, result.arguments or call.arguments, tuple(keys),
-                                       tuple(item.value for item in result.evidence)))
+                                       tuple(item.value for item in result.evidence),
+                                       tuple(item.group for item in result.evidence) if any(
+                                           item.group for item in result.evidence) else ()))
             self.result_ids.update(keys)
             self.result_ids.update(result.references)
             self.emit("tool_done", f"[{call.name}] {effect.summary}" + (f" → {', '.join(keys)}" if keys else ""),

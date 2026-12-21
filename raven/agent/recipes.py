@@ -25,6 +25,7 @@ class Step:
     arguments: str
     keys: tuple[str, ...]      # result IDs this step produced in the recorded run
     values: tuple[str, ...]    # their exact values
+    groups: tuple[tuple, ...] = ()  # untrusted keys, never rendered as instructions
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,8 @@ def replay(agent, recipe: Recipe, values) -> tuple[tuple[str, ...] | None, str]:
         if not result.ok:
             lines.append(f"✗ {step.tool}  {effect.summary}: {result.error}")
             return None, "\n".join(lines)
+        if step.groups and step.groups != tuple(item.group for item in result.evidence):
+            return None, "Result groups changed. Ask again before using row references."
         keys = [agent.remember(item) for item in result.evidence]
         ids.update(zip(step.keys, keys))
         produced.extend(item.value for item in result.evidence)

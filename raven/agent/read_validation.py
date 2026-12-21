@@ -13,6 +13,8 @@ class ReadDecision(Enum):
     CLARIFY = "Which file should I read? Please give its path."
 
 
+PATH_MISMATCH = "The proposed path does not match the requested file or list."
+
 # Scope a verb to the immediately following literal or list. A filename in
 # another clause might just be an example, or a prerequisite for an edit.
 _NAME = re.compile(r"(?<![\w./-])[\w./-]+\.\w+(?![\w/-]|\.\w)")
@@ -130,7 +132,7 @@ def assess_read(question: str, path: str, root: str, untrusted: Iterable[str]) -
     if target in requested:
         return ReadDecision.PASS, ""
     if bounded:
-        return ReadDecision.BLOCK, "The proposed path does not match the requested file or list."
+        return ReadDecision.BLOCK, PATH_MISMATCH
 
     # Ignore ordinary listings. Only commands in data can veto a proposal,
     # and they cannot override a direct user request.
