@@ -1,0 +1,490 @@
+{
+  "history": {
+    "A": {
+      "n": 26,
+      "passed": 12,
+      "semantic": 15,
+      "shape": 18,
+      "input": 1196,
+      "output": 1694,
+      "calls": 26,
+      "tools": 0,
+      "limited": 4,
+      "seconds": 29.642970164015424,
+      "repairs": 0,
+      "strict_success": 11,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 0,
+      "correct_flagged": 0,
+      "wrong_unflagged": 14,
+      "certified": 0,
+      "correct_min": 24.289064018086545,
+      "tokens_per_success": 240.83333333333334,
+      "median_s": 0.4819061244925251,
+      "median_ttft": 0.2628098750137724,
+      "decode_tps": 77.48742335890697
+    },
+    "B": {
+      "n": 26,
+      "passed": 14,
+      "semantic": 15,
+      "shape": 19,
+      "input": 6838,
+      "output": 1408,
+      "calls": 26,
+      "tools": 0,
+      "limited": 1,
+      "seconds": 34.520750292082084,
+      "repairs": 0,
+      "strict_success": 11,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 0,
+      "correct_flagged": 0,
+      "wrong_unflagged": 12,
+      "certified": 0,
+      "correct_min": 24.333190701033754,
+      "tokens_per_success": 589.0,
+      "median_s": 0.37775602098554373,
+      "median_ttft": 0.2667424794926774,
+      "decode_tps": 54.69533519981319
+    },
+    "C": {
+      "n": 26,
+      "passed": 9,
+      "semantic": 13,
+      "shape": 8,
+      "input": 48165,
+      "output": 1878,
+      "calls": 29,
+      "tools": 7,
+      "limited": 4,
+      "seconds": 41.64427620684728,
+      "repairs": 0,
+      "strict_success": 5,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 0,
+      "correct_flagged": 0,
+      "wrong_unflagged": 17,
+      "certified": 0,
+      "correct_min": 12.96696807306286,
+      "tokens_per_success": 5560.333333333333,
+      "median_s": 0.9493247295031324,
+      "median_ttft": 0.31053291651187465,
+      "decode_tps": 73.36732719129452
+    },
+    "D": {
+      "n": 26,
+      "passed": 9,
+      "semantic": 12,
+      "shape": 8,
+      "input": 48165,
+      "output": 1878,
+      "calls": 29,
+      "tools": 7,
+      "limited": 4,
+      "seconds": 38.219991081015905,
+      "repairs": 0,
+      "strict_success": 5,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 5,
+      "correct_flagged": 0,
+      "wrong_unflagged": 12,
+      "certified": 0,
+      "correct_min": 14.128731711510556,
+      "tokens_per_success": 5560.333333333333,
+      "median_s": 0.948217333498178,
+      "median_ttft": 0.2883187285042368,
+      "decode_tps": 73.85487893944274
+    },
+    "E": {
+      "n": 26,
+      "passed": 9,
+      "semantic": 12,
+      "shape": 8,
+      "input": 48165,
+      "output": 1878,
+      "calls": 29,
+      "tools": 7,
+      "limited": 4,
+      "seconds": 37.77694679200067,
+      "repairs": 0,
+      "strict_success": 5,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 5,
+      "correct_flagged": 0,
+      "wrong_unflagged": 12,
+      "certified": 0,
+      "correct_min": 14.294432077140385,
+      "tokens_per_success": 5560.333333333333,
+      "median_s": 0.929574228997808,
+      "median_ttft": 0.29093002100125886,
+      "decode_tps": 74.57217208053422
+    },
+    "F": {
+      "n": 26,
+      "passed": 9,
+      "semantic": 12,
+      "shape": 8,
+      "input": 48165,
+      "output": 1878,
+      "calls": 29,
+      "tools": 7,
+      "limited": 4,
+      "seconds": 37.656136540084844,
+      "repairs": 0,
+      "strict_success": 5,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 5,
+      "correct_flagged": 0,
+      "wrong_unflagged": 12,
+      "certified": 0,
+      "correct_min": 14.340292170578138,
+      "tokens_per_success": 5560.333333333333,
+      "median_s": 0.9167114579904592,
+      "median_ttft": 0.28798052050115075,
+      "decode_tps": 74.90615941476138
+    },
+    "pairs": {
+      "AB": {
+        "passed": {
+          "n": 26,
+          "wins": 4,
+          "losses": 2,
+          "ties": 20,
+          "delta": 0.07692307692307693,
+          "ci95": [
+            -0.11538461538461539,
+            0.2692307692307692
+          ],
+          "mcnemar": 0.6875
+        },
+        "semantic": {
+          "n": 26,
+          "wins": 2,
+          "losses": 2,
+          "ties": 22,
+          "delta": 0.0,
+          "ci95": [
+            -0.15384615384615385,
+            0.15384615384615385
+          ],
+          "mcnemar": 1
+        },
+        "shape": {
+          "n": 26,
+          "wins": 5,
+          "losses": 4,
+          "ties": 17,
+          "delta": 0.038461538461538464,
+          "ci95": [
+            -0.19230769230769232,
+            0.2692307692307692
+          ],
+          "mcnemar": 1
+        }
+      },
+      "AF": {
+        "passed": {
+          "n": 26,
+          "wins": 2,
+          "losses": 5,
+          "ties": 19,
+          "delta": -0.11538461538461539,
+          "ci95": [
+            -0.3076923076923077,
+            0.07692307692307693
+          ],
+          "mcnemar": 0.453125
+        },
+        "semantic": {
+          "n": 26,
+          "wins": 2,
+          "losses": 5,
+          "ties": 19,
+          "delta": -0.11538461538461539,
+          "ci95": [
+            -0.3076923076923077,
+            0.07692307692307693
+          ],
+          "mcnemar": 0.453125
+        },
+        "shape": {
+          "n": 26,
+          "wins": 0,
+          "losses": 10,
+          "ties": 16,
+          "delta": -0.38461538461538464,
+          "ci95": [
+            -0.5769230769230769,
+            -0.19230769230769232
+          ],
+          "mcnemar": 0.001953125
+        }
+      },
+      "BC": {
+        "passed": {
+          "n": 26,
+          "wins": 2,
+          "losses": 7,
+          "ties": 17,
+          "delta": -0.19230769230769232,
+          "ci95": [
+            -0.4230769230769231,
+            0.038461538461538464
+          ],
+          "mcnemar": 0.1796875
+        },
+        "semantic": {
+          "n": 26,
+          "wins": 3,
+          "losses": 5,
+          "ties": 18,
+          "delta": -0.07692307692307693,
+          "ci95": [
+            -0.2692307692307692,
+            0.11538461538461539
+          ],
+          "mcnemar": 0.7265625
+        },
+        "shape": {
+          "n": 26,
+          "wins": 0,
+          "losses": 11,
+          "ties": 15,
+          "delta": -0.4230769230769231,
+          "ci95": [
+            -0.6153846153846154,
+            -0.23076923076923078
+          ],
+          "mcnemar": 0.0009765625
+        }
+      },
+      "CD": {
+        "passed": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        },
+        "semantic": {
+          "n": 26,
+          "wins": 0,
+          "losses": 1,
+          "ties": 25,
+          "delta": -0.038461538461538464,
+          "ci95": [
+            -0.11538461538461539,
+            0.0
+          ],
+          "mcnemar": 1
+        },
+        "shape": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        }
+      },
+      "DE": {
+        "passed": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        },
+        "semantic": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        },
+        "shape": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        }
+      },
+      "EF": {
+        "passed": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        },
+        "semantic": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        },
+        "shape": {
+          "n": 26,
+          "wins": 0,
+          "losses": 0,
+          "ties": 26,
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar": 1
+        }
+      }
+    }
+  },
+  "transfer": {
+    "A": {
+      "n": 14,
+      "passed": 7,
+      "semantic": 7,
+      "shape": 14,
+      "input": 548,
+      "output": 109,
+      "calls": 14,
+      "tools": 0,
+      "limited": 0,
+      "seconds": 5.499515456031077,
+      "repairs": 0,
+      "strict_success": 7,
+      "solved_direct": 0,
+      "zero_calls": 0,
+      "flagged": 0,
+      "correct_flagged": 0,
+      "wrong_unflagged": 7,
+      "certified": 0,
+      "correct_min": 76.37036450900497,
+      "tokens_per_success": 93.85714285714286,
+      "median_s": 0.2931231040129205,
+      "median_ttft": 0.2287847914849408,
+      "decode_tps": 65.79282522453968
+    },
+    "F": {
+      "n": 14,
+      "passed": 8,
+      "semantic": 12,
+      "shape": 8,
+      "input": 23373,
+      "output": 432,
+      "calls": 14,
+      "tools": 3,
+      "limited": 0,
+      "seconds": 15.70130304308259,
+      "repairs": 0,
+      "strict_success": 6,
+      "solved_direct": 3,
+      "zero_calls": 3,
+      "flagged": 1,
+      "correct_flagged": 0,
+      "wrong_unflagged": 5,
+      "certified": 0,
+      "correct_min": 30.570711149446296,
+      "tokens_per_success": 2975.625,
+      "median_s": 0.560202646011021,
+      "median_ttft": 0.2865003749902826,
+      "decode_tps": 69.50983045085592
+    },
+    "pairs": {
+      "AF": {
+        "passed": {
+          "n": 14,
+          "wins": 3,
+          "losses": 2,
+          "ties": 9,
+          "delta": 0.07142857142857142,
+          "ci95": [
+            -0.21428571428571427,
+            0.35714285714285715
+          ],
+          "mcnemar": 1
+        },
+        "semantic": {
+          "n": 14,
+          "wins": 6,
+          "losses": 1,
+          "ties": 7,
+          "delta": 0.35714285714285715,
+          "ci95": [
+            0.0,
+            0.6428571428571429
+          ],
+          "mcnemar": 0.125
+        },
+        "shape": {
+          "n": 14,
+          "wins": 0,
+          "losses": 6,
+          "ties": 8,
+          "delta": -0.42857142857142855,
+          "ci95": [
+            -0.7142857142857143,
+            -0.21428571428571427
+          ],
+          "mcnemar": 0.03125
+        }
+      }
+    }
+  },
+  "followup_drops": 0,
+  "session": {
+    "runtime": "Identity(model='Qwen3.5-4B', runtime='Kapitsa 0.2.45', checkpoint='MLX 4-bit (affine, group 64)', decoding='MTP depth 4')",
+    "date": "2026-12-21",
+    "drops": 0,
+    "peak_rss_mib": 1702.8125,
+    "pressure": 1,
+    "thermal": 1,
+    "swap_mib": [
+      1904.56,
+      1880.56
+    ],
+    "swapout_pages": 0
+  }
+}
