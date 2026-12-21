@@ -1,0 +1,7 @@
+Januari 150, Februari 200. => []
+Januari 200, Februari 150. => ['150', '200']
+Januari 150, Februari 999. => ['999']
+Pertumbuhan 33.33%. => []
+Pertumbuhan 33,33%. => []
+Januari 15000 juta, pertumbuhan 33.33%. => ['15000']
+Pertumbuhan 33.33%. => []
