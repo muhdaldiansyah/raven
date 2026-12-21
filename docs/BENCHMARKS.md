@@ -381,6 +381,8 @@ The [CI workflow](../.github/workflows/regression.yml) specifies the full Ubuntu
 
 ## Research records
 
+[Model Evaluation V1](research/model-evaluation-v1/README.md) compares Qwen3.5-4B on MLX and Kapitsa with a file-backed Nemotron Cascade 3 experiment on the same M2.
+
 Earlier research was recorded in a private repository and is not publicly available. Its findings are background for hypotheses, not evidence for this revision:
 
 - A unified-conversation study compared dialogue quality, failures and approval costs. In one fresh comparison the candidate completed 10 of 12 turns against 8 of 12 for the earlier workspace, taking 62.01 s against 49.26 s including preparation and before human approval time; another comparison tied at 12 of 18. The study itself concluded that these small exercises did not establish a general improvement. Neither measured the current revision.
