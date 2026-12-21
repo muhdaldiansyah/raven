@@ -155,10 +155,7 @@ class Foreground:
         if checked is None:
             return original
 
-        history = None
-
         def publish():
-            nonlocal history
             session = self.session
             tools = self.agent.prompt if self.agent else None
             if (session.pending is not self.context
