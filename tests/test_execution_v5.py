@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -99,7 +100,10 @@ class ExecutionTests(unittest.TestCase):
     @unittest.skipUnless(os.name=="posix", "Unix launcher")
     def test_reconcile_only_the_same_objective(self):
         missing = tool("run_command",command="python trial.py")
-        with patch.dict(os.environ,PATH="/usr/bin:/bin"), patch("raven.agent.execution.shutil.which",return_value=None):
+        # Hosts may install both launchers. Expose only a real python3 to this shell.
+        launchers = Path(self.enterContext(TemporaryDirectory()))
+        (launchers / "python3").symlink_to(sys.executable)
+        with patch.dict(os.environ, PATH=str(launchers)):
             result = self.ask("Run trial.py",missing,self.command)
             self.assertEqual([e.exit_code for e in result.effects],[127,0])
             self.assertFalse(result.check_outcome)
