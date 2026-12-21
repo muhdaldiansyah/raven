@@ -14,6 +14,7 @@ from raven import observations as obs
 from raven.authorization import ActionClass, AuthorizationDecision, AuthorizationRequest, authorize_action
 from raven.chat.history import neutralize
 from .documents import FORMATS
+from .execution import Execution, retained
 from .read_validation import ReadDecision, assess_read, read_target
 
 if TYPE_CHECKING:
@@ -74,6 +75,7 @@ class ToolResult:
     arguments: str = ""  # JSON arguments as executed after Raven's binding (paths, result IDs)
     pdf_pages: tuple[tuple[int, int], ...] = ()  # (physical page, first visible line) in this window
     next_cursor: str | None = None
+    execution: Execution | None = None
 
 
 @dataclass(frozen=True)
@@ -109,11 +111,49 @@ class EffectLedger:
         self._lock = threading.Lock()
         self._records: deque[EffectRecord] = deque(maxlen=max_records)
         self._sequence = 0
+        self._command_missing = False
+        self._turn = 0
+        self._artifact_turn = -1
+        self._targets: set[str] = set()
+        self._runs: deque[Execution] = deque(maxlen=12)
 
-    def record(self, entry: EffectRecord) -> None:
+    def begin_turn(self):
+        with self._lock:
+            self._turn += 1
+
+    def artifact(self):
+        with self._lock:
+            return next(iter(self._targets)) if len(self._targets) == 1 else ""
+
+    def latest(self) -> Execution | None:
+        with self._lock:
+            return self._runs[-1] if self._runs and not self._command_missing else None
+
+    def missing_command(self):
+        with self._lock:
+            return self._command_missing
+
+    def record(self, entry: EffectRecord, run: Execution | None = None) -> Execution | None:
         with self._lock:
             self._records.append(entry)
             self._sequence += 1
+            if entry.tool_name == "run_command":
+                self._command_missing = run is None
+            if run or (entry.target_path and entry.status == "ok"):
+                if self._artifact_turn != self._turn:
+                    self._targets.clear()
+                    self._artifact_turn = self._turn
+                name = run.script if run else entry.target_path
+                if entry.tool_name == "delete_file":
+                    self._targets.discard(name)
+                else:
+                    if len(self._targets) < 2:
+                        self._targets.add(name)
+            if run:
+                run = replace(run, key=f"R{self._sequence}", turn=self._turn)
+                self._runs.append(run)
+                return run
+        return None
 
     def position(self) -> int:
         with self._lock:
@@ -127,6 +167,9 @@ class EffectLedger:
     def clear(self) -> None:
         with self._lock:
             self._records.clear()
+            self._command_missing = False
+            self._runs.clear()
+            self._targets.clear()
 
 
 def strict_parse_arguments(raw: str) -> dict[str, object]:
@@ -291,7 +334,10 @@ class ToolRegistry:
 
         def _record(res: ToolResult, eff: EffectRecord) -> tuple[ToolResult, EffectRecord]:
             if ledger is not None:
-                ledger.record(eff)
+                item = ledger.record(eff, res.execution)
+                if item:
+                    retained(item)
+                    res = replace(res, execution=item)
             return res, eff
 
         spec = self._tools.get(name)

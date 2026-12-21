@@ -342,7 +342,7 @@ def run_shell_command(
         exit_code=exit_code,
         summary=f"run `{command}` (exit {exit_code})",
         code="TIMEOUT" if timed_out else "EXITED",
-        stdout=stdout,
+        stdout=out.data.decode("utf-8", errors="replace"),
         stderr=stderr,
         stdout_truncated=out.truncated,
     )

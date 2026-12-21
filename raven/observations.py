@@ -139,7 +139,8 @@ def process(command, workspace, result, start):
     simple = (len(args) >= 2 and args[0] in ("python", "python3") and args[1].endswith(".py")
               and re.fullmatch(r"[\w./ -]+", command))
     error = re.search(r"(?m)^(ModuleNotFoundError|ImportError|SyntaxError|IndentationError|TypeError|ValueError|"
-                      r"FileNotFoundError|PermissionError|NameError|IndexError|AssertionError|RuntimeError):",
+                      r"FileNotFoundError|PermissionError|NameError|IndexError|UnboundLocalError|OverflowError|"
+                      r"ZeroDivisionError|AssertionError|RuntimeError):",
                       result.stderr)
     emit("process_completed", "shell", status=result.effect_status, since=start,
          level="INFO" if result.ok else "ERROR", exit=result.exit_code, timeout=result.code == "TIMEOUT",
@@ -188,7 +189,7 @@ def dispatch(fn):
 def tool_result(effect, result, start):
     emit("tool_completed" if result.ok else "tool_failed", "registry", name=tool(effect.tool_name),
          since=start, level="INFO" if result.ok else "ERROR", status=effect.status,
-         target=tag(effect.target_path), code=result.code, exit=effect.exit_code, changed=result.source_changed,
+         target=tag(effect.target_path or result.target_path), code=result.code, exit=effect.exit_code, changed=result.source_changed,
          references=list(result.references), clipped=result.truncated, output_chars=len(result.output),
          private={"path": effect.target_path, "output": result.output, "error": result.error})
 

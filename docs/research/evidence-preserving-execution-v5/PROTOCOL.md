@@ -1,0 +1,3 @@
+# Panel V5
+
+Bekukan panel.py sebelum kode produksi. 12 kasus live Qwen (6 percakapan singkat, 6 hasil eksekusi lintas giliran) dan 20 injeksi proposal terkontrol melalui registry asli. Satu observasi per versi per kasus. Nilai kedua kelompok terpisah. Batas 192 token, satu pemanasan, reset per tugas, kapabilitas dan seed bawaan. Registrasi sukses recall memerlukan exit teramati dan substring benar tanpa operasi baru. Periksa juga kontradiksi secara manual. Status kosong berarti kembali normal. Uji internal, diketahui pembuat, tanpa klaim buta eksternal. Simpan hasil di luar repo dan buka skor setelah kandidat dibekukan. Demonstrasi debug dan XOR terpisah dengan anggaran lebih besar, periksa kode sebelum menjalankan.

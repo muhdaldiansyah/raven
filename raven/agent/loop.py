@@ -8,6 +8,7 @@ import re
 import threading
 import time
 
+from raven.chat.grounding import SafeStream
 from raven.chat.history import neutralize
 from raven.chat.session import SessionState
 from raven.chat.table import MAX_BYTES, mentions, read_table
@@ -19,11 +20,11 @@ from raven.engine.stream import ToolCall, _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from raven import observations as obs
 from raven.telemetry import emit
-from . import contracts
+from . import contracts, execution
 from .calculations import CALCULATION_STEPS, verify_answer
 from .claims import restore_groups
 from .exact import exact_answer
-from .read_validation import _NAME, _direct_text, read_target, requested_reads
+from .read_validation import ReadDecision, assess_read, _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
                        ToolResult, bound_tool_output, strict_parse_arguments)
@@ -31,7 +32,7 @@ from .harness import StagnationTracker, compact_turn_messages
 from .tools import AgentSession
 from .workspace import WorkspaceError
 from .verification import VerificationTurn
-from .verification_diagnostics import next_action
+from .verification_diagnostics import next_action, python_failure, describe_failure
 from .verification_memory import STOP_ATTEMPT
 
 MAX_ITERATIONS = 24
@@ -69,19 +70,12 @@ class AgentEvent:
 
 def format_committed_reply(reply: Reply) -> str:
     """Return assistant text for ConversationSession commit, recording actual workspace effects."""
-    effects = [
-        e for e in getattr(reply, "effects", ())
-        if getattr(e, "action_class", ActionClass.READ_ONLY) != ActionClass.READ_ONLY
-    ]
-    text = reply.text
+    text = getattr(reply, "history_text", None) or reply.text
     if reply.verification_status:
         text += f"\n\n{reply.verification_status}"
     if getattr(reply, "observations", ()):
         text += _OBSERVATIONS + json.dumps(reply.observations, ensure_ascii=False)
-    if not effects:
-        return text
-    summary = "; ".join(f"{e.summary} ({e.status})" for e in effects[:8])
-    return f"{text}\n\n[Workspace actions: {summary}]"
+    return text
 
 
 def _format_tool_message(result: ToolResult, *, read=False, ids=()) -> str:
@@ -157,15 +151,43 @@ def run_agent_turn(
             return Reply(direct, "stop")
     if agent is None:
         emit("route_selected", "router", route="chat", reason="no_agent")
-        return stream_chat(
+        protected = execution.protected(prompt)
+        chat = stream_chat(
             port, alias, prompt,
-            max_tokens=max_tokens, on_text=on_text, on_status=on_status,
+            max_tokens=max_tokens, on_text=None if protected else on_text, on_status=on_status,
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
             context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,
             compact=compact, evidence=evidence, admit=admit,
         )
 
+        if not protected:
+            return chat
+        if execution.unsupported(prompt, chat.text, ()):
+            emit("claim_rejected", "verifier", reason="missing_receipt")
+            chat = replace(chat, text="I cannot verify that action without an execution record.",
+                           check_outcome="incomplete")
+        if on_text:
+            on_text(chat.text)
+        return chat
+
+    agent.ledger.begin_turn()
+    previous = agent.ledger.latest()
+    if (previous or agent.ledger.missing_command()) and execution.RECALL.fullmatch(prompt.strip()) and not evidence and not (
+            context and context.system_instructions):
+        check_current(cancel_event, recovery_current)
+        if not previous:
+            text = "No execution result is available for the last command."
+            emit("execution_unavailable", "evidence", reason="no_receipt")
+            if on_text:
+                on_text(text)
+            return Reply(text, "stop", check_outcome="unverified")
+        text = execution.retrieve(agent, previous, max_tokens)
+        emit("route_selected", "router", route="direct", reason="historical_execution")
+        agent.last_run = None
+        if on_text:
+            on_text(text)
+        return Reply(text, "stop", history_text=f"Reported historical execution {previous.key}.")
     unknown = [key for key in dict.fromkeys(_RESULT_ID.findall(prompt)) if key not in agent.results]
     if unknown and _ARITHMETIC.search(prompt):
         # A result ID is Raven's own record: answer from it without the model.
@@ -195,11 +217,32 @@ def run_agent_turn(
         obs.objectives(turn, "objectives")
         return turn.complete_request(request, on_text)
     # One optional note, counted once: earlier result IDs and the columns of named CSV files.
-    fitted = _append_note(budget, fitted, _results_note(agent, prompt) + _tables_note(agent, prompt))
+    note = _results_note(agent, prompt) + _tables_note(agent, prompt)
+    artifact = execution.subject(prompt, agent.ledger)
+    if artifact and re.fullmatch(r"[\w/-]+\.py", artifact):
+        if re.match(r"(?i)^(?:run|execute|jalankan|eksekusi) ", prompt):
+            note += (f"\n[Script: {artifact}. Use run_command in the current directory. Preserve the user's "
+                     "relative command and arguments. Only report observed output.]")
+        else:
+            note += f"\n[Previous or named artifact: {artifact}. Read the current file before editing.]"
+        if previous and previous.script == artifact and execution.DEBUG.match(prompt):
+            note += f" Prior exit {previous.exit}. Check current behavior before claiming success."
+            diagnostic = python_failure(previous.stderr, agent.workspace.root, artifact)
+            if diagnostic:
+                note += " " + neutralize(describe_failure(diagnostic, None, rejected=False))
+            emit("execution_retrieved", "evidence", key=previous.key, source_turn=previous.turn, freshness="historical")
+    fitted = _append_note(budget, fitted, note)
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
     if request:
         turn.required_writes.update(request.outputs)
+    if not request and previous and not evidence and not (context and context.system_instructions):
+        save = execution.SAVE.fullmatch(prompt.strip())
+        if save:
+            return turn.save_output(save[1], previous, on_text)
+        if (previous.script and previous.script == artifact and execution.REPEAT.fullmatch(prompt.strip())
+                and execution.simple_command(previous.command)):
+            return turn.rerun(previous, on_text, max_tokens)
     obs.objectives(turn, "objectives")
     output_tokens = 0
     decode_tps = None
@@ -218,16 +261,17 @@ def run_agent_turn(
         _, _, buffer_final = turn.verification_status()
         unread = turn.unread() if allow_tools and not prompted_to_read else set()
         not_run = dict(turn.not_run) if allow_tools and not prompted_not_run else {}
-        buffer_final = buffer_final or bool(turn.pending_reads or turn.unresolved or turn.result_ids or unread
+        buffer_final = buffer_final or turn.protected or bool(turn.runs or turn.pending_reads or turn.unresolved or turn.result_ids or unread
                                             or turn.not_run or turn.required_writes)
         check_current(cancel_event, recovery_current)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:
             return turn.timeout(on_text)
+        stream = SafeStream(on_text) if on_text and not buffer_final else None
         try:
             outcome = _stream_completion(
                 port, alias, payload, allow_tool_calls=allow_tools, text_tools=text_tools,
-                on_text=None if buffer_final else on_text, child_poll=child_poll,
+                on_text=stream, child_poll=child_poll,
                 timeout_seconds=min(step_timeout, remaining), cancel_event=cancel_event,
                 request_bytes=budget.request_bytes,
             )
@@ -288,6 +332,13 @@ def run_agent_turn(
             finish, buffer_final = "stop", True
         else:
             validate_answer(outcome)
+            if (turn.attempts.repair and not turn.attempts.nudged and not turn.force_final
+                    and allow_tools and outcome.finish == "stop" and iteration + 1 < MAX_ITERATIONS
+                    and len(turn.effects) < MAX_TOOL_CALLS and time.monotonic() < budget.deadline):
+                turn.attempts.nudged = True
+                emit("recovery_started", "verifier", reason="debug_evidence")
+                turn.instruct(turn.attempts.repair)
+                continue
             if not_run and iteration + 1 < MAX_ITERATIONS and time.monotonic() < budget.deadline:
                 # A call proposed alongside another never ran. Ask once; it is never run on its own.
                 emit("recovery_started", "verifier", reason="deferred_call")
@@ -357,18 +408,43 @@ def run_agent_turn(
                 check_outcome = "unverified"
         if text is None:
             continue
+        rejected = False
+        history = None
+        if turn.runs:
+            item = list(turn.runs.values())[-1]
+            if turn.attempts.changed and item.script == turn.attempts.target:
+                check_outcome = "incomplete"
+                status += " The changed program has not been rerun."
+            if check_outcome != "incomplete" and item.functional in ("FAILED", "UNVERIFIED"):
+                check_outcome = "incomplete" if item.functional == "FAILED" else "unverified"
+            if not turn.required_writes and not turn.pending_reads and not turn.not_run:
+                ack = None
+                if not turn.unresolved and check_outcome in ("", "passed") and len(turn.runs) == 1:
+                    ack = execution.acknowledgement(prompt, item)
+                text = ack or item.render(historical=turn.attempts.changed, limit=max_tokens)
+                if turn.unresolved and not item.exit:
+                    text += "\nOther operations remain unresolved."
+                history = f"Execution {item.key}, exit {item.exit}, functional check {item.functional}."
+                emit("response_source", "response", status="execution", key=item.key)
+        elif not request and execution.unsupported(prompt, text, turn.effects):
+            emit("claim_rejected", "verifier", reason="missing_receipt")
+            rejected = True
+            text = "I cannot verify that action from the current tool records."
+            check_outcome = "incomplete"
         verified = check_outcome in ("", "passed") and not turn.unresolved and not turn.had_failures()
         agent.last_run = record(turn.trace, prompt) if verified else None
         # Raven's status is reported beside the answer by the terminal, never as model text.
         if on_text and buffer_final:
             on_text(text)
+        elif stream:
+            stream.finish(rejected, text)
         return Reply(
             text, finish, outcome.input_tokens if outcome.input_tokens is not None else input_tokens,
             output_tokens or outcome.output_tokens, decoded / decode_ms if decode_ms else decode_tps,
             context_usage=(input_tokens, fitted.retained, fitted.covered_end) if context else None,
             output_reservation=min(fitted.payload["max_tokens"], payload["max_tokens"]) if context else None,
             tool_steps=len(turn.effects), effects=tuple(turn.effects), verification_status=status,
-            observations=tuple(turn.observations), check_outcome=check_outcome,
+            observations=tuple(turn.observations), check_outcome=check_outcome, history_text=history,
             query_augmented=fitted.query_augmented,
         )
     raise RavenError("Agent loop exceeded maximum iterations without producing a final answer")
@@ -447,6 +523,9 @@ class _ToolTurn:
         self.stop_on_denial = stop_on_denial or agent.registry.confirm_reads
         self.agent = agent
         self.prompt = prompt
+        self.protected = execution.protected(prompt)
+        self.attempts = execution.Attempts(prompt, agent)
+        self.runs = self.attempts.runs
         self.budget = budget
         self.messages = list(messages)
         self.on_event = on_event
@@ -523,6 +602,45 @@ class _ToolTurn:
                 self.dependency = expected, stamp
                 return True
         return False
+
+    def rerun(self, previous, on_text, limit):
+        """A new explicit request needs its own command approval even after a success."""
+        check_current(self.budget.cancel_event, self.current)
+        self.agent.last_run = None
+        emit("execution_retrieved", "evidence", key=previous.key, source_turn=previous.turn, freshness="command_only")
+        self.emit("tool_start", "run_command")
+        self.execute(ToolCall("repeat", "run_command", json.dumps({"command": previous.command})))
+        obs.objectives(self, "completion_checked")
+        status, verdict = self.final_evidence("", False)
+        item = self.last_result.execution
+        text = item.render(limit=limit) if item else "No completed execution."
+        if item and item.functional == "UNVERIFIED" and not verdict:
+            verdict = "unverified"
+        if on_text:
+            on_text(text)
+        return Reply(text, "stop", effects=tuple(self.effects), tool_steps=len(self.effects),
+                     history_text=f"Execution {item.key}, exit {item.exit}." if item else None,
+                     verification_status=status, check_outcome=verdict)
+
+    def save_output(self, target, previous, on_text):
+        self.required_writes.add(target)
+        self.agent.last_run = None
+        obs.objectives(self, "objectives")
+        text = "No complete successful stdout to save."
+        if previous.stdout and not previous.clipped and previous.exit == 0 and previous.functional != "FAILED":
+            check_current(self.budget.cancel_event, self.current)
+            emit("execution_retrieved", "evidence", key=previous.key, source_turn=previous.turn, freshness="historical")
+            self.emit("tool_start", "write_file")
+            self.execute(ToolCall("save", "write_file", json.dumps(
+                dict(path=target, content=previous.stdout))), exact_path=True)
+            text = f"Saved stdout from {previous.key} to {target}." if not self.required_writes else "File not saved."
+        obs.objectives(self, "completion_checked")
+        status, _, incomplete = self.verification_status()
+        status, verdict = self.final_evidence(status, incomplete)
+        if on_text:
+            on_text(text)
+        return Reply(text, "stop", effects=tuple(self.effects), tool_steps=len(self.effects),
+                     verification_status=status, check_outcome=verdict)
 
     def complete_request(self, request, on_text):
         """Use the same dispatch, deadline, ledger and project verification as model proposals."""
@@ -786,6 +904,17 @@ class _ToolTurn:
                 on_status(f"Running {call.name}...")
             if not self.execute(call):
                 return False
+            if (self.attempts.refresh and call.name == "edit_file" and not self.force_final and
+                    len(self.effects) < MAX_TOOL_CALLS and time.monotonic() < self.budget.deadline):
+                check_current(self.budget.cancel_event, self.current)
+                emit("recovery_started", "verifier", reason="refresh_source")
+                self.emit("tool_start", "read_file")
+                if not self.execute(ToolCall("refresh", "read_file",
+                                             json.dumps({"path": self.attempts.target})), exact_path=True):
+                    return False
+                if self.attempts.refresh:
+                    self.stop_message = "The current source could not be verified."
+                    return False
         if on_status:
             on_status("Generating...")
         return True
@@ -823,13 +952,40 @@ class _ToolTurn:
     def execute(self, call, *, exact_path=False) -> bool:
         """Return whether the model may continue after this proposal."""
         self.last_arguments = call.arguments
+        try:
+            args = strict_parse_arguments(call.arguments)
+        except (ValueError, RecursionError):
+            args = {}
+        path = _proposed_path(call.arguments, str(self.agent.workspace.root))
+        attempts = self.attempts
+        trusted = attempts.edit_goal and attempts.target == path
+        if (attempts.edit_goal and call.name in ("edit_file", "write_file") and path.endswith(".py")
+                and path != attempts.target and execution.FOLLOW.match(self.prompt)):
+            self.not_run[(call.name, "wrong_target")] = "unconfirmed artifact"
+            self.stop_message = "The proposed file differs from the referenced program."
+            return False
+        arguments = json.dumps(args, sort_keys=True) if call.name == "edit_file" and args else call.arguments
+        if (call.name == "edit_file" and arguments in attempts.edits and
+                self.unresolved.get(attempts.edits[arguments], (None, ""))[1] == "TARGET_NOT_FOUND" or
+                call.name == "run_command" and attempts.duplicate(call.name, args)):
+            self.stop_message = "Skipped a repeated attempt without a new correction."
+            self.not_run[(call.name, "repeat")] = self.stop_message
+            emit("retry_blocked", "verifier", reason="unchanged_attempt")
+            return False
+        # A repair may read exactly the artifact bound by the current user's edit.
+        # Do not synthesize a grant, change the path or authorize alternate files.
+        reading = (trusted and call.name == "read_file" and
+                   assess_read(self.prompt, path, str(self.agent.workspace.root), ())[0] == ReadDecision.PASS)
+        question = f"Read {path}" if reading else self.prompt
+        if reading:
+            emit("artifact_bound", "verifier", target=obs.tag(path), reason="edit_prerequisite")
         self.not_run.pop(self.signature(call.name, call.arguments), None)
         result, effect = self.agent.registry.dispatch(
             call.name, call.arguments, authorizer=self.authorize, cancel_event=self.budget.cancel_event,
-            workspace_root=str(self.agent.workspace.root), question=self.prompt,
+            workspace_root=str(self.agent.workspace.root), question=question,
             ledger=self.agent.ledger, apply_change=self.apply_change,
             untrusted=self._untrusted_sources() if call.name == "read_file" else (),
-            evidence=dict(self.agent.results), exact_path=exact_path,
+            evidence=dict(self.agent.results), exact_path=exact_path or reading,
         )
         if (result.code == "INAPPLICABLE" and call.name == "calculate" and not self.result_ids
                 and any(e.tool_name == "read_file" and e.status == "ok" and (e.target_path or "").endswith(".csv")
@@ -853,12 +1009,26 @@ class _ToolTurn:
             if call.name == "delete_file" and result.ok:
                 self.verification.after_delete(result.target_path)
 
-        key = (call.name, call.arguments)
+        key = (call.name, arguments)
         if result.ok:
             self.unresolved.pop(key, None)
         elif result.code not in ("READ_BLOCK", "READ_CLARIFY"):
             self.unresolved[key] = (effect, result.code)
 
+        if result.execution:
+            attempts.process(key, result.execution, self.unresolved)
+            if attempts.repair:
+                diagnostic = python_failure(result.execution.stderr, self.agent.workspace.root, attempts.target)
+                hint = next_action(diagnostic.kind) if diagnostic else ""
+                if diagnostic and diagnostic.kind == "UnboundLocalError":
+                    hint = ("Assignment in a function makes a variable local. Inspect its scope inside that "
+                            "function. Use a parameter and return value or an explicit global declaration "
+                            "inside the function for intended shared state. Reinitializing outside cannot fix it.")
+                result = replace(result, guidance=(hint + " " + attempts.repair).strip())
+        elif call.name in ("edit_file", "read_file", "write_file"):
+            attempts.file(key, effect.target_path or path, result, self.unresolved)
+            if attempts.repair and trusted:
+                result = replace(result, guidance=attempts.repair)
         if call.name == "read_file" and effect.status == "ok":
             # A read Raven resolved (notes.txt -> docs/notes.txt) satisfies the literal request.
             self.read_requests.add(_proposed_path(call.arguments, str(self.agent.workspace.root)))

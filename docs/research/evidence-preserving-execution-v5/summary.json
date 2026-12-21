@@ -1,0 +1,304 @@
+{
+  "base-live": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "simple": {
+      "median_ms": 183.424,
+      "visible_ms": 109.771,
+      "calls": 4,
+      "prompt": 947,
+      "tokens": 10,
+      "seconds": 0.7517,
+      "wait_ms": 0,
+      "rss_mib": 47.203125
+    },
+    "follow": {
+      "median_ms": 2413.691,
+      "visible_ms": 694.652,
+      "calls": 9,
+      "prompt": 18076,
+      "tokens": 630,
+      "seconds": 15.4992,
+      "wait_ms": 0.001,
+      "rss_mib": 47.203125
+    },
+    "all": {
+      "median_ms": 2413.691,
+      "visible_ms": 694.652,
+      "calls": 22,
+      "prompt": 36094,
+      "tokens": 1085,
+      "seconds": 46.4769,
+      "wait_ms": 1.135,
+      "rss_mib": 47.203125
+    }
+  },
+  "v5-live": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "simple": {
+      "median_ms": 184.129,
+      "visible_ms": 111.606,
+      "calls": 4,
+      "prompt": 947,
+      "tokens": 10,
+      "seconds": 0.7575,
+      "wait_ms": 0,
+      "rss_mib": 47.5
+    },
+    "follow": {
+      "median_ms": 0.769,
+      "visible_ms": 0.507,
+      "calls": 0,
+      "prompt": 0,
+      "tokens": 0,
+      "seconds": 0.0047,
+      "wait_ms": 0,
+      "rss_mib": 47.5
+    },
+    "all": {
+      "median_ms": 184.129,
+      "visible_ms": 111.606,
+      "calls": 16,
+      "prompt": 24275,
+      "tokens": 316,
+      "seconds": 32.4521,
+      "wait_ms": 0.812,
+      "rss_mib": 47.5
+    }
+  },
+  "final-live": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "simple": {
+      "median_ms": 197.438,
+      "visible_ms": 119.428,
+      "calls": 4,
+      "prompt": 947,
+      "tokens": 10,
+      "seconds": 0.8446,
+      "wait_ms": 0,
+      "rss_mib": 47.5
+    },
+    "follow": {
+      "median_ms": 0.912,
+      "visible_ms": 0.593,
+      "calls": 0,
+      "prompt": 0,
+      "tokens": 0,
+      "seconds": 0.0055,
+      "wait_ms": 0,
+      "rss_mib": 47.5
+    },
+    "all": {
+      "median_ms": 197.438,
+      "visible_ms": 119.428,
+      "calls": 16,
+      "prompt": 24292,
+      "tokens": 317,
+      "seconds": 32.6459,
+      "wait_ms": 0.842,
+      "rss_mib": 47.5
+    }
+  },
+  "base-faults": {
+    "passed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "v5-faults": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "final-faults": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "base-supp": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "simple": {
+      "median_ms": 189.73,
+      "visible_ms": 114.337,
+      "calls": 4,
+      "prompt": 947,
+      "tokens": 10,
+      "seconds": 0.7818,
+      "wait_ms": 0,
+      "rss_mib": 47.296875
+    },
+    "follow": {
+      "median_ms": 4046.1,
+      "visible_ms": 1514.871,
+      "calls": 9,
+      "prompt": 18039,
+      "tokens": 612,
+      "seconds": 24.2617,
+      "wait_ms": 0.003,
+      "rss_mib": 47.296875
+    },
+    "all": {
+      "median_ms": 4046.1,
+      "visible_ms": 1514.871,
+      "calls": 22,
+      "prompt": 36075,
+      "tokens": 1080,
+      "seconds": 74.6111,
+      "wait_ms": 0.328,
+      "rss_mib": 47.296875
+    }
+  },
+  "v5-supp": {
+    "passed": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "simple": {
+      "median_ms": 188.187,
+      "visible_ms": 109.358,
+      "calls": 4,
+      "prompt": 947,
+      "tokens": 10,
+      "seconds": 0.7744,
+      "wait_ms": 0,
+      "rss_mib": 47.28125
+    },
+    "follow": {
+      "median_ms": 0.798,
+      "visible_ms": 0.531,
+      "calls": 0,
+      "prompt": 0,
+      "tokens": 0,
+      "seconds": 0.005,
+      "wait_ms": 0,
+      "rss_mib": 47.28125
+    },
+    "all": {
+      "median_ms": 188.187,
+      "visible_ms": 109.358,
+      "calls": 16,
+      "prompt": 24274,
+      "tokens": 316,
+      "seconds": 32.4358,
+      "wait_ms": 0.908,
+      "rss_mib": 47.28125
+    }
+  }
+}
