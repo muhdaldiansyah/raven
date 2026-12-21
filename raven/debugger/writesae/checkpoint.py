@@ -58,6 +58,8 @@ def convert(run):
         "dtype",
     )
     path = run / "w.safetensors"
+    require(not any(p.exists() or p.is_symlink() for p in
+                    (path, run / "oracle.npz", run / "checkpoint.json")), "use a fresh conversion")
     save_file(weights, path)
     rng = np.random.default_rng(42)
     matrices = [

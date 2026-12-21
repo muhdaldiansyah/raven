@@ -1,6 +1,5 @@
 """Read-only replay of one captured, text response. Schemas are inert."""
 
-import fcntl
 import json
 import os
 import tempfile
@@ -60,17 +59,13 @@ def exchange(args):
 
 def replay(args):
     runtime, context, payload, answer = exchange(args)
-    root = Path(__file__).resolve().parents[2]
-    model_path = root / "models/kapitsa/models/qwen3.5-4b-4bit"
-    with (root / ".raven/runtime.lock").open("rb") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise RuntimeError(
-                "Raven is active. Exit Raven before offline MLX replay."
-            ) from None
-        if not (model_path / "model.safetensors").is_file():
-            raise ValueError("local Raven checkpoint missing")
+    from raven.engine.kapitsa import model_verified
+    from raven.paths import workspace_lock
+
+    model_path = Path(__file__).resolve().parents[2] / "models/kapitsa/models/qwen3.5-4b-4bit"
+    with workspace_lock():
+        if not model_verified():
+            raise ValueError("local Raven checkpoint missing or failed verification")
         os.environ["HF_HUB_OFFLINE"] = "1"
         from raven.debugger.cli import digest, load, mx
         from raven.debugger.engine import Probe, prefill

@@ -6,6 +6,7 @@ import sys
 from raven.chat import DEFAULT_MAX_TOKENS, MAX_OUTPUT
 
 
+LAB = ("debug", "evaluate", "research")
 OBSERVE = ("monitor", "sessions", "inspect", "diagnose", "replay", "report")
 
 
@@ -17,9 +18,12 @@ def main(argv: list[str] | None = None) -> int:
     if argv and argv[0] in OBSERVE:
         from raven.observability.__main__ import run
         return run(argv)
+    if argv and argv[0] in LAB:
+        from raven.lab import launch
+        return launch(argv)
     parser = argparse.ArgumentParser(
         prog="run.py", description="Minimal local terminal AI chat",
-        epilog="Commands (use COMMAND --help): " + ", ".join(OBSERVE)
+        epilog="Commands (use COMMAND --help): " + ", ".join(OBSERVE + LAB)
                + ". Use -- before a literal command word as a prompt, e.g. run.py -- monitor.",
     )
     parser.add_argument("prompt", nargs="?", help="send one prompt or omit it for interactive chat")

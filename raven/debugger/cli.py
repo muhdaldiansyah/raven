@@ -123,8 +123,7 @@ def main():
     p.add_argument(
         "--model",
         type=Path,
-        default=os.getenv("TARSIER_MODEL"),
-        required=not os.getenv("TARSIER_MODEL"),
+        default=os.getenv("TARSIER_MODEL", str(Path(__file__).resolve().parents[2] / "models/kapitsa/models/qwen3.5-4b-4bit")),
     )
     p.add_argument("--case", choices=["neg-id-001"])
     p.add_argument("--layer", type=int)

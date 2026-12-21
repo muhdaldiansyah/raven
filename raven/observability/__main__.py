@@ -94,7 +94,8 @@ COMMANDS = (
 
 def arguments(argv=None):
     p = argparse.ArgumentParser(
-        prog="run.py", description="Tarsier · local Raven observer"
+        prog="run.py debug" if argv and argv[0] == "neural-replay" else "run.py",
+        description="Tarsier · local Raven observer"
     )
     commands = p.add_subparsers(dest="cmd", required=True)
     for cmd in COMMANDS:
