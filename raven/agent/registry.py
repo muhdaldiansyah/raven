@@ -111,6 +111,7 @@ class EffectLedger:
         self._lock = threading.Lock()
         self._records: deque[EffectRecord] = deque(maxlen=max_records)
         self._sequence = 0
+        self._command_missing = False
         self._turn = 0
         self._artifact_turn = -1
         self._targets: set[str] = set()
@@ -126,12 +127,18 @@ class EffectLedger:
 
     def latest(self) -> Execution | None:
         with self._lock:
-            return self._runs[-1] if self._runs else None
+            return self._runs[-1] if self._runs and not self._command_missing else None
+
+    def missing_command(self):
+        with self._lock:
+            return self._command_missing
 
     def record(self, entry: EffectRecord, run: Execution | None = None) -> Execution | None:
         with self._lock:
             self._records.append(entry)
             self._sequence += 1
+            if entry.tool_name == "run_command":
+                self._command_missing = run is None
             if run or (entry.target_path and entry.status == "ok"):
                 if self._artifact_turn != self._turn:
                     self._targets.clear()
@@ -160,6 +167,7 @@ class EffectLedger:
     def clear(self) -> None:
         with self._lock:
             self._records.clear()
+            self._command_missing = False
             self._runs.clear()
             self._targets.clear()
 

@@ -139,7 +139,8 @@ def process(command, workspace, result, start):
     simple = (len(args) >= 2 and args[0] in ("python", "python3") and args[1].endswith(".py")
               and re.fullmatch(r"[\w./ -]+", command))
     error = re.search(r"(?m)^(ModuleNotFoundError|ImportError|SyntaxError|IndentationError|TypeError|ValueError|"
-                      r"FileNotFoundError|PermissionError|NameError|IndexError|AssertionError|RuntimeError):",
+                      r"FileNotFoundError|PermissionError|NameError|IndexError|UnboundLocalError|OverflowError|"
+                      r"ZeroDivisionError|AssertionError|RuntimeError):",
                       result.stderr)
     emit("process_completed", "shell", status=result.effect_status, since=start,
          level="INFO" if result.ok else "ERROR", exit=result.exit_code, timeout=result.code == "TIMEOUT",
