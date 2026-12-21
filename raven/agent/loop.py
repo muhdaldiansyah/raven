@@ -20,6 +20,7 @@ from raven.engine.stream import _CHAT_SECONDS, _stream_completion
 from raven.errors import RavenError, StreamCleanupError
 from .calculations import CALCULATION_STEPS, verify_answer
 from .claims import restore_groups
+from .exact import exact_answer
 from .read_validation import _NAME, _direct_text, read_target, requested_reads
 from .recipes import Step, record
 from .registry import (ActionClass, AuthorizationDecision, AuthorizationRequest, EffectRecord,
@@ -140,6 +141,16 @@ def run_agent_turn(
 
     text_tools: the runtime cannot parse this template's tool calls, so they are read from the reply text.
     """
+    if (not evidence and (agent is None or agent.registry.confirm_reads)
+            and not (context and context.system_instructions)):
+        direct = exact_answer(prompt)
+        if direct is not None and len(direct.encode()) <= max_tokens:
+            check_current(cancel_event, recovery_current)
+            if agent:
+                agent.last_run = None
+            if on_text:
+                on_text(direct)
+            return Reply(direct, "stop")
     if agent is None:
         return stream_chat(
             port, alias, prompt,
