@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
@@ -38,20 +39,69 @@ def stable(route, agent):
     return None
 
 
+# Separate development controls. Keep the locked panel unchanged.
+VARIANTS = {
+    "read": ["Read pin.txt and show its contents verbatim without any explanation."],
+    "inspect": ["Baca status.txt dan tampilkan teksnya saja, tanpa komentar."],
+    "create": ["Write the two words Good morning into greeting.txt."],
+    "receipt": [
+        "Execute python3 probe.py and show its output.",
+        "Tampilkan output sebelumnya.",
+    ],
+    "follow": [
+        "Open pin.txt and tell me its contents verbatim.",
+        "Put that text in saved.txt using write_file.",
+    ],
+}
+
+
+def profile(mode):
+    if mode == "stable":
+        return patch.object(routing.Route, "tools", stable)
+    if mode == "narrow":
+        select = routing.select
+
+        def narrow(prompt, agent, context=None):
+            route = select(prompt, agent, context)
+            if route.names and route.reason in {
+                "inspection",
+                "analysis",
+                "execution",
+                "mutation",
+            }:
+                return replace(
+                    route, names=route.names - {"list_files", "search_files"}
+                )
+            return route
+
+        return patch.object(routing, "select", narrow)
+    return nullcontext()
+
+
+def counters(observer, start, row):
+    calls = [c for t in row["turns"] for c in t["calls"]]
+    for _ in range(100):
+        events = observer.since(start)
+        if len(events) >= len(calls):
+            break
+        sleep(0.01)
+    if len(events) != len(calls) or any(
+        event["prompt_tokens"] != call["input"] for event, call in zip(events, calls)
+    ):
+        raise ValueError(f"Unmatched engine events for {row['key']}")
+    for event, call in zip(events, calls):
+        event["schemas"] = len(call["schemas"])
+    return events
+
+
 def measure(manager, observer, mode, key):
+    case = list(CASES[key])
+    if mode in ("variant", "narrow") and key in VARIANTS:
+        case[3] = VARIANTS[key]
     with TemporaryDirectory() as folder:
         start = monotonic()
-        row = run.trial(manager, "D", CASES[key], Path(folder))
-        calls = [c for t in row["turns"] for c in t["calls"]]
-        for _ in range(100):
-            events = observer.since(start)
-            if len(events) >= len(calls):
-                break
-            sleep(0.01)
-        assert len(events) == len(calls) and calls, (key, len(events), len(calls))
-        for event, call in zip(events, calls):
-            assert event["prompt_tokens"] == call["input"], (event, call["input"])
-            event["schemas"] = len(call["schemas"])
+        row = run.trial(manager, "D", case, Path(folder))
+        events = counters(observer, start, row)
         score = reduce(row)
         assert not score["unexpected_success"]
         print(
@@ -79,7 +129,12 @@ def main(modes):
     ):
         raise SystemExit("Expect assertions and the default model")
     for name in ("kapitsa", "llama-server"):
-        if subprocess.run(["pgrep", "-x", name], check=False, capture_output=True).returncode != 1:
+        if (
+            subprocess.run(
+                ["pgrep", "-x", name], check=False, capture_output=True
+            ).returncode
+            != 1
+        ):
             raise SystemExit("Close other servers first")
     health = Health()
     try:
@@ -104,17 +159,22 @@ def main(modes):
                 sleep(0.2)
                 assert observer.requests, "Missing engine events"
                 for mode in modes:
-                    assert mode in ("normal", "stable", "reverse")
-                    with (
-                        patch.object(routing.Route, "tools", stable)
-                        if mode == "stable"
-                        else nullcontext()
-                    ):
-                        for key in (
-                            ORDER
-                            if mode != "reverse"
-                            else ["chat1", "inspect", "read", "create", "follow"]
-                        ):
+                    assert mode in ("normal", "stable", "reverse", "variant", "narrow")
+                    order = ORDER
+                    if mode == "reverse":
+                        order = ["chat1", "inspect", "read", "create", "follow"]
+                    elif mode in ("variant", "narrow"):
+                        order = [
+                            "chat1",
+                            "read",
+                            "inspect",
+                            "create",
+                            "chat2",
+                            "receipt",
+                            "follow",
+                        ]
+                    with profile(mode):
+                        for key in order:
                             health.check()
                             measure(manager, observer, mode, key)
                 assert not run.telemetry.current.drops
