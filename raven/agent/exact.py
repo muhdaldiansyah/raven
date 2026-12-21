@@ -73,7 +73,7 @@ def _structured(text):
     if choice:
         words = choice[2].split(", ")
         i = ("first", "second", "third", "fourth", "last").index(choice[1].lower())
-        if i == 4:
+        if choice[1].lower() == "last":
             return words[-1]
         return words[i] if i < len(words) else None
 
@@ -101,7 +101,7 @@ def _structured(text):
 
 
 def exact_answer(prompt: str) -> str | None:
-    if len(prompt) > 512 or "\n" in prompt:
+    if len(prompt) > 512 or "\n" in prompt or not (any(c.isdigit() for c in prompt) or "," in prompt):
         return None
     text = prompt.strip().removesuffix(".").removesuffix("?")
     if structured := _structured(text):
