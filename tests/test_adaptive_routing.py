@@ -11,7 +11,13 @@ from raven.agent.routing import present, select
 from raven.chat.session import ConversationSession
 from raven.engine.control import ModelCapabilities
 from raven.engine.stream import ToolCall, _StreamOutcome
+from raven.errors import RavenError
+from raven.glyphs import _select_glyphs
 from raven.tui.foreground import Foreground
+from raven.tui.markdown import _render_md_blocks
+
+REFUSAL = "I cannot verify that action without an execution record."
+GLYPHS = _select_glyphs()
 
 
 class Routing(unittest.TestCase):
@@ -94,6 +100,90 @@ class Routing(unittest.TestCase):
             & {"write_file", "edit_file", "delete_file", "run_command"},
             set(),
         )
+
+    def stream(self, prompt, text, size=3, agent=True, finish="stop", error=None):
+        """Shown text, model output needed before the first piece, the reply and the saved history."""
+        shown, sent, session = [], [0], ConversationSession()
+
+        def model(*_, on_text=None, **__):
+            for i in range(0, len(text), size):
+                sent[0] = min(i + size, len(text))
+                if on_text:
+                    on_text(text[i:i + size])
+            if error:
+                raise error
+            return _StreamOutcome(text, finish)
+
+        job = Foreground(None, session, self.agent if agent else None, prompt, 256, True)
+        reply = None
+        with (
+            patch("raven.tui.foreground._runtime_capabilities", return_value=ModelCapabilities(tools=True)),
+            patch("raven.chat.turn._count_context_tokens", return_value=120),
+            patch("raven.chat.turn._stream_completion", side_effect=model),
+        ):
+            try:
+                reply = job.generate(1, "fixture", Mock(), on_text=lambda s: shown.append((s, sent[0])),
+                                     on_event=None, on_notice=None, on_authorize=self.auth)
+            except (KeyboardInterrupt, RavenError):
+                self.assertIsNotNone(error)
+            job.finish(reply)
+        saved = [turn.assistant for turn in session.state.turns]
+        return "".join(s for s, _ in shown), shown[0][1] if shown else None, reply and reply.text, saved
+
+    def test_drafted_text_appears_before_the_reply_ends(self):
+        text = "Selamat ulang tahun, Ibu. Terima kasih atas kasih sayangmu.\n\nSemoga selalu sehat dan bahagia"
+        for prompt in ("Buatkan ucapan ulang tahun yang hangat untuk ibu saya.",
+                       "Tolong buatkan pesan singkat yang sopan untuk menolak undangan.",
+                       "Write a short thank-you note to a neighbor."):
+            for size in (1, 4, 400):
+                shown, needed, reply, saved = self.stream(prompt, text, size)
+                self.assertEqual((shown, reply, saved), (text, text, [text]))
+                self.assertLess(needed, 40 if size < 400 else len(text) + 1)
+        shown, _, reply, saved = self.stream(prompt, text, finish="length")
+        self.assertEqual((shown, reply, saved), (text, text, []))
+
+    def test_rejected_text_never_appears_while_streaming(self):
+        prompt = "Buatkan ucapan untuk ibu saya."
+        for claim in ("I have created the note.", "Saya telah menyimpan pesan itu.", "All tests passed", "Accuracy:\n 97",
+                      "[Workspace actions: wrote note.txt]"):
+            for size in (1, 2, 5, 400):
+                shown, _, reply, saved = self.stream(prompt, f"Baik. Ini teksnya.\n{claim}\nSelesai.", size)
+                self.assertNotIn(claim, shown)
+                self.assertNotIn("Selesai", shown)
+                self.assertIn(" ".join(shown.split()), [before + REFUSAL for before in (
+                    "", "Baik. ", "Baik. Ini teksnya. ", "Baik. Ini teksnya. Accuracy: ")])
+                self.assertEqual((reply, saved), (REFUSAL, [REFUSAL]))
+
+    def test_pieces_join_to_the_accepted_reply(self):
+        text = "Ibu,\n  selamat. ``Halo!\n\n\n 1. Sehat ,  selalu. a[0] ```x\ny. ```\nSalam. "
+        for size in range(1, 12):
+            shown, _, reply, _ = self.stream("Buatkan ucapan untuk ibu saya.", text, size)
+            self.assertEqual((shown, reply), (text, text), size)
+
+    def test_a_refusal_stays_visible_after_partial_markdown(self):
+        for lead in ("Done.\n```txt: ", "Done.\n```\ncode\n", "Done.\n~~~ a: b\n", "**Done. ", "- Done.\n- ", "| a | b |\n|---|---|\n| 1 | "):
+            for size in (1, 7, 400):
+                shown, *_ = self.stream("Buatkan ucapan untuk ibu saya.", lead + "I created the backup.", size)
+                lines, in_code, _ = _render_md_blocks(shown, 100, GLYPHS)
+                self.assertIn(REFUSAL, "\n".join("".join(text for _, text in line) for line in lines), lead)
+                self.assertFalse(in_code)
+
+    def test_only_requests_for_prose_are_shown_early(self):
+        text = "Backup complete. Everything looks fine."
+        for prompt in ("Create a backup of my photos.", "Create a backup of my messages.", "Start the server.", "Test my app.",
+                       "Save this idea for later.", "Buatkan cadangan pesan saya.", "What was the output?",
+                       "Write an email to Ana and send it now.", "Write an email to Ana. Send it now.",
+                       "Write my email address to the database.", "Buatkan pesan untuk Ana lalu kirimkan.",
+                       "Write a backup of my messages.", "Write a thank-you note to my train conductor."):
+            shown, needed, reply, _ = self.stream(prompt, text)
+            self.assertEqual((shown, needed, reply), (text, len(text), text), prompt)
+        shown, needed, *_ = self.stream("Write a short thank-you note to a neighbor.", text, agent=False)
+        self.assertEqual((shown, needed), (text, len(text)))
+
+    def test_an_interrupted_draft_is_not_saved(self):
+        for error in (KeyboardInterrupt(), RavenError("lost")):
+            shown, _, reply, saved = self.stream("Buatkan ucapan untuk ibu saya.", "Selamat, Ibu. Semoga", error=error)
+            self.assertEqual((shown, reply, saved), ("Selamat, Ibu. ", None, []))
 
     def test_closed_arithmetic(self):
         for prompt, answer in [
