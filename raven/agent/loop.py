@@ -161,9 +161,11 @@ def run_agent_turn(
             agent.last_run = None
         emit("route_selected", "router", route="structured" if route.output else "chat", reason=route.reason)
         protected = execution.protected(prompt) or bool(route.output)
+        drafting = (execution.ClaimStream(prompt, on_text)
+                    if on_text and protected and route.reason == "conversation" and execution.drafting(prompt) else None)
         chat = stream_chat(
             port, alias, prompt,
-            max_tokens=max_tokens, on_text=None if protected else on_text, on_status=on_status,
+            max_tokens=max_tokens, on_text=drafting if protected else on_text, on_status=on_status,
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
             context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,
@@ -178,7 +180,9 @@ def run_agent_turn(
             emit("claim_rejected", "verifier", reason="missing_receipt")
             chat = replace(chat, text="I cannot verify that action without an execution record.",
                            check_outcome="incomplete")
-        if on_text:
+        if drafting:
+            drafting.finish(chat.text)
+        elif on_text:
             on_text(chat.text)
         return chat
 

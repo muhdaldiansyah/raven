@@ -31,6 +31,17 @@ CLAIM = re.compile(r"(?i)\b(?:(?:i(?:'ve| have)?|we)\s+(?:successfully )?(?:ran|
                    r"created|wrote|saved|updated|modified|trained)|(?:saya )?(?:telah|sudah) "
                    r"(?:menjalankan|menyimpan|membuat|melatih|memasang)|(?:all )?tests passed|"
                    r"training (?:succeeded|completed|converged)|(?:accuracy|akurasi|loss)\s*[:=]?\s*\d)")
+# Requests whose result is the text itself. Anything less clear, such as "Create a backup", stays fully checked first.
+_PROSE = re.compile(r"(?i)^(?:(?:please|tolong|can you|could you) )?(?:"
+                    r"write (?:(?!(?:about|and|for|from|in|of|on|to|with)\b)[\w'’-]+ ){0,5}"
+                    r"(?:note|message|email|greeting|toast|speech|caption|paragraph|essay|invitation)"
+                    r"(?=[.!?]?$| (?:about|for|from|in|saying|that|to)\b)|"
+                    r"buat(?:kan)? (?:(?:saya|aku|kami|sebuah|satu|beberapa|contoh) ){0,2}"
+                    r"(?:pesan|ucapan|pidato|paragraf|esai|undangan|sambutan|pantun))\b")
+# A second clause may ask for a real action, such as "and send it".
+_MORE = re.compile(r"(?i)\b(?:and|then|send|dan|lalu|kemudian|serta|terus|kirim(?:kan)?)\b|[.;!?\n]\s*\S")
+_BREAK = re.compile(r"[.!?:;,]\s+|\n+")
+_FENCE = re.compile(r"`{3}|~{3}")
 DEBUG = re.compile(r"(?i)^(?:please |tolong )?(?:fix|debug|perbaiki)\b")
 
 
@@ -213,7 +224,15 @@ def single_file_note(prompt, limit):
 def protected(prompt):
     if re.match(r"(?i)^(?:write|buat(?:kan)?) (?:a |an |sebuah )?(?:story|poem|letter|cerita|puisi|surat)\b", prompt):
         return False
-    return bool(ACTION.match(prompt) or RECALL.fullmatch(prompt) or re.search(r"(?i)\b(?:run|execute|deploy|install|train|"
+    return bool(ACTION.match(prompt) or about_execution(prompt))
+
+
+def drafting(prompt):
+    return bool(_PROSE.match(prompt)) and not _MORE.search(prompt) and not about_execution(prompt)
+
+
+def about_execution(prompt):
+    return bool(RECALL.fullmatch(prompt) or re.search(r"(?i)\b(?:run|execute|deploy|install|train|"
                 r"jalankan|eksekusi|pasang|latih|ran|accuracy|akurasi|loss|tests? passed)\b", prompt))
 
 
@@ -229,6 +248,38 @@ def unsupported(prompt, text, effects):
     return (not successful.intersection({"write_file", "edit_file"})
             or bool(re.search(r"(?i)\b(?:ran|executed|installed|trained|tests|training|accuracy|loss|"
                               r"menjalankan|melatih|memasang|akurasi)\b", text)))
+
+
+class ClaimStream:
+    """Show requested prose piece by piece. Check all text so far before each release."""
+
+    def __init__(self, prompt, send):
+        self.prompt = prompt
+        self.send = send
+        self.text = ""
+        self.sent = 0
+        self.scanned = 0
+        self.held = False
+
+    def __call__(self, chunk):
+        self.text += chunk
+        if self.held:
+            return
+        end = max((m.end() for m in _BREAK.finditer(self.text, max(self.sent, self.scanned))), default=0)
+        self.scanned = len(self.text) - 1  # a mark at the end may still get its space
+        if end:
+            # An open code block could swallow a later refusal, so it waits for the whole reply.
+            self.held = bool(_FENCE.search(self.text)) or unsupported(self.prompt, self.text, ())
+            if not self.held:
+                self.send(self.text[self.sent:end])
+                self.sent = end
+
+    def finish(self, text):
+        """The rest of an accepted reply, or a refusal set apart from the text already shown."""
+        shown = self.text[:self.sent]
+        rest = text[self.sent:] if text.startswith(shown) else "\n\n" + text
+        if rest:
+            self.send(rest)
 
 
 class Attempts:
