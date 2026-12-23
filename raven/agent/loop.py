@@ -246,7 +246,7 @@ def run_agent_turn(
     note = _results_note(agent, prompt) + _tables_note(agent, prompt)
     direct = _direct_text(prompt)[0]
     single_file = execution.single_file_note(direct, max_tokens)
-    standalone = bool(single_file and execution.NO_LIBRARIES.search(direct))
+    standalone = bool(single_file and execution.no_python_imports(direct))
     corrected_source = False
     note += single_file
     artifact = execution.subject(prompt, agent.ledger)
@@ -265,6 +265,7 @@ def run_agent_turn(
     fitted = _append_note(budget, fitted, note)
     turn = _ToolTurn(agent, prompt, budget, fitted.payload["messages"], on_event, on_authorize,
                      recovery_current, stop_on_denial=stop_on_denial, evidence=evidence)
+    turn.no_imports = standalone
     if request:
         turn.required_writes.update(request.outputs)
     if not request and previous and not evidence and not (context and context.system_instructions):
@@ -372,21 +373,23 @@ def run_agent_turn(
             if not allow_tools:
                 raise RavenError("Unsupported tool-call output from model server")
             call = outcome.tool_calls[0]
-            if standalone and call.name == "write_file" and outcome.finish != "length" and not turn.effects:
+            if standalone and call.name == "write_file" and outcome.finish != "length":
                 try:
                     issue = standalone_issue(strict_parse_arguments(call.arguments))
                 except (ValueError, RecursionError):
                     issue = "Provide valid write_file arguments."
                 if issue:
                     if corrected_source or iteration + 1 >= MAX_ITERATIONS:
-                        text = "No file written. " + issue
+                        text = ("Proposed write skipped. " if turn.effects else "No file written. ") + issue
                         if on_text:
                             on_text(text)
                         agent.last_run = None
-                        return Reply(text, "stop", output_tokens=output_tokens, check_outcome="incomplete")
+                        status, _, _ = turn.verification_status()
+                        return Reply(text, "stop", output_tokens=output_tokens, check_outcome="incomplete",
+                                     effects=tuple(turn.effects), tool_steps=len(turn.effects), verification_status=status)
                     corrected_source = True
                     emit("recovery_started", "verifier", reason="source_constraint")
-                    turn.instruct("No file was written. " + issue + single_file)
+                    turn.instruct("This write was skipped. " + issue + single_file)
                     continue
             if route.names is not None and call.name not in route.names:
                 emit("tool_rejected", "router", reason="outside_route")
@@ -489,6 +492,10 @@ def run_agent_turn(
             continue
         rejected = False
         history = None
+        saved = None
+        if (check_outcome in ("", "passed") and not turn.unresolved and len(turn.effects) == 1
+                and turn.effects[0].tool_name == "write_file" and turn.effects[0].status == "ok"):
+            saved = turn.effects[0].target_path
         if turn.runs:
             item = list(turn.runs.values())[-1]
             if turn.attempts.changed and item.script == turn.attempts.target:
@@ -505,14 +512,17 @@ def run_agent_turn(
                     text += "\nOther operations remain unresolved."
                 history = f"Execution {item.key}, exit {item.exit}, functional check {item.functional}."
                 emit("response_source", "response", status="execution", key=item.key)
-        elif (standalone and not check_outcome and not turn.unresolved and len(turn.effects) == 1
-              and turn.effects[0].tool_name == "write_file" and turn.effects[0].status == "ok"):
-            # A valid file is not evidence that its algorithm works.
-            text = f"Saved {turn.effects[0].target_path}. Runtime behavior has not been verified."
+        elif standalone and saved:
+            # The verifier reports project checks separately. A write alone cannot prove training.
+            text = f"Saved {saved}."
+            if not check_outcome:
+                text += " Runtime behavior has not been verified."
         elif not request and execution.unsupported(prompt, text, turn.effects):
             emit("claim_rejected", "verifier", reason="missing_receipt")
             rejected = True
             text = "I cannot verify that action from the current tool records."
+            if saved:
+                text = f"Saved {saved}. Additional claims remain unverified."
             check_outcome = "incomplete"
         verified = check_outcome in ("", "passed") and not turn.unresolved and not turn.had_failures()
         agent.last_run = record(turn.trace, prompt) if verified else None
@@ -641,6 +651,7 @@ class _ToolTurn:
         self.stagnation = StagnationTracker() if agent.enable_stagnation else None
         self.force_final = False
         self.final_tools = True
+        self.no_imports = False
         self.verification: VerificationTurn | None = None
         # Numbers the person typed, which checked operations must account for.
         self.requested = {n.lstrip("-") for n in mentions(prompt)}
@@ -886,7 +897,7 @@ class _ToolTurn:
     def apply_change(self, change, publish):
         if self.verification is None:
             self.verification = VerificationTurn(self.agent.workspace, self.agent.ledger, self.budget.deadline,
-                                                 self.authorize, self.budget.cancel_event)
+                                                 self.authorize, self.budget.cancel_event, no_imports=self.no_imports)
         if not self.dependency:
             return self.verification.apply(change, publish)
 

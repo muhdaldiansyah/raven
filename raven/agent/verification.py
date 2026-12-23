@@ -28,7 +28,8 @@ class VerificationTurn:
 
     def __init__(self, workspace: Workspace, ledger: EffectLedger, deadline: float,
                  authorizer: Callable[[AuthorizationRequest], AuthorizationDecision] | None,
-                 cancel: threading.Event | None) -> None:
+                 cancel: threading.Event | None, *, no_imports: bool = False) -> None:
+        self.no_imports = no_imports
         self.workspace = workspace
         self.ledger = ledger
         self.deadline = deadline
@@ -153,8 +154,13 @@ class VerificationTurn:
              size=len(change.source), previous=tag(change.expected), private={"path": path})
         # An outside file approval never includes discovery or execution of sibling project settings.
         config = VerificationConfig() if Path(path).is_absolute() else self._reload_config()
-        static = check_python(path, change.source, config.allowed_imports)
+        static = check_python(path, change.source, config.allowed_imports, no_imports=self.no_imports)
         emit("static_check", "verifier", syntax=static.syntax, names=static.names, imports=static.imports)
+        if self.no_imports and static.imports != "PASS":
+            self.rejected = True
+            return ToolResult(False, "Source unchanged.", "Provide valid Python without imports.",
+                              ActionClass.WORKSPACE_WRITE, effect_status="rejected", target_path=path,
+                              code="IMPORT_RESTRICTION")
         reject = config.acceptance == "reject_regressions"
         old_static = None
         if reject and change.previous is not None:

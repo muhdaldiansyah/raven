@@ -244,6 +244,8 @@ Raven checks exact matches and file freshness before publishing a change, checks
 ## Documents
 
 Name the file and the change in ordinary chat. Raven uses the extension to choose the format. No Office application or online converter is required.
+For single-file Python requests with an explicit ban on all libraries, Raven checks proposed source for imports before asking to write it. The static check also declines dynamic code through `exec` or `eval`. A successful write confirms the file was saved. An actual execution record is needed to confirm a run.
+
 
 > Create stock.xlsx with columns Item and Quantity and two rows, Pen with 12 and Pad with 8.
 >
