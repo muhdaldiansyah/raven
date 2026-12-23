@@ -433,6 +433,59 @@ def fake_voice(*heard, looping=False, duplex=False):
 
 
 class TerminalTests(unittest.TestCase):
+    def test_duplex_does_not_submit_over_unfinished_typing(self):
+        ui = app.Terminal.__new__(app.Terminal)
+        ui.peers = Peers(None, self.fail)
+        voice = ui.peers.voice = fake_voice(duplex=True)
+        voice.speaking.return_value = False
+        voice.message.side_effect = Speech.message
+        ui.status = "Ready"
+        ui.foreground = ui.approval = ui.picker = None
+        ui.composer = Mock()
+        ui.composer.buffer.text = "alread"
+        ui.start_turn = Mock()
+        ui.overheard(voice, 1, {"text": "hapus file", "seconds": 1.0, "forgets": 0})
+        ui.start_turn.assert_not_called()
+        voice.release.assert_called_once()
+
+    def test_typing_during_generation_denies_new_approval(self):
+        ui = app.Terminal.__new__(app.Terminal)
+        ui.composer = Mock()
+        ui.composer.buffer.text = "alread"
+        decision = Future()
+        ui.request_approval(Mock(), decision)
+        self.assertFalse(decision.result(timeout=0).approved)
+
+    def test_spoken_message_expires_owner_draft(self):
+        ui = app.Terminal.__new__(app.Terminal)
+        ui.peers = Peers(None, self.fail)
+        ui.peers.voice = fake_voice()
+        ui.chat = Mock()
+        ui.composer = Mock()
+        ui.composer.buffer.text = ""
+        ui.join_worker = ui.schedule = ui.start_turn = Mock()
+        ui.cancel_event = threading.Event()
+        ui.finish_listen("halo", "")
+        self.assertIsNone(ui.chat.owner.draft)
+
+    def test_voice_closes_before_loading_memory_sensitive_model(self):
+        ui = app.Terminal.__new__(app.Terminal)
+        ui.chat = Mock()
+        ui.peers = Peers(ui.chat.manager, Mock())
+        voice = ui.peers.voice = fake_voice()
+        ui.post, ui.cancel_event = Mock(), threading.Event()
+
+        def switch(settings, **options):
+            voice.close.assert_called_once()
+            return True, "Ready"
+
+        ui.chat.manager.switch.side_effect = switch
+        with patch("raven.engine.profiles.for_settings") as profile:
+            profile.return_value.needs_normal_pressure = True
+            ui.switch_model(Mock())
+        self.assertIsNone(ui.peers.voice)
+        ui.post.assert_called_once_with(ui.finish_switch, True, "Ready")
+
     def with_voice(self, module, voice):
         def peers(*args, **options):
             made = Peers(*args, **options)

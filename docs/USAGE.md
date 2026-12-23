@@ -429,6 +429,8 @@ With `/voice` you press Enter for each thing you say. `/listen` keeps the conver
 
 Speech is sent without a review step, so a misheard sentence reaches the model as heard. It is always a message, never a command or an approval: file changes and commands still wait for a typed `y`. A transcript that starts with `/` is refused, and a leading “Raven,” is dropped, so it never starts a personal draft. `/listen` waits through silence, says why when a recording fails, and ends when an answer is cancelled, fails or is cut off. Spoken and typed messages share one conversation and the same tools. Listening works only while you talk to Raven, not to a peer.
 
+Switching to a model that requires normal memory pressure stops voice before loading. If the switch fails, use `/voice` to start it again.
+
 While voice is on, Raven asks the model for one or two short sentences to simple questions, for typed messages too. Ask for detail to get a longer answer. Calculations and file operations work as they do without voice. Shorter answers can occasionally miss the point of a question.
 
 Audio is never written to disk. With `/voice` the microphone opens only when you press Enter. [`/duplex`](#talk-over-raven) keeps it open all the time. During `/listen` it is open whenever the status shows Listening, including through silence, and anyone nearby can be heard. It is closed while Raven thinks and speaks, so only a key interrupts it. One recording lasts at most 30 seconds. The voice is Indonesian and reads other languages with it. Code between backtick fences is not read aloud.
@@ -444,7 +446,7 @@ Audio is never written to disk. With `/voice` the microphone opens only when you
 | "tunggu", "sebentar" | The answer waits up to 15 seconds for "lanjut" |
 | Anything else | The answer ends and Raven replies to the new message |
 
-Esc or Ctrl+C silences Raven. Pressing it once Raven is quiet closes the microphone, as does `/voice` or choosing a peer. Until then the microphone is open all the time. Whatever people nearby say is transcribed on this computer, and anything that sounds like a message goes to the local model. Speech never answers an approval. Typing a message drops what is just being said.
+Esc or Ctrl+C silences Raven. Pressing it once Raven is quiet closes the microphone, as does `/voice` or choosing a peer. Until then the microphone is open all the time. Whatever people nearby say is transcribed on this computer, and anything that sounds like a message goes to the local model. Speech never answers an approval. Raven ignores incoming speech while you have unsent text. If an approval arrives while you are typing, Raven denies it automatically.
 
 An echo canceller removes Raven's own voice from the microphone. It learns the room during the first two seconds of speech in a session, and you cannot interrupt by voice until then. The louder Raven is compared with you, the less it hears of you: short words can be missed. Turn the volume down or use headphones. This mode was tested in simulated rooms, not yet with a real speaker and microphone.
 

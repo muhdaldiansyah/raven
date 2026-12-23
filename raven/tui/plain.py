@@ -357,7 +357,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             continue
         if command in ("/model", "/models") and manager is not None:
             try:
-                _select_model(manager)
+                _select_model(manager, peers)
                 if manager.runtime:
                     port, alias, child, label = manager.runtime
                 if problem := peers.voice_problem():
@@ -427,7 +427,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             chat.after_commit()  # raises if the interrupted turn still owns the model
 
 
-def _select_model(manager: ModelManager) -> None:
+def _select_model(manager: ModelManager, peers: Peers) -> None:
     for i, category in enumerate(CATEGORIES, 1):
         print(f'{i}. {category}')
     category = input('Select category (empty cancels): ').strip()
@@ -465,5 +465,7 @@ def _select_model(manager: ModelManager) -> None:
     if mode not in names:
         print("Invalid mode.")
         return
-    ok, message = manager.switch(speculative.settings_for(name, names[mode], engine))
+    settings = speculative.settings_for(name, names[mode], engine)
+    peers.prepare_voice_for_switch(settings)
+    ok, message = manager.switch(settings)
     print(_sanitize(message))

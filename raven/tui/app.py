@@ -576,6 +576,7 @@ class Terminal:
 
     def switch_model(self, settings):
         try:
+            self.peers.prepare_voice_for_switch(settings)
             ok, message = self.chat.manager.switch(settings, cancel_event=self.cancel_event)
         except (Exception, KeyboardInterrupt) as error:
             ok, message = False, str(error) or "Model change cancelled."
@@ -603,6 +604,9 @@ class Terminal:
         return AuthorizationDecision(False, "Cancelled.")
 
     def request_approval(self, request, decision):
+        if self.composer.buffer.text:
+            decision.set_result(AuthorizationDecision(False, "Unsent text in composer. Finish typing before approval."))
+            return
         if self.peers.talking or self.peers.dialog:
             decision.set_result(AuthorizationDecision(False, "Direct chat active. Leave it before tool approvals."))
             return
@@ -678,7 +682,8 @@ class Terminal:
             return  # said before the message that was typed since
         voice.heard, text = number, heard["text"]
         answering = self.foreground is not None
-        if self.approval is not None or self.picker or self.peers.dialog or (self.busy and not answering):
+        if (self.composer.buffer.text or self.approval is not None or self.picker or self.peers.dialog
+                or (self.busy and not answering)):
             voice.release()  # speech never answers a question on screen
             return
         if answering or voice.speaking():
@@ -706,8 +711,14 @@ class Terminal:
         voice.release()
         self.notice_text = ""
         if action == "ask" and not answering:
-            self.composer.remember(text)
-            self.start_turn(text, submitted=time.monotonic())
+            self.submit_speech(text)
+
+    def submit_speech(self, text):
+        if self.peers.voice.duplex and self.composer.buffer.text:
+            return  # typing may have begun while cancelling the previous answer
+        self.chat.owner.draft = None
+        self.composer.remember(text)
+        self.start_turn(text, submitted=time.monotonic())
 
     def end_hold(self, voice, held):
         if voice is self.peers.voice and voice.held is held:
@@ -737,8 +748,7 @@ class Terminal:
         if failure := self.peers.voice_problem():
             self.peer_notice(failure, level="error")
         elif text and not self.cancel_event.is_set():
-            self.composer.remember(text)
-            self.start_turn(text, submitted=time.monotonic())
+            self.submit_speech(text)
         else:
             self.peers.voice.looping = False
             self.notice(_label(problem or "Listening stopped. Press Enter to speak."), 5.0)
@@ -906,8 +916,7 @@ class Terminal:
             self.schedule()
             text, self.spoken_next = self.spoken_next, None
             if text and self.can_listen():
-                self.composer.remember(text)
-                self.start_turn(text, submitted=time.monotonic())
+                self.submit_speech(text)
             elif reply is not None:
                 self.listen_again()
 

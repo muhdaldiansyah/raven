@@ -240,6 +240,13 @@ class Peers:
         if voice:
             voice.close()
 
+    def prepare_voice_for_switch(self, settings):
+        if self.voice:
+            from raven.engine.profiles import for_settings
+            if for_settings(settings).needs_normal_pressure:
+                self.close_voice()
+                self.notify("Voice stopped to free memory before loading this model.")
+
     def voice_problem(self):
         """After a turn, a recording or a model change: turn an unusable voice off and say why."""
         if not self.voice:
