@@ -49,6 +49,13 @@ def _count_context_tokens(port: int, payload: dict, *, deadline: float,
     if (entry := _KAPITSA.get(port)) is not None:
         body = count_request({**entry[1], **{k: v for k, v in payload.items() if k != "stream"}})
         return _kapitsa_count(port, body, deadline=deadline, cancel_event=cancel_event)
+    return len(template_tokens(port, payload, deadline=deadline, cancel_event=cancel_event,
+                               tokenizer_response_bytes=tokenizer_response_bytes))
+
+
+def template_tokens(port: int, payload: dict, *, deadline: float, cancel_event: threading.Event | None,
+                    tokenizer_response_bytes: int | None = None) -> list[int]:
+    """Tokenize the exact prompt rendered by the active llama.cpp template."""
     rendered = _context_post(port, "/apply-template",
                              {k: v for k, v in payload.items() if k != "stream"},
                              deadline=deadline, cancel_event=cancel_event)
@@ -63,7 +70,7 @@ def _count_context_tokens(port: int, payload: dict, *, deadline: float,
     tokens = result.get("tokens")
     if not isinstance(tokens, list) or any(type(t) is not int or t < 0 for t in tokens):
         raise RavenError("Active model tokenizer returned invalid tokens")
-    return len(tokens)
+    return tokens
 
 
 def _count_text_tokens(port: int, text: str, *, deadline: float,

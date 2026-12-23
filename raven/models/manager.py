@@ -12,7 +12,7 @@ from raven.errors import RavenError, StreamCleanupError
 from raven.chat.lifecycle import OperationGate, OperationLease
 from raven.paths import _executable_path, _install_hint, local_path, workspace_lock
 from raven.engine.control import ModelCapabilities, _confirm_idle, _runtime_capabilities
-from raven.engine.context import _count_text_tokens
+from raven.engine.context import _count_text_tokens, template_tokens
 from raven.engine import profiles, speculative
 from raven.engine.server import Identity, _managed_server_locked, automatic_settings
 from raven.engine.warmup import Warmup
@@ -150,10 +150,12 @@ class ModelManager:
             return ""
         status = f"Startup model load {self._startup_load_seconds:.2f}s"
         if self._startup_warmup is not None:
-            outcome, _, started, ended = self._startup_warmup.snapshot()
+            outcome, timings, started, ended = self._startup_warmup.snapshot()
             if started is not None and ended is not None:
                 state = "" if outcome == "done" else f" ({outcome})"
                 status += f" · background prefill {ended - started:.2f}s{state}"
+                if outcome == "done" and type(tokens := timings.get("prompt_n")) is int:
+                    status += f" ({tokens} tokens)"
         return status
 
     def begin_startup(self) -> bool:
@@ -347,7 +349,14 @@ class ModelManager:
         # Kapitsa counts on the CPU without taking the inference slot. Keep an
         # identical request only while we still own it, with no intervening turn.
         try:
-            if state is None:
+            if (self.profile is profiles.ORA_M2 and os.environ.get("RAVEN_ORA_WARMUP") == "64"
+                    and not tools and not (state and state.turns)):
+                # Only prepare the shared beginning. The foreground still fits the full conversation.
+                prefix = warmup_payload(alias, system_instructions=state.system_instructions if state else "")
+                ids = template_tokens(port, prefix, deadline=time.monotonic() + 4, cancel_event=cancel_event)
+                payload = ({"model": alias, "prompt": ids[:64], "max_tokens": 1, "temperature": 0,
+                            "cache_prompt": True} if ids else None)
+            elif state is None:
                 payload = warmup_payload(alias, tools=tools)
             else:
                 payload = next_prefix_payload(port, alias, state, max_tokens, tools=tools,
@@ -361,7 +370,7 @@ class ModelManager:
             if payload is not None and not stale() and self._warmup.matches(payload):
                 return
             self._drain_preparation()
-        if payload is None or stale():
+        if payload is None or stale() or self._startup_requested.is_set():
             return
         warmup = Warmup(port, payload, self.profile.turn_seconds)
         self._warmup = warmup
@@ -411,7 +420,9 @@ class ModelManager:
         self._require_foreground(lease)
         try:
             warmup = self._warmup
-            if lease.kind == "user" and use_startup_prefix and warmup is not None and warmup is self._startup_warmup:
+            if (lease.kind == "user" and use_startup_prefix and warmup is not None
+                    and warmup is self._startup_warmup
+                    and not (self.profile is profiles.ORA_M2 and warmup.token_prefix)):
                 while not warmup.done and not lease.cancel_event.wait(0.05):
                     pass
             elif (lease.kind == "user" and checkpoint is not None and deadline is not None

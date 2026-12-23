@@ -30,6 +30,7 @@ class Warmup:
 
     def __init__(self, port: int, payload: dict, timeout: float) -> None:
         self._port, self._timeout = port, timeout
+        self.token_prefix = "prompt" in payload
         body = self._encode(payload)
         self._digest = sha256(body).digest()
         self._lock = threading.Lock()
@@ -91,7 +92,8 @@ class Warmup:
                 if self._cancelled:
                     return
                 self._sock = conn.sock
-            conn.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
+            path = "/v1/completions" if self.token_prefix else "/v1/chat/completions"
+            conn.request("POST", path, body, {"Content-Type": "application/json"})
             with conn.getresponse() as response:
                 while len(data) <= _REPLY_BYTES and (chunk := response.read(4096)):
                     data += chunk

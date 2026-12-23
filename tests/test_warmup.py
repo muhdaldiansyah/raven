@@ -1,6 +1,7 @@
 """First-turn warm-up: payload parity with the real first call, cancellation, lifecycle."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import threading
 import time
 import unittest
@@ -91,9 +92,11 @@ class WarmupTests(unittest.TestCase):
         self.assertIn(w.snapshot()[0], ("failed", "cancelled"))
 
     def test_finished_prefill_reports_server_timings_and_survives_a_late_cancel(self):
+        requests = []
+
         class Done(BaseHTTPRequestHandler):
             def do_POST(self):
-                self.rfile.read(int(self.headers["Content-Length"]))
+                requests.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
@@ -118,6 +121,13 @@ class WarmupTests(unittest.TestCase):
             self.assertEqual(w.snapshot()[0], "done")
             self.assertIsNotNone(w.ended)
             self.assertEqual((w.timings["prompt_n"], w.timings["cache_n"]), (29, 1400))
+            self.assertEqual(requests[0][0], "/v1/chat/completions")
+            ids = list(range(64))
+            raw = warmup.Warmup(server.server_address[1], {"prompt": ids}, timeout=5)
+            raw.start()
+            raw.join(5)
+            self.assertEqual(raw.outcome, "done")
+            self.assertEqual(requests[1], ("/v1/completions", {"prompt": ids, "stream": True}))
         finally:
             server.shutdown()
             server.server_close()
@@ -211,6 +221,62 @@ class ManagerTests(unittest.TestCase):
             m.prepare(session, 512)
             self.assertEqual(len(created), 1)
 
+    @patch.dict(os.environ, RAVEN_ORA_WARMUP="64")
+    def test_input_during_startup_tokenization_skips_unsent_prefill(self):
+        manager = self._manager(profiles.ORA_M2)
+
+        def tokenize(*args, **kwargs):
+            manager._startup_requested.set()
+            return list(range(240))
+        with patch.object(model_manager, "template_tokens", side_effect=tokenize), \
+                patch.object(model_manager, "Warmup") as worker:
+            manager.prepare(ConversationSession(), 256, cancel_event=manager._startup_cancel)
+            worker.assert_not_called()
+
+    @patch.dict(os.environ, RAVEN_ORA_WARMUP="64")
+    def test_ora_first_turn_prepares_only_64_rendered_tokens(self):
+        manager = self._manager(profiles.ORA_M2)
+        session = ConversationSession()
+        state = session.state
+        with patch("raven.engine.context._context_post", side_effect=[
+                {"prompt": "rendered"}, {"tokens": list(range(240))}]) as post, \
+                patch.object(model_manager, "Warmup") as worker:
+            manager.prepare(session, 256)
+            payload = worker.call_args.args[1]
+            self.assertEqual(payload["prompt"], list(range(64)))
+            self.assertTrue(payload["cache_prompt"])
+            self.assertEqual(payload["max_tokens"], 1)
+            self.assertEqual(post.call_args_list[0].args[2]["messages"], turn.warmup_payload("alias")["messages"])
+            self.assertEqual(post.call_args_list[1].args[2]["content"], "rendered")
+            self.assertIs(session.state, state)
+            worker.return_value.start.assert_called_once()
+
+    def test_ora_short_prefill_yields_to_user_and_confirms_idle(self):
+        manager = self._manager(profiles.ORA_M2)
+        worker = Mock(token_prefix=True, done=False)
+        manager._warmup = manager._startup_warmup = worker
+        worker.cancel.side_effect = lambda: setattr(worker, "done", True)
+        lease = manager.begin_foreground()
+        with patch.object(lease.cancel_event, "wait", side_effect=AssertionError("waiting for optional prefix")), \
+                patch.object(model_manager, "_confirm_idle") as idle:
+            manager.admit_foreground(lease)
+            worker.cancel.assert_called_once()
+            idle.assert_called_once()
+            self.assertIsNone(manager._warmup)
+            manager.finish_foreground(lease)
+
+    @patch.dict(os.environ, RAVEN_ORA_WARMUP="")
+    def test_ora_default_keeps_full_chat_prefix(self):
+        manager = self._manager(profiles.ORA_M2)
+        with patch.object(model_manager, "Warmup") as worker, patch.object(turn, "_count_context_tokens", return_value=240):
+            manager.prepare(ConversationSession(), 256)
+            self.assertEqual(worker.call_args.args[1], turn.warmup_payload("alias"))
+        manager._startup_load_seconds = 1.0
+        manager._startup_warmup = Mock(done=True)
+        manager._startup_warmup.snapshot.return_value = ("done", {"prompt_n": 240}, 1, 2)
+        self.assertIn("240 tokens", manager.startup_status())
+
+    @patch.dict(os.environ, RAVEN_ORA_WARMUP="64")
     def test_ora_prepares_chat_history_without_optional_tool_schemas(self):
         from raven.chat.context_projection import ToolPrompt
         from raven.engine.control import ModelCapabilities
