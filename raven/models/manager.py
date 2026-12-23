@@ -18,7 +18,7 @@ from raven.engine.server import Identity, _managed_server_locked, automatic_sett
 from raven.engine.warmup import Warmup
 from raven.chat.session import ConversationSession
 from raven.chat.context_projection import ToolPrompt
-from raven.chat import DEFAULT_MAX_TOKENS
+from raven.chat import DEFAULT_MAX_TOKENS, output_limit
 from raven.chat.turn import next_prefix_payload, warmup_payload
 from .registry import (DEFAULT_MODEL, ModelSettings, list_models, validate_artifact,
                        find_artifact, _load_model_settings, _save_model_settings, _saved_settings)
@@ -35,7 +35,7 @@ def _serialized(method):
 class ModelManager:
     """Own exactly one managed child while retaining the workspace lock."""
     def __init__(self, lock, *, session: ConversationSession | None = None,
-                 max_tokens: int = DEFAULT_MAX_TOKENS, tools: ToolPrompt | None = None,
+                 max_tokens: int | None = DEFAULT_MAX_TOKENS, tools: ToolPrompt | None = None,
                  background=False):
         self.lock = lock
         self._transition_lock = threading.RLock()
@@ -318,7 +318,7 @@ class ModelManager:
         self.warm()
 
     @_serialized
-    def prepare(self, session, max_tokens: int, *, tools: ToolPrompt | None = None, cancel_event=None) -> None:
+    def prepare(self, session, max_tokens: int | None, *, tools: ToolPrompt | None = None, cancel_event=None) -> None:
         """Prepare only the model-visible prefix. The worker has no tool handlers.
 
         Remember the current prompt shape for reset and model switching. Foreground
@@ -359,7 +359,7 @@ class ModelManager:
             elif state is None:
                 payload = warmup_payload(alias, tools=tools)
             else:
-                payload = next_prefix_payload(port, alias, state, max_tokens, tools=tools,
+                payload = next_prefix_payload(port, alias, state, output_limit(port, max_tokens), tools=tools,
                                               cancel_event=cancel_event, query_checkpoint=kapitsa_active)
         except (RavenError, OSError, ValueError):
             payload = None  # best effort only
@@ -651,7 +651,7 @@ class ModelManager:
 @contextmanager
 def managed_models(*, deferred=False, background=False, spinner: bool = False, offer_default=None,
                    session: ConversationSession | None = None,
-                   max_tokens: int = DEFAULT_MAX_TOKENS, tools: ToolPrompt | None = None):
+                   max_tokens: int | None = DEFAULT_MAX_TOKENS, tools: ToolPrompt | None = None):
     """Start the saved model. If it fails and offer_default(error) explicitly accepts,
     start the Default model for this session only; never fall back silently, never
     fall back from Default itself, and never change the saved selection."""

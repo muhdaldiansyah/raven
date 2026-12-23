@@ -16,6 +16,7 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/plan", "Draft a checklist from a short goal"),
     ("/tasks", "Plan tasks and set initiative after /memory on"),
     ("/model", "Select local model, runtime and mode"),
+    ("/runtime", "Switch Qwen3.5-4B between Kapitsa and llama.cpp"),
     ("/status", "Show active model, limits, and session stats"),
     ("/debug", "Local Tarsier monitor: on, off, status, trace on/off, neural on/off"),
     ("/workspace", "Grant standing reads: /workspace DIR, or revoke: /workspace off"),

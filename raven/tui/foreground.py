@@ -10,6 +10,7 @@ from raven.agent import ActionClass, build_agent_session, conversation_agent, fo
 from raven.chat.session import ConversationSession, SPOKEN_STYLE
 from raven.chat.compaction_runtime import compact_context
 from raven.chat.turn import check_current, make_request
+from raven.chat import output_limit
 from raven.engine.control import _runtime_capabilities
 from raven.engine.stream import _CHAT_SECONDS
 from raven.errors import RavenError
@@ -27,15 +28,20 @@ class InteractiveSession:
     def __init__(self, manager, agent, max_tokens):
         self.manager = manager
         self.agent = agent
-        self.max_tokens = max_tokens
+        self._requested_tokens = max_tokens
         self.owner = Owner()
         self.history = (manager.session if manager else None) or ConversationSession()
         if manager:
             manager.attach_session(self.history)
 
+    @property
+    def max_tokens(self):
+        runtime = self.manager.runtime if self.manager and self._requested_tokens is None else None
+        return output_limit(runtime[0] if runtime else None, self._requested_tokens)
+
     def prepare(self):
         if self.manager:
-            self.manager.prepare(self.history, self.max_tokens, tools=self.agent.prompt if self.agent else None)
+            self.manager.prepare(self.history, self._requested_tokens, tools=self.agent.prompt if self.agent else None)
 
     def set_spoken(self, spoken: bool) -> None:
         """Short answers while voice is on. Call between turns; the next prompt prefix is prepared again."""

@@ -127,6 +127,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | --- | --- |
 | `/help` | Commands and keyboard shortcuts |
 | `/model` | Install or choose a model, runtime and mode (General, Coding, Reasoning or Automatic) |
+| `/runtime` | Switch the recommended Qwen3.5-4B between Kapitsa and llama.cpp without changing model or mode |
 | `/status` | Model, runtime, mode, checkpoint, decoding and reasoning, context use, limits and active tools |
 | `/workspace DIR` | Grant standing reads in `DIR` · `/workspace` alone shows tools and scope |
 | `/workspace off` | Revoke standing reads and return to the launch directory |
@@ -138,7 +139,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | `/copy` | Copy the last reply (full UI) |
 | `/exit` | Quit |
 
-Command-line options: `--workspace DIR`, `--setup`, `--messaging-only`, `--csv`, `--csv-calc`, `--edit`, `--max-tokens N` (a ceiling for every model step, including tool calls), or a quoted prompt for one reply. The [command reference](docs/USAGE.md#command-reference) lists everything else, including memory, skills, reminders and networking.
+Command-line options: `--workspace DIR`, `--setup`, `--messaging-only`, `--csv`, `--csv-calc`, `--edit`, `--max-tokens N` (a ceiling for every model step, default 4,096 for Qwen3.5-4B Reasoning and 2,048 otherwise), or a quoted prompt for one reply. The [command reference](docs/USAGE.md#command-reference) lists everything else, including memory, skills, reminders and networking.
 
 ## Models and requirements
 

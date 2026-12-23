@@ -105,7 +105,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `--csv` | Answer a question about UTF-8 CSV from stdin and print JSON |
 | `--csv-calc` | Like `--csv`, but require a calculation between columns, two grouping keys or a group filter |
 | `--edit` | Revise UTF-8 text from stdin and print the complete result |
-| `--max-tokens N` | Output ceiling for every model step, including tool calls, 1–4,096 (default 2,048) |
+| `--max-tokens N` | Output ceiling for every model step, including tool calls, 1–4,096 (default 4,096 for Qwen3.5-4B Reasoning and 2,048 otherwise) |
 
 `--workspace`, `--setup`, `--messaging-only`, `--csv`, `--csv-calc` and `--edit` are mutually exclusive.
 
@@ -116,6 +116,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `/help` | Commands and keyboard shortcuts |
 | `/status` | Active model, context, limits, active tools, preparation progress and session statistics |
 | `/model` (alias `/models`) | Select a local model, runtime and mode; install the runtime or the recommended model if missing |
+| `/runtime` | Switch the recommended Qwen3.5-4B between Kapitsa and llama.cpp without changing model or mode |
 | `/voice` | Turn [speaking and spoken replies](#voice) on or off (Apple Silicon) |
 | `/listen` | Keep talking. Raven answers aloud, then listens again |
 | `/duplex` | Talk at any time, also over Raven's answer (full-screen terminal) |
@@ -190,9 +191,15 @@ The Default uses 32,768 context tokens. Most custom models use 8,192. The option
 
 Raven stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. If a selected model fails to load, use `/model` to choose an alternative. Full setup can offer Default for that session.
 
+### Qwen3.5-4B Reasoning
+
+Select **Reasoning** in `/model` for a 4,096-token ceiling including thinking. Use `/runtime` to choose the engine and `/status` to check the selection. An explicit `--max-tokens` still takes precedence. Switching modes updates the default without restarting Raven.
+
+Raven asks llama.cpp to stop thinking with one quarter of the budget left (at most 384 tokens). For regular Kapitsa chat with a limit of at least 256 tokens, Raven sets aside the same amount for one direct attempt if the model runs out of thinking space or repeats an identical passage three times before answering. This attempt uses the original prompt with thinking off, shares the deadline and cannot call tools. Raven shows a notice. Verify important results, since a direct attempt may be less accurate. No automatic runtime or model change occurs.
+
 ### Qwen4 Ora on M2
 
-Place both Qwen4-35B-A3B Ora 2.6 bpw shards in `models/`. In `python3 run.py`, open `/model`, choose **Installed**, select the first Ora shard, then choose **General** and **Auto** or **llama.cpp**. Use `/status` to check for `llama.cpp b13368`, `20 CPU / 20 Metal, filtered prefetch` and context `4096`. Selecting the recommended model again returns to its usual settings.
+Place both Qwen4-35B-A3B Ora 2.6 bpw shards in `models/`. In `python3 run.py`, open `/model`, choose **Installed**, select the first Ora shard, then choose **General**. Qwen4 always uses llama.cpp. Use `/status` to check for `llama.cpp b13368`, `20 CPU / 20 Metal, filtered prefetch` and context `4096`. Selecting the recommended model again returns to its usual settings.
 
 This optional profile targets the 16 GB Apple M2 with the [local startup filter](ARCHITECTURE.md#ora-startup-filter) installed. Raven checks normal memory pressure, verifies both shards and runs one local server. Initial verification reads about 23 GB and can take several seconds. The filter skips one large startup read hint. Metal still uses substantial wired memory. While you type, Raven prepares the shared chat history in RAM. The first reply can take longer if you send a message as soon as the model loads. Later turns can reuse matching prefixes. Other hosts and installations without the filter keep the 8,192-token CPU profile.
 
@@ -201,6 +208,8 @@ Raven normally prepares the full chat prefix while you type. To try a shorter ba
 ### Kapitsa
 
 On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for General and Reasoning. Automatic, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
+
+Use `/runtime` to open the runtime menu or enter `/runtime kapitsa`, `/runtime llama.cpp` or `/runtime auto` directly. This works only for the recommended Qwen3.5-4B. If the mode is incompatible, choose a supported mode in `/model` first. Check the running engine with `/status`.
 
 Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
 
@@ -454,6 +463,6 @@ An echo canceller removes Raven's own voice from the microphone. It learns the r
 
 ## Limits
 
-- Output defaults to 2,048 tokens per model step. `--max-tokens` accepts 1–4,096, applies to every step including tool calls, and is limited by the active context. A file write longer than the ceiling is cut off and not executed; Raven reports it and asks the model to split the write. Prompt text is bounded to 192 KiB for the verified Default and 16 KiB for other models. The Default and the `qwen4exp` profile use 600-second generation limits, with 180 seconds for generic models. Multi-step tool turns can take longer.
+- Output defaults to 4,096 tokens per step for Qwen3.5-4B Reasoning and 2,048 otherwise. `--max-tokens` accepts 1–4,096, applies to every step including tool calls, and is limited by the active context. A file write longer than the ceiling is cut off and not executed; Raven reports it and asks the model to split the write. Prompt text is bounded to 192 KiB for the verified Default and 16 KiB for other models. The Default and the `qwen4exp` profile use 600-second generation limits, with 180 seconds for generic models. Multi-step tool turns can take longer.
 - Historical recall is bounded, and compaction or longer prompts can add substantial latency. Cancelling a prompt can take until the current llama.cpp prefill batch ends.
 - Custom models depend on llama.cpp build and template compatibility and available memory. Reasoning mode and model size give no assurance of answer quality. Calls read from reply text are one per step. A reply that starts like a call (`<tool_call>`, `{` or `[`) is shown only when complete. A malformed call ends the turn with an error.

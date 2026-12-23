@@ -1,12 +1,14 @@
 """One request construction and admission path for chat and workspace turns."""
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import threading
 import time
 
 from raven.telemetry import emit, now
 from raven.errors import RavenError
+from raven.engine import reasoning
+from raven.engine.control import request_fields
 from raven.engine.context import _count_context_tokens
 from raven.engine.stream import _CHAT_SECONDS, _REQUEST_BYTES, _stream_completion
 from raven.engine import DEFAULT_CONTEXT_SIZE, encode_request
@@ -334,16 +336,44 @@ def stream_chat(port: int, alias: str, prompt: str, *,
     fitted = prepare_turn(budget, alias, prompt, max_tokens, context=context,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
                           on_notice=on_notice, on_status=on_status, compact=compact, evidence=evidence, admit=admit, format_note=format_note)
-    remaining = budget.deadline - time.monotonic()
-    if remaining <= 0:
-        raise RavenError("The request timed out")
     stream = SafeStream(on_text) if on_text else None
-    outcome = _stream_completion(
-        port, alias, fitted.payload, allow_tool_calls=False,
-        on_text=stream, child_poll=child_poll,
-        timeout_seconds=remaining, cancel_event=cancel_event,
-        request_bytes=budget.request_bytes,
-    )
+
+    def complete(payload, **options):
+        check_current(cancel_event, recovery_current)
+        left = budget.deadline - time.monotonic()
+        if left <= 0:
+            raise RavenError("The request timed out")
+        return _stream_completion(
+            port, alias, payload, allow_tool_calls=False, on_text=stream, child_poll=child_poll,
+            timeout_seconds=left, cancel_event=cancel_event, request_bytes=budget.request_bytes, **options,
+        )
+
+    payload = fitted.payload
+    limit = payload["max_tokens"]
+    if (reasoning.ACTIVE.get(port) == alias and request_fields(port) and limit >= 256
+            and not payload.get("tools") and payload.get("tool_choice") == "none"):
+        # Kapitsa ignores reasoning_budget_tokens. Only retry a text-only request
+        # before any text was emitted, after the first stream has fully closed.
+        reserved = reasoning.reserve(limit)
+        first = dict(payload, max_tokens=limit - reserved)
+        try:
+            outcome = complete(first, guard_thinking=True)
+            fitted = replace(fitted, payload=first)
+        except reasoning.ThinkingStopped as stopped:
+            check_current(cancel_event, recovery_current)
+            direct = dict(payload, max_tokens=reserved, chat_template_kwargs={"enable_thinking": False})
+            tokens = budget.count(direct) if capacity else None
+            if tokens is not None and tokens + reserved + CONTEXT_MARGIN > capacity:
+                raise RavenError("Direct reply exceeds the available context.") from stopped
+            if on_notice:
+                on_notice("Reasoning produced no answer. Retrying once without thinking on Kapitsa.")
+            answer = complete(direct)
+            fitted = replace(fitted, payload=direct, tokens=tokens)
+            total = (stopped.tokens + answer.output_tokens
+                     if stopped.tokens is not None and answer.output_tokens is not None else None)
+            outcome = replace(answer, output_tokens=total, decode_tps=None, predicted_ms=None)
+    else:
+        outcome = complete(payload)
     check_current(cancel_event, recovery_current)
     validate_answer(outcome)
     rejected = fabricated_marker(prompt, outcome.text)

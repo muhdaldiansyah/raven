@@ -207,7 +207,7 @@ def bindings(ui):
                 ui.peers.voice.looping = False
             ui.resolve_approval(False, "Denied by user (Esc).")
         elif ui.picker:
-            if ui.picker.choices:
+            if ui.picker.choices and hasattr(ui.picker, "open_category"):
                 ui.picker.choices = ()
             else:
                 ui.picker = None

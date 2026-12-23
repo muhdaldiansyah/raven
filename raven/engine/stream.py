@@ -13,6 +13,7 @@ import time
 from raven.engine import encode_request
 from raven import observations as obs
 from raven.errors import RavenError, StreamCleanupError
+from . import reasoning
 from .control import _HOST, _REPLY_BYTES, request_fields
 from .sse import (_TOOL_ARGS_BYTES, _TOOL_STREAM_BYTES, _iter_sse_events, _parse_sse_chunk,
                   _accumulate_tool_deltas, _update_metrics, generated, measured_decode)
@@ -169,7 +170,7 @@ def _text_tool_call(text: str, finish: str) -> ToolCall | None:
     return ToolCall("", call["name"], arguments, text)
 
 
-def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _StreamOutcome | None:
+def _decode_response(response, alias, allow_tool_calls, cancelled, emit, *, long_stream=False, guard_thinking=False) -> _StreamOutcome | None:
     """Validate the stream and emit incremental display events. Only DONE completes a response."""
     if response.status != 200:
         raw_err = response.read(_REPLY_BYTES)
@@ -199,7 +200,10 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
     metrics: tuple[int | None, int | None, float | None, float | None] = (None, None, None, None)
     first = last = None  # arrival of the first and last generated tokens
 
-    stream_limit = _TOOL_STREAM_BYTES if allow_tool_calls else None
+    guard = reasoning.RepetitionGuard() if guard_thinking else None
+    saw_thinking = False
+    leading = []
+    stream_limit = _TOOL_STREAM_BYTES if allow_tool_calls or long_stream else None
     for raw_event in _iter_sse_events(response, max_bytes=stream_limit):
         if cancelled.is_set():
             return
@@ -220,12 +224,19 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
             if finish == "tool_calls":
                 raise RavenError("Unsupported tool-call output from model server")
             full = "".join(fragments)
+            if guard and saw_thinking and finish == "length" and not fragments:
+                raise reasoning.ThinkingStopped(metrics[1])
             if not full:
                 raise RavenError("The model stopped without returning any text")
             return _StreamOutcome(full, finish, *metrics)
         content, tc_deltas, finish, chunk = _parse_sse_chunk(
             raw_event, alias, finish, allow_tool_calls=allow_tool_calls
         )
+        if guard and not fragments and not content and chunk.get("choices"):
+            hidden = chunk["choices"][0]["delta"].get("reasoning_content")
+            if isinstance(hidden, str) and hidden:
+                saw_thinking = True
+                guard.feed(hidden)
         if generated(chunk):
             last = time.monotonic()
             first = first or last
@@ -241,6 +252,12 @@ def _decode_response(response, alias, allow_tool_calls, cancelled, emit) -> _Str
             if text_bytes > _REPLY_BYTES:
                 raise RavenError("The model response exceeded the byte limit")
             if content and not tool_slots:
+                if guard and not fragments and not content.strip():
+                    leading.append(content)
+                    continue
+                if leading:
+                    content = "".join(leading) + content
+                    leading.clear()
                 fragments.append(content)
                 emit(("text", content))
         metrics = _update_metrics(chunk, finish, metrics)
@@ -259,10 +276,16 @@ def _stream_completion(
     timeout_seconds: float = _CHAT_SECONDS,
     cancel_event: threading.Event | None = None,
     request_bytes: int | None = None,
+    guard_thinking: bool = False,
 ) -> _StreamOutcome:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
-    body = encode_request({**request_fields(port), **payload})
+    thinking = reasoning.ACTIVE.get(port) == alias
+    fields = request_fields(port)
+    if thinking and not fields and payload.get("tool_choice") in ("none", "auto") and "max_tokens" in payload:
+        limit = payload["max_tokens"]
+        fields["reasoning_budget_tokens"] = limit - reasoning.reserve(limit)
+    body = encode_request({**fields, **payload})
     if len(body) > (_REQUEST_BYTES if request_bytes is None else request_bytes):
         raise RavenError("The request exceeds the transport byte limit")
 
@@ -314,7 +337,8 @@ def _stream_completion(
                         return
                     active_sock = conn.sock = _WindowsStreamSocket(conn.sock, cancelled, deadline)
             with conn.getresponse() as response:
-                outcome = _decode_response(response, alias, allow_tool_calls, cancelled, _put)
+                outcome = _decode_response(response, alias, allow_tool_calls, cancelled, _put,
+                                           long_stream=thinking, guard_thinking=guard_thinking)
                 if outcome is not None:
                     _put(("done", outcome))
         except RavenError as error:

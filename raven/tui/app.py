@@ -3,6 +3,7 @@ import asyncio
 from concurrent.futures import Future
 from contextlib import suppress
 from functools import partial
+from pathlib import Path
 import sys
 import threading
 import time
@@ -28,7 +29,7 @@ from .render import (ConversationEntry, _format_welcome_card, _format_user_turn,
                      _format_turn_footer, _format_turn_footer_text, _format_help_block,
                      _format_model_block, _format_message, _format_event, _format_delivery,
                      _format_conversation, _format_operation, _format_verdict)
-from .selector import ModelPicker
+from .selector import ModelPicker, RuntimePicker
 from .stream import _StreamBlockCommitter
 from .view import build_application
 
@@ -453,7 +454,7 @@ class Terminal:
                 self.render_active_conversation()
         if cmd in ("/help", "/clear", "/status", "/model"):
             self.notice_text = ""
-        if self.peers.talking is not None and head not in ("/exit", "/quit", "/help", "/clear", "/copy", "/model", "/models", "/status", "/chat"):
+        if self.peers.talking is not None and head not in ("/exit", "/quit", "/help", "/clear", "/copy", "/model", "/models", "/runtime", "/status", "/chat"):
             if head in ("/reset", "/workspace", "/web") or head in self._owner_commands():
                 self.emit(_format_event("info", "Switch to Raven (Up/Down) before using personal Raven commands."))
                 return True
@@ -491,6 +492,15 @@ class Terminal:
             self.notice("Conversation reset.", 3.5)
         elif cmd == "/copy":
             self.notice(_copy_to_clipboard(self.last_reply)[1], 3.5)
+        elif head == "/runtime":
+            try:
+                picker = RuntimePicker(manager)
+                if value := cmd.partition(" ")[2].strip():
+                    self.apply_selection(picker.settings(value))
+                else:
+                    self.picker = picker
+            except RavenError as error:
+                self.notice(str(error), 5.0)
         elif cmd in ("/model", "/models") and manager:
             self.picker = ModelPicker(manager)
         elif cmd == "/status" and manager and (manager.starting or manager.runtime is None):
@@ -568,8 +578,15 @@ class Terminal:
             except (OSError, RavenError) as error:
                 self.notice(_sanitize(str(error)), 5.0)
             return
-        settings = self.picker.settings()
-        self.switching = _label(self.picker.selected.stem)
+        try:
+            settings = self.picker.settings()
+        except RavenError as error:
+            self.notice(str(error), 5.0)
+            return
+        self.apply_selection(settings)
+
+    def apply_selection(self, settings):
+        self.switching = _label(Path(settings.model).stem)
         self.picker = None
         self.composer.reset()
         self.launch(partial(self.switch_model, settings), "Loading model...", threading.Event())

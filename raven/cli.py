@@ -28,8 +28,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("prompt", nargs="?", help="send one prompt or omit it for interactive chat")
     parser.add_argument(
-        "--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, metavar="N",
-        help=f"maximum output tokens (1-{MAX_OUTPUT}, default {DEFAULT_MAX_TOKENS})",
+        "--max-tokens", type=int, default=None, metavar="N",
+        help=f"maximum output tokens (1-{MAX_OUTPUT}, default {DEFAULT_MAX_TOKENS}, {MAX_OUTPUT} for Qwen3.5-4B Reasoning)",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--setup does not accept a prompt")
     if args.messaging_only and args.prompt is not None:
         parser.error("--messaging-only does not accept a prompt")
-    if not 1 <= args.max_tokens <= MAX_OUTPUT:
+    if args.max_tokens is not None and not 1 <= args.max_tokens <= MAX_OUTPUT:
         parser.error(f"--max-tokens must be between 1 and {MAX_OUTPUT}")
     csv_input = args.csv or args.csv_calc
     if (csv_input or args.edit) and (not args.prompt or sys.stdin.isatty()):

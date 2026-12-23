@@ -20,7 +20,7 @@ from .control import _HOST, _KAPITSA, _wait_ready, _runtime_capabilities
 from .process import _attach_windows_job, _close_windows_job, _stop
 from .profiles import ORA_M2, RuntimeProfile, preflight, resolve, require_default_capacity
 from raven.engine import DEFAULT_CONTEXT_SIZE
-from . import kapitsa, ora, runtime, speculative
+from . import kapitsa, ora, reasoning, runtime, speculative
 
 
 @dataclass(frozen=True)
@@ -265,6 +265,9 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
                 identity = KAPITSA_DFLASH if profile is kapitsa.DFLASH_PROFILE else KAPITSA_IDENTITY
             else:
                 identity = llama_identity(settings, profile)
+            if settings.model == MODEL_FILE and settings.reasoning == "on":
+                reasoning.ACTIVE[port] = alias
+                stack.callback(reasoning.ACTIVE.pop, port, None)
             yield RunningServer((port, alias, child, label), profile,
                                 f"{cause} Using llama.cpp." if cause else None, identity)
             return

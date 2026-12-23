@@ -6,6 +6,7 @@ from raven.agent import build_agent_session, conversation_agent
 from raven.chat.turn import _DEFAULT_PROMPT_BYTES
 from raven.chat.session import ConversationSession
 from raven.engine import profiles
+from raven.chat import output_limit
 from raven.engine.control import _runtime_capabilities
 from raven.engine.server import managed_server
 from raven.errors import RavenError
@@ -95,7 +96,7 @@ def _stateless(args, agent) -> int:
             # The non-Default launch configuration is not proof of an
             # effective slot allocation. Never bypass exact fitting.
             raise RavenError("Active model context capacity is unavailable; cannot safely dispatch a stateless request")
-        limit = min(args.max_tokens, capacity // 2)
+        limit = min(output_limit(port, args.max_tokens), capacity // 2)
         if args.edit:
             text, count = edit_answer(port, alias, args.prompt, raw, capacity=capacity,
                                       max_tokens=limit, timeout_seconds=profile.turn_seconds,

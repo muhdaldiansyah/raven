@@ -19,6 +19,7 @@ from raven.chat.context_projection import context_failure_outcome
 from raven.chat import DEFAULT_MAX_TOKENS
 from .foreground import STANDING_READS, Foreground, InteractiveSession
 from .commands import WEB_USAGE
+from .selector import RuntimePicker
 from raven.engine.control import _confirm_idle
 from raven.engine import kapitsa, speculative
 from raven.errors import RavenError, StreamCleanupError
@@ -234,7 +235,7 @@ def _listen(peers) -> str | None:
 
 def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
     glyphs = glyphs or _select_glyphs()
-    agent, manager, max_tokens = chat.agent, chat.manager, chat.max_tokens
+    agent, manager = chat.agent, chat.manager
     session = chat.history
     ws_line = f"{_sanitize(agent.scope)}\n{STANDING_READS}\n" if agent and not agent.registry.confirm_reads else ""
     print(f"Raven ({_sanitize(label)})\n{ws_line}", end="", flush=True)
@@ -305,7 +306,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             peers.dismiss()
         if command == "/chat":
             peers.talking = None
-        if peers.talking is not None and head not in ("/help", "/status", "/model", "/models", "/chat"):
+        if peers.talking is not None and head not in ("/help", "/status", "/model", "/models", "/runtime", "/chat"):
             if head in ("/reset", "/workspace", "/web") or head in COMMANDS:
                 print("Use /leave to return to personal Raven before personal commands.")
                 continue
@@ -313,7 +314,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             print(WEB_USAGE)
             continue
         if command == "/help":
-            print("/model selects a local model, runtime and mode. Ask directly about calculations or files. "
+            print("/model selects a local model, runtime and mode. /runtime switches Qwen3.5-4B between Kapitsa and llama.cpp. Ask directly about calculations or files. "
                   "/workspace DIR grants standing reads. /workspace off revokes them. "
                   "/reset starts a new conversation. /status shows context and active tools. "
                   "/voice lets you speak and hear replies on Apple Silicon, /listen keeps listening after each reply. /quit or /exit closes Raven.\n"
@@ -349,15 +350,30 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
                 else:
                     for key, value in manager.status_lines():
                         print(_sanitize(f"{key:<11} {value}"))
+                    print(f"Output      {min(chat.max_tokens, session.context_size // 2)} tokens per step")
                     if startup:
                         print(_sanitize(startup))
                     if state := manager.speculative_status():
                         print(_sanitize("Speculative: " + state))
                     print(performance.summary(manager.running_settings))
             continue
-        if command in ("/model", "/models") and manager is not None:
+        if head == "/runtime" or (command in ("/model", "/models") and manager is not None):
             try:
-                _select_model(manager, peers)
+                if head == "/runtime":
+                    try:
+                        picker = RuntimePicker(manager)
+                        value = command.partition(" ")[2].strip() or input(
+                            f"Runtime [{'/'.join(picker.choices)}, current {picker.active.runtime}, empty cancels]: "
+                        ).strip().casefold()
+                        if not value:
+                            continue
+                        settings = picker.settings(value)
+                    except RavenError as error:
+                        print(_sanitize(str(error)))
+                        continue
+                    _apply_selection(manager, peers, settings)
+                else:
+                    _select_model(manager, peers)
                 if manager.runtime:
                     port, alias, child, label = manager.runtime
                 if problem := peers.voice_problem():
@@ -395,7 +411,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
         if voice:
             voice.begin()
         try:
-            status = _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
+            status = _run_turn(port, alias, child, prompt, interactive=True, max_tokens=chat.max_tokens,
                                session=session,
                                settings=manager.running_settings if manager is not None else None,
                                turn_seconds=manager.profile.turn_seconds if manager is not None else None,
@@ -466,6 +482,10 @@ def _select_model(manager: ModelManager, peers: Peers) -> None:
         print("Invalid mode.")
         return
     settings = speculative.settings_for(name, names[mode], engine)
+    _apply_selection(manager, peers, settings)
+
+
+def _apply_selection(manager, peers, settings):
     peers.prepare_voice_for_switch(settings)
     ok, message = manager.switch(settings)
     print(_sanitize(message))

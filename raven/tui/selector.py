@@ -1,4 +1,5 @@
 """Model choice, runtime and mode options and their terminal presentation."""
+from dataclasses import replace
 from pathlib import Path
 
 from raven.glyphs import _Glyphs
@@ -6,7 +7,7 @@ from raven.text import _sanitize
 from raven.engine import kapitsa
 from raven.engine.speculative import CHOICE, MODES, choice_of, modes, settings_for
 from raven.models import performance
-from raven.models.registry import RUNTIMES, find_artifact
+from raven.models.registry import DEFAULT_MODEL, RUNTIMES, find_artifact
 from raven.errors import RavenError
 from .catalog import CATEGORIES, DESCRIPTIONS, incomplete, local_choices, unavailable
 from .layout import _display_width, _truncate_width, _join_visual_lines
@@ -149,3 +150,45 @@ class ModelPicker:
                                       current_model=self.current_model, mode=self.mode,
                                       reasoning_supported=self.manager.capabilities.reasoning, notes=self.notes,
                                       runtime_choice=self.runtime if kapitsa.offered(self.selected.name) else None)
+
+
+class RuntimePicker:
+    """Change only the runtime of the selected Qwen3.5-4B."""
+
+    def __init__(self, manager):
+        self.active = manager.settings if manager else None
+        if not self.active:
+            raise RavenError("Select Qwen3.5-4B with /model first.")
+        if self.active.model != DEFAULT_MODEL:
+            raise RavenError("This model uses llama.cpp only. /runtime is for Qwen3.5-4B.")
+        self.choices = RUNTIMES if kapitsa.offered(self.active.model) else ("auto", "llama.cpp")
+        self.index = self.choices.index(self.active.runtime) if self.active.runtime in self.choices else 1
+
+    def move(self, direction):
+        self.index = (self.index + direction) % len(self.choices)
+
+    change_runtime = change_mode = move
+
+    def settings(self, value=None):
+        runtime = self.choices[self.index] if value is None else value
+        if runtime == "kapitsa" and runtime not in self.choices:
+            raise RavenError("Kapitsa is unavailable. Check setup with /model.")
+        if runtime not in self.choices:
+            raise RavenError("Use /runtime kapitsa, /runtime llama.cpp or /runtime auto.")
+        mode = choice_of(self.active)
+        if ((mode == "auto" and runtime == "kapitsa")
+                or (mode == CHOICE and mode not in modes(self.active.model, runtime))):
+            raise RavenError(f"{MODES[mode][0]} is unavailable on {runtime}. Change mode with /model first.")
+        return replace(self.active, runtime=runtime)
+
+    def render(self, cols, rows, glyphs):
+        lines = [[("class:md.h3", "Runtime for Qwen3.5-4B")]]
+        for i, runtime in enumerate(self.choices):
+            selected = i == self.index
+            label = _RUNTIMES[runtime][0]
+            text = ("> " if selected else "  ") + label
+            if runtime == self.active.runtime:
+                text += " (current selection)"
+            lines.append([("class:menu.selected.cmd" if selected else "class:menu.cmd", text)])
+        lines.append([("class:menu.desc", "Up/Down runtime | Enter save | Esc cancel")])
+        return _join_visual_lines(lines, trailing_newline=False)
