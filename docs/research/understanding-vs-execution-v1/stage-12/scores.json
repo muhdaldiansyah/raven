@@ -1,0 +1,611 @@
+{
+ "summary": {
+  "calls": 32,
+  "correct": {
+   "P": 12,
+   "R": 15,
+   "T": 10
+  },
+  "exact": {
+   "P": 10,
+   "R": 15,
+   "T": 10
+  },
+  "solved_by": {
+   "R": [
+    "S1"
+   ],
+   "PR": [
+    "S2",
+    "H3",
+    "H6",
+    "H8"
+   ],
+   "PRT": [
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "H4",
+    "H7"
+   ],
+   "none": [
+    "H1"
+   ],
+   "RT": [
+    "H2",
+    "H5"
+   ]
+  },
+  "oracle": {
+   "RT": 15,
+   "PR": 15,
+   "PT": 14,
+   "PRT": 15
+  },
+  "R": {
+   "truncated": 0,
+   "errors": 0,
+   "input_median": 182.0,
+   "input_sum": 2989,
+   "input_max": 234,
+   "output_median": 581.0,
+   "output_sum": 10297,
+   "output_max": 1466,
+   "reasoning_median": 0,
+   "reasoning_sum": 0,
+   "reasoning_max": 0,
+   "seconds_median": 12.2,
+   "seconds_sum": 213.7,
+   "seconds_max": 28.7
+  },
+  "T": {
+   "truncated": 6,
+   "errors": 0,
+   "input_median": 180.0,
+   "input_sum": 2957,
+   "input_max": 232,
+   "output_median": 2935.0,
+   "output_sum": 48055,
+   "output_max": 4096,
+   "reasoning_median": 2529.5,
+   "reasoning_sum": 43340,
+   "reasoning_max": 4096,
+   "seconds_median": 55.3,
+   "seconds_sum": 952.3,
+   "seconds_max": 112.8
+  }
+ },
+ "cases": {
+  "S1": {
+   "P": {
+    "answer": "125",
+    "correct": false,
+    "exact": false
+   },
+   "R": {
+    "answer": "140",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 152,
+    "output": 1466,
+    "reasoning": null,
+    "seconds": 28.734,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": null,
+    "last_line_ok": false,
+    "finish": "length",
+    "truncated": true,
+    "input": 150,
+    "output": 4096,
+    "reasoning": 4096,
+    "seconds": 60.692,
+    "error": null,
+    "correct": false,
+    "exact": false
+   }
+  },
+  "S2": {
+   "P": {
+    "answer": "161",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": null,
+    "last_line_ok": false,
+    "finish": "length",
+    "truncated": true,
+    "input": 153,
+    "output": 4096,
+    "reasoning": 3865,
+    "seconds": 64.518,
+    "error": null,
+    "correct": false,
+    "exact": false
+   },
+   "R": {
+    "answer": "161",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 155,
+    "output": 413,
+    "reasoning": null,
+    "seconds": 5.993,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "S3": {
+   "P": {
+    "answer": "530000.0",
+    "correct": true,
+    "exact": false
+   },
+   "R": {
+    "answer": "530000",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 159,
+    "output": 468,
+    "reasoning": null,
+    "seconds": 8.312,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "530000",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 157,
+    "output": 3076,
+    "reasoning": 2694,
+    "seconds": 44.499,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "S4": {
+   "P": {
+    "answer": "520",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "520",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 154,
+    "output": 2592,
+    "reasoning": 2212,
+    "seconds": 42.094,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "520",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 156,
+    "output": 623,
+    "reasoning": null,
+    "seconds": 11.026,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "S5": {
+   "P": {
+    "answer": "F,D,A",
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "F,D,A",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 218,
+    "output": 679,
+    "reasoning": null,
+    "seconds": 13.408,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "F,D,A",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 216,
+    "output": 2212,
+    "reasoning": 1678,
+    "seconds": 39.565,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "S6": {
+   "P": {
+    "answer": "270",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "270",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 170,
+    "output": 1619,
+    "reasoning": 1126,
+    "seconds": 27.095,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "270",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 172,
+    "output": 539,
+    "reasoning": null,
+    "seconds": 7.992,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "S7": {
+   "P": {
+    "answer": "8",
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "8",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 146,
+    "output": 367,
+    "reasoning": null,
+    "seconds": 7.461,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "8",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 144,
+    "output": 1623,
+    "reasoning": 1343,
+    "seconds": 31.196,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "S8": {
+   "P": {
+    "answer": "12",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "12",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 157,
+    "output": 1216,
+    "reasoning": 889,
+    "seconds": 21.313,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "12",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 159,
+    "output": 396,
+    "reasoning": null,
+    "seconds": 6.858,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "H1": {
+   "P": {
+    "answer": "200",
+    "correct": false,
+    "exact": false
+   },
+   "R": {
+    "answer": "165",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 222,
+    "output": 1028,
+    "reasoning": null,
+    "seconds": 27.081,
+    "error": null,
+    "correct": false,
+    "exact": false
+   },
+   "T": {
+    "answer": null,
+    "last_line_ok": false,
+    "finish": "length",
+    "truncated": true,
+    "input": 220,
+    "output": 4096,
+    "reasoning": 4096,
+    "seconds": 83.931,
+    "error": null,
+    "correct": false,
+    "exact": false
+   }
+  },
+  "H2": {
+   "P": {
+    "answer": "310",
+    "correct": false,
+    "exact": false
+   },
+   "T": {
+    "answer": "260",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 196,
+    "output": 2026,
+    "reasoning": 1493,
+    "seconds": 38.718,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "260",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 198,
+    "output": 705,
+    "reasoning": null,
+    "seconds": 14.174,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "H3": {
+   "P": {
+    "answer": "910000.0",
+    "correct": true,
+    "exact": false
+   },
+   "R": {
+    "answer": "910000",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 231,
+    "output": 699,
+    "reasoning": null,
+    "seconds": 19.71,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": null,
+    "last_line_ok": false,
+    "finish": "length",
+    "truncated": true,
+    "input": 229,
+    "output": 4096,
+    "reasoning": 4096,
+    "seconds": 80.767,
+    "error": null,
+    "correct": false,
+    "exact": false
+   }
+  },
+  "H4": {
+   "P": {
+    "answer": "3300",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "3300",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 208,
+    "output": 2794,
+    "reasoning": 2365,
+    "seconds": 56.504,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "3300",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 210,
+    "output": 377,
+    "reasoning": null,
+    "seconds": 6.768,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "H5": {
+   "P": {
+    "answer": "1.0",
+    "correct": false,
+    "exact": false
+   },
+   "R": {
+    "answer": "20",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 192,
+    "output": 612,
+    "reasoning": null,
+    "seconds": 13.601,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "20",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 190,
+    "output": 2714,
+    "reasoning": 2266,
+    "seconds": 54.175,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "H6": {
+   "P": {
+    "answer": "20",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": null,
+    "last_line_ok": false,
+    "finish": "length",
+    "truncated": true,
+    "input": 164,
+    "output": 4096,
+    "reasoning": 3878,
+    "seconds": 112.841,
+    "error": null,
+    "correct": false,
+    "exact": false
+   },
+   "R": {
+    "answer": "20",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 166,
+    "output": 521,
+    "reasoning": null,
+    "seconds": 9.7,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "H7": {
+   "P": {
+    "answer": "14",
+    "correct": true,
+    "exact": true
+   },
+   "R": {
+    "answer": "14",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 234,
+    "output": 550,
+    "reasoning": null,
+    "seconds": 13.446,
+    "error": null,
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": "14",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 232,
+    "output": 3607,
+    "reasoning": 3147,
+    "seconds": 95.222,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  },
+  "H8": {
+   "P": {
+    "answer": "11",
+    "correct": true,
+    "exact": true
+   },
+   "T": {
+    "answer": null,
+    "last_line_ok": false,
+    "finish": "length",
+    "truncated": true,
+    "input": 217,
+    "output": 4096,
+    "reasoning": 4096,
+    "seconds": 99.122,
+    "error": null,
+    "correct": false,
+    "exact": false
+   },
+   "R": {
+    "answer": "11",
+    "last_line_ok": true,
+    "finish": "stop",
+    "truncated": false,
+    "input": 219,
+    "output": 854,
+    "reasoning": null,
+    "seconds": 19.449,
+    "error": null,
+    "correct": true,
+    "exact": true
+   }
+  }
+ }
+}

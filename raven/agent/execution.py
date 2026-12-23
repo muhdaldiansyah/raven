@@ -201,6 +201,16 @@ NO_LIBRARIES = re.compile(
     r"(?:libraries|imports?|pustaka|library) python)\b")
 
 
+def no_python_imports(prompt: str) -> bool:
+    """Apply a bare library ban only to an explicitly Python request."""
+    ban = NO_LIBRARIES.search(prompt)
+    if not ban and re.search(r"(?i)\bpython\b|\.py\b", prompt):
+        ban = re.search(r"(?i)\b(?:without|no|tanpa)\s+(?:any\s+)?(?:library|libraries|imports?|pustaka)"
+                        r"(?=\s*(?:[,.;!?:]|$))", prompt)
+    return bool(ban and not re.match(r"(?i)\s*[,;:]?\s*(?:except|apart from|other than|besides|kecuali|selain)\b",
+                                     prompt[ban.end():]))
+
+
 def single_file_note(prompt, limit):
     """Constrain size before decoding when splitting the implementation is forbidden."""
     if not re.match(r"(?i)^(?:please |tolong )?(?:write|create|implement|build|buat(?:kan)?|tulis(?:kan)?)\b", prompt):
@@ -213,7 +223,7 @@ def single_file_note(prompt, limit):
                  r"(?:without|tanpa) (?:writing|creating|saving|menulis|membuat|menyimpan))\b", prompt):
         return ""
     language = ""
-    if NO_LIBRARIES.search(prompt):
+    if no_python_imports(prompt):
         language = (" Python .py only. Zero imports. No math or random module. "
                     "Use literal constants, arithmetic operators and built-ins only.")
     return (f"\n[For this single file use write_file once with a simple relative path unless the user explicitly specifies otherwise.{language} "

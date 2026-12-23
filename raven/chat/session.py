@@ -15,6 +15,17 @@ MAX_BYTES = 8 * 1024 * 1024  # original UTF-8 text, not serialized requests
 MAX_ARCHIVE_USER_BYTES = 192 * 1024  # supports Phase 01 Default; independent of runtime transport
 MAX_EXCHANGE_BYTES = MAX_ARCHIVE_USER_BYTES + _REPLY_BYTES
 
+# While voice is on. It changes only the wording: Raven's exact answers and file contracts stay in force.
+SPOKEN_STYLE = """You are having a spoken conversation with the user.
+
+Answer directly, naturally, and concisely.
+
+Use one or two short sentences for simple questions. For complex questions, explain the essential points first. Provide more detail when requested or necessary.
+
+Avoid unnecessary introductions, repetition, disclaimers, and Markdown formatting.
+
+Match the user's language. Stop when the question has been adequately answered."""
+
 
 @dataclass(frozen=True, slots=True)
 class SessionState:
@@ -39,6 +50,11 @@ class SessionState:
     last_output_reservation: int | None = None
     last_context_outcome: str = "not_fitted"
     last_query_augmented: bool = False  # the runtime saw temporary references omitted from history
+
+    @property
+    def custom_interface(self) -> bool:
+        """Another interface supplied its own instructions, so requests go to the model as they are."""
+        return self.system_instructions not in ("", SPOKEN_STYLE)
 
     @property
     def covered_end(self) -> int:

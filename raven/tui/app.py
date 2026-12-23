@@ -17,6 +17,8 @@ from raven.models import performance
 from raven.peers.console import Peers, format_ms
 from raven.glyphs import _select_glyphs
 from raven.text import _sanitize
+from raven.voice.interrupt import interruption, nothing_said
+from raven.voice.speech import Unusable
 from .commands import WEB_USAGE, _copy_to_clipboard
 from .composer import Composer
 from .dependencies import _load_tui
@@ -29,6 +31,8 @@ from .render import (ConversationEntry, _format_welcome_card, _format_user_turn,
 from .selector import ModelPicker
 from .stream import _StreamBlockCommitter
 from .view import build_application
+
+HOLD_SECONDS = 15  # an answer on hold is dropped after this
 
 
 def _tui(port, alias, child, label, *, max_tokens, manager=None, agent=None):
@@ -52,7 +56,9 @@ class Terminal:
         self.peer_disconnected: set[str] = set()
         self.peers = Peers(chat.manager, lambda msg: self.post(self.peer_notice, msg),
                            lambda msg: self.post(self.update_status, _label(msg)),
-                           on_event=lambda ev: self.post(self.peer_event, ev))
+                           on_event=lambda ev: self.post(self.peer_event, ev),
+                           on_speech=lambda *heard: self.post(self.overheard, *heard))
+        self.spoken_next = None  # said over an answer that is still being cancelled
         self.runtime = runtime
         self.label = _label(runtime[3])
         output = get_app_session().output
@@ -96,6 +102,7 @@ class Terminal:
                 self.ticker.cancel()
             self.join_worker()
             self.peers.close()
+            self.peers.close_voice()
         if self.fatal:
             print(_sanitize("Error: " + self.fatal), file=sys.stderr)
         return result
@@ -220,6 +227,8 @@ class Terminal:
         if next_key == current:
             return
         self.peers.talking = None if next_key is None else (next_key, next_name)
+        if self.peers.talking:
+            self.close_microphone()
         self.notice_text = ""
         self.render_active_conversation()
 
@@ -366,9 +375,15 @@ class Terminal:
 
     def peer_command(self, line):
         was_online = self.online
+        voice = self.peers.voice
+        looping = voice is not None and voice.looping
+
         def work():
             message = self.peers.handle(line, self.cancel_event)
             self.post(self.finish_peer, message, was_online)
+            if self.peers.voice and self.peers.voice.looping and not looping:
+                self.post(self.listen_again)
+
         self.launch(work, "Connecting...", threading.Event())
 
     def finish_peer(self, message, was_online=False):
@@ -377,6 +392,9 @@ class Terminal:
         if self.chat.manager:
             self.runtime = self.chat.manager.runtime
             self.label = _label(self.runtime[3] if self.runtime else self.chat.manager.idle_label)
+        if self.peers.talking:
+            self.close_microphone()
+        self.chat.set_spoken(self.peers.voice is not None)
         became_online = not was_online and self.online
         if self.peers.last_offline:
             self.peers.last_offline = False
@@ -532,8 +550,11 @@ class Terminal:
             raise
 
     def cancel(self):
+        self.spoken_next = None
         if self.foreground:
             self.foreground.cancel()
+            if self.peers.voice:
+                self.peers.voice.hush()
         else:
             self.cancel_event.set()
         self.status = "Cancelling..."
@@ -555,6 +576,7 @@ class Terminal:
 
     def switch_model(self, settings):
         try:
+            self.peers.prepare_voice_for_switch(settings)
             ok, message = self.chat.manager.switch(settings, cancel_event=self.cancel_event)
         except (Exception, KeyboardInterrupt) as error:
             ok, message = False, str(error) or "Model change cancelled."
@@ -568,6 +590,8 @@ class Terminal:
         self.runtime = self.chat.manager.runtime
         self.label = _label(self.runtime[3] if self.runtime else self.chat.manager.idle_label)
         self.emit(_format_event("success" if ok else "error", message))
+        if problem := self.peers.voice_problem():
+            self.peer_notice(problem, level="warn")
 
     def authorize(self, request):
         decision = Future()
@@ -580,6 +604,9 @@ class Terminal:
         return AuthorizationDecision(False, "Cancelled.")
 
     def request_approval(self, request, decision):
+        if self.composer.buffer.text:
+            decision.set_result(AuthorizationDecision(False, "Unsent text in composer. Finish typing before approval."))
+            return
         if self.peers.talking or self.peers.dialog:
             decision.set_result(AuthorizationDecision(False, "Direct chat active. Leave it before tool approvals."))
             return
@@ -626,6 +653,111 @@ class Terminal:
         self.conversations[None].append(ConversationEntry("operation", "", operation=event))
         self.emit(_format_operation(event, self.size()[0], self.glyphs))
 
+    def can_listen(self):
+        return self.peers.voice is not None and self.peers.talking is None  # recordings are for Raven only
+
+    def close_microphone(self):
+        """End /duplex. Ending its process is the certain way to close the microphone."""
+        if self.peers.voice is None or not self.peers.voice.duplex:
+            return False
+        self.peers.close_voice()
+        self.chat.set_spoken(False)
+        self.notice("Microphone closed. /duplex opens it again.", 5.0)
+        return True
+
+    def overheard(self, voice, number, heard):
+        """/duplex: somebody spoke. Playback is paused until voice.release()."""
+        if voice is not self.peers.voice:
+            return  # from a session that was closed meanwhile
+        if heard is None:
+            voice.speaking()  # reads why it ended
+            if problem := self.peers.voice_problem():
+                self.chat.set_spoken(False)
+                self.peer_notice(problem, level="error")
+            return
+        if not self.can_listen():
+            self.close_microphone()
+            return
+        if heard["forgets"] != voice.forgets:
+            return  # said before the message that was typed since
+        voice.heard, text = number, heard["text"]
+        answering = self.foreground is not None
+        if (self.composer.buffer.text or self.approval is not None or self.picker or self.peers.dialog
+                or (self.busy and not answering)):
+            voice.release()  # speech never answers a question on screen
+            return
+        if answering or voice.speaking():
+            action = interruption(text, heard["seconds"], " ".join(voice.said))
+        else:
+            action = "ignore" if nothing_said(text, heard["seconds"]) else "ask"
+        if action == "ask":
+            try:
+                text = voice.message(text)
+            except Unusable as error:
+                self.notice(_label(str(error)), 5.0)
+                action = "ignore"
+        if action == "hold" or (action == "ignore" and voice.held):
+            if not voice.held:
+                voice.held = object()
+                self.app.loop.call_later(HOLD_SECONDS, self.end_hold, voice, voice.held)
+                self.notice("Waiting. Say \"lanjut\" to continue.", HOLD_SECONDS)
+            return
+        if action in ("stop", "ask"):
+            if answering:
+                self.cancel()
+                self.spoken_next = text if action == "ask" else None
+            else:
+                voice.hush()
+        voice.release()
+        self.notice_text = ""
+        if action == "ask" and not answering:
+            self.submit_speech(text)
+
+    def submit_speech(self, text):
+        if self.peers.voice.duplex and self.composer.buffer.text:
+            return  # typing may have begun while cancelling the previous answer
+        self.chat.owner.draft = None
+        self.composer.remember(text)
+        self.start_turn(text, submitted=time.monotonic())
+
+    def end_hold(self, voice, held):
+        if voice is self.peers.voice and voice.held is held:
+            self.cancel() if self.foreground else voice.hush()
+
+    def listen(self):
+        voice, cancel = self.peers.voice, threading.Event()
+        if voice.duplex:
+            return  # already listening
+
+        def work():
+            try:
+                text = voice.converse(cancel, lambda status: self.post(self.update_status, status),
+                                      lambda message: self.post(self.peer_notice, message))
+                problem = ""
+            except (Exception, KeyboardInterrupt) as error:
+                text, problem = "", str(error)
+            self.post(self.finish_listen, text, problem)
+
+        self.launch(work, "Listening...", cancel)
+
+    def finish_listen(self, text, problem):
+        """Speech goes straight to the model as a message. It never passes through command handling."""
+        self.join_worker()
+        self.status = "Ready"
+        self.schedule()
+        if failure := self.peers.voice_problem():
+            self.peer_notice(failure, level="error")
+        elif text and not self.cancel_event.is_set():
+            self.submit_speech(text)
+        else:
+            self.peers.voice.looping = False
+            self.notice(_label(problem or "Listening stopped. Press Enter to speak."), 5.0)
+
+    def listen_again(self):
+        voice = self.peers.voice
+        if voice and voice.looping and self.can_listen() and not self.busy:
+            self.listen()
+
     def load_local(self, prompt):
         try:
             self.chat.manager.ensure_local(self.cancel_event)
@@ -666,6 +798,7 @@ class Terminal:
         self.stream.reset(sender="Raven" if self.online else None)
         self.first_visible = None
         chat = self.chat
+        chat.set_spoken(self.peers.voice is not None)
         try:
             self.foreground = Foreground(chat.manager, chat.history, chat.agent, prompt, chat.max_tokens,
                                          chat.manager is not None and chat.manager.profile.prompt_reuse, owner=chat.owner)
@@ -676,6 +809,8 @@ class Terminal:
         except RavenError as exc:
             self.emit(_format_event("error", str(exc)))
             return
+        if self.peers.voice:
+            self.peers.voice.begin()
         self.conversations[None].append(ConversationEntry("message", prompt, sender="You"))
         self.emit(_format_user_turn(prompt, self.size()[0], self.glyphs, online=self.online))
         phase = manager.startup_phase if manager and not (self.foreground.web or self.foreground.drafting) else ""
@@ -683,12 +818,18 @@ class Terminal:
 
     def generate(self):
         port, alias, child, _ = self.runtime
-        manager = self.chat.manager
+        manager, voice = self.chat.manager, self.peers.voice
+
+        def on_text(text):
+            self.post(self.stream_text, text)
+            if voice:
+                voice.feed(text)
+
         try:
             reply = self.foreground.generate(
                 port, alias, child, on_event=self.tool_event, on_authorize=self.authorize,
                 on_owner=lambda action: call_on_owner(self.loop.call_soon_threadsafe, action, self.cancel_event),
-                on_text=lambda text: self.post(self.stream_text, text),
+                on_text=on_text,
                 on_status=lambda status: self.post(self.update_status, status),
                 on_notice=lambda message: self.post(self.emit, [("class:warn", _sanitize(message) + "\n")]),
                 timeout=manager.profile.turn_seconds if manager else None,
@@ -758,6 +899,14 @@ class Terminal:
         self.foreground = None
         self.stream.reset()
         self.status = "Ready"
+        if voice := self.peers.voice:
+            if reply is not None and reply.finish != "length":
+                voice.end()
+            else:  # an incomplete answer is not read on, and /listen ends with it
+                voice.hush()
+                voice.looping = False
+            if problem := self.peers.voice_problem():
+                fragments.extend(_format_event("error", problem))
         self.emit(fragments)
         if self.fatal:
             self.app.exit(result=1)
@@ -765,6 +914,11 @@ class Terminal:
             self.chat.after_commit()
         if not self.fatal:
             self.schedule()
+            text, self.spoken_next = self.spoken_next, None
+            if text and self.can_listen():
+                self.submit_speech(text)
+            elif reply is not None:
+                self.listen_again()
 
     def _interruption_event(self, failure):
         if isinstance(failure, ArchiveCapacityError):

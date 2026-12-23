@@ -148,6 +148,79 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(approve.call_count, 1)
             self.assertEqual(Path(tmp, "sample.py").read_text(), "print(3 ** 2)")
 
+    def test_explicit_python_with_separate_import_constraint(self):
+        import json
+        from raven.agent.execution import single_file_note
+
+        prompt = "write 1 file python code raw neural network without any library, pure math only"
+        self.assertIn("Zero imports", single_file_note(prompt, 2048))
+        for q in ("Write one file of Python code without external libraries",
+                  "Write one file of Python code without third-party imports",
+                  "Write one file of Python code without any library except math",
+                  "Write one file of Python code without any library, except math",
+                  "Write one file of JavaScript code without any library"):
+            self.assertNotIn("Zero imports", single_file_note(q, 2048))
+
+        def proposal(content):
+            args = json.dumps({"path": "model.py", "content": content})
+            return _StreamOutcome("", "tool_calls", 100, 40,
+                                  tool_calls=(ToolCall("w", "write_file", args),))
+
+        with TemporaryDirectory() as tmp:
+            agent = build_agent_session(tmp, confirm_reads=True)
+            approve = Mock(return_value=AuthorizationDecision(True))
+            shown = []
+            steps = [proposal("import math\nimport random"), proposal("print(2 ** 3)"),
+                     _StreamOutcome("I created the file and trained it.", "stop", 210, 12)]
+            with patch("raven.agent.loop._stream_completion", side_effect=steps):
+                reply = run_agent_turn(1, "local", prompt, agent=agent, on_authorize=approve,
+                                       on_text=shown.append, stop_on_denial=True)
+            self.assertEqual(approve.call_count, 1)
+            self.assertEqual(Path(tmp, "model.py").read_text(), "print(2 ** 3)")
+            self.assertIn("Dependency restrictions: PASS", reply.verification_status)
+            self.assertIn("Saved model.py", reply.text)
+            self.assertIn("not been verified", reply.text)
+            self.assertNotIn("trained", reply.text)
+            self.assertEqual("".join(shown), reply.text)
+            self.assertEqual(reply.output_tokens, 92)
+
+    def test_dynamic_python_is_not_approved_as_import_free(self):
+        from raven.agent.python_checks import standalone_issue
+        for source in ('exec("import math")', 'load = __import__', 'eval("1+1")'):
+            with self.subTest(source=source):
+                self.assertTrue(standalone_issue({"path": "trial.py", "content": source}))
+
+    def test_approved_write_and_passing_checks_are_not_a_training_receipt(self):
+        with TemporaryDirectory() as tmp:
+            agent = build_agent_session(tmp, confirm_reads=True)
+            write = ToolCall("w", "write_file", '{"path":"demo.py","content":"print(1)"}')
+            steps = [_StreamOutcome("", "tool_calls", 100, 40, tool_calls=(write,)),
+                     _StreamOutcome("The model was trained successfully.", "stop", 120, 11)]
+            with patch("raven.agent.loop._stream_completion", side_effect=steps), \
+                    patch("raven.agent.loop._ToolTurn.final_evidence", return_value=("checks passed", "passed")):
+                reply = run_agent_turn(1, "local", "Write one file of Python code without imports",
+                                       agent=agent, on_authorize=lambda req: AuthorizationDecision(True))
+            self.assertEqual(reply.check_outcome, "passed")
+            self.assertIn("Saved demo.py", reply.text)
+            self.assertNotIn("trained", reply.text)
+
+    def test_saved_file_is_distinct_from_unverified_execution(self):
+        with TemporaryDirectory() as tmp:
+            agent = build_agent_session(tmp, confirm_reads=True)
+            write = ToolCall("w", "write_file", '{"path":"demo.py","content":"print(1)"}')
+            steps = [_StreamOutcome("", "tool_calls", 100, 40, tool_calls=(write,)),
+                     _StreamOutcome("I created demo.py and trained it.", "stop", 120, 11)]
+            shown = []
+            with patch("raven.agent.loop._stream_completion", side_effect=steps):
+                reply = run_agent_turn(1, "local", "Write one file of Python code", agent=agent,
+                                       on_authorize=lambda req: AuthorizationDecision(True), on_text=shown.append)
+            self.assertEqual(Path(tmp, "demo.py").read_text(), "print(1)")
+            self.assertIn("Saved demo.py", reply.text)
+            self.assertIn("unverified", reply.text)
+            self.assertEqual(reply.check_outcome, "incomplete")
+            self.assertNotIn("trained", "".join(shown))
+            self.assertEqual("".join(shown), reply.text)
+
     def test_native_raw_retry_checks_approval_and_counts_discarded_tokens(self):
         for approved in (False, True):
             with self.subTest(approved=approved), TemporaryDirectory() as tmp:

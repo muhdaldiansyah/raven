@@ -55,9 +55,13 @@ def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str
     except (ValueError, RecursionError) as exc:
         return PythonChecks("ERROR", findings=(Finding("analysis", 1, str(exc)),))
 
-    if no_imports and any(isinstance(node, (ast.Import, ast.ImportFrom)) or
-                          isinstance(node, ast.Name) and node.id == "__import__" for node in ast.walk(tree)):
-        return PythonChecks("PASS", imports="FAIL")
+    if no_imports:
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)) or (
+                    isinstance(node, ast.Name) and node.id == "__import__"):
+                return PythonChecks("PASS", imports="FAIL")
+            if isinstance(node, ast.Name) and node.id in {"exec", "eval"}:
+                return PythonChecks("PASS", imports="ERROR")  # Dynamic code cannot be certified here.
     findings: list[Finding] = []
     local = str(local_path(_PYFLAKES_DIR))  # the pinned copy setup installs, ahead of any global one
     if local not in sys.path and Path(local).is_dir():
@@ -75,7 +79,7 @@ def check_python(path: str, source: bytes | None, allowed_imports: frozenset[str
         except (RecursionError, ValueError, NotImplementedError):
             names = "ERROR"
 
-    imports = "NOT_RUN"
+    imports = "PASS" if no_imports else "NOT_RUN"
     if allowed_imports is not None:
         allowed = sys.stdlib_module_names | allowed_imports
         for node in ast.walk(tree):
@@ -108,6 +112,8 @@ def standalone_issue(arguments: dict) -> str:
         return "Correct the Python syntax."
     if checks.imports == "FAIL":
         return "Remove all imports, including standard modules. Use built-in arithmetic and fixed values."
+    if checks.imports != "PASS":
+        return "Use direct Python expressions. Cannot verify dynamic code as import-free."
     if checks.names == "FAIL":
         return "Undefined names detected. Define every variable and function locally without using modules."
     return ""

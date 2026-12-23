@@ -92,6 +92,7 @@ Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the column
 - **Skills, goals and reminders.** Tested one-line text transformations, checklists, and reminders that run while the terminal is open.
 - **Web lookups.** `/web` fetches one public excerpt or a PyPI or GitHub release after you approve the request.
 - [**DFlash**](docs/USAGE.md#dflash) speculative decoding for the recommended model on Apple Silicon. Choose **Coding** in `/model` and leave the runtime on **Auto** to use Kapitsa DFlash tree when available, then llama.cpp DFlash.
+- [**Voice**](docs/USAGE.md#voice). `/voice` lets you speak instead of typing and reads replies aloud in Indonesian on Apple Silicon, `/listen` keeps listening after each reply and `/duplex` lets you talk over the answer, after asking to download its models.
 - **Peer networking.** Pairing and messaging between Ravens over Iroh. Development is frozen. [Networking](docs/NETWORKING.md) starts offline.
 
 ## How it works
@@ -131,6 +132,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | `/workspace off` | Revoke standing reads and return to the launch directory |
 | `/recipe save NAME` · `/recipe NAME VALUES` | Keep the read-only steps of the last verified answer, then rerun them with new numbers or files without the model |
 | `/reset` | Start a new conversation |
+| `/voice` · `/listen` · `/duplex` | Turn speaking and spoken replies on or off, keep talking back and forth, or talk over the answer (Apple Silicon) |
 | `/memory` | Memory controls; off until `/memory on` or `/memory project` |
 | `/web QUESTION` | Approved public lookup |
 | `/copy` | Copy the last reply (full UI) |
@@ -143,9 +145,9 @@ Command-line options: `--workspace DIR`, `--setup`, `--messaging-only`, `--csv`,
 | In `/model` | Contents |
 | --- | --- |
 | **Recommended** | Qwen3.5-4B Q4_K_M (about 3 GB), downloaded on request and verified by SHA-256, with a 32,768-token context. This is the configuration tested live on the reference Mac. |
-| **Installed** | Every complete GGUF in `models/`, listed by file name. Your own models get basic file and header checks and an 8,192-token context. Without a valid selection Raven prefers the starter, then the first eligible local model. |
+| **Installed** | Every complete GGUF in `models/`, listed by file name. Most custom models use 8,192 tokens. The optional [Ora 20/20 profile](docs/USAGE.md#qwen4-ora-on-m2) uses 4,096 tokens on the 16 GB M2. Without a valid selection Raven prefers the starter, then the first eligible local model. |
 
-Raven runs one inference server at a time on `127.0.0.1`. [llama.cpp](https://github.com/ggml-org/llama.cpp) build `b13041` runs everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon. Where it is installed on Apple Silicon with macOS 14 or later, [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 runs the recommended model instead. Raven falls back to llama.cpp if Kapitsa fails to start, unless you selected Kapitsa or llama.cpp explicitly as the runtime in `/model` ([Usage](docs/USAGE.md#kapitsa)). A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
+Raven runs one inference server at a time on `127.0.0.1`. [llama.cpp](https://github.com/ggml-org/llama.cpp) build `b13041` runs everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon and the optional M2 Ora profile. Where it is installed on Apple Silicon with macOS 14 or later, [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 runs the recommended model instead. Raven falls back to llama.cpp if Kapitsa fails to start, unless you selected Kapitsa or llama.cpp explicitly as the runtime in `/model` ([Usage](docs/USAGE.md#kapitsa)). A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
 
 You need about 3 GB of disk for the recommended model and runtime, plus 3.1 GB for Kapitsa. Raven and the server used about 4.3 GiB of memory with it loaded on the reference Mac.
 

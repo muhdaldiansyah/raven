@@ -26,6 +26,7 @@ from raven.models.manager import ModelManager
 from raven.models import performance
 from raven.models.registry import ModelSettings, RUNTIMES
 from raven.text import _sanitize
+from raven.voice.speech import Unusable
 from .layout import _tui_style_dict
 from .render import _format_footer, _format_operation, _format_verdict
 from .catalog import CATEGORIES, local_choices, unavailable, incomplete
@@ -88,7 +89,7 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
               manager: ModelManager | None = None,
               context_size: int | None = None,
               agent: AgentSession | None = None, owner=None, submitted: float | None = None,
-              online: bool = False) -> int:
+              online: bool = False, on_visible: Callable[[str], None] | None = None) -> int:
     terminal = sys.stdout.isatty()
     streamed, last = False, ""
     started = time.monotonic() if submitted is None else submitted
@@ -108,6 +109,8 @@ def _run_turn(port: int, alias: str, child: subprocess.Popen, prompt: str, *,
         print(clean, end="", flush=True)
         if first_visible is None and clean.strip():
             first_visible = time.monotonic()
+        if on_visible:
+            on_visible(clean)
 
     def notice(message):
         print(_sanitize(message), file=sys.stderr, flush=True)
@@ -205,6 +208,28 @@ def _plain_interactive(port: int, alias: str, child: subprocess.Popen, label: st
         return _plain_loop(chat, peers, port, alias, child, label, glyphs=glyphs)
     finally:
         peers.close()
+        peers.close_voice()
+
+
+def _listen(peers) -> str | None:
+    """The next utterance, or None. It is sent as a message and never handled as a command."""
+    shown = None
+
+    def status(value):
+        nonlocal shown
+        if value != shown:
+            print(f"{value} (Ctrl-C stops)", flush=True)
+        shown = value
+
+    try:
+        text = peers.voice.converse(on_status=status, on_problem=lambda message: print(_sanitize(message), flush=True))
+        print(f"You: {_sanitize(text)}")
+        return text
+    except KeyboardInterrupt:
+        print("\n" + _sanitize(peers.voice_problem() or "Listening stopped. Press Enter to speak."))
+    except (RuntimeError, OSError, Unusable) as error:
+        print(_sanitize(peers.voice_problem() or str(error)))
+    return None
 
 
 def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
@@ -216,35 +241,44 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
     if manager is not None and port is None and manager.begin_startup():
         print("Preparing local AI in the background. Use /status for progress.", flush=True)
     print("Type /help for commands.\n", flush=True)
+    listening = False
     while True:
         if peers.network:
             target = peers.talking[1] if peers.talking else "Raven"
             prompt_label = f"To {_sanitize(target)} {glyphs.prompt} "
         else:
             prompt_label = f"{glyphs.prompt} "
-        try:
-            delay, message = chat.owner.timer(fire=True)
-            if message:
-                print(_sanitize(message))
-            if delay is not None and os.name == "posix" and sys.stdin.isatty():
-                print(prompt_label, end="", flush=True)
-                while not select.select([sys.stdin], [], [], min(delay, 3600))[0]:
-                    delay, message = chat.owner.timer(fire=True)
-                    if message:
-                        print("\n" + _sanitize(message) + "\n" + prompt_label, end="", flush=True)
-                    if delay is None:
-                        break
-                prompt = input()
-            else:
-                prompt = input(prompt_label)
-        except EOFError:
-            return 0
-        except KeyboardInterrupt:
-            if not peers.dialog:
-                raise
-            peers.dismiss()
-            print("Cancelled.")
-            continue
+        if listening:  # /listen: the reply was spoken, or the command was just entered
+            prompt, listening = "", False
+        else:
+            try:
+                delay, message = chat.owner.timer(fire=True)
+                if message:
+                    print(_sanitize(message))
+                if delay is not None and os.name == "posix" and sys.stdin.isatty():
+                    print(prompt_label, end="", flush=True)
+                    while not select.select([sys.stdin], [], [], min(delay, 3600))[0]:
+                        delay, message = chat.owner.timer(fire=True)
+                        if message:
+                            print("\n" + _sanitize(message) + "\n" + prompt_label, end="", flush=True)
+                        if delay is None:
+                            break
+                    prompt = input()
+                else:
+                    prompt = input(prompt_label)
+                if peers.voice:
+                    peers.voice.looping = False  # any typed input ends /listen
+            except EOFError:
+                return 0
+            except KeyboardInterrupt:
+                if peers.voice and peers.voice.hush():
+                    print()
+                    continue
+                if not peers.dialog:
+                    raise
+                peers.dismiss()
+                print("Cancelled.")
+                continue
         submitted = time.monotonic()
         stripped = prompt.strip()
         command = stripped.casefold()
@@ -260,7 +294,10 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
         if peers.handles(prompt):
             if peers.talking and peers.dialog is None and stripped and not stripped.startswith("/"):
                 print(f"You {glyphs.message_sep} {_sanitize(stripped)}", flush=True)
+            before = peers.voice is not None and peers.voice.looping
             print(_sanitize(peers.handle(prompt)), flush=True)
+            listening = peers.voice is not None and peers.voice.looping and not before
+            chat.set_spoken(peers.voice is not None)
             if manager and manager.runtime:
                 port, alias, child, label = manager.runtime
             continue
@@ -279,7 +316,7 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             print("/model selects a local model, runtime and mode. Ask directly about calculations or files. "
                   "/workspace DIR grants standing reads. /workspace off revokes them. "
                   "/reset starts a new conversation. /status shows context and active tools. "
-                  "/quit or /exit closes Raven.\n"
+                  "/voice lets you speak and hear replies on Apple Silicon, /listen keeps listening after each reply. /quit or /exit closes Raven.\n"
                   "Ctrl-C cancels a response or exits at the prompt.")
             print("Type ‘open my memory’ to draft personal requests with ‘Raven, ’. See /memory for controls.")
             print(WEB_USAGE)
@@ -320,14 +357,21 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
             continue
         if command in ("/model", "/models") and manager is not None:
             try:
-                _select_model(manager)
+                _select_model(manager, peers)
                 if manager.runtime:
                     port, alias, child, label = manager.runtime
+                if problem := peers.voice_problem():
+                    print(_sanitize(problem))
             except (EOFError, KeyboardInterrupt):
                 return 0
             continue
         if not command:
-            continue
+            if not peers.voice or peers.talking is not None:
+                continue
+            prompt = _listen(peers)
+            if prompt is None:
+                continue
+            submitted = time.monotonic()
         if peers.talking is not None:
             print("Unknown command. Use /help for commands.")
             continue
@@ -346,22 +390,44 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
                     continue
             port, alias, child, label = manager.runtime
         commit_before = session.state.commit_id
-        _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
-                  session=session,
-                  settings=manager.running_settings if manager is not None else None,
-                  turn_seconds=manager.profile.turn_seconds if manager is not None else None,
-                  cache_prompt=manager is not None and manager.profile.prompt_reuse,
-                  confirm_idle=manager.confirm_idle if manager is not None else None,
-                  manager=manager,
-                  agent=chat.agent, owner=chat.owner, submitted=submitted,
-                  online=bool(peers.network))
-        if child.poll() is not None:
-            return 1
-        if manager is not None and session.state.commit_id != commit_before:
-            chat.after_commit()
+        voice = peers.voice
+        chat.set_spoken(voice is not None)
+        if voice:
+            voice.begin()
+        try:
+            status = _run_turn(port, alias, child, prompt, interactive=True, max_tokens=max_tokens,
+                               session=session,
+                               settings=manager.running_settings if manager is not None else None,
+                               turn_seconds=manager.profile.turn_seconds if manager is not None else None,
+                               cache_prompt=manager is not None and manager.profile.prompt_reuse,
+                               confirm_idle=manager.confirm_idle if manager is not None else None,
+                               manager=manager,
+                               agent=chat.agent, owner=chat.owner, submitted=submitted,
+                               online=bool(peers.network), on_visible=voice.feed if voice else None)
+            if voice:
+                if status:
+                    voice.hush()
+                    voice.looping = False
+                else:
+                    voice.end()
+                listening = voice.looping
+                if problem := peers.voice_problem():
+                    print(_sanitize(problem))
+            if child.poll() is not None:
+                return 1
+            if manager is not None and session.state.commit_id != commit_before:
+                chat.prepare() if voice else chat.after_commit()
+        except KeyboardInterrupt:
+            if not voice:
+                raise
+            # The answer is complete and being read aloud. Ctrl-C stops the voice, not Raven.
+            listening = voice.looping = False
+            voice.hush()
+            print("\nVoice stopped. Press Enter to speak.")
+            chat.after_commit()  # raises if the interrupted turn still owns the model
 
 
-def _select_model(manager: ModelManager) -> None:
+def _select_model(manager: ModelManager, peers: Peers) -> None:
     for i, category in enumerate(CATEGORIES, 1):
         print(f'{i}. {category}')
     category = input('Select category (empty cancels): ').strip()
@@ -399,5 +465,7 @@ def _select_model(manager: ModelManager) -> None:
     if mode not in names:
         print("Invalid mode.")
         return
-    ok, message = manager.switch(speculative.settings_for(name, names[mode], engine))
+    settings = speculative.settings_for(name, names[mode], engine)
+    peers.prepare_voice_for_switch(settings)
+    ok, message = manager.switch(settings)
     print(_sanitize(message))

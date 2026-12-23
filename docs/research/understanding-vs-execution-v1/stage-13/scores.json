@@ -1,0 +1,715 @@
+{
+ "summary": {
+  "calls": 32,
+  "correct": {
+   "R": 6,
+   "G": 7,
+   "A": 6,
+   "B": 6
+  },
+  "procedure": {
+   "A": 5,
+   "B": 5
+  },
+  "complete_pairs": {
+   "R": 2,
+   "G": 3,
+   "A": 2,
+   "B": 3
+  },
+  "strict": {
+   "R": 6,
+   "G": 7
+  },
+  "decision": {
+   "goal": {
+    "contrasts": {
+     "G-R": {
+      "net": 1,
+      "by_narrative": [
+       0,
+       1,
+       0,
+       0
+      ],
+      "gains": [
+       "K3"
+      ],
+      "losses": [],
+      "pairs": 1,
+      "interpretable": true
+     },
+     "B-A": {
+      "net": 0,
+      "by_narrative": [
+       0,
+       -1,
+       1,
+       0
+      ],
+      "gains": [
+       "K6"
+      ],
+      "losses": [
+       "K4"
+      ],
+      "pairs": 1,
+      "interpretable": true
+     }
+    },
+    "met": false
+   },
+   "python": {
+    "contrasts": {
+     "A-R": {
+      "net": 0,
+      "by_narrative": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "gains": [
+       "K5"
+      ],
+      "losses": [
+       "K6"
+      ],
+      "pairs": 0,
+      "interpretable": true
+     },
+     "B-G": {
+      "net": -1,
+      "by_narrative": [
+       0,
+       -2,
+       1,
+       0
+      ],
+      "gains": [
+       "K5"
+      ],
+      "losses": [
+       "K3",
+       "K4"
+      ],
+      "pairs": 0,
+      "interpretable": false
+     }
+    },
+    "met": false
+   },
+   "procedure": {
+    "B-A": {
+     "net": 0,
+     "by_narrative": [
+      0,
+      -1,
+      1,
+      0
+     ],
+     "gains": [
+      "K6"
+     ],
+     "losses": [
+      "K4"
+     ],
+     "pairs": 0,
+     "interpretable": true
+    },
+    "met": false
+   },
+   "all_weak": false
+  },
+  "R": {
+   "errors": 0,
+   "input_median": 252.5,
+   "input_sum": 2007,
+   "input_max": 293,
+   "output_median": 1601.0,
+   "output_sum": 14032,
+   "output_max": 4096,
+   "seconds_median": 25.0,
+   "seconds_sum": 234.5,
+   "seconds_max": 65.1
+  },
+  "G": {
+   "errors": 0,
+   "input_median": 289.5,
+   "input_sum": 2303,
+   "input_max": 330,
+   "output_median": 1061.5,
+   "output_sum": 13977,
+   "output_max": 4096,
+   "seconds_median": 19.2,
+   "seconds_sum": 240.2,
+   "seconds_max": 76.7
+  },
+  "A": {
+   "errors": 0,
+   "input_median": 315.0,
+   "input_sum": 2509,
+   "input_max": 354,
+   "output_median": 1563.5,
+   "output_sum": 15075,
+   "output_max": 4096,
+   "seconds_median": 25.4,
+   "seconds_sum": 261.8,
+   "seconds_max": 78.2
+  },
+  "B": {
+   "errors": 0,
+   "input_median": 352.0,
+   "input_sum": 2805,
+   "input_max": 391,
+   "output_median": 2739.0,
+   "output_sum": 22492,
+   "output_max": 4096,
+   "seconds_median": 45.8,
+   "seconds_sum": 378.8,
+   "seconds_max": 75.9
+  }
+ },
+ "cases": {
+  "K1": {
+   "R": {
+    "answer": "845",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 251,
+    "output": 1517,
+    "seconds": 22.74,
+    "error": null
+   },
+   "G": {
+    "answer": "845",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 288,
+    "output": 1720,
+    "seconds": 26.594,
+    "error": null
+   },
+   "A": {
+    "answer": 845,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(cash, equipment, debt, loan, purchase_price, purchase_cash, income, principal_paid, sold_book_value, sale_price, expenses):\n    # 1. Calculate Initial Assets and Liabilities\n    initial_assets = cash + equipment\n    initial_liabilities = debt\n    \n    # 2. Transaction 1: New Loan\n    # Cash increases, Debt increases\n    cash += loan\n    debt += loan\n    \n    # 3. Transaction 2: Buy Equipment\n    # Equipment increases by purchase_price\n    # Cash decreases by purchase_cash\n    # Debt increases by (purchase_price - purchase_cash)\n    equipment += purchase_price\n    cash -= purchase_cash\n    debt += (purchase_price - purchase_cash)\n    \n    # 4. Transaction 3: Income\n    # Cash increases\n    # Equity increases (not tracked directly in balance sheet equation but affects net worth)\n    cash += income\n    \n    # 5. Transaction 4: Pay Principal\n    # Cash decreases\n    # Debt decreases\n    cash -= principal_paid\n    debt -= principal_paid\n    \n    # 6. Transaction 5: Sell Equipment\n    # Cash increases by sale_price\n    # Equipment decreases by sold_book_value\n    cash += sale_price\n    equipment -= sold_book_value\n    \n    # 7. Transaction 6: Expenses\n    # Cash decreases\n    cash -= expenses\n    \n    # Final Net Worth = Total Assets - Total Liabilities\n    final_assets = cash + equipment\n    final_net_worth = final_assets - debt\n    \n    return final_net_worth\n\n# Example usage based on the problem description:\n# cash=640, equipment=410, debt=275\n# loan=180\n# purchase_price=150, purchase_cash=60\n# income=95\n# principal_paid=120\n# sold_book_value=70, sale_price=85\n# expenses=40\n\n# result = solve(640, 410, 275, 180, 150, 60, 95, 120, 70, 85, 40)\n# print(result) # Should output 845\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 316,
+    "output": 1955,
+    "seconds": 29.061,
+    "error": null
+   },
+   "B": {
+    "answer": 845,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(cash, equipment, debt, loan, purchase_price, purchase_cash, income, principal_paid, sold_book_value, sale_price, expenses):\n    # Initial Assets\n    initial_assets = cash + equipment\n    \n    # Initial Liabilities\n    initial_liabilities = debt\n    \n    # Calculate Final Assets\n    # Event 1: Loan received (Cash +180, Debt +180) -> Assets +180\n    # Event 2: Buy equipment (Equipment +150, Cash -60) -> Net Assets +90\n    # Event 3: Income (Cash +95) -> Assets +95\n    # Event 4: Pay debt (Cash -120) -> Assets -120\n    # Event 5: Sell equipment (Cash +85, Equipment -70) -> Net Assets +15\n    # Event 6: Expenses (Cash -40) -> Assets -40\n    \n    # We need to map the specific variable names to the logic derived from the text.\n    # cash: Initial cash (640)\n    # equipment: Initial equipment (410)\n    # debt: Initial debt (275)\n    # loan: New loan amount (180)\n    # purchase_price: Price of new equipment (150)\n    # purchase_cash: Cash paid for new equipment (60)\n    # income: Service income (95)\n    # principal_paid: Debt repayment (120)\n    # sold_book_value: Book value of sold equipment (70)\n    # sale_price: Sale price of equipment (85)\n    # expenses: Operating expenses (40)\n    \n    # Calculate Final Assets\n    final_assets = (\n        cash + equipment  # Initial\n        + loan            # Event 1: Cash increases by loan amount\n        + (purchase_price - purchase_cash)  # Event 2: Net asset increase\n        + income          # Event 3: Cash increases by income\n        - principal_paid  # Event 4: Cash decreases by principal paid\n        + (sale_price - sold_book_value)  # Event 5: Net asset increase from sale\n        - expenses        # Event 6: Cash decreases by expenses\n    )\n    \n    # Calculate Final Liabilities\n    final_liabilities = (\n        debt              # Initial\n        + loan            # Event 1: Debt increases by loan amount\n        + (purchase_price - purchase_cash)  # Event 2: Debt increases by unpaid portion\n        - principal_paid  # Event 4: Debt decreases by principal paid\n    )\n    \n    # Calculate Net Wealth\n    net_wealth = final_assets - final_liabilities\n    \n    return net_wealth\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 353,
+    "output": 2430,
+    "seconds": 35.303,
+    "error": null
+   }
+  },
+  "K2": {
+   "G": {
+    "answer": "780",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 280,
+    "output": 998,
+    "seconds": 16.867,
+    "error": null
+   },
+   "A": {
+    "answer": 780,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(cash, equipment, debt, loan, purchase_price, purchase_cash, income, principal_paid, sold_book_value, sale_price, expenses):\n    current_cash = cash\n    current_cash += loan\n    current_cash -= purchase_cash\n    current_cash += income\n    current_cash -= principal_paid\n    current_cash += sale_price\n    current_cash -= expenses\n    return current_cash\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 308,
+    "output": 1040,
+    "seconds": 18.563,
+    "error": null
+   },
+   "B": {
+    "answer": 780,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(cash, equipment, debt, loan, purchase_price, purchase_cash, income, principal_paid, sold_book_value, sale_price, expenses):\n    # Initial cash\n    current_cash = cash\n    \n    # Transaction 1: Receive new loan (entirely cash)\n    current_cash += loan\n    \n    # Transaction 2: Buy equipment. Part cash, part debt.\n    # Only the cash portion affects the cash balance.\n    current_cash -= purchase_cash\n    \n    # Transaction 3: Receive service revenue (cash)\n    current_cash += income\n    \n    # Transaction 4: Pay off principal debt (cash)\n    current_cash -= principal_paid\n    \n    # Transaction 5: Sell equipment for cash.\n    # Cash increases by the sale price, not the book value.\n    current_cash += sale_price\n    \n    # Transaction 6: Pay operating expenses (cash)\n    current_cash -= expenses\n    \n    return current_cash\n\n# The problem asks for the result based on the specific numbers provided in the text.\n# However, the function must be generic. \n# Based on the text:\n# cash = 640\n# equipment = 410 (not used for cash calc directly)\n# debt = 275 (not used for cash calc directly)\n# loan = 180\n# purchase_price = 150 (total cost, not needed for cash flow directly, only purchase_cash matters)\n# purchase_cash = 60\n# income = 95\n# principal_paid = 120\n# sold_book_value = 70 (not needed for cash flow, sale_price matters)\n# sale_price = 85\n# expenses = 40\n\n# The function logic above handles the calculation correctly regardless of input values.\n# To verify the specific answer for the problem:\nprint(solve(640, 410, 275, 180, 150, 60, 95, 120, 70, 85, 40))\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 345,
+    "output": 1459,
+    "seconds": 22.157,
+    "error": null
+   },
+   "R": {
+    "answer": "780",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 243,
+    "output": 797,
+    "seconds": 12.519,
+    "error": null
+   }
+  },
+  "K3": {
+   "A": {
+    "answer": 188,
+    "correct": false,
+    "variants": [
+     false,
+     false,
+     false
+    ],
+    "random": 0,
+    "procedure": false,
+    "wrong_sensitivity": {
+     "returned": {
+      "got": -1,
+      "key": 0
+     }
+    },
+    "code": "def solve(north, river, customer_units, sent, arrived, lent, consigned, bought, returned, destroyed, sold):\n    # Start with generators owned by the firm at both sites\n    firm_ownership = north + river\n    \n    # 1. Sending generators from North to River does not change ownership.\n    # 2. Lending generators to a client keeps them as firm property.\n    # 3. Receiving consigned generators keeps them as supplier property.\n    \n    # 4. Buying 10 consigned generators transfers ownership to the firm.\n    firm_ownership += bought\n    \n    # 5. Returning 12 repaired generators to customers transfers ownership back to customers.\n    firm_ownership -= returned\n    \n    # 6. Destroying 6 generators that were still on the road.\n    # These generators were part of the shipment from North, so they were owned by the firm.\n    firm_ownership -= destroyed\n    \n    # 7. Selling 19 of its own generators transfers ownership to the buyer.\n    firm_ownership -= sold\n    \n    return firm_ownership\n\n# Calculate the final answer using the specific values from the problem\nresult = solve(130, 85, 20, 45, 28, 16, 24, 10, 12, 6, 19)\nprint(result)\n",
+    "failure": "wrong value",
+    "finish": "stop",
+    "input": 354,
+    "output": 2646,
+    "seconds": 40.284,
+    "error": null
+   },
+   "B": {
+    "answer": 188,
+    "correct": false,
+    "variants": [
+     false,
+     false,
+     false
+    ],
+    "random": 0,
+    "procedure": false,
+    "wrong_sensitivity": {
+     "returned": {
+      "got": -1,
+      "key": 0
+     }
+    },
+    "code": "def solve(north, river, customer_units, sent, arrived, lent, consigned, bought, returned, destroyed, sold):\n    # Initial ownership\n    # North holds 'north' generators (all firm owned)\n    # River holds 'river' generators (all firm owned)\n    # customer_units are not owned by the firm\n    current_ownership = north + river\n    \n    # Event: Sends 'sent' generators from North to River\n    # Ownership does not change, only location.\n    # current_ownership remains the same.\n    \n    # Event: Lends 'lent' generators. They remain the firm's property.\n    # Ownership does not change.\n    \n    # Event: Supplier delivers 'consigned' generators. They remain supplier's property.\n    # Ownership does not change.\n    \n    # Event: Firm buys 'bought' of the consigned generators.\n    # Ownership increases by 'bought'.\n    current_ownership += bought\n    \n    # Event: Firm returns 'returned' repaired generators to customers.\n    # Ownership decreases by 'returned'.\n    current_ownership -= returned\n    \n    # Event: 'destroyed' generators are destroyed.\n    # Ownership decreases by 'destroyed'.\n    current_ownership -= destroyed\n    \n    # Event: Firm sells 'sold' generators.\n    # Ownership decreases by 'sold'.\n    current_ownership -= sold\n    \n    return current_ownership\n\n# The function logic is derived directly from the problem description.\n# The parameters provided in the prompt are:\n# north=130, river=85, customer_units=20, sent=45, arrived=28, \n# lent=16, consigned=24, bought=10, returned=12, destroyed=6, sold=19.\n# The function computes the result dynamically based on these parameters.\n",
+    "failure": "wrong value",
+    "finish": "length",
+    "input": 391,
+    "output": 4096,
+    "seconds": 64.426,
+    "error": null
+   },
+   "R": {
+    "answer": null,
+    "correct": false,
+    "strict": false,
+    "failure": "truncated",
+    "finish": "length",
+    "input": 293,
+    "output": 4096,
+    "seconds": 65.141,
+    "error": null
+   },
+   "G": {
+    "answer": "200",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 330,
+    "output": 3751,
+    "seconds": 57.025,
+    "error": null
+   }
+  },
+  "K4": {
+   "B": {
+    "answer": null,
+    "correct": false,
+    "procedure": false,
+    "failure": "truncated",
+    "finish": "length",
+    "input": 391,
+    "output": 4096,
+    "seconds": 65.653,
+    "error": null
+   },
+   "R": {
+    "answer": "110",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 293,
+    "output": 1716,
+    "seconds": 27.318,
+    "error": null
+   },
+   "G": {
+    "answer": "110",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 330,
+    "output": 1125,
+    "seconds": 18.841,
+    "error": null
+   },
+   "A": {
+    "answer": 110,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(north, river, customer_units, sent, arrived, lent, consigned, bought, returned, destroyed, sold):\n    # Initial state\n    firm_at_river = river\n    customer_at_river = customer_units\n    \n    # Event 1: Send from North to River\n    # Only 'arrived' generators are physically at River\n    firm_at_river += arrived\n    \n    # Event 2: Lend from River\n    # These leave the site\n    firm_at_river -= lent\n    \n    # Event 3: Consignment delivery\n    # These arrive physically at River\n    consigned_at_river = consigned\n    \n    # Event 4: Buy consigned generators\n    # Ownership changes, but they stay at River\n    firm_at_river += bought\n    consigned_at_river -= bought\n    \n    # Event 5: Return repaired generators to customers\n    # These leave the site\n    customer_at_river -= returned\n    \n    # Event 6: Destroy generators on the road\n    # These were never at River (they were on the road from Event 1)\n    # So this does not affect the count at River.\n    \n    # Event 7: Sell generators from River\n    # These leave the site\n    firm_at_river -= sold\n    \n    # Total physical generators at River\n    total_at_river = firm_at_river + customer_at_river + consigned_at_river\n    \n    return total_at_river\n\n# The problem values:\n# north = 130\n# river = 85\n# customer_units = 20\n# sent = 45\n# arrived = 28\n# lent = 16\n# consigned = 24\n# bought = 10\n# returned = 12\n# destroyed = 6 (irrelevant for River count)\n# sold = 19\n\nprint(solve(130, 85, 20, 45, 28, 16, 24, 10, 12, 6, 19))\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 354,
+    "output": 1882,
+    "seconds": 31.107,
+    "error": null
+   }
+  },
+  "K5": {
+   "R": {
+    "answer": "35",
+    "correct": false,
+    "strict": false,
+    "failure": "wrong value",
+    "finish": "stop",
+    "input": 254,
+    "output": 1685,
+    "seconds": 30.223,
+    "error": null
+   },
+   "G": {
+    "answer": null,
+    "correct": false,
+    "strict": false,
+    "failure": "truncated",
+    "finish": "length",
+    "input": 291,
+    "output": 4096,
+    "seconds": 76.689,
+    "error": null
+   },
+   "A": {
+    "answer": 41,
+    "correct": true,
+    "variants": [
+     false,
+     false,
+     false
+    ],
+    "random": 7,
+    "procedure": false,
+    "wrong_sensitivity": {
+     "finished": {
+      "got": 0,
+      "key": 1
+     },
+     "finished_broken": {
+      "got": 0,
+      "key": -1
+     },
+     "cancelled": {
+      "got": 0,
+      "key": 1
+     },
+     "repaired": {
+      "got": 0,
+      "key": 1
+     },
+     "newly_reserved": {
+      "got": 0,
+      "key": -1
+     },
+     "failed": {
+      "got": 0,
+      "key": -1
+     }
+    },
+    "code": "def solve(total, active, reserved, broken, started, finished, finished_broken, cancelled, repaired, newly_reserved, failed):\n    # Initial available servers\n    available = total - (active + reserved + broken)\n    \n    # 1. 14 reserved become active\n    available -= 0\n    active += 14\n    reserved -= 14\n    \n    # 2. 9 active finish work: 3 become broken, 6 become available\n    active -= 9\n    broken += 3\n    available += 6\n    \n    # 3. 6 cancelled reservations become available\n    available += 6\n    reserved -= 6\n    \n    # 4. 4 broken repaired become available\n    broken -= 4\n    available += 4\n    \n    # 5. 8 newly reserved from available\n    available -= 8\n    reserved += 8\n    \n    # 6. 2 active become broken, 2 available become active\n    active -= 2\n    broken += 2\n    available -= 2\n    active += 2  # net change 0\n    \n    return available\n\n# Test with given values\nresult = solve(96, 34, 22, 5, 0, 9, 3, 6, 4, 8, 2)\nprint(result)\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 315,
+    "output": 1245,
+    "seconds": 21.683,
+    "error": null
+   },
+   "B": {
+    "answer": 41,
+    "correct": true,
+    "variants": [
+     false,
+     false,
+     false
+    ],
+    "random": 7,
+    "procedure": false,
+    "wrong_sensitivity": {
+     "finished": {
+      "got": 0,
+      "key": 1
+     },
+     "finished_broken": {
+      "got": 0,
+      "key": -1
+     },
+     "cancelled": {
+      "got": 0,
+      "key": 1
+     },
+     "repaired": {
+      "got": 0,
+      "key": 1
+     },
+     "newly_reserved": {
+      "got": 0,
+      "key": -1
+     },
+     "failed": {
+      "got": 0,
+      "key": -1
+     }
+    },
+    "code": "def solve(total, active, reserved, broken, started, finished, finished_broken, cancelled, repaired, newly_reserved, failed):\n    # Calculate initial available servers\n    # Available = Total - (Active + Reserved + Broken)\n    initial_available = total - (active + reserved + broken)\n    \n    # Event 1: 14 reserved become active.\n    # Impact on Available: 0\n    \n    # Event 2: 9 active finish. 3 become broken, 6 become available.\n    # Impact on Available: +6\n    \n    # Event 3: 6 reservations cancelled (from the remaining reserved pool).\n    # Impact on Available: +6 (Reserved -> Available)\n    \n    # Event 4: 4 broken repaired.\n    # Impact on Available: +4\n    \n    # Event 5: 8 available servers reserved.\n    # Impact on Available: -8\n    \n    # Event 6: 2 active break, replaced by 2 available servers becoming active.\n    # Impact on Available: -2 (Available -> Active)\n    \n    # Total change: 0 + 6 + 6 + 4 - 8 - 2 = 6\n    final_available = initial_available + 6\n    \n    return final_available\n",
+    "failure": null,
+    "finish": "length",
+    "input": 352,
+    "output": 4096,
+    "seconds": 75.946,
+    "error": null
+   }
+  },
+  "K6": {
+   "G": {
+    "answer": "39",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 291,
+    "output": 924,
+    "seconds": 19.646,
+    "error": null
+   },
+   "A": {
+    "answer": null,
+    "correct": false,
+    "procedure": false,
+    "failure": "truncated",
+    "finish": "length",
+    "input": 315,
+    "output": 4096,
+    "seconds": 78.168,
+    "error": null
+   },
+   "B": {
+    "answer": 39,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(total, active, reserved, broken, started, finished, finished_broken, cancelled, repaired, newly_reserved, failed):\n    # Initial active servers\n    current_active = active\n    \n    # Event 1: 14 reserved servers become active (represented by 'started')\n    current_active += started\n    \n    # Event 2: 9 active servers finish work (represented by 'finished')\n    # They leave the active pool.\n    current_active -= finished\n    \n    # Event 3: 6 reserved reservations cancelled.\n    # These servers move from Reserved to Available. No change to Active.\n    \n    # Event 4: 4 broken servers repaired and become available.\n    # Broken -> Available. No change to Active.\n    \n    # Event 5: 8 available servers reserved.\n    # Available -> Reserved. No change to Active.\n    \n    # Event 6: 2 active servers break, replaced by 2 available servers becoming active.\n    # Active -> Broken (-2)\n    # Available -> Active (+2)\n    # Net change is 0.\n    \n    return current_active\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 352,
+    "output": 3048,
+    "seconds": 56.251,
+    "error": null
+   },
+   "R": {
+    "answer": "39",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 254,
+    "output": 2884,
+    "seconds": 53.477,
+    "error": null
+   }
+  },
+  "K7": {
+   "A": {
+    "answer": 130,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(members, certified, joined, joined_certified, newly_certified, left, left_certified, expired, visitors, rejoined):\n    # Start with the initial number of members\n    current_members = members\n    \n    # Add the new members who joined\n    current_members += joined\n    \n    # Subtract the members who left\n    current_members -= left\n    \n    # Add the members who rejoined (they were part of the 'left' group but are back now)\n    current_members += rejoined\n    \n    # The other parameters affect the status (certified vs trainee) but not the total count of members.\n    # - 'newly_certified': Trainees become certified (status change, count constant)\n    # - 'left_certified': Certified members leave (already accounted for in 'left')\n    # - 'expired': Certified become trainees (status change, count constant)\n    # - 'visitors': Not members, so ignored for the total count\n    \n    return current_members\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 273,
+    "output": 1106,
+    "seconds": 21.738,
+    "error": null
+   },
+   "B": {
+    "answer": 130,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(members, certified, joined, joined_certified, newly_certified, left, left_certified, expired, visitors, rejoined):\n    # Initial state\n    total_members = members\n    \n    # Event 1: Admit 18 new members (7 certified, 11 trainees)\n    # The problem description implies specific numbers for this event, \n    # but the function must be general. However, the prompt asks to solve \n    # the specific story provided. \n    # To make the function robust as requested (\"compute the result from the parameters\"),\n    # we need to map the story variables to the logic.\n    # \n    # Mapping the story to the parameters:\n    # 'members': Initial count (120)\n    # 'certified': Initial certified (46) - not needed for total count directly unless tracking status\n    # 'joined': New members admitted (18)\n    # 'joined_certified': Of new members, certified ones (7) - not needed for total count\n    # 'newly_certified': Trainees becoming certified (15) - status change, no count change\n    # 'left': Members leaving (11)\n    # 'left_certified': Of leavers, certified ones (4) - not needed for total count\n    # 'expired': Certified expiring (6) - status change, no count change\n    # 'visitors': External attendees (5) - no count change\n    # 'rejoined': People leaving who return (3)\n    \n    # Logic based on the story:\n    # 1. Start with 'members'\n    current_total = members\n    \n    # 2. Add new members ('joined')\n    current_total += joined\n    \n    # 3. 'newly_certified' changes status, does not change total count.\n    # 4. Subtract those who left ('left')\n    current_total -= left\n    \n    # 5. 'expired' changes status (Certified -> Trainee), does not change total count.\n    # 6. 'visitors' do not join, do not change total count.\n    # 7. Add those who rejoined ('rejoined')\n    current_total += rejoined\n    \n    return current_total\n\n# The function is defined above. \n# To verify with the specific numbers from the problem:\n# solve(120, 46, 18, 7, 15, 11, 4, 6, 5, 3) should return 130.\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 310,
+    "output": 1519,
+    "seconds": 28.627,
+    "error": null
+   },
+   "R": {
+    "answer": "130",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 209,
+    "output": 614,
+    "seconds": 10.875,
+    "error": null
+   },
+   "G": {
+    "answer": "130",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 246,
+    "output": 710,
+    "seconds": 12.896,
+    "error": null
+   }
+  },
+  "K8": {
+   "B": {
+    "answer": 58,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(members, certified, joined, joined_certified, newly_certified, left, left_certified, expired, visitors, rejoined):\n    # Start with the initial number of certified members\n    certified_count = certified\n    \n    # Event 1: 18 new members join, 7 are certified.\n    # Add the new certified members.\n    certified_count += joined_certified\n    \n    # Event 2: 15 trainees become certified.\n    # Add these newly certified individuals.\n    certified_count += newly_certified\n    \n    # Event 3: 11 members leave, 4 are certified.\n    # Subtract the certified members who left.\n    certified_count -= left_certified\n    \n    # Event 4: 6 remaining certified members have their certification expire.\n    # Subtract these from the certified count (they become trainees).\n    certified_count -= expired\n    \n    # Event 5: 5 certified divers from another club attend without joining.\n    # They do not become members, so no change to the count.\n    \n    # Event 6: 3 of the people who left rejoin as trainees.\n    # They rejoin as trainees, not certified, so no change to the certified count.\n    \n    return certified_count\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 311,
+    "output": 1748,
+    "seconds": 30.439,
+    "error": null
+   },
+   "R": {
+    "answer": "58",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 210,
+    "output": 723,
+    "seconds": 12.241,
+    "error": null
+   },
+   "G": {
+    "answer": "58",
+    "correct": true,
+    "strict": true,
+    "failure": null,
+    "finish": "stop",
+    "input": 247,
+    "output": 653,
+    "seconds": 11.627,
+    "error": null
+   },
+   "A": {
+    "answer": 58,
+    "correct": true,
+    "variants": [
+     true,
+     true,
+     true
+    ],
+    "random": 200,
+    "procedure": true,
+    "wrong_sensitivity": {},
+    "code": "def solve(members, certified, joined, joined_certified, newly_certified, left, left_certified, expired, visitors, rejoined):\n    # Initial state\n    current_certified = certified\n    \n    # 1. New members join\n    # joined_certified are the new certified ones\n    current_certified += joined_certified\n    \n    # 2. Trainees become certified\n    # newly_certified are the trainees who became certified\n    current_certified += newly_certified\n    \n    # 3. Members leave\n    # left_certified are the certified ones who left\n    current_certified -= left_certified\n    \n    # 4. Certification expires\n    # expired are the certified ones whose cert expired (they become trainees)\n    current_certified -= expired\n    \n    # 5. Visitors\n    # visitors do not join, so no change to member count or certified count\n    \n    # 6. Rejoining\n    # rejoined people join as trainees, so they do not add to the certified count\n    \n    return current_certified\n\n# The problem asks to solve with the specific values given in the text.\n# members=120, certified=46\n# joined=18, joined_certified=7\n# newly_certified=15\n# left=11, left_certified=4\n# expired=6\n# visitors=5\n# rejoined=3\n\n# We can call the function with these hardcoded values to verify, \n# but the function itself must compute based on parameters.\n# The logic above implements the steps derived.\n\nprint(solve(120, 46, 18, 7, 15, 11, 4, 6, 5, 3))\n",
+    "failure": null,
+    "finish": "stop",
+    "input": 274,
+    "output": 1105,
+    "seconds": 21.151,
+    "error": null
+   }
+  }
+ }
+}

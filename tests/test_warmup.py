@@ -211,6 +211,29 @@ class ManagerTests(unittest.TestCase):
             m.prepare(session, 512)
             self.assertEqual(len(created), 1)
 
+    def test_ora_prepares_chat_history_without_optional_tool_schemas(self):
+        from raven.chat.context_projection import ToolPrompt
+        from raven.engine.control import ModelCapabilities
+        from raven.models.registry import ADVANCED_MODEL
+        m = self._manager(profiles.ORA_M2)
+        m.capabilities = ModelCapabilities(tools=True, context=4096)
+        session = ConversationSession()
+        session.bind_runtime("runtime", ADVANCED_MODEL, 4096)
+        session.commit(session.begin(), "Remember June", "OK", finish="stop")
+        state = session.state
+        tools = ToolPrompt("workspace", [{"type": "function"}], optional=True)
+        with patch.object(model_manager, "Warmup") as worker, \
+                patch.object(model_manager, "_confirm_idle"), \
+                patch.object(turn, "_count_context_tokens", return_value=64):
+            m.prepare(session, 2048, tools=tools)
+            payload = worker.call_args.args[1]
+            self.assertTrue(payload["cache_prompt"])
+            self.assertNotIn("tools", payload)
+            self.assertEqual([x["content"] for x in payload["messages"][1:]], ["Remember June", "OK", ""])
+            self.assertIs(session.state, state)
+            m.prepare(session, 2048, tools=ToolPrompt(tools.instructions, tools.schemas))
+            self.assertEqual(worker.call_args.args[1]["tools"], tools.schemas)
+
     def test_kapitsa_keeps_native_history_unless_the_query_is_rewritten(self):
         from raven.chat.context_projection import ToolPrompt
         from raven.engine.server import KAPITSA_IDENTITY
