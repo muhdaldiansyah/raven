@@ -81,7 +81,8 @@ def _format_verdict(status: str, outcome: str, width: int, glyphs: _Glyphs) -> l
 def _timing_parts(elapsed: float, reply: Reply, ttft: float | None) -> list[str]:
     parts = [f"{elapsed:.2f}s total"]
     if ttft is not None:
-        parts.append(f"{ttft:.2f}s TTFT")
+        label = "to reply (incl. tools)" if reply.tool_steps else "TTFT"
+        parts.append(f"{ttft:.2f}s {label}")
     if reply.decode_tps is not None:
         parts.append(f"{reply.decode_tps:.1f} tok/s")
     return parts

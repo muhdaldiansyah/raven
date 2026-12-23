@@ -99,6 +99,12 @@ class TurnDecodeTests(unittest.TestCase):
         self.assertEqual(reply.output_tokens, 62)
         self.assertAlmostEqual(reply.decode_tps, 60.0)  # (40 x 0.5 s + 80 x 0.5 s) / 1 s
 
+    def test_tool_turn_labels_first_visible_answer_separately(self):
+        reply = Reply("Saved.", "stop", 2295, 1183, 10.0, tool_steps=1)
+        footer = _format_footer(178.38, reply, ttft=178.35)
+        self.assertIn("178.35s to reply (incl. tools)", footer)
+        self.assertNotIn("TTFT", footer)
+
     def test_footer_keeps_its_compact_form(self):
         reply = Reply("ok", "stop", 880, 242, 70.7)
         self.assertEqual(_format_footer(5.42, reply, ttft=2.01),
