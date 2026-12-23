@@ -1,4 +1,5 @@
 """One turn transaction shared by the synchronous and threaded interfaces."""
+from contextlib import suppress
 from dataclasses import replace
 from functools import partial
 import threading
@@ -6,7 +7,7 @@ import threading
 from raven import observations
 from raven.agent import recipes, routing
 from raven.agent import ActionClass, build_agent_session, conversation_agent, format_committed_reply, run_agent_turn
-from raven.chat.session import ConversationSession
+from raven.chat.session import ConversationSession, SPOKEN_STYLE
 from raven.chat.compaction_runtime import compact_context
 from raven.chat.turn import check_current, make_request
 from raven.engine.control import _runtime_capabilities
@@ -35,6 +36,17 @@ class InteractiveSession:
     def prepare(self):
         if self.manager:
             self.manager.prepare(self.history, self.max_tokens, tools=self.agent.prompt if self.agent else None)
+
+    def set_spoken(self, spoken: bool) -> None:
+        """Short answers while voice is on. Call between turns; the next prompt prefix is prepared again."""
+        style = SPOKEN_STYLE if spoken else ""
+        if self.history.state.custom_interface or self.history.state.system_instructions == style:
+            return
+        if self.history.pending or (self.manager and self.manager.starting):
+            return  # a turn is running, or the startup worker still binds this session: the next turn asks again
+        self.history.set_system_instructions(style)
+        with suppress(RavenError):  # a peer's request may hold the model; this prefill is only optional
+            self.after_commit()
 
     def after_commit(self):
         try:

@@ -141,7 +141,7 @@ def run_agent_turn(
     text_tools: the runtime cannot parse this template's tool calls, so they are read from the reply text.
     """
     if (not evidence and (agent is None or agent.registry.confirm_reads)
-            and not (context and context.system_instructions)):
+            and not (context and context.custom_interface)):
         direct = exact_answer(prompt)
         if direct is not None and len(direct.encode()) <= max_tokens:
             check_current(cancel_event, recovery_current)
@@ -189,7 +189,7 @@ def run_agent_turn(
     agent.ledger.begin_turn()
     previous = agent.ledger.latest()
     if (previous or agent.ledger.missing_command()) and execution.RECALL.fullmatch(prompt.strip()) and not evidence and not (
-            context and context.system_instructions):
+            context and context.custom_interface):
         check_current(cancel_event, recovery_current)
         if not previous:
             text = "No execution result is available for the last command."
@@ -221,7 +221,7 @@ def run_agent_turn(
                           on_notice=on_notice, on_status=on_status, compact=compact, tools=tools,
                           evidence=evidence, admit=admit)
     request = None
-    if not evidence and not (context and context.system_instructions):
+    if not evidence and not (context and context.custom_interface):
         request = contracts.recognize(prompt, str(agent.workspace.root))
         if route.reason == "mutation" and agent.registry.confirm_reads:
             request = (request or contracts.literal_create(prompt)
@@ -268,7 +268,7 @@ def run_agent_turn(
     turn.no_imports = standalone
     if request:
         turn.required_writes.update(request.outputs)
-    if not request and previous and not evidence and not (context and context.system_instructions):
+    if not request and previous and not evidence and not (context and context.custom_interface):
         save = execution.SAVE.fullmatch(prompt.strip())
         if save:
             return turn.save_output(save[1], previous, on_text)

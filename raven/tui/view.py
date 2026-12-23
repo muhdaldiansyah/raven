@@ -62,7 +62,14 @@ def build_application(ui):
         window = Window(content=FormattedTextControl(render), dont_extend_height=True, **options)
         return ConditionalContainer(window, filter=Condition(visible)) if visible else window
 
-    hint = AfterInput("Type a message...", style="class:placeholder")
+    def placeholder():
+        text = "Type a message..."
+        if ui.can_listen():
+            text = ("Microphone open. Speak or type..." if ui.peers.voice.duplex
+                    else "Type a message, or press Enter to speak...")
+        return [("class:placeholder", text)]
+
+    hint = AfterInput(placeholder)
     composer = Window(
         content=BufferControl(buffer=buffer, input_processors=[
             ConditionalProcessor(hint, filter=Condition(lambda: not buffer.text)),

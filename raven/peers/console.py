@@ -120,11 +120,13 @@ def pick(items, value):
 
 
 class Peers:
-    def __init__(self, manager, notify, progress=None, *, on_event=None):
+    def __init__(self, manager, notify, progress=None, *, on_event=None, on_speech=None):
         self.manager, self.notify = manager, notify
         self.on_event = on_event
         self.network = self.talking = self.dialog = self.delivery = self._active_pair_id = None
         self.internet = False
+        self.voice = None  # /voice: the running audio worker, shared by both terminals
+        self.on_speech = on_speech  # /duplex: only a terminal that can be interrupted passes this
         self.progress = progress or (lambda _msg: None)
         self.last_connected = self.last_removed = None
         self.last_offline = False
@@ -136,7 +138,7 @@ class Peers:
         if cmd in ("/model", "/models") and self.manager and not self.manager.runtime:
             from raven.setup.readiness import inference_plan
             return bool(self.dialog or not inference_plan().ready)
-        if cmd in _ALL_COMMANDS:
+        if cmd in _ALL_COMMANDS or cmd in ("/voice", "/listen", "/duplex"):
             return True
         if text.startswith("/"):
             return False
@@ -232,6 +234,23 @@ class Peers:
         network, self.network, self.talking = self.network, None, None
         if network:
             network.close()
+
+    def close_voice(self):
+        voice, self.voice = self.voice, None
+        if voice:
+            voice.close()
+
+    def voice_problem(self):
+        """After a turn, a recording or a model change: turn an unusable voice off and say why."""
+        if not self.voice:
+            return None
+        problem = self.voice.problem
+        if self.manager and self.manager.profile.needs_normal_pressure:
+            problem = "It does not fit in memory beside this model."
+        if not problem:
+            return None
+        self.close_voice()
+        return f"Voice stopped. {problem} Use /voice to start it again."
 
     def during_turn(self, text):
         """TUI only. Human messaging and discovery stay responsive without touching local inference."""
@@ -450,6 +469,9 @@ class Peers:
         if cmd in ("/model", "/models") and self.manager and not self.talking:
             from raven.setup.readiness import model_setup
             return (yield from model_setup(self))
+        if cmd in ("/voice", "/listen", "/duplex"):
+            from raven.voice.setup import toggle
+            return (yield from toggle(self, cmd))
         if cmd in ("/online", "/talk"):
             started = yield from self._ensure_online(arg)
             return (yield from self._talk(just_started=started))

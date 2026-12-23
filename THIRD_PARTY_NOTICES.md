@@ -14,6 +14,9 @@ Raven does not redistribute the components below. Setup downloads them from the 
 | Qwen3.5-4B MLX 4-bit KQuant (with Kapitsa) | chat model | `nace-ai/Qwen3.5-4B-MLX` @ `9f7d3278cdab59ea0d8c23c25f89987b36e8cd89` (Nace AI's quantization of `Qwen/Qwen3.5-4B`), fetched by `kapitsa pull 4b` | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
 | Qwen3.5-4B MTP head (with Kapitsa) | speculative drafting | the `mtp.*` weights of `Qwen/Qwen3.5-4B` @ `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`, extracted by `kapitsa pull` | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
 | Qwen3.5-4B DFlash draft, Q4_K_M GGUF (optional, `python3 -m raven.setup.installer --dflash`) | speculative decoding draft | `Anbeeld/Qwen3.5-4B-DFlash-GGUF` @ `a79bafa7f383f8627f925250f547fe1ebbc43ff6` (a GGUF quantization by Anbeeld of `z-lab/Qwen3.5-4B-DFlash` @ `9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf`, by z-lab; DFlash, arXiv:2602.06036; derived from `Qwen/Qwen3.5-4B`) | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
+| Qwen3-ASR 1.7B MLX 8-bit (optional, `/voice`) | speech recognition | `mlx-community/Qwen3-ASR-1.7B-8bit` @ `a8379a2e2f9e313c9292cdf1af4055ab56d50d55` | Apache-2.0. [Apache-2.0 license text](#qwen-models-apache-license-20) |
+| Silero VAD (optional, `/voice`) | detecting the end of speech | https://github.com/snakers4/silero-vad @ `7e30209a3e901f9842f81b225f3e93d8199902b1` | MIT |
+| Piper voice `id_ID-news_tts-medium` (optional, `/voice`) | spoken replies | `rhasspy/piper-voices` @ `97f2183611472245675bc257b5849a85ad0e853e` | Repository MIT. Its model card lists training data under **CC BY-NC-SA 4.0, noncommercial**. Check it before any commercial use |
 
 `kapitsa pull` also fetches the original [z-lab/Qwen3.5-4B-DFlash](https://huggingface.co/z-lab/Qwen3.5-4B-DFlash/tree/9a1996ccf887b79ab3af4fcbf8c1d1f4b5658bcf) drafter by z-lab (Apache-2.0). The optional `--dflash` installation keeps it for Kapitsa.
 
@@ -38,6 +41,9 @@ All of these are optional and installed on request into `.raven/`. Their license
 | XlsxWriter 3.3.6 | New Excel workbooks | BSD-2-Clause |
 | lxml 6.2.1 | Office XML processing | BSD-3-Clause |
 | pypdf 7.4.0 | PDF extraction, creation and incremental updates | BSD-3-Clause |
+| piper-tts 1.8.0 (`/voice`) | Speech synthesis, only in the separate voice process | **GPL-3.0-or-later** |
+| pywebrtc-audio 0.2.0 (`/duplex`) | WebRTC echo cancellation, only in the separate voice process | Apache-2.0. The bundled WebRTC code is BSD-3-Clause |
+| mlx-audio 0.6.10, onnxruntime, sounddevice, NumPy and dependencies (`/voice`) | Speech recognition and audio devices, pinned in `raven/voice/requirements.txt` | Their own licenses, installed in `.raven/voice-env/` |
 | Pillow 13.0.0 and typing_extensions 4.16.0 | Office library dependencies | MIT-CMU and PSF-2.0, respectively |
 
 ## License texts

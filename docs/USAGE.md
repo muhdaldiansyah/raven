@@ -13,6 +13,7 @@ The complete user guide: setup, every command, and the details behind each capab
 - [Teaching Raven](#teaching-raven)
 - [Plans, tasks and reminders](#plans-tasks-and-reminders)
 - [Web lookups](#web-lookups)
+- [Voice](#voice)
 - [Limits](#limits)
 
 Peer-to-peer messaging has its own guide: [Networking](NETWORKING.md). Privacy and authorization rules are collected in [Security](SECURITY.md).
@@ -43,6 +44,7 @@ Raven starts in Plain when the optional full terminal UI (`prompt_toolkit` 3.0.5
 | --- | --- |
 | `python3 run.py --setup` | What `/model` would install, plus the full terminal UI, Pyflakes and the document packages in `.raven/`. Running it again offers each optional package that is still missing; declining optional packages still starts Raven. |
 | `/online` (alias: `/talk`) | Iroh 1.2.0 from PyPI into `.raven/`, using pip and pinned wheel hashes. An existing compatible installation or the previous `.raven/peers-env` can be reused without activation. |
+| `/voice` | The [voice](#voice) speech models in `models/voice/` (2.4 GiB) and audio packages in `.raven/voice-env/`, on Apple Silicon only. |
 | `/model` | Missing llama.cpp runtime, optional Apple Silicon optimization in `bin/llama-b13368/` and, if needed, the Default Qwen3.5-4B Q4_K_M in `models/` (about 3 GB). With the Default on Apple Silicon with macOS 14 or later, also the optional [Kapitsa](#kapitsa) runtime and its copy of the model (about 4.6 GB to download, 3.1 GB kept). A damaged Default may be offered for repair. |
 
 An installation that already has the Default is asked once at start whether to add Kapitsa; `python3 run.py --setup` asks again. Raven checks sizes and pinned SHA-256 values on runtime and model downloads. Verified files replace staged copies atomically. Cancel with Ctrl+C or Esc in the full UI. A blocked download can take until the current read times out. Retry the command to resume a partial runtime or model download. A declined or failed setup leaves peer controls available. For missing pip, install it with your Python distribution. Raven never installs drivers, system packages or global Python packages.
@@ -114,6 +116,9 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `/help` | Commands and keyboard shortcuts |
 | `/status` | Active model, context, limits, active tools, preparation progress and session statistics |
 | `/model` (alias `/models`) | Select a local model, runtime and mode; install the runtime or the recommended model if missing |
+| `/voice` | Turn [speaking and spoken replies](#voice) on or off (Apple Silicon) |
+| `/listen` | Keep talking. Raven answers aloud, then listens again |
+| `/duplex` | Talk at any time, also over Raven's answer (full-screen terminal) |
 | `/clear` | Clear the screen and keep the conversation |
 | `/reset` | Start a new conversation |
 | `/copy` | Copy the last response to the clipboard (full UI) |
@@ -185,17 +190,17 @@ The Default uses 32,768 context tokens. Most custom models use 8,192. The option
 
 Raven stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. If a selected model fails to load, use `/model` to choose an alternative. Full setup can offer Default for that session.
 
-### Kapitsa
-
-On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for General and Reasoning. Automatic, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
-
-Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
 ### Qwen4 Ora on M2
 
 Place both Qwen4-35B-A3B Ora 2.6 bpw shards in `models/`. In `python3 run.py`, open `/model`, choose **Installed**, select the first Ora shard, then choose **General** and **Auto** or **llama.cpp**. Use `/status` to check for `llama.cpp b13368`, `20 CPU / 20 Metal, filtered prefetch` and context `4096`. Selecting the recommended model again returns to its usual settings.
 
 This optional profile targets the 16 GB Apple M2 with the [local startup filter](ARCHITECTURE.md#ora-startup-filter) installed. Raven checks normal memory pressure, verifies both shards and runs one local server. Initial verification reads about 23 GB and can take several seconds. The filter skips one large startup read hint. Metal still uses substantial wired memory. While you type, Raven prepares the shared chat history in RAM. The first reply can take longer if you send a message as soon as the model loads. Later turns can reuse matching prefixes. Other hosts and installations without the filter keep the 8,192-token CPU profile.
 
+### Kapitsa
+
+On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for General and Reasoning. Automatic, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
+
+Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
 
 - **Auto** (default) prefers Kapitsa MTP for General and Reasoning and Kapitsa DFlash tree for Coding. It uses llama.cpp when Kapitsa is unavailable or fails to start. Automatic follows the model's reasoning default and always uses llama.cpp.
 - **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model. Selecting it switches Automatic to General.
@@ -239,6 +244,8 @@ Before a workspace file read, Raven checks for explicit prohibitions, clear targ
 
 If a proposal conflicts with the request, Raven gives the model the rejected target and reason. It can revise the read up to twice per turn or answer directly. A repeated rejected target ends correction. Missing or ambiguous targets prompt a question. Every revision goes through validation and the existing workspace grant or approval policy. Declining approval ends the turn without retrying.
 
+For single-file Python requests with an explicit ban on all libraries, Raven checks proposed source for imports before asking to write it. The static check also declines dynamic code through `exec` or `eval`. A successful write confirms the file was saved. An actual execution record is needed to confirm a run.
+
 Operation lines come from Raven's own record, not from the model. `✓` means the operation ran, `▲` that it was denied or rejected before running, and `✗` that it failed. A check mark does not mean the answer is right. After the answer, a separate line gives Raven's report on the whole request: amber for unverified, red for incomplete, green for passed project checks. In a color terminal, result IDs are cyan and computed values bold. `NO_COLOR`, `TERM=dumb` and pipes get the same layout without color. Without UTF-8, the marks are `+`, `!` and `x`.
 
 The execution report is separate from the model’s answer. A failed required operation or an unresolved verification can leave the task incomplete even after another tool succeeds. If a proposed calculation cannot use the current request or read-only results are mixed, Raven can show **Task completion unverified**. Review the operation lines and any errors. A one-shot workspace prompt exits with status 1 for either incomplete or unverified work. A validated operation does not prove the model chose the intended operation or interpreted the result correctly.
@@ -250,8 +257,6 @@ Raven checks exact matches and file freshness before publishing a change, checks
 ## Documents
 
 Name the file and the change in ordinary chat. Raven uses the extension to choose the format. No Office application or online converter is required.
-For single-file Python requests with an explicit ban on all libraries, Raven checks proposed source for imports before asking to write it. The static check also declines dynamic code through `exec` or `eval`. A successful write confirms the file was saved. An actual execution record is needed to confirm a run.
-
 
 > Create stock.xlsx with columns Item and Quantity and two rows, Pen with 12 and Pad with 8.
 >
@@ -406,6 +411,42 @@ For a release, use the last two forms. Raven reads the [PyPI project version](ht
 For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms. The selected local model proposes a short phrase from up to two search results. Raven checks for that phrase and displays the surrounding excerpt and its link. Without a match it can show unverified leads. The time shown is the lookup time. **Check the source before relying on the excerpt.** An index can lag, a passage may contradict a question, and complex questions may need more evidence or calculation. Raven does not open returned links or claim independent verification.
 
 Web results stay out of the model's conversation history and workspace tools. Use `/copy` in the full UI to keep a result. Esc cancels work in progress but cannot recall a request already sent. Each lookup uses one bounded HTTPS request. No redirects, retries or fallback providers. Rate limits and outages can prevent an answer. What a lookup discloses is described in [Security: Web lookups](SECURITY.md#web-lookups). A small reliability study is summarized in [Benchmarks](BENCHMARKS.md#web-lookups).
+
+## Voice
+
+Experimental and off until you enter `/voice`, `/listen` or `/duplex` in an ordinary `python3 run.py` session. It needs Apple Silicon, macOS 15 or later, and Python 3.12, 3.13 or 3.14 for the audio packages. Raven itself can run on a newer Python.
+
+The first of these lists the downloads and asks. Speech models go to `models/voice/` and audio packages to `.raven/voice-env/`, all inside the Raven folder and checked against pinned hashes. Delete both folders to remove voice. macOS asks once whether your terminal may use the microphone.
+
+With `/voice` you press Enter for each thing you say. `/listen` keeps the conversation going: speak, Raven answers aloud, then it listens again. `/listen` also turns voice on.
+
+| Input while voice is on | Effect |
+| --- | --- |
+| Enter on an empty line | Listen until you pause, send what was heard, and speak the answer. |
+| A typed message or command | Works as usual. Replies are read aloud too |
+| Esc (full UI) or Ctrl+C | Stop listening, the reply or the speech, and leave `/listen`. Enter it again to continue |
+| `/voice` | Turn voice off and close its process |
+
+Speech is sent without a review step, so a misheard sentence reaches the model as heard. It is always a message, never a command or an approval: file changes and commands still wait for a typed `y`. A transcript that starts with `/` is refused, and a leading “Raven,” is dropped, so it never starts a personal draft. `/listen` waits through silence, says why when a recording fails, and ends when an answer is cancelled, fails or is cut off. Spoken and typed messages share one conversation and the same tools. Listening works only while you talk to Raven, not to a peer.
+
+While voice is on, Raven asks the model for one or two short sentences to simple questions, for typed messages too. Ask for detail to get a longer answer. Calculations and file operations work as they do without voice. Shorter answers can occasionally miss the point of a question.
+
+Audio is never written to disk. With `/voice` the microphone opens only when you press Enter. [`/duplex`](#talk-over-raven) keeps it open all the time. During `/listen` it is open whenever the status shows Listening, including through silence, and anyone nearby can be heard. It is closed while Raven thinks and speaks, so only a key interrupts it. One recording lasts at most 30 seconds. The voice is Indonesian and reads other languages with it. Code between backtick fences is not read aloud.
+
+### Talk over Raven
+
+`/duplex` keeps the microphone open while Raven speaks, so you can interrupt by talking (barge-in). It needs the full-screen terminal. Raven pauses as soon as it notices you, reads what you said and then decides.
+
+| You say while Raven is talking | Effect |
+| --- | --- |
+| "iya", "oke", "hmm" | Raven continues |
+| "stop", "berhenti", "cukup" | The answer ends |
+| "tunggu", "sebentar" | The answer waits up to 15 seconds for "lanjut" |
+| Anything else | The answer ends and Raven replies to the new message |
+
+Esc or Ctrl+C silences Raven. Pressing it once Raven is quiet closes the microphone, as does `/voice` or choosing a peer. Until then the microphone is open all the time. Whatever people nearby say is transcribed on this computer, and anything that sounds like a message goes to the local model. Speech never answers an approval. Typing a message drops what is just being said.
+
+An echo canceller removes Raven's own voice from the microphone. It learns the room during the first two seconds of speech in a session, and you cannot interrupt by voice until then. The louder Raven is compared with you, the less it hears of you: short words can be missed. Turn the volume down or use headphones. This mode was tested in simulated rooms, not yet with a real speaker and microphone.
 
 ## Limits
 

@@ -92,6 +92,7 @@ Raven uses decimal arithmetic, so `0.1 + 0.2` is exactly `0.3`. Check the column
 - **Skills, goals and reminders.** Tested one-line text transformations, checklists, and reminders that run while the terminal is open.
 - **Web lookups.** `/web` fetches one public excerpt or a PyPI or GitHub release after you approve the request.
 - [**DFlash**](docs/USAGE.md#dflash) speculative decoding for the recommended model on Apple Silicon. Choose **Coding** in `/model` and leave the runtime on **Auto** to use Kapitsa DFlash tree when available, then llama.cpp DFlash.
+- [**Voice**](docs/USAGE.md#voice). `/voice` lets you speak instead of typing and reads replies aloud in Indonesian on Apple Silicon, `/listen` keeps listening after each reply and `/duplex` lets you talk over the answer, after asking to download its models.
 - **Peer networking.** Pairing and messaging between Ravens over Iroh. Development is frozen. [Networking](docs/NETWORKING.md) starts offline.
 
 ## How it works
@@ -131,6 +132,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | `/workspace off` | Revoke standing reads and return to the launch directory |
 | `/recipe save NAME` · `/recipe NAME VALUES` | Keep the read-only steps of the last verified answer, then rerun them with new numbers or files without the model |
 | `/reset` | Start a new conversation |
+| `/voice` · `/listen` · `/duplex` | Turn speaking and spoken replies on or off, keep talking back and forth, or talk over the answer (Apple Silicon) |
 | `/memory` | Memory controls; off until `/memory on` or `/memory project` |
 | `/web QUESTION` | Approved public lookup |
 | `/copy` | Copy the last reply (full UI) |

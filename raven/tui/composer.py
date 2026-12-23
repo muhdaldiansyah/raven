@@ -80,11 +80,17 @@ class Composer:
             if line and ui.foreground and ui.approval is None:
                 message = ui.peers.during_turn(line)
                 if message is not None:
+                    if ui.peers.voice:
+                        ui.peers.voice.typed()
+                    if ui.peers.talking:
+                        ui.close_microphone()
                     self.reset()
                     ui.peer_notice(message)
                     return
             ui.notice("Wait for current turn or press Esc to cancel.", 2.0)
             return
+        if ui.peers.voice:
+            ui.peers.voice.looping = False  # /listen keeps Raven busy, so any input here comes after it
         if matches := self.matches():
             command = matches[self.menu_index % len(matches)][0]
             self.reset()
@@ -101,7 +107,11 @@ class Composer:
             if ui.peers.dialog:
                 self.reset()
                 ui.peer_command("")
+            elif ui.can_listen():
+                ui.listen()
             return
+        if ui.peers.voice:
+            ui.peers.voice.typed()
         submitted = time.monotonic()
         self.reset()
         if ui.peers.dialog is not None and not stripped.startswith("/"):
@@ -193,6 +203,8 @@ def bindings(ui):
     @keys.add("escape")
     def escape(event):
         if ui.approval is not None:
+            if ui.peers.voice:
+                ui.peers.voice.looping = False
             ui.resolve_approval(False, "Denied by user (Esc).")
         elif ui.picker:
             if ui.picker.choices:
@@ -205,8 +217,12 @@ def bindings(ui):
         elif ui.peers.dialog:
             composer.reset()
             ui.dismiss_peer_dialog()
+        elif ui.peers.voice and ui.peers.voice.hush():
+            pass
         elif ui.menu():
             composer.dismissed = composer.buffer.text
+        else:
+            ui.close_microphone()
 
     @keys.add("c-c", eager=True)
     def interrupt(event):
@@ -215,10 +231,12 @@ def bindings(ui):
             composer.reset()
         elif ui.busy:
             ui.cancel()
+        elif ui.peers.voice and ui.peers.voice.hush():
+            pass
         elif composer.buffer.text:
             composer.reset()
             ui.notice(f"Input cleared {ui.glyphs.dot} Press Ctrl+C again to exit")
-        else:
+        elif not ui.close_microphone():
             event.app.exit(result=130)
 
     @keys.add("c-d")
