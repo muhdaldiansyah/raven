@@ -1,0 +1,142 @@
+[
+ {
+  "id": "U1",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three confirm willingness to help and invite the user to share details."
+ },
+ {
+  "id": "U2",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "Y",
+   "XZ": "Z",
+   "YZ": "none"
+  },
+  "reason": "X better respects the explicit request for brevity, while Y and Z include unnecessary additional advice."
+ },
+ {
+  "id": "U3",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "Y",
+   "XZ": "Z",
+   "YZ": "none"
+  },
+  "reason": "Y and Z introduce an unsolicited promise to share photos and an awkward assumption about the user's return."
+ },
+ {
+  "id": "U4",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "X",
+   "XZ": "X",
+   "YZ": "none"
+  },
+  "reason": "X lists generic considerations without the practical questions and transition strategies that make Y and Z useful."
+ },
+ {
+  "id": "U5",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three accurately explain the distinction between short-term conditions and long-term weather patterns."
+ },
+ {
+  "id": "U6",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "Each provides three plausible inexpensive family activities with relevant reasons."
+ },
+ {
+  "id": "U7",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All simplify the sentence while preserving its main meaning, although Z slightly reduces precision."
+ },
+ {
+  "id": "U8",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three express affection, gratitude, and warm birthday wishes despite minor awkward phrasing."
+ },
+ {
+  "id": "U9",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "Each offers usable, polite wording for requesting repayment from a friend."
+ },
+ {
+  "id": "U10",
+  "fulfilled": {
+   "X": true,
+   "Y": false,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "Y",
+   "XZ": "none",
+   "YZ": "Y"
+  },
+  "reason": "Y omits essential beginner safety preparations such as checking weather, assessing route difficulty, and planning for emergencies."
+ }
+]

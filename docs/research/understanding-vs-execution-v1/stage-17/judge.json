@@ -1,0 +1,114 @@
+[
+ {
+  "id": "O1",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three respond politely and appropriately in Indonesian."
+ },
+ {
+  "id": "O2",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three correctly explain Rayleigh scattering, with Z adding useful context about violet light."
+ },
+ {
+  "id": "O3",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "Each provides at least one short, polite Indonesian message declining the invitation."
+ },
+ {
+  "id": "O4",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "Y",
+   "XZ": "none",
+   "YZ": "Y"
+  },
+  "reason": "Y offers practical preparation advice but addresses the user's nervousness less directly than X or Z."
+ },
+ {
+  "id": "O5",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": false
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "Z",
+   "YZ": "Z"
+  },
+  "reason": "Z disregards the explicit brevity requirement and includes an irrelevant disclaimer about current information."
+ },
+ {
+  "id": "O6",
+  "fulfilled": {
+   "X": true,
+   "Y": false,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "Y",
+   "XZ": "none",
+   "YZ": "Y"
+  },
+  "reason": "Y supplies three names but omits the requested explanations."
+ },
+ {
+  "id": "O7",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three provide the same accurate English translation."
+ },
+ {
+  "id": "O8",
+  "fulfilled": {
+   "X": true,
+   "Y": true,
+   "Z": true
+  },
+  "clearly_worse": {
+   "XY": "none",
+   "XZ": "none",
+   "YZ": "none"
+  },
+  "reason": "All three soften the tone while preserving the request to send the photos today."
+ }
+]

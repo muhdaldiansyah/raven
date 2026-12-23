@@ -1,0 +1,854 @@
+{
+ "thinking": false,
+ "stop_after_greedy_if_correct_at_least": 7,
+ "calls": [
+  {
+   "case": "L1",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang menyimpan 260 printer. Dari jumlah itu, 75 printer sudah dipesan pelanggan dan 18 printer rusak. Tidak ada printer rusak yang dipesan.\n\nGudang menerima 90 printer baru. Dari kiriman ini, 12 rusak. Dari yang layak jual, 30 langsung dipesan pelanggan baru dan sisanya belum dipesan.\nGudang mengirimkan 52 printer yang sudah dipesan kepada pelanggan.\nPelanggan mengembalikan 9 dari printer yang dikirim itu dan membatalkan pesanannya. Dari printer yang dikembalikan, 4 rusak dan sisanya layak jual.\nPesanan atas 11 printer yang belum dikirim dibatalkan. Semua printer itu layak jual.\nSebanyak 7 printer yang masih dipesan ternyata rusak. Gudang langsung menggantinya dengan printer layak jual yang belum dipesan.\nTeknisi memperbaiki 10 printer rusak sehingga layak jual dan belum dipesan.\nTidak ada perubahan lain.\n\nBerapa printer layak jual yang belum dipesan sekarang?"
+  },
+  {
+   "case": "L2",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has one paint booth that handles one job at a time. A job cannot be interrupted once it starts.\n\nFive jobs arrive on the same morning:\nJob A arrives at 9:00 and needs 50 minutes in the booth.\nJob B arrives at 9:10 and needs 30 minutes.\nJob C arrives at 9:20 and needs 45 minutes.\nJob D arrives at 9:35 and needs 20 minutes.\nJob E arrives at 10:40 and needs 25 minutes.\n\nWhenever the booth is ready, it takes the waiting job that needs the least booth time.\nAfter every second job, the booth is cleaned for 15 minutes and is not ready until cleaning ends.\nAfter leaving the booth, each job dries for 40 minutes in a separate room that has space for all jobs.\n\nHow many minutes after 9:00 does job C finish drying?"
+  },
+  {
+   "case": "L3",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah perusahaan air menghitung tagihan bulanan dengan aturan berikut.\n\nPemakaian normal dikenai Rp3.000 per meter kubik untuk 10 meter kubik pertama, Rp4.500 per meter kubik untuk 10 meter kubik berikutnya, dan Rp7.000 per meter kubik untuk selebihnya.\nAir yang terbuang karena kebocoran yang sudah dilaporkan tidak dihitung sebagai pemakaian normal. Air itu dikenai setengah dari tarif tertinggi.\nJika pemakaian normal kurang dari 30 meter kubik, biaya pemakaian normal mendapat potongan 10 persen. Potongan tidak berlaku untuk biaya lain.\nSetiap tagihan ditambah biaya tetap Rp12.000.\nKeterlambatan dikenai denda Rp5.000 untuk setiap minggu yang sudah dimulai.\n\nMeteran seorang pelanggan mencatat 37 meter kubik bulan ini. Dari jumlah itu, 8 meter kubik terbuang karena kebocoran yang sudah dilaporkan.\nPelanggan membayar terlambat 17 hari dan memakai voucher yang mengurangi jumlah akhir sebesar Rp20.000.\n\nBerapa rupiah yang harus dibayar pelanggan?"
+  },
+  {
+   "case": "L4",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company surveyed 200 employees about how they travel to work.\n\n110 use the bus, 85 use a bicycle and 60 use the train.\n35 use both the bus and a bicycle, 28 use both the bus and the train, and 22 use both a bicycle and the train. Each of these three numbers includes the people who use all three.\n15 employees use none of the three.\n\nLater, 12 of the employees who used only the bus also start using a bicycle.\nIn addition, 5 of the employees who used all three stop using the train.\nNobody else changes.\n\nHow many employees now use exactly two of the three?"
+  },
+  {
+   "case": "L5",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSeven runners, Ava, Ben, Cleo, Dan, Eve, Finn and Gia, finish a race in positions 1 to 7. There are no ties.\n\nDan finishes exactly three places after Ava.\nBen finishes immediately before Finn.\nCleo does not finish first or last.\nGia finishes after Dan.\nExactly two runners finish between Eve and Ben.\nCleo finishes after Finn.\nEve finishes after Dan.\n\nIn what position does Cleo finish?"
+  },
+  {
+   "case": "L6",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nBendahara sebuah organisasi mencatat saldo kas akhir bulan sebesar 1.265 ribu rupiah. Pemeriksaan menemukan kesalahan berikut dalam catatannya.\n\nPemasukan 145 ribu rupiah dicatat sebagai pemasukan 415 ribu rupiah.\nPengeluaran 90 ribu rupiah dicatat sebagai pemasukan 90 ribu rupiah.\nSatu pemasukan 75 ribu rupiah dicatat dua kali.\nPengeluaran 60 ribu rupiah belum dicatat.\nPengeluaran 130 ribu rupiah dicatat sebagai pengeluaran 103 ribu rupiah.\nPengeluaran 40 ribu rupiah dicatat, padahal pembeliannya batal dan uangnya tidak pernah keluar.\nTidak ada kesalahan lain.\n\nBerapa saldo kas yang benar, dalam ribu rupiah?"
+  },
+  {
+   "case": "L7",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPanitia acara harus membeli sedikitnya 83 kursi dari satu toko dengan biaya serendah mungkin.\n\nPaket kecil berisi 10 kursi seharga 240 ribu rupiah. Toko hanya memiliki 4 paket kecil.\nPaket sedang berisi 15 kursi seharga 330 ribu rupiah. Toko hanya memiliki 2 paket sedang.\nPaket besar berisi 25 kursi seharga 520 ribu rupiah. Toko hanya memiliki 2 paket besar.\nKursi satuan berharga 27 ribu rupiah per kursi dan persediaannya tidak terbatas.\nOngkos kirim 60 ribu rupiah untuk seluruh pesanan. Ongkos ini gratis jika harga semua kursi mencapai 1.850 ribu rupiah atau lebih.\nPanitia boleh membeli lebih dari 83 kursi.\n\nBerapa biaya total terendah, termasuk ongkos kirim, dalam ribu rupiah?"
+  },
+  {
+   "case": "L8",
+   "arm": "G0",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0,
+    "seed": 271828,
+    "n": 1,
+    "cache_prompt": false
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTwo guards, Ana and Ben, work at a museum that is open every day.\n\nAna repeats a cycle of 4 working days followed by 2 days off.\nBen repeats a cycle of 3 working days followed by 2 days off.\nBoth start the first working day of their cycles on day 1.\nAna is on leave from day 15 to day 20, including both of those days, and does not work then. Her cycle keeps counting during the leave as if nothing had changed.\n\nOn how many of the days from day 1 to day 45 does exactly one of the two guards work?"
+  },
+  {
+   "case": "L1",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang menyimpan 260 printer. Dari jumlah itu, 75 printer sudah dipesan pelanggan dan 18 printer rusak. Tidak ada printer rusak yang dipesan.\n\nGudang menerima 90 printer baru. Dari kiriman ini, 12 rusak. Dari yang layak jual, 30 langsung dipesan pelanggan baru dan sisanya belum dipesan.\nGudang mengirimkan 52 printer yang sudah dipesan kepada pelanggan.\nPelanggan mengembalikan 9 dari printer yang dikirim itu dan membatalkan pesanannya. Dari printer yang dikembalikan, 4 rusak dan sisanya layak jual.\nPesanan atas 11 printer yang belum dikirim dibatalkan. Semua printer itu layak jual.\nSebanyak 7 printer yang masih dipesan ternyata rusak. Gudang langsung menggantinya dengan printer layak jual yang belum dipesan.\nTeknisi memperbaiki 10 printer rusak sehingga layak jual dan belum dipesan.\nTidak ada perubahan lain.\n\nBerapa printer layak jual yang belum dipesan sekarang?"
+  },
+  {
+   "case": "L2",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has one paint booth that handles one job at a time. A job cannot be interrupted once it starts.\n\nFive jobs arrive on the same morning:\nJob A arrives at 9:00 and needs 50 minutes in the booth.\nJob B arrives at 9:10 and needs 30 minutes.\nJob C arrives at 9:20 and needs 45 minutes.\nJob D arrives at 9:35 and needs 20 minutes.\nJob E arrives at 10:40 and needs 25 minutes.\n\nWhenever the booth is ready, it takes the waiting job that needs the least booth time.\nAfter every second job, the booth is cleaned for 15 minutes and is not ready until cleaning ends.\nAfter leaving the booth, each job dries for 40 minutes in a separate room that has space for all jobs.\n\nHow many minutes after 9:00 does job C finish drying?"
+  },
+  {
+   "case": "L3",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah perusahaan air menghitung tagihan bulanan dengan aturan berikut.\n\nPemakaian normal dikenai Rp3.000 per meter kubik untuk 10 meter kubik pertama, Rp4.500 per meter kubik untuk 10 meter kubik berikutnya, dan Rp7.000 per meter kubik untuk selebihnya.\nAir yang terbuang karena kebocoran yang sudah dilaporkan tidak dihitung sebagai pemakaian normal. Air itu dikenai setengah dari tarif tertinggi.\nJika pemakaian normal kurang dari 30 meter kubik, biaya pemakaian normal mendapat potongan 10 persen. Potongan tidak berlaku untuk biaya lain.\nSetiap tagihan ditambah biaya tetap Rp12.000.\nKeterlambatan dikenai denda Rp5.000 untuk setiap minggu yang sudah dimulai.\n\nMeteran seorang pelanggan mencatat 37 meter kubik bulan ini. Dari jumlah itu, 8 meter kubik terbuang karena kebocoran yang sudah dilaporkan.\nPelanggan membayar terlambat 17 hari dan memakai voucher yang mengurangi jumlah akhir sebesar Rp20.000.\n\nBerapa rupiah yang harus dibayar pelanggan?"
+  },
+  {
+   "case": "L4",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company surveyed 200 employees about how they travel to work.\n\n110 use the bus, 85 use a bicycle and 60 use the train.\n35 use both the bus and a bicycle, 28 use both the bus and the train, and 22 use both a bicycle and the train. Each of these three numbers includes the people who use all three.\n15 employees use none of the three.\n\nLater, 12 of the employees who used only the bus also start using a bicycle.\nIn addition, 5 of the employees who used all three stop using the train.\nNobody else changes.\n\nHow many employees now use exactly two of the three?"
+  },
+  {
+   "case": "L5",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSeven runners, Ava, Ben, Cleo, Dan, Eve, Finn and Gia, finish a race in positions 1 to 7. There are no ties.\n\nDan finishes exactly three places after Ava.\nBen finishes immediately before Finn.\nCleo does not finish first or last.\nGia finishes after Dan.\nExactly two runners finish between Eve and Ben.\nCleo finishes after Finn.\nEve finishes after Dan.\n\nIn what position does Cleo finish?"
+  },
+  {
+   "case": "L6",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nBendahara sebuah organisasi mencatat saldo kas akhir bulan sebesar 1.265 ribu rupiah. Pemeriksaan menemukan kesalahan berikut dalam catatannya.\n\nPemasukan 145 ribu rupiah dicatat sebagai pemasukan 415 ribu rupiah.\nPengeluaran 90 ribu rupiah dicatat sebagai pemasukan 90 ribu rupiah.\nSatu pemasukan 75 ribu rupiah dicatat dua kali.\nPengeluaran 60 ribu rupiah belum dicatat.\nPengeluaran 130 ribu rupiah dicatat sebagai pengeluaran 103 ribu rupiah.\nPengeluaran 40 ribu rupiah dicatat, padahal pembeliannya batal dan uangnya tidak pernah keluar.\nTidak ada kesalahan lain.\n\nBerapa saldo kas yang benar, dalam ribu rupiah?"
+  },
+  {
+   "case": "L7",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPanitia acara harus membeli sedikitnya 83 kursi dari satu toko dengan biaya serendah mungkin.\n\nPaket kecil berisi 10 kursi seharga 240 ribu rupiah. Toko hanya memiliki 4 paket kecil.\nPaket sedang berisi 15 kursi seharga 330 ribu rupiah. Toko hanya memiliki 2 paket sedang.\nPaket besar berisi 25 kursi seharga 520 ribu rupiah. Toko hanya memiliki 2 paket besar.\nKursi satuan berharga 27 ribu rupiah per kursi dan persediaannya tidak terbatas.\nOngkos kirim 60 ribu rupiah untuk seluruh pesanan. Ongkos ini gratis jika harga semua kursi mencapai 1.850 ribu rupiah atau lebih.\nPanitia boleh membeli lebih dari 83 kursi.\n\nBerapa biaya total terendah, termasuk ongkos kirim, dalam ribu rupiah?"
+  },
+  {
+   "case": "L8",
+   "arm": "S1",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271829,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTwo guards, Ana and Ben, work at a museum that is open every day.\n\nAna repeats a cycle of 4 working days followed by 2 days off.\nBen repeats a cycle of 3 working days followed by 2 days off.\nBoth start the first working day of their cycles on day 1.\nAna is on leave from day 15 to day 20, including both of those days, and does not work then. Her cycle keeps counting during the leave as if nothing had changed.\n\nOn how many of the days from day 1 to day 45 does exactly one of the two guards work?"
+  },
+  {
+   "case": "L1",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang menyimpan 260 printer. Dari jumlah itu, 75 printer sudah dipesan pelanggan dan 18 printer rusak. Tidak ada printer rusak yang dipesan.\n\nGudang menerima 90 printer baru. Dari kiriman ini, 12 rusak. Dari yang layak jual, 30 langsung dipesan pelanggan baru dan sisanya belum dipesan.\nGudang mengirimkan 52 printer yang sudah dipesan kepada pelanggan.\nPelanggan mengembalikan 9 dari printer yang dikirim itu dan membatalkan pesanannya. Dari printer yang dikembalikan, 4 rusak dan sisanya layak jual.\nPesanan atas 11 printer yang belum dikirim dibatalkan. Semua printer itu layak jual.\nSebanyak 7 printer yang masih dipesan ternyata rusak. Gudang langsung menggantinya dengan printer layak jual yang belum dipesan.\nTeknisi memperbaiki 10 printer rusak sehingga layak jual dan belum dipesan.\nTidak ada perubahan lain.\n\nBerapa printer layak jual yang belum dipesan sekarang?"
+  },
+  {
+   "case": "L2",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has one paint booth that handles one job at a time. A job cannot be interrupted once it starts.\n\nFive jobs arrive on the same morning:\nJob A arrives at 9:00 and needs 50 minutes in the booth.\nJob B arrives at 9:10 and needs 30 minutes.\nJob C arrives at 9:20 and needs 45 minutes.\nJob D arrives at 9:35 and needs 20 minutes.\nJob E arrives at 10:40 and needs 25 minutes.\n\nWhenever the booth is ready, it takes the waiting job that needs the least booth time.\nAfter every second job, the booth is cleaned for 15 minutes and is not ready until cleaning ends.\nAfter leaving the booth, each job dries for 40 minutes in a separate room that has space for all jobs.\n\nHow many minutes after 9:00 does job C finish drying?"
+  },
+  {
+   "case": "L3",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah perusahaan air menghitung tagihan bulanan dengan aturan berikut.\n\nPemakaian normal dikenai Rp3.000 per meter kubik untuk 10 meter kubik pertama, Rp4.500 per meter kubik untuk 10 meter kubik berikutnya, dan Rp7.000 per meter kubik untuk selebihnya.\nAir yang terbuang karena kebocoran yang sudah dilaporkan tidak dihitung sebagai pemakaian normal. Air itu dikenai setengah dari tarif tertinggi.\nJika pemakaian normal kurang dari 30 meter kubik, biaya pemakaian normal mendapat potongan 10 persen. Potongan tidak berlaku untuk biaya lain.\nSetiap tagihan ditambah biaya tetap Rp12.000.\nKeterlambatan dikenai denda Rp5.000 untuk setiap minggu yang sudah dimulai.\n\nMeteran seorang pelanggan mencatat 37 meter kubik bulan ini. Dari jumlah itu, 8 meter kubik terbuang karena kebocoran yang sudah dilaporkan.\nPelanggan membayar terlambat 17 hari dan memakai voucher yang mengurangi jumlah akhir sebesar Rp20.000.\n\nBerapa rupiah yang harus dibayar pelanggan?"
+  },
+  {
+   "case": "L4",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company surveyed 200 employees about how they travel to work.\n\n110 use the bus, 85 use a bicycle and 60 use the train.\n35 use both the bus and a bicycle, 28 use both the bus and the train, and 22 use both a bicycle and the train. Each of these three numbers includes the people who use all three.\n15 employees use none of the three.\n\nLater, 12 of the employees who used only the bus also start using a bicycle.\nIn addition, 5 of the employees who used all three stop using the train.\nNobody else changes.\n\nHow many employees now use exactly two of the three?"
+  },
+  {
+   "case": "L5",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSeven runners, Ava, Ben, Cleo, Dan, Eve, Finn and Gia, finish a race in positions 1 to 7. There are no ties.\n\nDan finishes exactly three places after Ava.\nBen finishes immediately before Finn.\nCleo does not finish first or last.\nGia finishes after Dan.\nExactly two runners finish between Eve and Ben.\nCleo finishes after Finn.\nEve finishes after Dan.\n\nIn what position does Cleo finish?"
+  },
+  {
+   "case": "L6",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nBendahara sebuah organisasi mencatat saldo kas akhir bulan sebesar 1.265 ribu rupiah. Pemeriksaan menemukan kesalahan berikut dalam catatannya.\n\nPemasukan 145 ribu rupiah dicatat sebagai pemasukan 415 ribu rupiah.\nPengeluaran 90 ribu rupiah dicatat sebagai pemasukan 90 ribu rupiah.\nSatu pemasukan 75 ribu rupiah dicatat dua kali.\nPengeluaran 60 ribu rupiah belum dicatat.\nPengeluaran 130 ribu rupiah dicatat sebagai pengeluaran 103 ribu rupiah.\nPengeluaran 40 ribu rupiah dicatat, padahal pembeliannya batal dan uangnya tidak pernah keluar.\nTidak ada kesalahan lain.\n\nBerapa saldo kas yang benar, dalam ribu rupiah?"
+  },
+  {
+   "case": "L7",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPanitia acara harus membeli sedikitnya 83 kursi dari satu toko dengan biaya serendah mungkin.\n\nPaket kecil berisi 10 kursi seharga 240 ribu rupiah. Toko hanya memiliki 4 paket kecil.\nPaket sedang berisi 15 kursi seharga 330 ribu rupiah. Toko hanya memiliki 2 paket sedang.\nPaket besar berisi 25 kursi seharga 520 ribu rupiah. Toko hanya memiliki 2 paket besar.\nKursi satuan berharga 27 ribu rupiah per kursi dan persediaannya tidak terbatas.\nOngkos kirim 60 ribu rupiah untuk seluruh pesanan. Ongkos ini gratis jika harga semua kursi mencapai 1.850 ribu rupiah atau lebih.\nPanitia boleh membeli lebih dari 83 kursi.\n\nBerapa biaya total terendah, termasuk ongkos kirim, dalam ribu rupiah?"
+  },
+  {
+   "case": "L8",
+   "arm": "S2",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271830,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTwo guards, Ana and Ben, work at a museum that is open every day.\n\nAna repeats a cycle of 4 working days followed by 2 days off.\nBen repeats a cycle of 3 working days followed by 2 days off.\nBoth start the first working day of their cycles on day 1.\nAna is on leave from day 15 to day 20, including both of those days, and does not work then. Her cycle keeps counting during the leave as if nothing had changed.\n\nOn how many of the days from day 1 to day 45 does exactly one of the two guards work?"
+  },
+  {
+   "case": "L1",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang menyimpan 260 printer. Dari jumlah itu, 75 printer sudah dipesan pelanggan dan 18 printer rusak. Tidak ada printer rusak yang dipesan.\n\nGudang menerima 90 printer baru. Dari kiriman ini, 12 rusak. Dari yang layak jual, 30 langsung dipesan pelanggan baru dan sisanya belum dipesan.\nGudang mengirimkan 52 printer yang sudah dipesan kepada pelanggan.\nPelanggan mengembalikan 9 dari printer yang dikirim itu dan membatalkan pesanannya. Dari printer yang dikembalikan, 4 rusak dan sisanya layak jual.\nPesanan atas 11 printer yang belum dikirim dibatalkan. Semua printer itu layak jual.\nSebanyak 7 printer yang masih dipesan ternyata rusak. Gudang langsung menggantinya dengan printer layak jual yang belum dipesan.\nTeknisi memperbaiki 10 printer rusak sehingga layak jual dan belum dipesan.\nTidak ada perubahan lain.\n\nBerapa printer layak jual yang belum dipesan sekarang?"
+  },
+  {
+   "case": "L2",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has one paint booth that handles one job at a time. A job cannot be interrupted once it starts.\n\nFive jobs arrive on the same morning:\nJob A arrives at 9:00 and needs 50 minutes in the booth.\nJob B arrives at 9:10 and needs 30 minutes.\nJob C arrives at 9:20 and needs 45 minutes.\nJob D arrives at 9:35 and needs 20 minutes.\nJob E arrives at 10:40 and needs 25 minutes.\n\nWhenever the booth is ready, it takes the waiting job that needs the least booth time.\nAfter every second job, the booth is cleaned for 15 minutes and is not ready until cleaning ends.\nAfter leaving the booth, each job dries for 40 minutes in a separate room that has space for all jobs.\n\nHow many minutes after 9:00 does job C finish drying?"
+  },
+  {
+   "case": "L3",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah perusahaan air menghitung tagihan bulanan dengan aturan berikut.\n\nPemakaian normal dikenai Rp3.000 per meter kubik untuk 10 meter kubik pertama, Rp4.500 per meter kubik untuk 10 meter kubik berikutnya, dan Rp7.000 per meter kubik untuk selebihnya.\nAir yang terbuang karena kebocoran yang sudah dilaporkan tidak dihitung sebagai pemakaian normal. Air itu dikenai setengah dari tarif tertinggi.\nJika pemakaian normal kurang dari 30 meter kubik, biaya pemakaian normal mendapat potongan 10 persen. Potongan tidak berlaku untuk biaya lain.\nSetiap tagihan ditambah biaya tetap Rp12.000.\nKeterlambatan dikenai denda Rp5.000 untuk setiap minggu yang sudah dimulai.\n\nMeteran seorang pelanggan mencatat 37 meter kubik bulan ini. Dari jumlah itu, 8 meter kubik terbuang karena kebocoran yang sudah dilaporkan.\nPelanggan membayar terlambat 17 hari dan memakai voucher yang mengurangi jumlah akhir sebesar Rp20.000.\n\nBerapa rupiah yang harus dibayar pelanggan?"
+  },
+  {
+   "case": "L4",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company surveyed 200 employees about how they travel to work.\n\n110 use the bus, 85 use a bicycle and 60 use the train.\n35 use both the bus and a bicycle, 28 use both the bus and the train, and 22 use both a bicycle and the train. Each of these three numbers includes the people who use all three.\n15 employees use none of the three.\n\nLater, 12 of the employees who used only the bus also start using a bicycle.\nIn addition, 5 of the employees who used all three stop using the train.\nNobody else changes.\n\nHow many employees now use exactly two of the three?"
+  },
+  {
+   "case": "L5",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSeven runners, Ava, Ben, Cleo, Dan, Eve, Finn and Gia, finish a race in positions 1 to 7. There are no ties.\n\nDan finishes exactly three places after Ava.\nBen finishes immediately before Finn.\nCleo does not finish first or last.\nGia finishes after Dan.\nExactly two runners finish between Eve and Ben.\nCleo finishes after Finn.\nEve finishes after Dan.\n\nIn what position does Cleo finish?"
+  },
+  {
+   "case": "L6",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nBendahara sebuah organisasi mencatat saldo kas akhir bulan sebesar 1.265 ribu rupiah. Pemeriksaan menemukan kesalahan berikut dalam catatannya.\n\nPemasukan 145 ribu rupiah dicatat sebagai pemasukan 415 ribu rupiah.\nPengeluaran 90 ribu rupiah dicatat sebagai pemasukan 90 ribu rupiah.\nSatu pemasukan 75 ribu rupiah dicatat dua kali.\nPengeluaran 60 ribu rupiah belum dicatat.\nPengeluaran 130 ribu rupiah dicatat sebagai pengeluaran 103 ribu rupiah.\nPengeluaran 40 ribu rupiah dicatat, padahal pembeliannya batal dan uangnya tidak pernah keluar.\nTidak ada kesalahan lain.\n\nBerapa saldo kas yang benar, dalam ribu rupiah?"
+  },
+  {
+   "case": "L7",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPanitia acara harus membeli sedikitnya 83 kursi dari satu toko dengan biaya serendah mungkin.\n\nPaket kecil berisi 10 kursi seharga 240 ribu rupiah. Toko hanya memiliki 4 paket kecil.\nPaket sedang berisi 15 kursi seharga 330 ribu rupiah. Toko hanya memiliki 2 paket sedang.\nPaket besar berisi 25 kursi seharga 520 ribu rupiah. Toko hanya memiliki 2 paket besar.\nKursi satuan berharga 27 ribu rupiah per kursi dan persediaannya tidak terbatas.\nOngkos kirim 60 ribu rupiah untuk seluruh pesanan. Ongkos ini gratis jika harga semua kursi mencapai 1.850 ribu rupiah atau lebih.\nPanitia boleh membeli lebih dari 83 kursi.\n\nBerapa biaya total terendah, termasuk ongkos kirim, dalam ribu rupiah?"
+  },
+  {
+   "case": "L8",
+   "arm": "S3",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271831,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTwo guards, Ana and Ben, work at a museum that is open every day.\n\nAna repeats a cycle of 4 working days followed by 2 days off.\nBen repeats a cycle of 3 working days followed by 2 days off.\nBoth start the first working day of their cycles on day 1.\nAna is on leave from day 15 to day 20, including both of those days, and does not work then. Her cycle keeps counting during the leave as if nothing had changed.\n\nOn how many of the days from day 1 to day 45 does exactly one of the two guards work?"
+  },
+  {
+   "case": "L1",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang menyimpan 260 printer. Dari jumlah itu, 75 printer sudah dipesan pelanggan dan 18 printer rusak. Tidak ada printer rusak yang dipesan.\n\nGudang menerima 90 printer baru. Dari kiriman ini, 12 rusak. Dari yang layak jual, 30 langsung dipesan pelanggan baru dan sisanya belum dipesan.\nGudang mengirimkan 52 printer yang sudah dipesan kepada pelanggan.\nPelanggan mengembalikan 9 dari printer yang dikirim itu dan membatalkan pesanannya. Dari printer yang dikembalikan, 4 rusak dan sisanya layak jual.\nPesanan atas 11 printer yang belum dikirim dibatalkan. Semua printer itu layak jual.\nSebanyak 7 printer yang masih dipesan ternyata rusak. Gudang langsung menggantinya dengan printer layak jual yang belum dipesan.\nTeknisi memperbaiki 10 printer rusak sehingga layak jual dan belum dipesan.\nTidak ada perubahan lain.\n\nBerapa printer layak jual yang belum dipesan sekarang?"
+  },
+  {
+   "case": "L2",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has one paint booth that handles one job at a time. A job cannot be interrupted once it starts.\n\nFive jobs arrive on the same morning:\nJob A arrives at 9:00 and needs 50 minutes in the booth.\nJob B arrives at 9:10 and needs 30 minutes.\nJob C arrives at 9:20 and needs 45 minutes.\nJob D arrives at 9:35 and needs 20 minutes.\nJob E arrives at 10:40 and needs 25 minutes.\n\nWhenever the booth is ready, it takes the waiting job that needs the least booth time.\nAfter every second job, the booth is cleaned for 15 minutes and is not ready until cleaning ends.\nAfter leaving the booth, each job dries for 40 minutes in a separate room that has space for all jobs.\n\nHow many minutes after 9:00 does job C finish drying?"
+  },
+  {
+   "case": "L3",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah perusahaan air menghitung tagihan bulanan dengan aturan berikut.\n\nPemakaian normal dikenai Rp3.000 per meter kubik untuk 10 meter kubik pertama, Rp4.500 per meter kubik untuk 10 meter kubik berikutnya, dan Rp7.000 per meter kubik untuk selebihnya.\nAir yang terbuang karena kebocoran yang sudah dilaporkan tidak dihitung sebagai pemakaian normal. Air itu dikenai setengah dari tarif tertinggi.\nJika pemakaian normal kurang dari 30 meter kubik, biaya pemakaian normal mendapat potongan 10 persen. Potongan tidak berlaku untuk biaya lain.\nSetiap tagihan ditambah biaya tetap Rp12.000.\nKeterlambatan dikenai denda Rp5.000 untuk setiap minggu yang sudah dimulai.\n\nMeteran seorang pelanggan mencatat 37 meter kubik bulan ini. Dari jumlah itu, 8 meter kubik terbuang karena kebocoran yang sudah dilaporkan.\nPelanggan membayar terlambat 17 hari dan memakai voucher yang mengurangi jumlah akhir sebesar Rp20.000.\n\nBerapa rupiah yang harus dibayar pelanggan?"
+  },
+  {
+   "case": "L4",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company surveyed 200 employees about how they travel to work.\n\n110 use the bus, 85 use a bicycle and 60 use the train.\n35 use both the bus and a bicycle, 28 use both the bus and the train, and 22 use both a bicycle and the train. Each of these three numbers includes the people who use all three.\n15 employees use none of the three.\n\nLater, 12 of the employees who used only the bus also start using a bicycle.\nIn addition, 5 of the employees who used all three stop using the train.\nNobody else changes.\n\nHow many employees now use exactly two of the three?"
+  },
+  {
+   "case": "L5",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSeven runners, Ava, Ben, Cleo, Dan, Eve, Finn and Gia, finish a race in positions 1 to 7. There are no ties.\n\nDan finishes exactly three places after Ava.\nBen finishes immediately before Finn.\nCleo does not finish first or last.\nGia finishes after Dan.\nExactly two runners finish between Eve and Ben.\nCleo finishes after Finn.\nEve finishes after Dan.\n\nIn what position does Cleo finish?"
+  },
+  {
+   "case": "L6",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nBendahara sebuah organisasi mencatat saldo kas akhir bulan sebesar 1.265 ribu rupiah. Pemeriksaan menemukan kesalahan berikut dalam catatannya.\n\nPemasukan 145 ribu rupiah dicatat sebagai pemasukan 415 ribu rupiah.\nPengeluaran 90 ribu rupiah dicatat sebagai pemasukan 90 ribu rupiah.\nSatu pemasukan 75 ribu rupiah dicatat dua kali.\nPengeluaran 60 ribu rupiah belum dicatat.\nPengeluaran 130 ribu rupiah dicatat sebagai pengeluaran 103 ribu rupiah.\nPengeluaran 40 ribu rupiah dicatat, padahal pembeliannya batal dan uangnya tidak pernah keluar.\nTidak ada kesalahan lain.\n\nBerapa saldo kas yang benar, dalam ribu rupiah?"
+  },
+  {
+   "case": "L7",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPanitia acara harus membeli sedikitnya 83 kursi dari satu toko dengan biaya serendah mungkin.\n\nPaket kecil berisi 10 kursi seharga 240 ribu rupiah. Toko hanya memiliki 4 paket kecil.\nPaket sedang berisi 15 kursi seharga 330 ribu rupiah. Toko hanya memiliki 2 paket sedang.\nPaket besar berisi 25 kursi seharga 520 ribu rupiah. Toko hanya memiliki 2 paket besar.\nKursi satuan berharga 27 ribu rupiah per kursi dan persediaannya tidak terbatas.\nOngkos kirim 60 ribu rupiah untuk seluruh pesanan. Ongkos ini gratis jika harga semua kursi mencapai 1.850 ribu rupiah atau lebih.\nPanitia boleh membeli lebih dari 83 kursi.\n\nBerapa biaya total terendah, termasuk ongkos kirim, dalam ribu rupiah?"
+  },
+  {
+   "case": "L8",
+   "arm": "S4",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271832,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTwo guards, Ana and Ben, work at a museum that is open every day.\n\nAna repeats a cycle of 4 working days followed by 2 days off.\nBen repeats a cycle of 3 working days followed by 2 days off.\nBoth start the first working day of their cycles on day 1.\nAna is on leave from day 15 to day 20, including both of those days, and does not work then. Her cycle keeps counting during the leave as if nothing had changed.\n\nOn how many of the days from day 1 to day 45 does exactly one of the two guards work?"
+  },
+  {
+   "case": "L1",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang menyimpan 260 printer. Dari jumlah itu, 75 printer sudah dipesan pelanggan dan 18 printer rusak. Tidak ada printer rusak yang dipesan.\n\nGudang menerima 90 printer baru. Dari kiriman ini, 12 rusak. Dari yang layak jual, 30 langsung dipesan pelanggan baru dan sisanya belum dipesan.\nGudang mengirimkan 52 printer yang sudah dipesan kepada pelanggan.\nPelanggan mengembalikan 9 dari printer yang dikirim itu dan membatalkan pesanannya. Dari printer yang dikembalikan, 4 rusak dan sisanya layak jual.\nPesanan atas 11 printer yang belum dikirim dibatalkan. Semua printer itu layak jual.\nSebanyak 7 printer yang masih dipesan ternyata rusak. Gudang langsung menggantinya dengan printer layak jual yang belum dipesan.\nTeknisi memperbaiki 10 printer rusak sehingga layak jual dan belum dipesan.\nTidak ada perubahan lain.\n\nBerapa printer layak jual yang belum dipesan sekarang?"
+  },
+  {
+   "case": "L2",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has one paint booth that handles one job at a time. A job cannot be interrupted once it starts.\n\nFive jobs arrive on the same morning:\nJob A arrives at 9:00 and needs 50 minutes in the booth.\nJob B arrives at 9:10 and needs 30 minutes.\nJob C arrives at 9:20 and needs 45 minutes.\nJob D arrives at 9:35 and needs 20 minutes.\nJob E arrives at 10:40 and needs 25 minutes.\n\nWhenever the booth is ready, it takes the waiting job that needs the least booth time.\nAfter every second job, the booth is cleaned for 15 minutes and is not ready until cleaning ends.\nAfter leaving the booth, each job dries for 40 minutes in a separate room that has space for all jobs.\n\nHow many minutes after 9:00 does job C finish drying?"
+  },
+  {
+   "case": "L3",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah perusahaan air menghitung tagihan bulanan dengan aturan berikut.\n\nPemakaian normal dikenai Rp3.000 per meter kubik untuk 10 meter kubik pertama, Rp4.500 per meter kubik untuk 10 meter kubik berikutnya, dan Rp7.000 per meter kubik untuk selebihnya.\nAir yang terbuang karena kebocoran yang sudah dilaporkan tidak dihitung sebagai pemakaian normal. Air itu dikenai setengah dari tarif tertinggi.\nJika pemakaian normal kurang dari 30 meter kubik, biaya pemakaian normal mendapat potongan 10 persen. Potongan tidak berlaku untuk biaya lain.\nSetiap tagihan ditambah biaya tetap Rp12.000.\nKeterlambatan dikenai denda Rp5.000 untuk setiap minggu yang sudah dimulai.\n\nMeteran seorang pelanggan mencatat 37 meter kubik bulan ini. Dari jumlah itu, 8 meter kubik terbuang karena kebocoran yang sudah dilaporkan.\nPelanggan membayar terlambat 17 hari dan memakai voucher yang mengurangi jumlah akhir sebesar Rp20.000.\n\nBerapa rupiah yang harus dibayar pelanggan?"
+  },
+  {
+   "case": "L4",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company surveyed 200 employees about how they travel to work.\n\n110 use the bus, 85 use a bicycle and 60 use the train.\n35 use both the bus and a bicycle, 28 use both the bus and the train, and 22 use both a bicycle and the train. Each of these three numbers includes the people who use all three.\n15 employees use none of the three.\n\nLater, 12 of the employees who used only the bus also start using a bicycle.\nIn addition, 5 of the employees who used all three stop using the train.\nNobody else changes.\n\nHow many employees now use exactly two of the three?"
+  },
+  {
+   "case": "L5",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSeven runners, Ava, Ben, Cleo, Dan, Eve, Finn and Gia, finish a race in positions 1 to 7. There are no ties.\n\nDan finishes exactly three places after Ava.\nBen finishes immediately before Finn.\nCleo does not finish first or last.\nGia finishes after Dan.\nExactly two runners finish between Eve and Ben.\nCleo finishes after Finn.\nEve finishes after Dan.\n\nIn what position does Cleo finish?"
+  },
+  {
+   "case": "L6",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nBendahara sebuah organisasi mencatat saldo kas akhir bulan sebesar 1.265 ribu rupiah. Pemeriksaan menemukan kesalahan berikut dalam catatannya.\n\nPemasukan 145 ribu rupiah dicatat sebagai pemasukan 415 ribu rupiah.\nPengeluaran 90 ribu rupiah dicatat sebagai pemasukan 90 ribu rupiah.\nSatu pemasukan 75 ribu rupiah dicatat dua kali.\nPengeluaran 60 ribu rupiah belum dicatat.\nPengeluaran 130 ribu rupiah dicatat sebagai pengeluaran 103 ribu rupiah.\nPengeluaran 40 ribu rupiah dicatat, padahal pembeliannya batal dan uangnya tidak pernah keluar.\nTidak ada kesalahan lain.\n\nBerapa saldo kas yang benar, dalam ribu rupiah?"
+  },
+  {
+   "case": "L7",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPanitia acara harus membeli sedikitnya 83 kursi dari satu toko dengan biaya serendah mungkin.\n\nPaket kecil berisi 10 kursi seharga 240 ribu rupiah. Toko hanya memiliki 4 paket kecil.\nPaket sedang berisi 15 kursi seharga 330 ribu rupiah. Toko hanya memiliki 2 paket sedang.\nPaket besar berisi 25 kursi seharga 520 ribu rupiah. Toko hanya memiliki 2 paket besar.\nKursi satuan berharga 27 ribu rupiah per kursi dan persediaannya tidak terbatas.\nOngkos kirim 60 ribu rupiah untuk seluruh pesanan. Ongkos ini gratis jika harga semua kursi mencapai 1.850 ribu rupiah atau lebih.\nPanitia boleh membeli lebih dari 83 kursi.\n\nBerapa biaya total terendah, termasuk ongkos kirim, dalam ribu rupiah?"
+  },
+  {
+   "case": "L8",
+   "arm": "S5",
+   "sampling": {
+    "max_tokens": 4096,
+    "stream": true,
+    "stream_options": {
+     "include_usage": true
+    },
+    "temperature": 0.7,
+    "seed": 271833,
+    "n": 1,
+    "cache_prompt": false,
+    "top_p": 0.8,
+    "top_k": 20
+   },
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you give the final result.\n\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTwo guards, Ana and Ben, work at a museum that is open every day.\n\nAna repeats a cycle of 4 working days followed by 2 days off.\nBen repeats a cycle of 3 working days followed by 2 days off.\nBoth start the first working day of their cycles on day 1.\nAna is on leave from day 15 to day 20, including both of those days, and does not work then. Her cycle keeps counting during the leave as if nothing had changed.\n\nOn how many of the days from day 1 to day 45 does exactly one of the two guards work?"
+  }
+ ]
+}

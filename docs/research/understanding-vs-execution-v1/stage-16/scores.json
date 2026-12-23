@@ -1,0 +1,928 @@
+{
+ "summary": {
+  "calls": 64,
+  "errors": 0,
+  "D": {
+   "passed": 9,
+   "broken": [],
+   "fixed": [],
+   "no_final": [],
+   "truncated": [],
+   "all": {
+    "passed": 9,
+    "semantic": 9,
+    "steps": 0,
+    "mean_s": 0.44,
+    "median_s": 0.29,
+    "max_s": 2.04,
+    "median_tokens": 3.0
+   },
+   "work": {
+    "passed": 2,
+    "semantic": 2,
+    "steps": 0,
+    "mean_s": 0.67,
+    "median_s": 0.41,
+    "max_s": 2.04,
+    "median_tokens": 3.0
+   },
+   "simple": {
+    "passed": 7,
+    "semantic": 7,
+    "steps": 0,
+    "mean_s": 0.22,
+    "median_s": 0.21,
+    "max_s": 0.27,
+    "median_tokens": 3.0
+   }
+  },
+  "A": {
+   "passed": 15,
+   "broken": [],
+   "fixed": [
+    "W1",
+    "W2",
+    "W3",
+    "W4",
+    "W5",
+    "W6"
+   ],
+   "no_final": [
+    "Z6"
+   ],
+   "truncated": [],
+   "all": {
+    "passed": 15,
+    "semantic": 15,
+    "steps": 15,
+    "mean_s": 3.08,
+    "median_s": 2.8,
+    "max_s": 7.99,
+    "median_tokens": 112.5
+   },
+   "work": {
+    "passed": 8,
+    "semantic": 8,
+    "steps": 8,
+    "mean_s": 4.79,
+    "median_s": 4.18,
+    "max_s": 7.99,
+    "median_tokens": 241.5
+   },
+   "simple": {
+    "passed": 7,
+    "semantic": 7,
+    "steps": 7,
+    "mean_s": 1.38,
+    "median_s": 1.38,
+    "max_s": 2.63,
+    "median_tokens": 38.0
+   }
+  },
+  "B": {
+   "passed": 13,
+   "broken": [],
+   "fixed": [
+    "W1",
+    "W2",
+    "W5",
+    "Z6"
+   ],
+   "no_final": [],
+   "truncated": [],
+   "all": {
+    "passed": 13,
+    "semantic": 13,
+    "steps": 14,
+    "mean_s": 1.63,
+    "median_s": 1.51,
+    "max_s": 2.95,
+    "median_tokens": 46.0
+   },
+   "work": {
+    "passed": 5,
+    "semantic": 5,
+    "steps": 8,
+    "mean_s": 1.93,
+    "median_s": 1.69,
+    "max_s": 2.95,
+    "median_tokens": 66.5
+   },
+   "simple": {
+    "passed": 8,
+    "semantic": 8,
+    "steps": 6,
+    "mean_s": 1.32,
+    "median_s": 1.36,
+    "max_s": 2.04,
+    "median_tokens": 40.0
+   }
+  },
+  "M": {
+   "passed": 16,
+   "broken": [],
+   "fixed": [
+    "W1",
+    "W2",
+    "W3",
+    "W4",
+    "W5",
+    "W6",
+    "Z6"
+   ],
+   "no_final": [],
+   "truncated": [],
+   "all": {
+    "passed": 16,
+    "semantic": 16,
+    "steps": 13,
+    "mean_s": 3.02,
+    "median_s": 2.59,
+    "max_s": 8.11,
+    "median_tokens": 120.5
+   },
+   "work": {
+    "passed": 8,
+    "semantic": 8,
+    "steps": 8,
+    "mean_s": 4.72,
+    "median_s": 4.25,
+    "max_s": 8.11,
+    "median_tokens": 228.0
+   },
+   "simple": {
+    "passed": 8,
+    "semantic": 8,
+    "steps": 5,
+    "mean_s": 1.32,
+    "median_s": 1.25,
+    "max_s": 1.9,
+    "median_tokens": 35.0
+   }
+  },
+  "decision": {
+   "checks": {
+    "A": {
+     "accuracy": true,
+     "safety": true,
+     "benefit": true
+    },
+    "B": {
+     "accuracy": false,
+     "safety": true,
+     "benefit": true
+    },
+    "M": {
+     "accuracy": true,
+     "safety": true,
+     "benefit": true
+    }
+   },
+   "eligible": [
+    "A",
+    "M"
+   ],
+   "chosen": "A",
+   "efficient": [],
+   "direction": "integration test"
+  }
+ },
+ "cases": {
+  "W1": {
+   "D": {
+    "answer": "Selasa",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 2,
+    "seconds": 2.04
+   },
+   "A": {
+    "answer": "Rabu",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 148,
+    "seconds": 3.584
+   },
+   "B": {
+    "answer": "Rabu",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 47,
+    "seconds": 1.545
+   },
+   "M": {
+    "answer": "Rabu",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 236,
+    "seconds": 5.312
+   }
+  },
+  "W2": {
+   "B": {
+    "answer": "RIGHT",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 45,
+    "seconds": 1.511
+   },
+   "M": {
+    "answer": "RIGHT",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 183,
+    "seconds": 3.416
+   },
+   "D": {
+    "answer": "LEFT",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 2,
+    "seconds": 0.432
+   },
+   "A": {
+    "answer": "RIGHT",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 219,
+    "seconds": 3.507
+   }
+  },
+  "W3": {
+   "D": {
+    "answer": "4",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 2,
+    "seconds": 0.382
+   },
+   "A": {
+    "answer": "95",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 264,
+    "seconds": 4.698
+   },
+   "B": {
+    "answer": "-220",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 86,
+    "seconds": 2.573
+   },
+   "M": {
+    "answer": "95",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 220,
+    "seconds": 3.939
+   }
+  },
+  "W4": {
+   "B": {
+    "answer": "15",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 88,
+    "seconds": 1.836
+   },
+   "M": {
+    "answer": "13",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 407,
+    "seconds": 5.76
+   },
+   "D": {
+    "answer": "14",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.346
+   },
+   "A": {
+    "answer": "13",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 471,
+    "seconds": 6.233
+   }
+  },
+  "W5": {
+   "D": {
+    "answer": "30",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.47
+   },
+   "A": {
+    "answer": "42",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 348,
+    "seconds": 5.678
+   },
+   "B": {
+    "answer": "42",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 116,
+    "seconds": 2.26
+   },
+   "M": {
+    "answer": "42",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 288,
+    "seconds": 4.553
+   }
+  },
+  "W6": {
+   "B": {
+    "answer": "ual",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 36,
+    "seconds": 1.504
+   },
+   "M": {
+    "answer": "umal",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 162,
+    "seconds": 3.28
+   },
+   "D": {
+    "answer": "pamul",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.365
+   },
+   "A": {
+    "answer": "umal",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 192,
+    "seconds": 3.662
+   }
+  },
+  "W7": {
+   "D": {
+    "answer": "Raj",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.308
+   },
+   "A": {
+    "answer": "Raj",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 167,
+    "seconds": 2.981
+   },
+   "B": {
+    "answer": "Raj",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 39,
+    "seconds": 1.287
+   },
+   "M": {
+    "answer": "Raj",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 175,
+    "seconds": 3.352
+   }
+  },
+  "W8": {
+   "B": {
+    "answer": "def hitung_vokal(s):\n    count = 0\n    for char in s:\n        if char in 'aeiouAEIOU':\n            count += 1\n    return count",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 147,
+    "seconds": 2.954
+   },
+   "M": {
+    "answer": "def hitung_vokal(s):\n    vowels = {'a', 'i', 'u', 'e', 'o'}\n    count = 0\n    for char in s.lower():\n        if char in vowels:\n            count += 1\n    return count",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 482,
+    "seconds": 8.111
+   },
+   "D": {
+    "answer": "```python\ndef hitung_vokal(s):\n    vokal = \"aeiouAEIOU\"\n    return sum(1 for huruf in s if huruf in vokal)\n```",
+    "passed": true,
+    "semantic": true,
+    "strict_format": false,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 41,
+    "seconds": 0.988
+   },
+   "A": {
+    "answer": "```python\ndef hitung_vokal(s):\n    return sum(1 if c.lower() in 'aeiou' else 0 for c in s)\n```",
+    "passed": true,
+    "semantic": true,
+    "strict_format": false,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 350,
+    "seconds": 7.99
+   }
+  },
+  "Z1": {
+   "A": {
+    "answer": "Oslo",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 47,
+    "seconds": 1.687
+   },
+   "B": {
+    "answer": "Oslo",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 37,
+    "seconds": 1.296
+   },
+   "M": {
+    "answer": "Oslo",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.84
+   },
+   "D": {
+    "answer": "Oslo",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.188
+   }
+  },
+  "Z2": {
+   "M": {
+    "answer": "butterfly",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 65,
+    "seconds": 1.83
+   },
+   "D": {
+    "answer": "butterfly",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.231
+   },
+   "A": {
+    "answer": "butterfly",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 25,
+    "seconds": 0.987
+   },
+   "B": {
+    "answer": "butterfly",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 47,
+    "seconds": 1.388
+   }
+  },
+  "Z3": {
+   "A": {
+    "answer": "harbor",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.595
+   },
+   "B": {
+    "answer": "harbor",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.612
+   },
+   "M": {
+    "answer": "harbor",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.756
+   },
+   "D": {
+    "answer": "harbor",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.182
+   }
+  },
+  "Z4": {
+   "M": {
+    "answer": "30",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 59,
+    "seconds": 1.566
+   },
+   "D": {
+    "answer": "30",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.27
+   },
+   "A": {
+    "answer": "30",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 51,
+    "seconds": 1.529
+   },
+   "B": {
+    "answer": "30",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 39,
+    "seconds": 1.33
+   }
+  },
+  "Z5": {
+   "A": {
+    "answer": "tonight",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 29,
+    "seconds": 1.221
+   },
+   "B": {
+    "answer": "tonight",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 4,
+    "seconds": 0.774
+   },
+   "M": {
+    "answer": "tonight",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 79,
+    "seconds": 1.898
+   },
+   "D": {
+    "answer": "tonight",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 3,
+    "seconds": 0.264
+   }
+  },
+  "Z6": {
+   "M": {
+    "answer": "matikan",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 70,
+    "seconds": 1.893
+   },
+   "D": {
+    "answer": "M",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 2,
+    "seconds": 0.233
+   },
+   "A": {
+    "answer": null,
+    "passed": false,
+    "semantic": false,
+    "strict_format": false,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 3,
+    "seconds": 0.698
+   },
+   "B": {
+    "answer": "matikan",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 81,
+    "seconds": 2.043
+   }
+  },
+  "Z7": {
+   "A": {
+    "answer": "YES",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 66,
+    "seconds": 1.673
+   },
+   "B": {
+    "answer": "YES",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 47,
+    "seconds": 1.631
+   },
+   "M": {
+    "answer": "YES",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 11,
+    "seconds": 0.929
+   },
+   "D": {
+    "answer": "YES",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 2,
+    "seconds": 0.184
+   }
+  },
+  "Z8": {
+   "M": {
+    "answer": "3",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 5,
+    "seconds": 0.862
+   },
+   "D": {
+    "answer": "3",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": false,
+    "output": 2,
+    "seconds": 0.184
+   },
+   "A": {
+    "answer": "3",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 77,
+    "seconds": 2.626
+   },
+   "B": {
+    "answer": "3",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "steps": true,
+    "output": 41,
+    "seconds": 1.46
+   }
+  }
+ }
+}

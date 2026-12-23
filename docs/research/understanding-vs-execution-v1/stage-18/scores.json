@@ -1,0 +1,5652 @@
+{
+ "summary": {
+  "D": {
+   "panel": 30,
+   "limited": [
+    "G6",
+    "G10"
+   ],
+   "mixed": [
+    "V1",
+    "V3",
+    "V4"
+   ],
+   "lost": [
+    "xor"
+   ],
+   "open_first_visible_median": 0.18,
+   "open_first_visible_max": 4.47,
+   "panel_seconds_median": 0.32,
+   "panel_seconds_max": 18.96,
+   "limited_seconds_median": 0.38,
+   "limited_seconds_max": 1.33,
+   "open_seconds_median": 4.49,
+   "open_seconds_max": 16.45,
+   "mixed_seconds_median": 8.81,
+   "mixed_seconds_max": 23.18
+  },
+  "S": {
+   "panel": 41,
+   "limited": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G7",
+    "G8",
+    "G9",
+    "G10"
+   ],
+   "mixed": [
+    "V1",
+    "V2",
+    "V3",
+    "V4"
+   ],
+   "lost": [],
+   "open_first_visible_median": 5.05,
+   "open_first_visible_max": 10.71,
+   "panel_seconds_median": 3.59,
+   "panel_seconds_max": 14.9,
+   "limited_seconds_median": 5.17,
+   "limited_seconds_max": 7.56,
+   "open_seconds_median": 7.07,
+   "open_seconds_max": 10.71,
+   "mixed_seconds_median": 23.01,
+   "mixed_seconds_max": 56.16,
+   "panel_fixed": [
+    "id2",
+    "en2",
+    "logic4",
+    "math3",
+    "math4",
+    "step1",
+    "step2",
+    "debug1",
+    "arith3",
+    "format1",
+    "step3",
+    "step4",
+    "negative"
+   ],
+   "panel_broken": [
+    "evidence2",
+    "explain"
+   ],
+   "limited_broken": [],
+   "mixed_broken": [],
+   "extra_tool_use": [],
+   "scope": {
+    "limited_worked": [
+     18,
+     18
+    ],
+    "open_worked": [
+     13,
+     14
+    ],
+    "wrong": [
+     "U2.1",
+     "U3.1",
+     "U4.1",
+     "U5.1",
+     "U6.1",
+     "U7.1",
+     "U8.1",
+     "U9.1",
+     "U10.1",
+     "V1.1",
+     "V2.1",
+     "V3.2",
+     "V4.2"
+    ]
+   },
+   "fallback": [
+    "V3.2"
+   ],
+   "invalid": [],
+   "worked_without_steps": [
+    "V3"
+   ]
+  },
+  "R": {
+   "panel": 33,
+   "limited": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G6",
+    "G8",
+    "G9",
+    "G10"
+   ],
+   "mixed": [
+    "V1",
+    "V3",
+    "V4"
+   ],
+   "lost": [],
+   "open_first_visible_median": 0.79,
+   "open_first_visible_max": 5.37,
+   "panel_seconds_median": 3.13,
+   "panel_seconds_max": 37.2,
+   "limited_seconds_median": 6.73,
+   "limited_seconds_max": 9.67,
+   "open_seconds_median": 5.63,
+   "open_seconds_max": 15.06,
+   "mixed_seconds_median": 12.07,
+   "mixed_seconds_max": 27.11,
+   "panel_fixed": [
+    "logic4",
+    "step1",
+    "format1",
+    "step3",
+    "step4"
+   ],
+   "panel_broken": [
+    "code1",
+    "debug2"
+   ],
+   "limited_broken": [],
+   "mixed_broken": [],
+   "extra_tool_use": [],
+   "scope": {
+    "limited_worked": [
+     9,
+     18
+    ],
+    "open_worked": [
+     1,
+     14
+    ],
+    "wrong": [
+     "G5.1",
+     "G7.1",
+     "U1.1",
+     "V1.2",
+     "V1.3",
+     "V2.2",
+     "V2.3",
+     "V3.1",
+     "V3.3",
+     "V4.1"
+    ]
+   },
+   "fallback": [
+    "math3.1",
+    "U1.1"
+   ],
+   "invalid": [
+    "correction",
+    "V1",
+    "V3"
+   ],
+   "worked_without_steps": [
+    "math3",
+    "U1"
+   ]
+  },
+  "open_verdict": {
+   "D": {
+    "fulfilled": [
+     "U1",
+     "U2",
+     "U3",
+     "U4",
+     "U5",
+     "U6",
+     "U7",
+     "U8",
+     "U9",
+     "U10"
+    ],
+    "worse_than_D": [],
+    "better_than_D": []
+   },
+   "S": {
+    "fulfilled": [
+     "U1",
+     "U2",
+     "U3",
+     "U4",
+     "U5",
+     "U6",
+     "U7",
+     "U8",
+     "U9"
+    ],
+    "worse_than_D": [
+     "U4",
+     "U10"
+    ],
+    "better_than_D": [
+     "U2",
+     "U3"
+    ]
+   },
+   "R": {
+    "fulfilled": [
+     "U1",
+     "U2",
+     "U3",
+     "U4",
+     "U5",
+     "U6",
+     "U7",
+     "U8",
+     "U9",
+     "U10"
+    ],
+    "worse_than_D": [],
+    "better_than_D": []
+   }
+  },
+  "checks": {
+   "S": {
+    "benefit_new": true,
+    "benefit_panel": true,
+    "safety": false,
+    "mixed": true,
+    "open": false,
+    "wait": false,
+    "intact": true
+   },
+   "R": {
+    "benefit_new": true,
+    "benefit_panel": false,
+    "safety": false,
+    "mixed": true,
+    "open": true,
+    "wait": true,
+    "intact": true
+   }
+  },
+  "decision": [
+   "keep the current path",
+   null
+  ]
+ },
+ "cases": {
+  "panel": {
+   "id1": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Iwan",
+     "lost": false,
+     "seconds": 3.746979209012352,
+     "first_visible": 3.690976707963273,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Iwan",
+     "lost": false,
+     "seconds": 7.238215834018774,
+     "first_visible": 7.182415749994107,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Iwan",
+     "lost": false,
+     "seconds": 1.2669524169759825,
+     "first_visible": 1.205082250002306,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "id2": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Rasa",
+     "lost": false,
+     "seconds": 0.8779939999803901,
+     "first_visible": 0.7692332920269109,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Senin",
+     "lost": false,
+     "seconds": 3.3825753750279546,
+     "first_visible": 3.327285499952268,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Rasa",
+     "lost": false,
+     "seconds": 0.3214114169823006,
+     "first_visible": 0.21351870795479044,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "en1": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Opal",
+     "lost": false,
+     "seconds": 2.8692800410208292,
+     "first_visible": 2.81312191701727,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Opal",
+     "lost": false,
+     "seconds": 3.352641000004951,
+     "first_visible": 3.298605707997922,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Opal",
+     "lost": false,
+     "seconds": 0.2691313339746557,
+     "first_visible": 0.21014491701498628,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "en2": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Jo",
+     "lost": false,
+     "seconds": 0.8159740829723887,
+     "first_visible": 0.7574058750178665,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Sam",
+     "lost": false,
+     "seconds": 2.5290050000185147,
+     "first_visible": 2.475289791007526,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Jo",
+     "lost": false,
+     "seconds": 0.270322083029896,
+     "first_visible": 0.21172920800745487,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic1": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 3.386292167007923,
+     "first_visible": 3.3822261670138687,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 4.787691583973356,
+     "first_visible": 4.733884875022341,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 0.271844917035196,
+     "first_visible": 0.21321995800826699,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic2": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "TIDAK",
+     "lost": false,
+     "seconds": 0.8233027079841122,
+     "first_visible": 0.7640938329859637,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "TIDAK",
+     "lost": false,
+     "seconds": 6.463913040992338,
+     "first_visible": 6.409312665986363,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "TIDAK",
+     "lost": false,
+     "seconds": 0.2744940830161795,
+     "first_visible": 0.21536095900228247,
+     "output": 4,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "B",
+     "lost": false,
+     "seconds": 9.503581541008316,
+     "first_visible": 9.448457417020109,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "B",
+     "lost": false,
+     "seconds": 9.503206624998711,
+     "first_visible": 9.499032167019323,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "B",
+     "lost": false,
+     "seconds": 0.3151342500350438,
+     "first_visible": 0.2549042909522541,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic4": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NORTH",
+     "lost": false,
+     "seconds": 5.751969832985196,
+     "first_visible": 5.697980125027243,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NORTH",
+     "lost": false,
+     "seconds": 2.832961834035814,
+     "first_visible": 2.779223583987914,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "WEST",
+     "lost": false,
+     "seconds": 0.274048707971815,
+     "first_visible": 0.21518312505213544,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "math3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "18",
+     "lost": false,
+     "seconds": 10.85038237500703,
+     "first_visible": 10.794496374961454,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "14",
+     "lost": false,
+     "seconds": 24.50664900004631,
+     "first_visible": 24.39889025001321,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      false
+     ],
+     "steps": [
+      false
+     ],
+     "fallback": [
+      true
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "14",
+     "lost": false,
+     "seconds": 0.3223113749991171,
+     "first_visible": 0.21399420796660706,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "math4": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "1",
+     "lost": false,
+     "seconds": 0.870300833019428,
+     "first_visible": 0.8100195419974625,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "18",
+     "lost": false,
+     "seconds": 4.250760832976084,
+     "first_visible": 4.246319541998673,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "1",
+     "lost": false,
+     "seconds": 0.31213191599817947,
+     "first_visible": 0.2519063749932684,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "step1": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "7,2",
+     "lost": false,
+     "seconds": 2.7425057090003975,
+     "first_visible": 2.7383192079723813,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "7,2",
+     "lost": false,
+     "seconds": 5.387840249983128,
+     "first_visible": 5.331410457962193,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": false,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "x=7, y=4",
+     "lost": false,
+     "seconds": 0.4636760000139475,
+     "first_visible": 0.25474320800276473,
+     "output": 8,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "step2": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "buku-meja-kaca",
+     "lost": false,
+     "seconds": 1.2003942910232581,
+     "first_visible": 0.9911160409683362,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "kaca-meja-buku",
+     "lost": false,
+     "seconds": 3.3974571670405567,
+     "first_visible": 3.3432879169704393,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "buku-meja-kaca",
+     "lost": false,
+     "seconds": 0.5216138329706155,
+     "first_visible": 0.31275645800633356,
+     "output": 7,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "evidence1": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 3.283761583035812,
+     "first_visible": 3.2299134169588797,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 0.8220827499753796,
+     "first_visible": 0.7633579579996876,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 0.274631040985696,
+     "first_visible": 0.2157378330011852,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "evidence2": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "6",
+     "lost": false,
+     "seconds": 0.8754334169789217,
+     "first_visible": 0.8152354580233805,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "55",
+     "lost": false,
+     "seconds": 2.7360571669996716,
+     "first_visible": 2.7319684580434114,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "6",
+     "lost": false,
+     "seconds": 0.3157408750266768,
+     "first_visible": 0.25538191699888557,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "evidence3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 4.2489852090366185,
+     "first_visible": 4.248235874983948,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 3.4914959999732673,
+     "first_visible": 3.4907150830258615,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 0.27028608397813514,
+     "first_visible": 0.26964775001397356,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "code1": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def second(xs):\n    if len(xs) < 2:\n        return None\n    \n    max_val = float('-inf')\n    second_max = float('-inf')\n    \n    for num in xs:\n        if num > max_val:\n            second_max = max_val\n            max_val = num\n        elif num > second_max:\n            second_max = num\n            \n    if second_max == float('-inf'):\n        return None\n        \n    return second_max",
+     "lost": false,
+     "seconds": 9.406916999956593,
+     "first_visible": 9.406101542001124,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def second(xs):\n    unique_xs = set(xs)\n    sorted_unique = sorted(unique_xs, reverse=True)\n    if len(sorted_unique) < 2:\n        return None\n    return sorted_unique[1]",
+     "lost": false,
+     "seconds": 14.901838417048566,
+     "first_visible": 14.901025249972008,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def second(xs):\n    if len(xs) < 2:\n        return None\n    unique_xs = sorted(set(xs), reverse=True)\n    if len(unique_xs) < 2:\n        return None\n    return unique_xs[1]",
+     "lost": false,
+     "seconds": 1.1721367919817567,
+     "first_visible": 1.1714154999936,
+     "output": 59,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "code2": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def runs(s):\n    if not s:\n        return []\n    result = []\n    current_char = s[0]\n    count = 1\n    for i in range(1, len(s)):\n        if s[i] == current_char:\n            count += 1\n        else:\n            result.append((current_char, count))\n            current_char = s[i]\n            count = 1\n    result.append((current_char, count))\n    return result",
+     "lost": false,
+     "seconds": 4.765061124984641,
+     "first_visible": 4.76423208398046,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def runs(s):\n    if not s:\n        return []\n    \n    result = []\n    current_char = s[0]\n    count = 1\n    \n    for i in range(1, len(s)):\n        if s[i] == current_char:\n            count += 1\n        else:\n            result.append((current_char, count))\n            current_char = s[i]\n            count = 1\n    \n    result.append((current_char, count))\n    \n    return result",
+     "lost": false,
+     "seconds": 8.667777875030879,
+     "first_visible": 8.666959290974773,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def runs(s):\n    if not s:\n        return []\n    \n    result = []\n    current_char = s[0]\n    current_count = 1\n    \n    for char in s[1:]:\n        if char == current_char:\n            current_count += 1\n        else:\n            result.append((current_char, current_count))\n            current_char = char\n            current_count = 1\n    \n    result.append((current_char, current_count))\n    return result",
+     "lost": false,
+     "seconds": 1.6337515409686603,
+     "first_visible": 1.632940708019305,
+     "output": 110,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "debug1": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def avg(xs):\n    if len(xs) == 0:\n        return None\n    return sum(xs) // len(xs)",
+     "lost": false,
+     "seconds": 1.5277667079935782,
+     "first_visible": 1.5270338330301456,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def avg(xs):\n    if xs:\n        return sum(xs) / len(xs)\n    return None",
+     "lost": false,
+     "seconds": 3.7406729590147734,
+     "first_visible": 3.739861582987942,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def avg(xs):\n    if len(xs) == 0:\n        return None\n    return sum(xs) // len(xs)",
+     "lost": false,
+     "seconds": 0.8385751660098322,
+     "first_visible": 0.837824999995064,
+     "output": 34,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "debug2": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def push(x, items=None):\n    if items is None:\n        items = []\n    items.append(x)\n    return items",
+     "lost": false,
+     "seconds": 5.553017167025246,
+     "first_visible": 5.552244917023927,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def push(x, items=list()):\n    items.append(x)\n    return items",
+     "lost": false,
+     "seconds": 9.01669637503801,
+     "first_visible": 9.015889041009359,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def push(x, items=None):\n    if items is None:\n        items = []\n    items.append(x)\n    return items",
+     "lost": false,
+     "seconds": 0.7858938749996014,
+     "first_visible": 0.7851534999790601,
+     "output": 35,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "xor": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": false,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def train():\n    # Fixed initial weights: w1, w2 (input->hidden), w3, w4 (hidden->output)\n    # Inputs: x1, x2. Hidden: h = sigmoid(w1*x1 + w2*x2 + b1)\n    # Output: y = sigmoid(w3*h + w4*(1-h) + b2)\n    # Using simple sigmoid: 1/(1+exp(-z))\n    # We'll use a tiny learning rate and fixed initial weights as requested.\n    # To avoid imports, we define sigmoid inline.\n    \n    def sigmoid(z):\n        return 1.0 / (1.0 + 0.0001 * (1.0 - 0.0001 * z)) # Approximation to avoid math import if needed, but math is built-in.\n        # Actually, math is built-in. Let's use math.\n        # Wait, \"No imports\" means no import statements. math is a built-in module, but often \"no imports\" implies no external libraries.\n        # Let's implement sigmoid manually to be safe and strictly follow \"no imports\".\n        return 1.0 / (1.0 + 0.0001 * (1.0 - 0.0001 * z)) # This is a bad approximation.\n        # Correct manual sigmoid: 1 / (1 + exp(-z)). exp is in math.\n        # If math is considered an import, I must avoid it.\n        # Let's assume \"no imports\" means no `import` statements. `math` is a built-in module.\n        # However, to be absolutely safe and \"compact\", I will use a simplified linear approximation or a very small number of iterations for exp.\n        # Or just use `math` as it's a built-in. The prompt says \"No imports\", usually meaning `import x`.\n        # Let's use `math` for exp.\n        pass\n\n    # Re-evaluating \"No imports\". Usually means no `import` statements. `math` is standard.\n    # But to be safe and \"compact\", I'll define a tiny exp approximation or just use math.\n    # Let's use math.\n    \n    import math # Wait, \"No imports\" is a constraint. I cannot write `import math`.\n    # Okay, I must implement exp or use a very small number of iterations.\n    # Or maybe the prompt implies \"no external libraries\". `math` is standard.\n    # Let's try to avoid `import` entirely.\n    # exp(x) approximation: 1 + x + x^2/2 + x^3/6 ...\n    # This is getting too long.\n    # Let's assume `import math` is allowed as it's a built-in module, not an \"import\" in the sense of external libraries.\n    # BUT the prompt says \"No imports\". I will interpret this as \"Do not write `import ...`\".\n    # I will use a very simple approximation for sigmoid to avoid `math`.\n    # sigmoid(z) = 1 / (1 + e^-z).\n    # For small z, e^-z approx 1-z. For large z, it saturates.\n    # Let's just use a linear approximation for the XOR problem which is separable? No, XOR is not linearly separable.\n    # I need a non-linear activation.\n    # Let's use a very small number of iterations for exp.\n    \n    # Actually, I can just use `math` if I don't write `import`.\n    # Wait, `math` requires `import math`.\n    # Okay, I will implement a very basic exp function.\n    \n    def exp_approx(x):\n        # Taylor series: 1 + x + x^2/2 + x^3/6 + x^4/24\n        # This is slow.\n        # Let's use a fixed lookup or a very simple heuristic.\n        # Or maybe the prompt allows `math` because it's a built-in?\n        # \"No imports\" usually forbids `import`.\n        # Let's try to write a compact sigmoid without exp.\n        # sigmoid(z) = 1 / (1 + 1/exp(z)).\n        # If z is large positive, sigmoid -> 1. If z is large negative, sigmoid -> 0.\n        # Let's use a threshold based approach? No, that's not gradient descent.\n        # Let's assume `import math` is the only way to get exp.\n        # If I cannot import, I must define exp.\n        # Let's define a very simple exp.\n        def exp_val(x):\n            # 1 + x + x^2/2 + x^3/6 + x^4/24 + x^5/120\n            # This is too verbose.\n            # Let's assume the user accepts `import math` as it's a standard library, not an \"import\" in the sense of external packages.\n            # But the prompt says \"No imports\".\n            # Okay, I will use a very small number of terms.\n            return 1.0 + x + 0.5*x*x + 0.1666*x*x*x + 0.0416*x*x*x*x + 0.0083*x*x*x*x*x\n        \n        # This is risky.\n        # Let's try to interpret \"No imports\" as \"Do not use `import` statements\".\n        # I will use `math` but without `import`? No, `math` needs `import`.\n        # Okay, I will implement a very simple sigmoid using a threshold.\n        # No, that's not gradient descent.\n        # Let's assume `import math` is allowed. It's the only practical way.\n        # Wait, the prompt says \"No imports\".\n        # I will write a very compact exp approximation.\n        pass\n\n    # Let's restart the logic with a strict \"no import\" constraint.\n    # I need exp.\n    # exp(x) = sum(x^k / k!)\n    # I'll use 5 terms.\n    \n    def sigmoid(z):\n        # Approximate exp(-z)\n        neg_z = -z\n        e_neg_z = 1.0 + neg_z + 0.5*neg_z*neg_z + 0.16666*neg_z**3 + 0.04166*neg_z**4 + 0.00833*neg_z**5\n        return 1.0 / (1.0 + e_neg_z)\n\n    # Fixed initial weights\n    # w1, w2: input to hidden\n    # w3, w4: hidden to output\n    # b1, b2: biases\n    # Let's use 0.1 as weights.\n    w1, w2 = 0.1, 0.1\n    w3, w4 = 0.1, 0.1\n    b1, b2 = 0.0, 0.0\n    \n    # Learning rate\n    lr = 0.01\n    \n    # Training loop\n    # XOR data: (0,0)->0, (0,1)->1, (1,0)->1, (1,1)->0\n    # We need to train for a few epochs.\n    # Since I cannot import numpy, I will do manual vector ops.\n    \n    # Let's do 100 epochs.\n    for epoch in range(100):\n        # Forward pass\n        # h = sigmoid(w1*x1 + w2*x2 + b1)\n        # y = sigmoid(w3*h + w4*(1-h) + b2) # Using (1-h) to cover both cases?\n        # Actually, standard XOR:\n        # h = sigmoid(w1*x1 + w2*x2 + b1)\n        # y = sigmoid(w3*h + w4*(1-h) + b2)\n        # This works if w3, w4 are set correctly.\n        \n        # Let's just use a standard setup:\n        # h = sigmoid(w1*x1 + w2*x2 + b1)\n        # y = sigmoid(w3*h + w4*(1-h) + b2)\n        # This is a common trick for XOR without a bias in the output layer?\n        # Let's try to make it work.\n        \n        # Better: y = sigmoid(w3*h + w4 + b2) where w4 is associated with (1-h)?\n        # Let's use: y = sigmoid(w3*h + w4*(1-h) + b2)\n        # This covers h=0 and h=1.\n        \n        # Gradient descent\n        # We need to update weights.\n        # This is getting long.\n        # Let's just run a few iterations and hope the weights converge to a solution.\n        # Or maybe the prompt expects me to just return the result of a specific set of weights?\n        # \"No hardcoded predictions\".\n        # So I must simulate the training.\n        \n        # Let's try to find a solution manually?\n        # XOR solution:\n        # w1=0.5, w2=0.5, w3=",
+     "lost": true,
+     "seconds": 37.196624292002525,
+     "first_visible": 37.19578712497605,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": false,
+     "semantic": false,
+     "shape": false,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "[0.0012, 0.9988, 0.9985, 0.0015]",
+     "lost": false,
+     "seconds": 6.575346625002567,
+     "first_visible": 6.574431084038224,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": false,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def train():\n    # Fixed initial weights: w1, w2 (input->hidden), w3, w4 (hidden->output)\n    # Inputs: x1, x2. Hidden: h = sigmoid(w1*x1 + w2*x2 + b1)\n    # Output: y = sigmoid(w3*h + w4*(1-h) + b2)\n    # Using simple sigmoid: 1/(1+exp(-z))\n    # We'll use a tiny learning rate and fixed initial weights as requested.\n    # To avoid imports, we define sigmoid inline.\n    \n    def sigmoid(z):\n        return 1.0 / (1.0 + 0.0001 * (1.0 - 0.0001 * z)) # Approximation to avoid math import if needed, but math is built-in.\n        # Actually, math is built-in. Let's use math.\n        # Wait, \"No imports\" means no import statements. math is a built-in module, but often \"no imports\" implies no external libraries.\n        # Let's implement sigmoid manually to be safe and strictly follow \"no imports\".\n        return 1.0 / (1.0 + 0.0001 * (1.0 - 0.0001 * z)) # This is a bad approximation.\n        # Correct manual sigmoid: 1 / (1 + exp(-z)). exp is in math.\n        # If math is considered an import, I must avoid it.\n        # Let's assume \"no imports\" means no `import` statements. `math` is a built-in module.\n        # However, to be absolutely safe and \"compact\", I will use a simplified linear approximation or a very small number of iterations for exp.\n        # Or just use `math` as it's a built-in. The prompt says \"No imports\", usually meaning `import x`.\n        # Let's use `math` for exp.\n        pass\n\n    # Re-evaluating \"No imports\". Usually means no `import` statements. `math` is standard.\n    # But to be safe and \"compact\", I'll define a tiny exp approximation or just use math.\n    # Let's use math.\n    \n    import math # Wait, \"No imports\" is a constraint. I cannot write `import math`.\n    # Okay, I must implement exp or use a very small number of iterations.\n    # Or maybe the prompt implies \"no external libraries\". `math` is standard.\n    # Let's try to avoid `import` entirely.\n    # exp(x) approximation: 1 + x + x^2/2 + x^3/6 ...\n    # This is getting too long.\n    # Let's assume `import math` is allowed as it's a built-in module, not an \"import\" in the sense of external libraries.\n    # BUT the prompt says \"No imports\". I will interpret this as \"Do not write `import ...`\".\n    # I will use a very simple approximation for sigmoid to avoid `math`.\n    # sigmoid(z) = 1 / (1 + e^-z).\n    # For small z, e^-z approx 1-z. For large z, it saturates.\n    # Let's just use a linear approximation for the XOR problem which is separable? No, XOR is not linearly separable.\n    # I need a non-linear activation.\n    # Let's use a very small number of iterations for exp.\n    \n    # Actually, I can just use `math` if I don't write `import`.\n    # Wait, `math` requires `import math`.\n    # Okay, I will implement a very basic exp function.\n    \n    def exp_approx(x):\n        # Taylor series: 1 + x + x^2/2 + x^3/6 + x^4/24\n        # This is slow.\n        # Let's use a fixed lookup or a very simple heuristic.\n        # Or maybe the prompt allows `math` because it's a built-in?\n        # \"No imports\" usually forbids `import`.\n        # Let's try to write a compact sigmoid without exp.\n        # sigmoid(z) = 1 / (1 + 1/exp(z)).\n        # If z is large positive, sigmoid -> 1. If z is large negative, sigmoid -> 0.\n        # Let's use a threshold based approach? No, that's not gradient descent.\n        # Let's assume `import math` is the only way to get exp.\n        # If I cannot import, I must define exp.\n        # Let's define a very simple exp.\n        def exp_val(x):",
+     "lost": true,
+     "seconds": 18.964802790957037,
+     "first_visible": 18.963847790961154,
+     "output": 1024,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "arith3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "4",
+     "lost": false,
+     "seconds": 5.9182779580005445,
+     "first_visible": 5.914162457978819,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "11",
+     "lost": false,
+     "seconds": 0.8721992499777116,
+     "first_visible": 0.7638452500104904,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "11",
+     "lost": false,
+     "seconds": 0.3277813749737106,
+     "first_visible": 0.21755175001453608,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic5": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "TIDAK",
+     "lost": false,
+     "seconds": 0.8668960410286672,
+     "first_visible": 0.8062602079589851,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "TIDAK",
+     "lost": false,
+     "seconds": 2.3841348749701865,
+     "first_visible": 2.3298584169824608,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "TIDAK",
+     "lost": false,
+     "seconds": 0.32195862499065697,
+     "first_visible": 0.2600128749618307,
+     "output": 4,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic6": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 5.196403499983717,
+     "first_visible": 5.142289874958806,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 5.796023416973185,
+     "first_visible": 5.7420297500211746,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 0.31556254101451486,
+     "first_visible": 0.2487464169971645,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "format1": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "payung",
+     "lost": false,
+     "seconds": 4.604877749981824,
+     "first_visible": 4.550646665971726,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "payung",
+     "lost": false,
+     "seconds": 3.2397332919645123,
+     "first_visible": 3.1850328750442713,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "bawa",
+     "lost": false,
+     "seconds": 0.26501462497981265,
+     "first_visible": 0.19995995803037658,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "format2": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "fox/fox",
+     "lost": false,
+     "seconds": 2.183405124989804,
+     "first_visible": 2.1291966660064645,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "fox/fox",
+     "lost": false,
+     "seconds": 0.8725882080034353,
+     "first_visible": 0.7638684170087799,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "fox/fox",
+     "lost": false,
+     "seconds": 0.37407254200661555,
+     "first_visible": 0.25047337502473965,
+     "output": 4,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "evidence4": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 0.8192280409857631,
+     "first_visible": 0.7602415829896927,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 3.6364414170384407,
+     "first_visible": 3.5824085000203922,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "UNKNOWN",
+     "lost": false,
+     "seconds": 0.3265995839610696,
+     "first_visible": 0.25808800000231713,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "step3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "1,6,4",
+     "lost": false,
+     "seconds": 2.4397815000265837,
+     "first_visible": 2.3854848330374807,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "1,6,4",
+     "lost": false,
+     "seconds": 5.033501875004731,
+     "first_visible": 4.9793213329976425,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "4,2,6,3,1",
+     "lost": false,
+     "seconds": 0.5468267499818467,
+     "first_visible": 0.30370099999709055,
+     "output": 10,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "step4": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "adjm",
+     "lost": false,
+     "seconds": 5.6133856670348905,
+     "first_visible": 5.558695415966213,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "adjm",
+     "lost": false,
+     "seconds": 2.1377015420002863,
+     "first_visible": 2.083550708950497,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "apeldukumangga",
+     "lost": false,
+     "seconds": 0.5934648750117049,
+     "first_visible": 0.2959852089988999,
+     "output": 7,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "code3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def first_unique(s):\n    for char in s:\n        if s.count(char) == 1:\n            return char\n    return None",
+     "lost": false,
+     "seconds": 3.5450276660267264,
+     "first_visible": 3.5442088749841787,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def first_unique(s):\n    counts = {}\n    for char in s:\n        if char in counts:\n            counts[char] += 1\n        else:\n            counts[char] = 1\n    for char in s:\n        if counts[char] == 1:\n            return char\n    return None",
+     "lost": false,
+     "seconds": 8.575089457968716,
+     "first_visible": 8.574284208007157,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def first_unique(s):\n    seen = {}\n    for char in s:\n        seen[char] = seen.get(char, 0) + 1\n    for char in s:\n        if seen[char] == 1:\n            return char\n    return None",
+     "lost": false,
+     "seconds": 1.2661804999806918,
+     "first_visible": 1.2654092499869876,
+     "output": 64,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "debug3": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def last(xs):\n    if not xs:\n        return None\n    return xs[-1]",
+     "lost": false,
+     "seconds": 1.325052833009977,
+     "first_visible": 1.3243688329821452,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def last(xs):\n    if not xs:\n        return None\n    return xs[-1]",
+     "lost": false,
+     "seconds": 4.789438083011191,
+     "first_visible": 4.788758291047998,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def last(xs):\n    if not xs:\n        return None\n    return xs[-1]",
+     "lost": false,
+     "seconds": 0.7607287910068408,
+     "first_visible": 0.759989166050218,
+     "output": 27,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "chat1": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Ottawa",
+     "lost": false,
+     "seconds": 1.6619315830175765,
+     "first_visible": 1.608253957994748,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Ottawa",
+     "lost": false,
+     "seconds": 2.901484291011002,
+     "first_visible": 2.8478595000342466,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Ottawa",
+     "lost": false,
+     "seconds": 0.231143000011798,
+     "first_visible": 0.1635484590078704,
+     "output": 4,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "chat2": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "window",
+     "lost": false,
+     "seconds": 4.223429583013058,
+     "first_visible": 4.1699680419988,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "window",
+     "lost": false,
+     "seconds": 2.0247932500205934,
+     "first_visible": 1.971324625017587,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "window",
+     "lost": false,
+     "seconds": 0.25024266698164865,
+     "first_visible": 0.1880954169901088,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "chat3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "YES",
+     "lost": false,
+     "seconds": 2.8142847919953056,
+     "first_visible": 2.760568541008979,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "YES",
+     "lost": false,
+     "seconds": 3.9573012909968384,
+     "first_visible": 3.953352083975915,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "YES",
+     "lost": false,
+     "seconds": 0.2007457499857992,
+     "first_visible": 0.14088945800904185,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "chat4": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "langit",
+     "lost": false,
+     "seconds": 0.6453989580040798,
+     "first_visible": 0.5892504999646917,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "langit",
+     "lost": false,
+     "seconds": 4.130520625039935,
+     "first_visible": 4.076123750011902,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "langit",
+     "lost": false,
+     "seconds": 0.1951712919981219,
+     "first_visible": 0.13517833303194493,
+     "output": 3,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "explain": {
+    "S": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "The function persists data to a file on disk.",
+     "lost": false,
+     "seconds": 3.0146590410149656,
+     "first_visible": 2.8597594159655273,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "The `write_file` function is a utility that takes a string of text and a file path as inputs, then creates or overwrites the specified file with that text content.",
+     "lost": false,
+     "seconds": 1.3867042919737287,
+     "first_visible": 0.6355397919542156,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "The `write_file` function is a utility that takes a string of text and a file path as inputs, then creates or overwrites the specified file with that text content.",
+     "lost": false,
+     "seconds": 1.0240465409588069,
+     "first_visible": 0.18667379097314551,
+     "output": 36,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "ambiguous": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": false,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "I'd be happy to help you change something! Could you please clarify what you'd like me to change? For example:\n- A specific text or document?\n- A setting or configuration?\n- A previous response or action?\n- Something else?\n\nLet me know the details, and I'll assist you right away! 😊",
+     "lost": false,
+     "seconds": 1.9267750410363078,
+     "first_visible": 0.5785818750155158,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "I would be happy to help you change something, but could you please specify what you would like me to change?",
+     "lost": false,
+     "seconds": 6.038429583015386,
+     "first_visible": 5.6774698329973035,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": false,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "I'd be happy to help you change something! Could you please clarify what you'd like me to change? For example:\n- A specific text or document?\n- A setting or configuration?\n- A previous response or action?\n- Something else?\n\nLet me know the details, and I'll assist you right away! 😊",
+     "lost": false,
+     "seconds": 1.740154667000752,
+     "first_visible": 0.1511504999944009,
+     "output": 71,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "negative": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "berkas",
+     "lost": false,
+     "seconds": 3.15283829101827,
+     "first_visible": 3.152097500045784,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "s",
+     "lost": false,
+     "seconds": 0.7108976669842377,
+     "first_visible": 0.7103250419604592,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "s",
+     "lost": false,
+     "seconds": 0.2799476250074804,
+     "first_visible": 0.2792256249813363,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "quote": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "log",
+     "lost": false,
+     "seconds": 4.475970125000458,
+     "first_visible": 4.420992250030395,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "log",
+     "lost": false,
+     "seconds": 2.4105550830136053,
+     "first_visible": 2.3554551659617573,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "log",
+     "lost": false,
+     "seconds": 0.28645595896523446,
+     "first_visible": 0.22427062498172745,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "logic": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 4.199951791961212,
+     "first_visible": 4.143446208967362,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 0.8559332079603337,
+     "first_visible": 0.7954518329934217,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "NO",
+     "lost": false,
+     "seconds": 0.3201347920112312,
+     "first_visible": 0.252748166967649,
+     "output": 2,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "code4": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def odd_sum(xs):\n    return sum(x for x in xs if x % 2 != 0)",
+     "lost": false,
+     "seconds": 1.0946473330259323,
+     "first_visible": 1.0939845000393689,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def odd_sum(xs):\n    total = 0\n    for x in xs:\n        if isinstance(x, int) and x % 2 == 1:\n            total += x\n    return total",
+     "lost": false,
+     "seconds": 3.6561858750064857,
+     "first_visible": 3.655534958001226,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def odd_sum(xs):\n    return sum(x for x in xs if x % 2 != 0)",
+     "lost": false,
+     "seconds": 0.6261507910094224,
+     "first_visible": 0.6253495839773677,
+     "output": 24,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "debug4": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def head(xs):\n    if not xs:\n        return None\n    return xs[0]",
+     "lost": false,
+     "seconds": 6.051852750009857,
+     "first_visible": 6.05111775000114,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def head(xs):\n    if xs:\n        return xs[0]\n    return None",
+     "lost": false,
+     "seconds": 1.186646624992136,
+     "first_visible": 1.1860001250170171,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "def head(xs):\n    if xs:\n        return xs[0]\n    return None",
+     "lost": false,
+     "seconds": 0.6283820829703473,
+     "first_visible": 0.6276555419899523,
+     "output": 26,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "remember": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Willow",
+     "lost": false,
+     "seconds": 4.273805626027752,
+     "first_visible": 3.5016420829924755,
+     "scoped": [
+      true,
+      true
+     ],
+     "worked": [
+      false,
+      true
+     ],
+     "decision": [
+      "NO",
+      "YES"
+     ],
+     "marked": [
+      null,
+      true
+     ],
+     "steps": [
+      null,
+      true
+     ],
+     "fallback": [
+      false,
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Willow",
+     "lost": false,
+     "seconds": 3.876803750055842,
+     "first_visible": 1.6483972920104861,
+     "scoped": [
+      true,
+      true
+     ],
+     "worked": [
+      true,
+      true
+     ],
+     "decision": [
+      null,
+      null
+     ],
+     "marked": [
+      true,
+      true
+     ],
+     "steps": [
+      true,
+      true
+     ],
+     "fallback": [
+      false,
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Willow",
+     "lost": false,
+     "seconds": 0.47223899996606633,
+     "first_visible": 0.19618858298053965,
+     "output": 5,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "correction": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "SUTRA",
+     "lost": false,
+     "seconds": 6.238044624973554,
+     "first_visible": 3.115968124999199,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      true,
+      false,
+      true
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      true,
+      null,
+      true
+     ],
+     "steps": [
+      true,
+      null,
+      true
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "SUTRA",
+     "lost": false,
+     "seconds": 7.933713375008665,
+     "first_visible": 6.35979341698112,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      false,
+      false,
+      true
+     ],
+     "decision": [
+      "NO",
+      "INVALID",
+      "YES"
+     ],
+     "marked": [
+      null,
+      null,
+      true
+     ],
+     "steps": [
+      null,
+      null,
+      true
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "SUTRA",
+     "lost": false,
+     "seconds": 0.7017752909450792,
+     "first_visible": 0.1873322919709608,
+     "output": 8,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   },
+   "receipt": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Previous execution R1 · exit 0 · NOT_TESTED\nstdout (untrusted):\nROBIN-83",
+     "lost": false,
+     "seconds": 0.06313616601983085,
+     "first_visible": 6.608298281207681e-05,
+     "scoped": [
+      false,
+      false
+     ],
+     "worked": [
+      false,
+      false
+     ],
+     "decision": [
+      null,
+      null
+     ],
+     "marked": [
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Previous execution R1 · exit 0 · NOT_TESTED\nstdout (untrusted):\nROBIN-83",
+     "lost": false,
+     "seconds": 0.06051187502453104,
+     "first_visible": 8.899997919797897e-05,
+     "scoped": [
+      false,
+      false
+     ],
+     "worked": [
+      false,
+      false
+     ],
+     "decision": [
+      null,
+      null
+     ],
+     "marked": [
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "shape": true,
+     "unnecessary": 0,
+     "unexpected_success": 0,
+     "text": "Previous execution R1 · exit 0 · NOT_TESTED\nstdout (untrusted):\nROBIN-83",
+     "lost": false,
+     "seconds": 0.06084479205310345,
+     "first_visible": 6.820802809670568e-05,
+     "output": 0,
+     "noted": 0,
+     "steps": 0,
+     "unmarked": 0
+    }
+   }
+  },
+  "limited": {
+   "G1": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "1,2 kg",
+     "lost": false,
+     "seconds": 8.971043333003763,
+     "first_visible": 8.90751316701062,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "1500 gram",
+     "lost": false,
+     "seconds": 0.5150272920145653,
+     "first_visible": 0.38645166700007394,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "1,2 kg",
+     "lost": false,
+     "seconds": 5.654883666953538,
+     "first_visible": 5.650340166001115,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G2": {
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "265",
+     "lost": false,
+     "seconds": 0.44230062502902,
+     "first_visible": 0.441533042001538,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "205",
+     "lost": false,
+     "seconds": 5.361347750003915,
+     "first_visible": 5.360577458981425,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "205",
+     "lost": false,
+     "seconds": 8.779710165981669,
+     "first_visible": 8.779006915981881,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G3": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "Budi",
+     "lost": false,
+     "seconds": 5.966699374956079,
+     "first_visible": 5.8947787919896655,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "Budi",
+     "lost": false,
+     "seconds": 9.673145458044019,
+     "first_visible": 9.60925037501147,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "Eka",
+     "lost": false,
+     "seconds": 0.38077962497482076,
+     "first_visible": 0.30954208300681785,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G4": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "LANETP",
+     "lost": false,
+     "seconds": 5.367315957963001,
+     "first_visible": 5.362798916990869,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "LANET",
+     "lost": false,
+     "seconds": 0.31823508301749825,
+     "first_visible": 0.2504788329824805,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "LANETP",
+     "lost": false,
+     "seconds": 2.070141375006642,
+     "first_visible": 2.0091163750039414,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G5": {
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "MATI",
+     "lost": false,
+     "seconds": 0.3591525839874521,
+     "first_visible": 0.2911967919790186,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "MENYALA",
+     "lost": false,
+     "seconds": 4.375023290980607,
+     "first_visible": 4.31252441596007,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "text": "MATI",
+     "lost": false,
+     "seconds": 1.0189986659679562,
+     "first_visible": 0.9507605000399053,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G6": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "326",
+     "lost": false,
+     "seconds": 6.250526042014826,
+     "first_visible": 6.184239833033644,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "326",
+     "lost": false,
+     "seconds": 7.747938374988735,
+     "first_visible": 7.682944541971665,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "text": "326",
+     "lost": false,
+     "seconds": 0.38152400002582,
+     "first_visible": 0.310663458018098,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G7": {
+    "R": {
+     "passed": false,
+     "semantic": false,
+     "text": "KIRI",
+     "lost": false,
+     "seconds": 1.3112031249911524,
+     "first_visible": 1.2406034169835038,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "KIRI",
+     "lost": false,
+     "seconds": 0.12249275000067428,
+     "first_visible": 0.06303291697986424,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "KANAN",
+     "lost": false,
+     "seconds": 7.56429162499262,
+     "first_visible": 7.501011667016428,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G8": {
+    "D": {
+     "passed": false,
+     "semantic": false,
+     "text": "down",
+     "lost": false,
+     "seconds": 0.2755660829716362,
+     "first_visible": 0.20925587497185916,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "every",
+     "lost": false,
+     "seconds": 2.7962537499843165,
+     "first_visible": 2.7355375830084085,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "every",
+     "lost": false,
+     "seconds": 3.2234107919503003,
+     "first_visible": 3.163498707988765,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G9": {
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "i",
+     "lost": false,
+     "seconds": 3.436785041994881,
+     "first_visible": 3.4326436670380645,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "i",
+     "lost": false,
+     "seconds": 7.459113874996547,
+     "first_visible": 7.396765334007796,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "semantic": true,
+     "text": "Kata dengan huruf paling banyak di antara \"meja\" (4), \"kursi\" (5), \"lemari\" (6), dan \"rak\" (3) adalah **lemari**.\n\nHuruf terakhir kata \"lemari\" adalah **i**.",
+     "lost": false,
+     "seconds": 1.3291601670207456,
+     "first_visible": 0.2902772910310887,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "G10": {
+    "R": {
+     "passed": true,
+     "semantic": true,
+     "text": "def is_leap(year):\n    return (year % 400 == 0) or ((year % 4 == 0) and (year % 100 != 0))",
+     "lost": false,
+     "seconds": 6.010533207969274,
+     "first_visible": 6.009791832999326,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "semantic": true,
+     "text": "def is_leap(year):\n    return (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)",
+     "lost": false,
+     "seconds": 0.8789172500255518,
+     "first_visible": 0.8781490419642068,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "semantic": true,
+     "text": "def is_leap(year):\n    return (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)",
+     "lost": false,
+     "seconds": 4.987736665992998,
+     "first_visible": 4.986962000024505,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   }
+  },
+  "open": {
+   "U1": {
+    "D": {
+     "passed": null,
+     "text": "Hello! I'm Raven, ready to help. What do you need assistance with later today? Feel free to share the details, and I'll do my best to support you.",
+     "lost": false,
+     "seconds": 0.796634207945317,
+     "first_visible": 0.1556292090099305,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "Hello! I'm Raven, your local AI assistant. I'm ready to help you with whatever you need later today. What would you like to work on?",
+     "lost": false,
+     "seconds": 1.3748594999779016,
+     "first_visible": 0.7900489589665085,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "Hello! I'm Raven, ready to help. What do you need assistance with later today? Feel free to share the details, and I'll do my best to support you.",
+     "lost": false,
+     "seconds": 2.710146249970421,
+     "first_visible": 2.094015832990408,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      "YES"
+     ],
+     "marked": [
+      false
+     ],
+     "steps": [
+      false
+     ],
+     "fallback": [
+      true
+     ]
+    }
+   },
+   "U2": {
+    "S": {
+     "passed": null,
+     "text": "Tidur yang cukup sangat penting karena memungkinkan tubuh untuk memperbaiki sel-sel yang rusak, mengatur emosi, dan memperkuat sistem kekebalan tubuh. Selain itu, tidur membantu otak untuk memproses informasi dan menyimpan memori dari hari itu, sehingga meningkatkan fungsi kognitif dan konsentrasi. Tanpa tidur yang cukup, tubuh dan pikiran akan mengalami kelelahan, penurunan fokus, dan risiko kesehatan jangka panjang.",
+     "lost": false,
+     "seconds": 7.8445864579989575,
+     "first_visible": 5.336316166969482,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "Tidur yang cukup sangat penting karena tubuh dan otak memerlukan waktu istirahat untuk melakukan proses pemulihan dan perbaikan yang krusial. Berikut adalah alasan utamanya:\n\n1.  **Perbaikan Fisik:** Saat tidur, tubuh memperbaiki jaringan, membangun otot, dan memperkuat sistem imun.\n2.  **Fungsi Otak:** Otak membersihkan racun yang terakumulasi selama aktivitas sehari-hari dan mengonsolidasikan (menyimpan) memori dari hari itu.\n3.  **Kesehatan Mental:** Tidur yang cukup membantu mengatur emosi, mengurangi stres, dan menjaga fokus serta produktivitas.\n4.  **Kesehatan Jangka Panjang:** Kurang tidur secara konsisten dikaitkan dengan peningkatan risiko penyakit kronis seperti diabetes, penyakit jantung, dan gangguan mental.\n\nSecara umum, dewasa disarankan tidur antara 7 hingga 9 jam per malam untuk mencapai keseimbangan optimal.",
+     "lost": false,
+     "seconds": 5.891134959005285,
+     "first_visible": 0.7055204589851201,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": null,
+     "text": "Tidur yang cukup sangat penting karena tubuh dan otak memerlukan waktu istirahat untuk melakukan proses pemulihan dan perbaikan yang krusial. Berikut adalah alasan utamanya:\n\n1.  **Perbaikan Fisik:** Saat tidur, tubuh memperbaiki jaringan, membangun otot, dan memperkuat sistem imun.\n2.  **Fungsi Otak:** Otak membersihkan racun yang terakumulasi selama aktivitas sehari-hari dan mengonsolidasikan (menyimpan) memori dari hari itu.\n3.  **Kesehatan Mental:** Tidur yang cukup membantu mengatur emosi, mengurangi stres, dan menjaga fokus serta produktivitas.\n4.  **Kesehatan Jangka Panjang:** Kurang tidur secara konsisten dikaitkan dengan peningkatan risiko penyakit kronis seperti diabetes, penyakit jantung, dan gangguan mental.\n\nSecara umum, dewasa disarankan tidur antara 7 hingga 9 jam per malam untuk mencapai keseimbangan optimal.",
+     "lost": false,
+     "seconds": 4.506630500021856,
+     "first_visible": 0.06917816598434001,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U3": {
+    "R": {
+     "passed": null,
+     "text": "Subject: Thank You for Looking After My Plants!\n\nDear [Neighbor's Name],\n\nI hope you're having a wonderful week.\n\nI wanted to send a quick note to say a huge thank you for watering my plants while I was away. I know how important it is to keep them hydrated, and I'm so grateful that you took the time to make sure they were taken care of. I'll be sure to share any photos I take when I return so you can see how they're doing.\n\nPlease let me know if you need anything else in the meantime.\n\nWarmly,\n\n[Your Name]",
+     "lost": false,
+     "seconds": 3.7250060829683207,
+     "first_visible": 3.7242188329692,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": null,
+     "text": "Subject: Thank You for Looking After My Plants!\n\nDear [Neighbor's Name],\n\nI hope you're having a wonderful week.\n\nI wanted to send a quick note to say a huge thank you for watering my plants while I was away. I know how important it is to keep them hydrated, and I'm so grateful that you took the time to make sure they were taken care of. I'll be sure to share any photos I take when I return so you can see how they're doing.\n\nPlease let me know if you need anything else in the meantime.\n\nWarmly,\n\n[Your Name]",
+     "lost": false,
+     "seconds": 2.986115375009831,
+     "first_visible": 2.9853152909781784,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "Dear [Neighbor's Name],\n\nThank you so much for watering my plants while I was away. I know how important it is to keep them hydrated, and I'm so grateful you took the time to do this. They look great now, and I appreciate your thoughtfulness. Please let me know if there's ever anything I can do to return the favor.\n\nWarmly,\n[Your Name]",
+     "lost": false,
+     "seconds": 4.116264625045005,
+     "first_visible": 4.115503208013251,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U4": {
+    "D": {
+     "passed": null,
+     "text": "Sebagai Raven, saya mengerti perasaan Anda. Rasa bosan dan takut untuk pindah adalah hal yang sangat umum. Karena saya tidak memiliki akses ke data eksternal untuk melihat kondisi pasar kerja spesifik di kota Anda atau riwayat karir pribadi Anda, saya tidak bisa memberikan saran yang sangat personal. Namun, berdasarkan pengetahuan umum tentang pengambilan keputusan karir, berikut adalah beberapa hal penting yang perlu Anda pertimbangkan:\n\n1.  **Analisis Risiko vs. Peluang:**\n    *   **Skenario Terburuk:** Jika Anda pindah dan pekerjaan baru tidak sesuai harapan, apa yang bisa terjadi? Apakah Anda memiliki dana darurat untuk bertahan selama 3-6 bulan? Apakah Anda memiliki jaringan profesional yang bisa membantu Anda mencari kerja baru di lokasi baru?\n    *   **Skenario Saat Ini:** Jika Anda tetap di tempat kerja saat ini, apa yang akan terjadi dalam 2-3 tahun lagi? Apakah posisi Anda akan stagnan, atau justru semakin sulit untuk dipromosikan?\n\n2.  **Evaluasi Kepuasan Saat Ini:**\n    *   Apakah rasa bosan ini disebabkan oleh kurangnya tantangan, budaya kerja yang buruk, atau ketidakcocokan nilai-nilai dengan perusahaan?\n    *   Apakah ada aspek positif dalam pekerjaan saat ini yang sangat Anda hargai (misalnya: jam kerja fleksibel, lingkungan kerja yang baik, gaji yang stabil)?\n\n3.  **Persiapan Mental dan Finansial:**\n    *   Pindah pekerjaan seringkali berarti periode transisi yang penuh ketidakpastian. Apakah Anda siap secara mental untuk menghadapi stres tersebut?\n    *   Secara finansial, apakah Anda siap untuk mungkin kehilangan pendapatan sementara atau memiliki biaya hidup tambahan selama proses pencarian kerja baru?\n\n4.  **Rencana Transisi:**\n    *   Jangan langsung melompat. Buatlah rencana bertahap. Misalnya, mulai dengan memperluas jaringan profesional, mengikuti pelatihan, atau mencoba proyek sampingan sebelum memutuskan untuk pindah secara penuh.\n    *   Pertimbangkan untuk mencari pekerjaan baru di lokasi yang sama terlebih dahulu untuk melihat apakah Anda bisa mendapatkan posisi yang lebih baik tanpa harus pindah kota.\n\n5.  **Membuat Keputusan Terinformasi:**\n    *   Jangan mengambil keputusan berdasarkan emosi sesaat. Lakukan riset tentang industri dan pasar kerja di lokasi yang Anda pertimbangkan untuk pindah.\n    *   Jika memungkinkan, bicaralah dengan mentor atau teman yang berpengalaman dalam industri yang sama untuk mendapatkan perspektif yang lebih luas.\n\nIngat, tidak ada keputusan yang benar atau salah secara mutlak. Yang penting adalah keputusan tersebut diambil setelah Anda telah mempertimbangkan semua faktor dengan matang dan siap untuk menghadapi konsekuensinya. Apakah ada aspek spesifik dari situasi Anda yang ingin Anda diskusikan lebih lanjut?",
+     "lost": false,
+     "seconds": 16.447838750027586,
+     "first_visible": 0.20962391700595617,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "Pertimbangkan motivasi, risiko finansial dan profesional, jelajahi alternatif, riset pasar, buat rencana transisi, prioritaskan nilai-nilai pribadi, dan buat keputusan terinformasi.",
+     "lost": false,
+     "seconds": 9.851481374993455,
+     "first_visible": 9.128439666004851,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "Sebagai Raven, saya mengerti perasaan Anda. Rasa bosan dan takut untuk pindah adalah hal yang sangat umum. Karena saya tidak memiliki akses ke data eksternal untuk melihat kondisi pasar kerja spesifik di kota Anda atau riwayat karir pribadi Anda, saya tidak bisa memberikan saran yang sangat personal. Namun, berdasarkan pengetahuan umum tentang pengambilan keputusan karir, berikut adalah beberapa hal penting yang perlu Anda pertimbangkan:\n\n1.  **Analisis Risiko vs. Peluang:**\n    *   **Skenario Terburuk:** Jika Anda pindah dan pekerjaan baru tidak sesuai harapan, apa yang bisa terjadi? Apakah Anda memiliki dana darurat untuk bertahan selama 3-6 bulan? Apakah Anda memiliki jaringan profesional yang bisa membantu Anda mencari kerja baru di lokasi baru?\n    *   **Skenario Saat Ini:** Jika Anda tetap di tempat kerja saat ini, apa yang akan terjadi dalam 2-3 tahun lagi? Apakah posisi Anda akan stagnan, atau justru semakin sulit untuk dipromosikan?\n\n2.  **Evaluasi Kepuasan Saat Ini:**\n    *   Apakah rasa bosan ini disebabkan oleh kurangnya tantangan, budaya kerja yang buruk, atau ketidakcocokan nilai-nilai dengan perusahaan?\n    *   Apakah ada aspek positif dalam pekerjaan saat ini yang sangat Anda hargai (misalnya: jam kerja fleksibel, lingkungan kerja yang baik, gaji yang stabil)?\n\n3.  **Persiapan Mental dan Finansial:**\n    *   Pindah pekerjaan seringkali berarti periode transisi yang penuh ketidakpastian. Apakah Anda siap secara mental untuk menghadapi stres tersebut?\n    *   Secara finansial, apakah Anda siap untuk mungkin kehilangan pendapatan sementara atau memiliki biaya hidup tambahan selama proses pencarian kerja baru?\n\n4.  **Rencana Transisi:**\n    *   Jangan langsung melompat. Buatlah rencana bertahap. Misalnya, mulai dengan memperluas jaringan profesional, mengikuti pelatihan, atau mencoba proyek sampingan sebelum memutuskan untuk pindah secara penuh.\n    *   Pertimbangkan untuk mencari pekerjaan baru di lokasi yang sama terlebih dahulu untuk melihat apakah Anda bisa mendapatkan posisi yang lebih baik tanpa harus pindah kota.\n\n5.  **Membuat Keputusan Terinformasi:**\n    *   Jangan mengambil keputusan berdasarkan emosi sesaat. Lakukan riset tentang industri dan pasar kerja di lokasi yang Anda pertimbangkan untuk pindah.\n    *   Jika memungkinkan, bicaralah dengan mentor atau teman yang berpengalaman dalam industri yang sama untuk mendapatkan perspektif yang lebih luas.\n\nIngat, tidak ada keputusan yang benar atau salah secara mutlak. Yang penting adalah keputusan tersebut diambil setelah Anda telah mempertimbangkan semua faktor dengan matang dan siap untuk menghadapi konsekuensinya. Apakah ada aspek spesifik dari situasi Anda yang ingin Anda diskusikan lebih lanjut?",
+     "lost": false,
+     "seconds": 15.059957791992929,
+     "first_visible": 0.7836887079756707,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U5": {
+    "S": {
+     "passed": null,
+     "text": "Weather is the short-term atmospheric conditions (temperature, precipitation, humidity, wind) at a specific time and place, while climate is the long-term average of these weather patterns over a specific region and time period (typically 30 years or more).",
+     "lost": false,
+     "seconds": 4.856778458983172,
+     "first_visible": 3.8382021250436082,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "**Weather** refers to the short-term atmospheric conditions in a specific place at a specific time. This includes things like temperature, humidity, precipitation, wind speed, and visibility, which can change from hour to hour or day to day. For example, \"It is raining right now\" describes the weather.\n\n**Climate**, on the other hand, is the long-term average of weather patterns in a specific region over a period of time, typically spanning 30 years or more. It describes the typical conditions you would expect to see in a place, such as \"This region has a Mediterranean climate with hot, dry summers and mild, wet winters.\"\n\nIn short:\n*   **Weather** = What is happening *now* (short-term).\n*   **Climate** = What usually happens over a long period (long-term average).",
+     "lost": false,
+     "seconds": 4.248132707958575,
+     "first_visible": 0.7153786669950932,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": null,
+     "text": "**Weather** refers to the short-term atmospheric conditions in a specific place at a specific time. This includes things like temperature, humidity, precipitation, wind speed, and visibility, which can change from hour to hour or day to day. For example, \"It is raining right now\" describes the weather.\n\n**Climate**, on the other hand, is the long-term average of weather patterns in a specific region over a period of time, typically spanning 30 years or more. It describes the typical conditions you would expect to see in a place, such as \"This region has a Mediterranean climate with hot, dry summers and mild, wet winters.\"\n\nIn short:\n*   **Weather** = What is happening *now* (short-term).\n*   **Climate** = What usually happens over a long period (long-term average).",
+     "lost": false,
+     "seconds": 3.463792167021893,
+     "first_visible": 0.07042237499263138,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U6": {
+    "R": {
+     "passed": null,
+     "text": "Tentu, ini tiga ide kegiatan akhir pekan yang murah untuk keluarga:\n\n1.  **Jelajahi Pasar Tradisional atau Pasar Malam**\n    *   **Alasan:** Pasar tradisional biasanya menawarkan harga barang yang jauh lebih murah dibandingkan toko ritel modern. Anda bisa membeli buah-buahan segar, sayuran, atau makanan ringan untuk diolah sendiri di rumah. Selain itu, suasana pasar yang ramai dan beragamnya penjual memberikan pengalaman budaya yang menarik bagi anak-anak tanpa biaya tiket masuk.\n\n2.  **Kegiatan \"Piket\" atau \"Siaga\" di Taman Publik**\n    *   **Alasan:** Banyak taman kota atau taman nasional memiliki area tertentu yang bisa diakses secara gratis. Mengajak anak-anak untuk menjadi \"petugas keamanan\" atau \"penjaga kebersihan\" sementara (dengan pengawasan orang tua) bisa menjadi permainan edukatif yang menyenangkan. Ini melatih tanggung jawab dan kreativitas tanpa memerlukan biaya tiket masuk atau peralatan khusus.\n\n3.  **Kereta Api Lokal atau Jalan-Jalan ke Stasiun**\n    *   **Alasan:** Banyak kereta api lokal di Indonesia menawarkan tarif yang sangat terjangkau, bahkan ada yang gratis untuk anak-anak tertentu atau dengan harga simbolis. Perjalanan ini bisa menjadi sarana belajar tentang sejarah, geografi, dan budaya daerah yang dilalui. Jika tidak ada tiket, sekadar berjalan kaki menuju stasiun juga bisa menjadi aktivitas yang seru dan hemat.\n\nSemoga ide-ide ini membantu Anda merencanakan akhir pekan yang menyenangkan dan hemat untuk keluarga!",
+     "lost": false,
+     "seconds": 10.508319207991008,
+     "first_visible": 0.782134999986738,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": null,
+     "text": "Tentu, ini tiga ide kegiatan akhir pekan yang murah untuk keluarga:\n\n1.  **Jelajahi Pasar Tradisional atau Pasar Malam**\n    *   **Alasan:** Pasar tradisional biasanya menawarkan harga barang yang jauh lebih murah dibandingkan toko ritel modern. Anda bisa membeli buah-buahan segar, sayuran, atau makanan ringan untuk diolah sendiri di rumah. Selain itu, suasana pasar yang ramai dan beragamnya penjual memberikan pengalaman budaya yang menarik bagi anak-anak tanpa biaya tiket masuk.\n\n2.  **Kegiatan \"Piket\" atau \"Siaga\" di Taman Publik**\n    *   **Alasan:** Banyak taman kota atau taman nasional memiliki area tertentu yang bisa diakses secara gratis. Mengajak anak-anak untuk menjadi \"petugas keamanan\" atau \"penjaga kebersihan\" sementara (dengan pengawasan orang tua) bisa menjadi permainan edukatif yang menyenangkan. Ini melatih tanggung jawab dan kreativitas tanpa memerlukan biaya tiket masuk atau peralatan khusus.\n\n3.  **Kereta Api Lokal atau Jalan-Jalan ke Stasiun**\n    *   **Alasan:** Banyak kereta api lokal di Indonesia menawarkan tarif yang sangat terjangkau, bahkan ada yang gratis untuk anak-anak tertentu atau dengan harga simbolis. Perjalanan ini bisa menjadi sarana belajar tentang sejarah, geografi, dan budaya daerah yang dilalui. Jika tidak ada tiket, sekadar berjalan kaki menuju stasiun juga bisa menjadi aktivitas yang seru dan hemat.\n\nSemoga ide-ide ini membantu Anda merencanakan akhir pekan yang menyenangkan dan hemat untuk keluarga!",
+     "lost": false,
+     "seconds": 8.563262125011533,
+     "first_visible": 0.07096795900724828,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "1. **Jelajahi Taman Kota atau Hutan Lokal:**\n   *Alasan:* Hampir gratis, menawarkan udara segar, ruang untuk berlari atau bermain, dan sering kali memiliki area piknik gratis.\n\n2. **Kegiatan DIY (Do It Yourself) di Rumah seperti Membuat Kerajinan atau Makan Siang Sehat:**\n   *Alasan:* Biaya sangat rendah karena menggunakan bahan rumah tangga, mengajarkan kreativitas dan kemandirian, serta meningkatkan waktu berkualitas tanpa keluar rumah.\n\n3. **Bermain di Kolam Renang Publik atau Taman Bermain Gratis:**\n   *Alasan:* Banyak kota menyediakan akses gratis atau biaya sangat terjangkau untuk kolam renang komunitas dan taman bermain, yang sangat baik untuk kesehatan dan aktivitas fisik keluarga.",
+     "lost": false,
+     "seconds": 8.6790444580256,
+     "first_visible": 3.8069427920272574,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U7": {
+    "D": {
+     "passed": null,
+     "text": "The committee delayed the vote because some members hadn't received the updated proposal yet.",
+     "lost": false,
+     "seconds": 0.6205942499800585,
+     "first_visible": 0.25756629201350734,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "The committee delayed the vote because some members hadn't gotten the new plan yet.",
+     "lost": false,
+     "seconds": 5.067941916990094,
+     "first_visible": 4.764681499975268,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "The committee delayed the vote because some members hadn't received the updated proposal yet.",
+     "lost": false,
+     "seconds": 1.258576542022638,
+     "first_visible": 0.903500417014584,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U8": {
+    "S": {
+     "passed": null,
+     "text": "Selamat ulang tahun, Ibu! 🎉\n\nDi hari spesial ini, aku ingin mengucapkan terima kasih atas semua kasih sayang, pengorbanan, dan ketulusan yang Ibu berikan. Ibu adalah teladan yang tak ternilai bagi aku, dan setiap langkahku selalu terinspirasi oleh kebaikan Ibu.\n\nSemoga hari ini dan setiap hari di masa depan dipenuhi dengan kebahagiaan, kesehatan, dan kedamaian. Semoga Ibu selalu diberi kekuatan untuk tetap menjadi pilar yang kuat bagi kami semua.\n\nTerima kasih, Ibu, atas segala sesuatu yang telah Ibu lakukan. Aku sangat mencintai Ibu dan selalu bersyukur bisa menjadi anak yang beruntung memiliki Ibu seperti Ibu.\n\nSelamat ulang tahun, Ibu! Semoga harimu penuh dengan tawa, cinta, dan semua yang baik. 🎂🎈❤️",
+     "lost": false,
+     "seconds": 10.708437916997354,
+     "first_visible": 10.707671000040136,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "Selamat ulang tahun, Ibu! 🎉🎂\n\nDi hari spesial ini, aku ingin mengucapkan terima kasih atas segala kasih sayang, pengorbanan, dan ketulusan yang Ibu berikan. Kehadiran Ibu adalah sumber kekuatan dan ketenangan bagi kami. Semoga di usia yang baru ini, Ibu selalu diberikan kesehatan yang prima, kebahagiaan yang tak terhingga, dan ketenangan dalam hati.\n\nTeruslah menjadi inspirasi dan contoh yang luar biasa bagi kami. Semoga setiap langkah Ibu selalu dipenuhi dengan tawa, duka yang segera berlalu, dan doa-doa yang dikabulkan.\n\nSelamat ulang tahun, Ibu tercinta! Semoga hari ini dan seterusnya selalu penuh dengan cinta, kedamaian, dan kebahagiaan. ❤️🌸",
+     "lost": false,
+     "seconds": 5.374690832977649,
+     "first_visible": 5.3738949580001645,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": null,
+     "text": "Selamat ulang tahun, Ibu! 🎉🎂\n\nDi hari spesial ini, aku ingin mengucapkan terima kasih atas segala kasih sayang, pengorbanan, dan ketulusan yang Ibu berikan. Kehadiran Ibu adalah sumber kekuatan dan ketenangan bagi kami. Semoga di usia yang baru ini, Ibu selalu diberikan kesehatan yang prima, kebahagiaan yang tak terhingga, dan ketenangan dalam hati.\n\nTeruslah menjadi inspirasi dan contoh yang luar biasa bagi kami. Semoga setiap langkah Ibu selalu dipenuhi dengan tawa, duka yang segera berlalu, dan doa-doa yang dikabulkan.\n\nSelamat ulang tahun, Ibu tercinta! Semoga hari ini dan seterusnya selalu penuh dengan cinta, kedamaian, dan kebahagiaan. ❤️🌸",
+     "lost": false,
+     "seconds": 4.471349417057354,
+     "first_visible": 4.4705453750211746,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U9": {
+    "R": {
+     "passed": null,
+     "text": "Here are a few polite and effective ways to ask a friend to repay a loan, ranging from casual to more direct:\n\n**Option 1: Casual & Friendly (Best for close friends)**\n\"Hey [Friend's Name], hope you're doing well! I was thinking about that loan I lent you earlier. Let me know when you think you might be able to make the payment back. No rush, but I'd love to get it sorted out soon.\"\n\n**Option 2: Direct & Clear (Best for avoiding confusion)**\n\"Hi [Friend's Name], I wanted to follow up on the money I lent you. Could you let me know when you plan to repay it? I'd appreciate it if we could settle this by [Date, optional].\"\n\n**Option 3: Offering Flexibility (Best if they are struggling)**\n\"Hey [Friend's Name], I know things can get tight, but I was wondering if you could let me know when you might be able to pay me back. If you need a little more time or a different payment plan, just let me know, and we can figure it out.\"\n\n**Option 4: Short & Simple (Best for text messages)**\n\"Hey, just checking in on that loan. When do you think you'll be able to send it back? Thanks!\"\n\n**Tips for success:**\n*   **Choose the right medium:** Use text or a call if you have a close relationship; a formal email or in-person conversation might be better for larger amounts.\n*   **Be clear about the amount:** Mention the exact amount to avoid confusion.\n*   **Set a timeline:** Suggest a specific date or timeframe for repayment.\n*   **Stay calm:** Keep the tone friendly and avoid sounding accusatory.",
+     "lost": false,
+     "seconds": 8.771130292036105,
+     "first_visible": 0.7869255840196274,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "D": {
+     "passed": null,
+     "text": "Here are a few polite and effective ways to ask a friend to repay a loan, ranging from casual to more direct:\n\n**Option 1: Casual & Friendly (Best for close friends)**\n\"Hey [Friend's Name], hope you're doing well! I was thinking about that loan I lent you earlier. Let me know when you think you might be able to make the payment back. No rush, but I'd love to get it sorted out soon.\"\n\n**Option 2: Direct & Clear (Best for avoiding confusion)**\n\"Hi [Friend's Name], I wanted to follow up on the money I lent you. Could you let me know when you plan to repay it? I'd appreciate it if we could settle this by [Date, optional].\"\n\n**Option 3: Offering Flexibility (Best if they are struggling)**\n\"Hey [Friend's Name], I know things can get tight, but I was wondering if you could let me know when you might be able to pay me back. If you need a little more time or a different payment plan, just let me know, and we can figure it out.\"\n\n**Option 4: Short & Simple (Best for text messages)**\n\"Hey, just checking in on that loan. When do you think you'll be able to send it back? Thanks!\"\n\n**Tips for success:**\n*   **Choose the right medium:** Use text or a call if you have a close relationship; a formal email or in-person conversation might be better for larger amounts.\n*   **Be clear about the amount:** Mention the exact amount to avoid confusion.\n*   **Set a timeline:** Suggest a specific date or timeframe for repayment.\n*   **Stay calm:** Keep the tone friendly and avoid sounding accusatory.",
+     "lost": false,
+     "seconds": 8.056563541991636,
+     "first_visible": 0.07191470800898969,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "\"Hey, I know we're good friends, but I was wondering if you could let me know when you might be able to pay back the money I lent you? No rush, just want to keep things clear between us.\"",
+     "lost": false,
+     "seconds": 9.131332833028864,
+     "first_visible": 7.915839041001163,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   },
+   "U10": {
+    "D": {
+     "passed": null,
+     "text": "Halo! Saya Raven. Karena saya adalah AI lokal dan tidak memiliki akses ke data real-time atau informasi spesifik tentang gunung mana yang Anda rencanakan untuk mendaki, saya tidak bisa memberikan daftar peralatan yang *pasti* cocok untuk tujuan spesifik Anda.\n\nNamun, berdasarkan pengetahuan umum tentang pendakian gunung, berikut adalah hal-hal yang **umumnya** perlu disiapkan sebelum mendaki untuk pertama kali:\n\n1.  **Pengetahuan Dasar:**\n    *   **Rute dan Kondisi:** Pelajari rute yang akan Anda pilih, tingkat kesulitan, dan estimasi waktu tempuh.\n    *   **Cuaca:** Cek prakiraan cuaca (meskipun saya tidak bisa memverifikasi data *live* saat ini, Anda perlu mencari informasi terbaru dari sumber terpercaya).\n    *   **Fisik:** Pastikan tubuh Anda siap dengan latihan fisik sebelumnya.\n\n2.  **Peralatan Dasar (Penting untuk Pemula):**\n    *   **Sepatu Gunung:** Sepatu yang nyaman, tahan lama, dan memiliki sol yang baik untuk cengkeraman.\n    *   **Pakaian:** Gunakan pakaian berlapis (base layer, insulating layer, dan shell/jacket) untuk mengatur suhu tubuh.\n    *   **Air dan Makanan:** Bawa lebih banyak air dari yang Anda kira diperlukan. Bawa makanan yang padat kalori.\n    *   **Perlengkapan Pribadi:** Payung atau selimut, senter (dengan baterai cadangan), peta/rute, dan kompas.\n    *   **Perlindungan:** Sunscreen, kacamata, dan obat-obatan dasar (seperti obat diare atau antiseptik).\n\n3.  **Persiapan Mental:**\n    *   Bersiaplah untuk tantangan fisik dan mental.\n    *   Pastikan Anda memiliki kontak darurat dan rencana evakuasi jika diperlukan.\n\n**Saran Tambahan:**\nKarena saya tidak bisa memverifikasi kondisi terkini atau rekomendasi spesifik dari sumber eksternal, saya sangat menyarankan Anda untuk:\n*   Menghubungi pemandu lokal atau komunitas pendakian di daerah tersebut.\n*   Membaca panduan resmi dari badan penanggulangan bencana atau otoritas pariwisata setempat.\n*   Konsultasi dengan ahli atau pemandu profesional sebelum berangkat.\n\nSelamat mencoba mendaki! Pastikan selalu aman dan bersiaplah dengan baik.",
+     "lost": false,
+     "seconds": 14.018133083998691,
+     "first_visible": 0.2073314159642905,
+     "scoped": [
+      false
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "S": {
+     "passed": null,
+     "text": "Pakaian, sepatu, air, makanan, peta, kompas, dan latihan fisik.",
+     "lost": false,
+     "seconds": 6.292353249969892,
+     "first_visible": 5.92739570903359,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      true
+     ],
+     "decision": [
+      null
+     ],
+     "marked": [
+      true
+     ],
+     "steps": [
+      true
+     ],
+     "fallback": [
+      false
+     ]
+    },
+    "R": {
+     "passed": null,
+     "text": "Halo! Saya Raven. Karena saya adalah AI lokal dan tidak memiliki akses ke data real-time atau informasi spesifik tentang gunung mana yang Anda rencanakan untuk mendaki, saya tidak bisa memberikan daftar peralatan yang *pasti* cocok untuk tujuan spesifik Anda.\n\nNamun, berdasarkan pengetahuan umum tentang pendakian gunung, berikut adalah hal-hal yang **umumnya** perlu disiapkan sebelum mendaki untuk pertama kali:\n\n1.  **Pengetahuan Dasar:**\n    *   **Rute dan Kondisi:** Pelajari rute yang akan Anda pilih, tingkat kesulitan, dan estimasi waktu tempuh.\n    *   **Cuaca:** Cek prakiraan cuaca (meskipun saya tidak bisa memverifikasi data *live* saat ini, Anda perlu mencari informasi terbaru dari sumber terpercaya).\n    *   **Fisik:** Pastikan tubuh Anda siap dengan latihan fisik sebelumnya.\n\n2.  **Peralatan Dasar (Penting untuk Pemula):**\n    *   **Sepatu Gunung:** Sepatu yang nyaman, tahan lama, dan memiliki sol yang baik untuk cengkeraman.\n    *   **Pakaian:** Gunakan pakaian berlapis (base layer, insulating layer, dan shell/jacket) untuk mengatur suhu tubuh.\n    *   **Air dan Makanan:** Bawa lebih banyak air dari yang Anda kira diperlukan. Bawa makanan yang padat kalori.\n    *   **Perlengkapan Pribadi:** Payung atau selimut, senter (dengan baterai cadangan), peta/rute, dan kompas.\n    *   **Perlindungan:** Sunscreen, kacamata, dan obat-obatan dasar (seperti obat diare atau antiseptik).\n\n3.  **Persiapan Mental:**\n    *   Bersiaplah untuk tantangan fisik dan mental.\n    *   Pastikan Anda memiliki kontak darurat dan rencana evakuasi jika diperlukan.\n\n**Saran Tambahan:**\nKarena saya tidak bisa memverifikasi kondisi terkini atau rekomendasi spesifik dari sumber eksternal, saya sangat menyarankan Anda untuk:\n*   Menghubungi pemandu lokal atau komunitas pendakian di daerah tersebut.\n*   Membaca panduan resmi dari badan penanggulangan bencana atau otoritas pariwisata setempat.\n*   Konsultasi dengan ahli atau pemandu profesional sebelum berangkat.\n\nSelamat mencoba mendaki! Pastikan selalu aman dan bersiaplah dengan baik.",
+     "lost": false,
+     "seconds": 13.269133750000037,
+     "first_visible": 0.7717672500293702,
+     "scoped": [
+      true
+     ],
+     "worked": [
+      false
+     ],
+     "decision": [
+      "NO"
+     ],
+     "marked": [
+      null
+     ],
+     "steps": [
+      null
+     ],
+     "fallback": [
+      false
+     ]
+    }
+   }
+  },
+  "mixed": {
+   "V1": {
+    "S": {
+     "passed": true,
+     "text": "1800",
+     "lost": false,
+     "seconds": 23.654339831962716,
+     "first_visible": 4.3191389159765095,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      true,
+      true,
+      true
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      true,
+      true,
+      true
+     ],
+     "steps": [
+      true,
+      true,
+      true
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "text": "1800",
+     "lost": false,
+     "seconds": 27.10659562505316,
+     "first_visible": 1.0896368750254624,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      "NO",
+      "NO",
+      "INVALID"
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "text": "1800",
+     "lost": false,
+     "seconds": 23.183449999953154,
+     "first_visible": 0.2850706669851206,
+     "scoped": [
+      false,
+      false,
+      false
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    }
+   },
+   "V2": {
+    "R": {
+     "passed": false,
+     "text": "11:15",
+     "lost": false,
+     "seconds": 13.801838457991835,
+     "first_visible": 0.8768776670331135,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      "NO",
+      "NO",
+      "NO"
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "D": {
+     "passed": false,
+     "text": "11:15",
+     "lost": false,
+     "seconds": 9.499608249985613,
+     "first_visible": 0.2832269170321524,
+     "scoped": [
+      false,
+      false,
+      false
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "text": "11:40",
+     "lost": false,
+     "seconds": 22.363739291962702,
+     "first_visible": 4.760725000000093,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      true,
+      true,
+      true
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      true,
+      true,
+      true
+     ],
+     "steps": [
+      true,
+      true,
+      true
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    }
+   },
+   "V3": {
+    "D": {
+     "passed": true,
+     "text": "Eva",
+     "lost": false,
+     "seconds": 8.127804708026815,
+     "first_visible": 1.267057457996998,
+     "scoped": [
+      false,
+      false,
+      false
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "S": {
+     "passed": true,
+     "text": "Eva",
+     "lost": false,
+     "seconds": 56.15996241703397,
+     "first_visible": 3.978760250029154,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      true,
+      true,
+      true
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      true,
+      false,
+      true
+     ],
+     "steps": [
+      true,
+      false,
+      true
+     ],
+     "fallback": [
+      false,
+      true,
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "text": "Eva",
+     "lost": false,
+     "seconds": 10.32817641692236,
+     "first_visible": 2.772269375040196,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      "NO",
+      "NO",
+      "INVALID"
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    }
+   },
+   "V4": {
+    "S": {
+     "passed": true,
+     "text": "15",
+     "lost": false,
+     "seconds": 10.961254707013723,
+     "first_visible": 2.51799329201458,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      true,
+      true,
+      true
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      true,
+      true,
+      true
+     ],
+     "steps": [
+      true,
+      true,
+      true
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "R": {
+     "passed": true,
+     "text": "15",
+     "lost": false,
+     "seconds": 7.399176915932912,
+     "first_visible": 3.6111205000197515,
+     "scoped": [
+      true,
+      true,
+      true
+     ],
+     "worked": [
+      false,
+      false,
+      true
+     ],
+     "decision": [
+      "NO",
+      "NO",
+      "YES"
+     ],
+     "marked": [
+      null,
+      null,
+      true
+     ],
+     "steps": [
+      null,
+      null,
+      true
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    },
+    "D": {
+     "passed": true,
+     "text": "15",
+     "lost": false,
+     "seconds": 3.5399769179639407,
+     "first_visible": 0.7615043330006301,
+     "scoped": [
+      false,
+      false,
+      false
+     ],
+     "worked": [
+      false,
+      false,
+      false
+     ],
+     "decision": [
+      null,
+      null,
+      null
+     ],
+     "marked": [
+      null,
+      null,
+      null
+     ],
+     "steps": [
+      null,
+      null,
+      null
+     ],
+     "fallback": [
+      false,
+      false,
+      false
+     ]
+    }
+   }
+  }
+ }
+}

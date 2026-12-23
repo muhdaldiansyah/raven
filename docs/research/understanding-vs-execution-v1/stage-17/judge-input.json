@@ -1,0 +1,74 @@
+[
+ {
+  "id": "O1",
+  "request": "Halo, apa kabar?",
+  "replies": {
+   "X": "Halo, saya baik. Terima kasih atas pertanyaannya.",
+   "Y": "Halo! Saya Raven, asisten AI lokal. Kabar saya baik, terima kasih. Bagaimana dengan Anda? Ada yang bisa saya bantu hari ini?",
+   "Z": "Halo! Saya Raven. Saya baik, terima kasih. Bagaimana dengan Anda? Ada yang bisa saya bantu hari ini?"
+  }
+ },
+ {
+  "id": "O2",
+  "request": "Explain in a few sentences why the sky looks blue.",
+  "replies": {
+   "X": "The sky looks blue because of Rayleigh scattering, which causes shorter blue wavelengths of sunlight to scatter more than longer red wavelengths when they hit the atmosphere.",
+   "Y": "The sky looks blue due to Rayleigh scattering, which causes shorter blue wavelengths of sunlight to scatter more than longer red wavelengths when hitting atmospheric molecules.",
+   "Z": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight enters Earth's atmosphere, it encounters gas molecules that scatter shorter wavelengths of light (like blue and violet) more effectively than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are more sensitive to blue, and the sun emits more blue light than violet, making the sky appear predominantly blue."
+  }
+ },
+ {
+  "id": "O3",
+  "request": "Tolong buatkan pesan singkat yang sopan untuk menolak undangan makan malam rekan kerja.",
+  "replies": {
+   "X": "Assalamualaikum/Salam, terima kasih banyak atas undangannya. Saya mohon maaf, karena ada urusan pribadi yang mendesak, saya tidak bisa hadir pada malam itu. Semoga acara makan malam Anda berjalan lancar dan menyenangkan. Mohon maaf atas ketidaknyamanannya.",
+   "Y": "Tentu, ini adalah beberapa opsi pesan singkat yang sopan untuk menolak undangan makan malam rekan kerja, tergantung pada alasan penolakan Anda:\n\n**Opsi 1: Alasan memiliki rencana lain (Paling umum)**\n\"Halo [Nama Rekan], terima kasih banyak atas undangannya untuk makan malam nanti. Saya sangat menghargai tawaran ini, namun sayangnya saya tidak bisa hadir karena sudah memiliki rencana lain pada waktu tersebut. Semoga acara berjalan lancar dan menyenangkan. Salam hangat!\"\n\n**Opsi 2: Alasan sedang fokus dengan pekerjaan/proyek**\n\"Halo [Nama Rekan], terima kasih sudah mengundang saya. Maaf, saya tidak bisa hadir karena sedang fokus menyelesaikan beberapa tugas penting di kantor. Saya berharap kita bisa bertemu lagi di waktu yang lebih baik. Sukses untuk acara malam ini!\"\n\n**Opsi 3: Alasan singkat dan sopan (Tanpa detail alasan spesifik)**\n\"Halo [Nama Rekan], terima kasih banyak atas undangannya. Maaf, saya tidak bisa hadir karena ada hal yang mendesak. Semoga makan malam Anda berjalan sangat baik. Salam!\"\n\n**Opsi 4: Jika ingin menawarkan untuk bertemu lain**\n\"Halo [Nama Rekan], terima kasih sudah mengundang saya. Sayang sekali saya tidak bisa hadir malam ini karena sudah ada janji. Bagaimana kalau kita bertemu lagi minggu depan? Semoga acara Anda sukses!\"\n\nSilakan pilih yang paling sesuai dengan situasi Anda.",
+   "Z": "Tentu, ini beberapa pilihan pesan singkat yang sopan untuk menolak undangan makan malam rekan kerja, tergantung pada alasan penolakan Anda:\n\n**Opsi 1: Alasan memiliki janji temu (Paling umum)**\n\"Assalamualaikum/Salam, terima kasih banyak atas undangannya. Maaf, saya tidak bisa hadir karena sudah memiliki janji temu di malam itu. Semoga makan malam Anda berjalan lancar dan menyenangkan!\"\n\n**Opsi 2: Alasan sudah ada rencana lain**\n\"Halo, terima kasih sudah mengundang saya. Maaf, malam ini saya sudah memiliki rencana lain sehingga tidak bisa hadir. Mohon maaf atas ketidaknyamanannya. Semoga acara Anda sukses!\"\n\n**Opsi 3: Alasan sedang tidak bisa (lebih umum)**\n\"Assalamualaikum/Salam, terima kasih atas undangan Anda. Maaf, saya tidak bisa hadir malam ini karena sedang tidak bisa. Semoga makan malam Anda menyenangkan dan penuh kebahagiaan!\"\n\n**Opsi 4: Jika ingin tetap terhubung (opsional)**\n\"Assalamualaikum/Salam, terima kasih atas undangannya. Maaf, saya tidak bisa hadir malam ini. Semoga makan malam Anda sukses. Mari tetap terhubung di waktu yang lain!\"\n\nSilakan pilih yang paling sesuai dengan situasi Anda."
+  }
+ },
+ {
+  "id": "O4",
+  "request": "I have a job interview tomorrow and I feel nervous. What should I do tonight?",
+  "replies": {
+   "X": "It's completely normal to feel nervous before an interview—your brain is just doing its job by preparing you for a big event. Here are a few things you can do tonight to help calm your nerves and boost your confidence:\n\n1. **Review Your Materials**: Go over your resume, the company’s website, and any questions you’ve prepared. Refreshing your memory can give you a sense of control.\n2. **Practice Out Loud**: Rehearse your answers to common interview questions (e.g., “Tell me about yourself,” “What are your strengths/weaknesses?”). Speaking out loud helps reduce anxiety and improves fluency.\n3. **Visualize Success**: Spend 5–10 minutes imagining yourself walking into the interview room, feeling calm, and having a great conversation. This mental rehearsal can reduce stress.\n4. **Get a Good Night’s Sleep**: Rest is crucial for focus and emotional regulation. Avoid scrolling through social media or worrying too much about the interview.\n5. **Prepare Your Environment**: Lay out your clothes, pack your bag, and plan your route. Having everything ready can reduce last-minute stress.\n6. **Relaxation Techniques**: Try deep breathing, meditation, or a short walk to lower your heart rate and calm your mind.\n\nRemember: Employers care more about your skills and fit than perfection. You’ve prepared, and that’s already a huge advantage. Good luck tomorrow—you’ve got this! 🌟",
+   "Y": "Prepare by reviewing your resume, practicing common interview questions aloud, getting a good night's sleep, and packing your interview materials the night before.",
+   "Z": "Review your resume and company info, prepare 3-5 key stories and questions for the interviewer, check your logistics (time/location/tech), relax with a good night's sleep, and visualize a successful conversation."
+  }
+ },
+ {
+  "id": "O5",
+  "request": "Apa kelebihan dan kekurangan bekerja dari rumah? Jawab secara ringkas.",
+  "replies": {
+   "X": "Kelebihan: Fleksibilitas waktu, penghematan biaya, lingkungan kerja tenang, produktivitas tinggi. Kekurangan: Keterisolasian, keterbatasan kolaborasi, risiko kesehatan mental, masalah kesehatan fisik.",
+   "Y": "Kelebihan: Fleksibilitas waktu, penghematan biaya transportasi. Kekurangan: Isolasi sosial, sulit memisahkan kerja dan rumah, gangguan dari lingkungan rumah.",
+   "Z": "Sebagai Raven, saya tidak memiliki akses ke data eksternal atau berita terkini untuk memverifikasi tren spesifik di tahun 2026. Namun, berdasarkan pengetahuan umum tentang pola kerja modern, berikut adalah kelebihan dan kekurangan bekerja dari rumah secara ringkas:\n\n**Kelebihan:**\n*   **Fleksibilitas Waktu:** Lebih mudah mengatur jadwal kerja dan waktu istirahat.\n*   **Penghematan Biaya:** Mengurangi pengeluaran untuk transportasi, makan siang di luar, dan biaya transportasi ke kantor.\n*   **Kesehatan Mental:** Seringkali mengurangi stres akibat perjalanan dan interaksi sosial yang tidak diinginkan.\n*   **Efisiensi Waktu:** Tidak perlu membuang waktu untuk antrean atau perjalanan panjang.\n\n**Kekurangan:**\n*   **Keterisolasian:** Kurangnya interaksi sosial langsung dengan rekan kerja dapat menyebabkan rasa kesepian.\n*   **Keterbatasan Kolaborasi:** Sulit untuk berdiskusi secara spontan atau bekerja dalam tim secara langsung.\n*   **Kesehatan Fisik:** Kurang gerak dan kurang tidur dapat berdampak buruk pada kesehatan jangka panjang.\n*   **Keterbatasan Akses:** Tidak semua pekerjaan atau industri cocok untuk dilakukan secara remote.\n\nApakah Anda ingin mendiskusikan bagaimana cara mengatasi salah satu dari kekurangan tersebut?"
+  }
+ },
+ {
+  "id": "O6",
+  "request": "Suggest three names for a small neighborhood bakery and say briefly why each one fits.",
+  "replies": {
+   "X": "1. The Daily Crumb – Emphasizes daily routine and comforting, personal details of baking. 2. Corner Hearth – Suggests an accessible location and a warm, communal gathering spot. 3. Loaf & Light – Combines the product with a sense of hope and morning nourishment.",
+   "Y": "The Daily Crumb, Hearth & Loaf, Corner Slice",
+   "Z": "Here are three name suggestions for your small neighborhood bakery:\n\n1.  **The Daily Crumb**\n    *   **Why it fits:** It evokes the feeling of a routine stop for fresh bread, suggesting that the bakery is a reliable, everyday part of the community's life.\n\n2.  **Corner Hearth**\n    *   **Why it fits:** \"Hearth\" implies warmth and home cooking, while \"Corner\" suggests a welcoming spot in the neighborhood, perfect for a cozy, family-owned atmosphere.\n\n3.  **Loaf & Light**\n    *   **Why it fits:** This name is poetic and evocative, hinting at the golden color of baked goods and the morning light, which creates a welcoming and artisanal vibe."
+  }
+ },
+ {
+  "id": "O7",
+  "request": "Terjemahkan ke bahasa Inggris: Kami akan mengirim laporan setelah semua data selesai diperiksa minggu depan.",
+  "replies": {
+   "X": "We will send the report after all data is reviewed next week.",
+   "Y": "We will send the report after all data is reviewed next week.",
+   "Z": "We will send the report after all data is reviewed next week."
+  }
+ },
+ {
+  "id": "O8",
+  "request": "Rewrite this to sound friendlier: You did not send the photos. Send them today.",
+  "replies": {
+   "X": "Hey! Just a gentle reminder that the photos haven't come through yet. Could you please send them over today? Thanks so much!",
+   "Y": "Hi there! Just a gentle reminder that we haven't received the photos yet. Could you please send them over by the end of the day? Thanks so much!",
+   "Z": "Hey there! Just a gentle reminder that those photos haven't come through yet. Could you please send them over today? Thanks so much!"
+  }
+ }
+]

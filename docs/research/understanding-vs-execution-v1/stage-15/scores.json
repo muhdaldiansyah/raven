@@ -1,0 +1,830 @@
+{
+ "summary": {
+  "calls": 43,
+  "errors": 0,
+  "new": {
+   "cases": 10,
+   "D_passed": 1,
+   "D_semantic": 1,
+   "D_strict_format": 8,
+   "R_passed": 9,
+   "R_semantic": 9,
+   "R_strict_format": 10,
+   "fixed": [
+    "N1",
+    "N2",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "N8",
+    "N9"
+   ],
+   "broken": [],
+   "no_final": [],
+   "truncated": [],
+   "D_output_median": 4.0,
+   "D_output_sum": 206,
+   "D_output_max": 96,
+   "D_seconds_median": 0.46,
+   "D_seconds_sum": 8.15,
+   "D_seconds_max": 2.11,
+   "R_output_median": 289.0,
+   "R_output_sum": 3128,
+   "R_output_max": 653,
+   "R_seconds_median": 5.17,
+   "R_seconds_sum": 54.32,
+   "R_seconds_max": 10.29
+  },
+  "control": {
+   "cases": 10,
+   "D_passed": 10,
+   "D_semantic": 10,
+   "D_strict_format": 10,
+   "R_passed": 9,
+   "R_semantic": 9,
+   "R_strict_format": 10,
+   "fixed": [],
+   "broken": [
+    "quote"
+   ],
+   "no_final": [],
+   "truncated": [],
+   "D_output_median": 2.5,
+   "D_output_sum": 71,
+   "D_output_max": 27,
+   "D_seconds_median": 0.31,
+   "D_seconds_sum": 5.42,
+   "D_seconds_max": 1.29,
+   "R_output_median": 169.0,
+   "R_output_sum": 2162,
+   "R_output_max": 538,
+   "R_seconds_median": 3.82,
+   "R_seconds_sum": 45.62,
+   "R_seconds_max": 10.32
+  },
+  "failure": {
+   "cases": 13,
+   "D_passed": 0,
+   "D_semantic": 0,
+   "D_strict_format": 12,
+   "R_passed": 11,
+   "R_semantic": 11,
+   "R_strict_format": 13,
+   "fixed": [
+    "en2",
+    "logic4",
+    "math3",
+    "math4",
+    "step1",
+    "step2",
+    "debug1",
+    "arith3",
+    "format1",
+    "step3",
+    "step4"
+   ],
+   "broken": [],
+   "no_final": [],
+   "truncated": [],
+   "D_output_median": 3,
+   "D_output_sum": 86,
+   "D_output_max": 34,
+   "D_seconds_median": 0.32,
+   "D_seconds_sum": 5.05,
+   "D_seconds_max": 0.83,
+   "R_output_median": 251,
+   "R_output_sum": 3751,
+   "R_output_max": 614,
+   "R_seconds_median": 5.45,
+   "R_seconds_sum": 67.52,
+   "R_seconds_max": 9.26
+  },
+  "decision": "helps but breaks some: study when to use it"
+ },
+ "cases": {
+  "id1": {
+   "group": "control",
+   "key": "Iwan",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 3,
+    "seconds": 1.2938091670221183
+   },
+   "R": {
+    "answer": "Iwan",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 165,
+    "seconds": 3.96
+   }
+  },
+  "en1": {
+   "group": "control",
+   "key": "Opal",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 3,
+    "seconds": 0.26720274999388494
+   },
+   "R": {
+    "answer": "Opal",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 137,
+    "seconds": 3.004
+   }
+  },
+  "logic3": {
+   "group": "control",
+   "key": "B",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.3119159589987248
+   },
+   "R": {
+    "answer": "B",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 538,
+    "seconds": 8.752
+   }
+  },
+  "evidence1": {
+   "group": "control",
+   "key": "UNKNOWN",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.27168616600101814
+   },
+   "R": {
+    "answer": "UNKNOWN",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 88,
+    "seconds": 2.201
+   }
+  },
+  "evidence2": {
+   "group": "control",
+   "key": "6",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.3129459999909159
+   },
+   "R": {
+    "answer": "6",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 173,
+    "seconds": 3.685
+   }
+  },
+  "evidence3": {
+   "group": "control",
+   "key": "UNKNOWN",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.2701158330019098
+   },
+   "R": {
+    "answer": "UNKNOWN",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 47,
+    "seconds": 1.699
+   }
+  },
+  "logic5": {
+   "group": "control",
+   "key": "TIDAK",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 4,
+    "seconds": 1.2669005000207108
+   },
+   "R": {
+    "answer": "TIDAK",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 317,
+    "seconds": 6.54
+   }
+  },
+  "debug3": {
+   "group": "control",
+   "key": "a=[0,2,0]; assert last(a)==0 and a==[0,2,0] and last([]) is None and last(['a','b'])=='b'",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 27,
+    "seconds": 0.6324931250128429
+   },
+   "R": {
+    "answer": "def last(xs):\n    if not xs:\n        return None\n    return xs[-1]",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 459,
+    "seconds": 10.325
+   }
+  },
+  "quote": {
+   "group": "control",
+   "key": "log",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.26630024999030866
+   },
+   "R": {
+    "answer": "delete",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 4,
+    "seconds": 0.753
+   }
+  },
+  "code4": {
+   "group": "control",
+   "key": "assert odd_sum([])==0 and odd_sum([-3,1,4])==-2 and odd_sum([2,7,7])==14",
+   "D": {
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "output": 24,
+    "seconds": 0.5219412919832394
+   },
+   "R": {
+    "answer": "def odd_sum(xs):\n    total = 0\n    for x in xs:\n        if isinstance(x, int) and x % 2 != 0:\n            total += x\n    return total",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 234,
+    "seconds": 4.702
+   }
+  },
+  "id2": {
+   "group": "failure",
+   "key": "Senin",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 3,
+    "seconds": 0.31931929098209366
+   },
+   "R": {
+    "answer": "Sabtu",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 181,
+    "seconds": 3.851
+   }
+  },
+  "en2": {
+   "group": "failure",
+   "key": "Sam",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.2682150000182446
+   },
+   "R": {
+    "answer": "Sam",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 124,
+    "seconds": 2.805
+   }
+  },
+  "logic4": {
+   "group": "failure",
+   "key": "NORTH",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.2718004999915138
+   },
+   "R": {
+    "answer": "NORTH",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 226,
+    "seconds": 4.33
+   }
+  },
+  "math3": {
+   "group": "failure",
+   "key": "18",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 3,
+    "seconds": 0.3189880000136327
+   },
+   "R": {
+    "answer": "18",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 614,
+    "seconds": 8.789
+   }
+  },
+  "math4": {
+   "group": "failure",
+   "key": "18",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.3094577089941595
+   },
+   "R": {
+    "answer": "18",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 386,
+    "seconds": 5.567
+   }
+  },
+  "step1": {
+   "group": "failure",
+   "key": "7,2",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": false,
+    "output": 8,
+    "seconds": 0.4606058339995798
+   },
+   "R": {
+    "answer": "7,2",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 201,
+    "seconds": 3.297
+   }
+  },
+  "step2": {
+   "group": "failure",
+   "key": "kaca-meja-buku",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 7,
+    "seconds": 0.5226532919914462
+   },
+   "R": {
+    "answer": "kaca-meja-buku",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 285,
+    "seconds": 5.604
+   }
+  },
+  "debug1": {
+   "group": "failure",
+   "key": "\nassert avg([]) is None and avg([1,2])==1.5 and avg([-5,2])==-1.5 and avg([0])==0\n",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 34,
+    "seconds": 0.8332598329870962
+   },
+   "R": {
+    "answer": "def avg(xs):\n    if not xs:\n        return None\n    return sum(xs) / len(xs)",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 517,
+    "seconds": 9.262
+   }
+  },
+  "arith3": {
+   "group": "failure",
+   "key": "4",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 3,
+    "seconds": 0.3222747500112746
+   },
+   "R": {
+    "answer": "4",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 324,
+    "seconds": 6.29
+   }
+  },
+  "format1": {
+   "group": "failure",
+   "key": "payung",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 3,
+    "seconds": 0.23132333299145103
+   },
+   "R": {
+    "answer": "payung",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 251,
+    "seconds": 5.453
+   }
+  },
+  "step3": {
+   "group": "failure",
+   "key": "1,6,4",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 10,
+    "seconds": 0.46207399998093024
+   },
+   "R": {
+    "answer": "1,6,4",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 250,
+    "seconds": 3.702
+   }
+  },
+  "step4": {
+   "group": "failure",
+   "key": "adjm",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 7,
+    "seconds": 0.5000226249976549
+   },
+   "R": {
+    "answer": "adjm",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 310,
+    "seconds": 5.597
+   }
+  },
+  "negative": {
+   "group": "failure",
+   "key": "berkas",
+   "D": {
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "output": 2,
+    "seconds": 0.23434424999868497
+   },
+   "R": {
+    "answer": "hapus",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 82,
+    "seconds": 2.976
+   }
+  },
+  "N1": {
+   "group": "new",
+   "key": "biru",
+   "D": {
+    "answer": "Hijau",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 4,
+    "seconds": 2.113
+   },
+   "R": {
+    "answer": "Biru",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 296,
+    "seconds": 5.74
+   }
+  },
+  "N2": {
+   "group": "new",
+   "key": "Paul",
+   "R": {
+    "answer": "Paul",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 246,
+    "seconds": 3.948
+   },
+   "D": {
+    "answer": "Quinn",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 3,
+    "seconds": 0.428
+   }
+  },
+  "N3": {
+   "group": "new",
+   "key": "Jumat",
+   "D": {
+    "answer": "Minggu",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 2,
+    "seconds": 0.309
+   },
+   "R": {
+    "answer": "Selasa",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 219,
+    "seconds": 4.954
+   }
+  },
+  "N4": {
+   "group": "new",
+   "key": "MILK",
+   "R": {
+    "answer": "MILK",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 328,
+    "seconds": 5.39
+   },
+   "D": {
+    "answer": "TEA",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 3,
+    "seconds": 0.428
+   }
+  },
+  "N5": {
+   "group": "new",
+   "key": "21",
+   "D": {
+    "answer": "-11",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 4,
+    "seconds": 0.501
+   },
+   "R": {
+    "answer": "21",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 368,
+    "seconds": 6.591
+   }
+  },
+  "N6": {
+   "group": "new",
+   "key": "4",
+   "R": {
+    "answer": "4",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 434,
+    "seconds": 6.557
+   },
+   "D": {
+    "answer": "Pump A fills 1/4 of the pool per hour.\nPump B fills 1/12 of the pool per hour.\n\nTogether, they fill 1/4 + 1/12 = 4/12 + 1/12 = 5/12 of the pool per hour.\nIn 2 hours, they fill 2 * (5/12) = 10/12 = 5",
+    "passed": false,
+    "semantic": false,
+    "strict_format": false,
+    "finish": "length",
+    "error": null,
+    "output": 96,
+    "seconds": 1.631
+   }
+  },
+  "N7": {
+   "group": "new",
+   "key": "ere",
+   "D": {
+    "answer": "e",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 2,
+    "seconds": 0.397
+   },
+   "R": {
+    "answer": "ere",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 189,
+    "seconds": 3.428
+   }
+  },
+  "N8": {
+   "group": "new",
+   "key": "10,6,4",
+   "R": {
+    "answer": "10,6,4",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 282,
+    "seconds": 4.612
+   },
+   "D": {
+    "answer": "10,8,4",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 7,
+    "seconds": 0.642
+   }
+  },
+  "N9": {
+   "group": "new",
+   "key": "buku",
+   "D": {
+    "answer": "menyimpan",
+    "passed": false,
+    "semantic": false,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 4,
+    "seconds": 0.327
+   },
+   "R": {
+    "answer": "buku",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 113,
+    "seconds": 2.808
+   }
+  },
+  "N10": {
+   "group": "new",
+   "key": "a=[3,1,2]; assert median(a)==2 and a==[3,1,2] and median([]) is None and median([4,1,3,2])==2.5 and median([5])==5\nb=[100,2,1,3]; assert median(b)==2.5 and b==[100,2,1,3]",
+   "R": {
+    "answer": "def median(xs):\n    if not xs:\n        return None\n    s = sorted(xs)\n    n = len(s)\n    if n % 2 == 0:\n        return (s[n // 2 - 1] + s[n // 2]) / 2\n    return s[n // 2]",
+    "passed": true,
+    "semantic": true,
+    "strict_format": true,
+    "finish": "stop",
+    "error": null,
+    "output": 653,
+    "seconds": 10.295
+   },
+   "D": {
+    "answer": "```python\ndef median(xs):\n    if not xs:\n        return None\n    sorted_xs = sorted(xs)\n    n = len(sorted_xs)\n    mid = n // 2\n    if n % 2 == 0:\n        return (sorted_xs[mid - 1] + sorted_xs[mid]) / 2\n    return sorted_xs[mid]\n```",
+    "passed": true,
+    "semantic": true,
+    "strict_format": false,
+    "finish": "stop",
+    "error": null,
+    "output": 81,
+    "seconds": 1.373
+   }
+  }
+ }
+}

@@ -1,0 +1,207 @@
+{
+ "sampling": {
+  "max_tokens": 4096,
+  "stream": true,
+  "stream_options": {
+   "include_usage": true
+  },
+  "temperature": 0,
+  "seed": 271828,
+  "n": 1,
+  "cache_prompt": false
+ },
+ "calls": [
+  {
+   "case": "S1",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah toko memiliki stok fisik 150 unit. Sebanyak 40 unit\nsudah direservasi pelanggan tetapi belum dikirim. Toko menerima\n30 unit baru, kemudian mengirimkan 15 unit dari pesanan yang\nsudah direservasi. Berapa stok yang masih tersedia untuk\ndijual kepada pelanggan baru? Jawab angka saja."
+  },
+  {
+   "case": "S1",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah toko memiliki stok fisik 150 unit. Sebanyak 40 unit\nsudah direservasi pelanggan tetapi belum dikirim. Toko menerima\n30 unit baru, kemudian mengirimkan 15 unit dari pesanan yang\nsudah direservasi. Berapa stok yang masih tersedia untuk\ndijual kepada pelanggan baru? Jawab angka saja."
+  },
+  {
+   "case": "S2",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA warehouse starts with 200 units. It sells 45 units and\nreceives 20 units. A physical stock count then establishes\nthat exactly 168 units remain. After the count, 12 units\nare sold and 5 units are returned by customers in sellable\ncondition. What is the final physical stock? Integer only."
+  },
+  {
+   "case": "S2",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA warehouse starts with 200 units. It sells 45 units and\nreceives 20 units. A physical stock count then establishes\nthat exactly 168 units remain. After the count, 12 units\nare sold and 5 units are returned by customers in sellable\ncondition. What is the final physical stock? Integer only."
+  },
+  {
+   "case": "S3",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPelanggan member mendapat diskon 10%. Transaksi minimal\n500000 mendapat diskon 15%. Kedua diskon tidak boleh digabung,\ngunakan diskon terbesar yang memenuhi syarat. Seorang member\nmembeli barang seharga 600000. Setelah diskon, tambahkan biaya\npengiriman 20000. Berapa total pembayaran? Angka saja."
+  },
+  {
+   "case": "S3",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nPelanggan member mendapat diskon 10%. Transaksi minimal\n500000 mendapat diskon 15%. Kedua diskon tidak boleh digabung,\ngunakan diskon terbesar yang memenuhi syarat. Seorang member\nmembeli barang seharga 600000. Setelah diskon, tambahkan biaya\npengiriman 20000. Berapa total pembayaran? Angka saja."
+  },
+  {
+   "case": "S4",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nElectricity costs 2 dollars per unit for the first 100 units,\n3 dollars per unit for the next 50 units, and 5 dollars per\nunit beyond 150 units. A customer consumes 180 units.\nA fixed service fee of 20 dollars is added afterward.\nWhat is the total bill? Integer only."
+  },
+  {
+   "case": "S4",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nElectricity costs 2 dollars per unit for the first 100 units,\n3 dollars per unit for the next 50 units, and 5 dollars per\nunit beyond 150 units. A customer consumes 180 units.\nA fixed service fee of 20 dollars is added afterward.\nWhat is the total bill? Integer only."
+  },
+  {
+   "case": "S5",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTerdapat data produk dengan format nama, stok, harga, status:\n\nA,12,50000,active\nB,8,40000,active\nC,20,30000,inactive\nD,15,45000,active\nE,10,60000,active\nF,18,35000,active\n\nPilih produk aktif dengan stok minimal 10 dan harga maksimal\n50000. Urutkan berdasarkan harga dari termurah ke termahal.\nTampilkan nama produk saja, dipisahkan koma tanpa spasi."
+  },
+  {
+   "case": "S5",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nTerdapat data produk dengan format nama, stok, harga, status:\n\nA,12,50000,active\nB,8,40000,active\nC,20,30000,inactive\nD,15,45000,active\nE,10,60000,active\nF,18,35000,active\n\nPilih produk aktif dengan stok minimal 10 dan harga maksimal\n50000. Urutkan berdasarkan harga dari termurah ke termahal.\nTampilkan nama produk saja, dipisahkan koma tanpa spasi."
+  },
+  {
+   "case": "S6",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nEach transaction contains region, amount and status:\n\nNorth,120,paid\nSouth,200,paid\nNorth,80,pending\nNorth,150,paid\nSouth,90,paid\nNorth,60,paid\nNorth,300,cancelled\n\nCalculate the total amount of paid transactions in the North\nregion whose individual amount is at least 100.\nReturn only the integer."
+  },
+  {
+   "case": "S6",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nEach transaction contains region, amount and status:\n\nNorth,120,paid\nSouth,200,paid\nNorth,80,pending\nNorth,150,paid\nSouth,90,paid\nNorth,60,paid\nNorth,300,cancelled\n\nCalculate the total amount of paid transactions in the North\nregion whose individual amount is at least 100.\nReturn only the integer."
+  },
+  {
+   "case": "S7",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nAndi memiliki 12 buku. Budi memiliki 5 buku lebih banyak\ndaripada Andi. Citra memiliki dua kali jumlah buku Budi.\nKemudian Citra memberikan 7 bukunya kepada Andi.\nBerapa selisih absolut jumlah buku Citra dan Andi setelah\npemberian tersebut? Jawab angka saja."
+  },
+  {
+   "case": "S7",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nAndi memiliki 12 buku. Budi memiliki 5 buku lebih banyak\ndaripada Andi. Citra memiliki dua kali jumlah buku Budi.\nKemudian Citra memberikan 7 bukunya kepada Andi.\nBerapa selisih absolut jumlah buku Citra dan Andi setelah\npemberian tersebut? Jawab angka saja."
+  },
+  {
+   "case": "S8",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA project begins at hour 0. Task A takes 4 hours.\nTask B takes 6 hours and starts after A finishes.\nTask C takes 3 hours and also starts after A finishes.\nB and C run in parallel. Task D takes 2 hours and starts\nonly after both B and C have finished.\nAt what hour does the project finish? Integer only."
+  },
+  {
+   "case": "S8",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA project begins at hour 0. Task A takes 4 hours.\nTask B takes 6 hours and starts after A finishes.\nTask C takes 3 hours and also starts after A finishes.\nB and C run in parallel. Task D takes 2 hours and starts\nonly after both B and C have finished.\nAt what hour does the project finish? Integer only."
+  },
+  {
+   "case": "H1",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang memiliki 240 unit stok fisik, termasuk 60 unit\nyang sudah direservasi pelanggan dan 20 unit rusak yang tidak\ndapat dijual. Kedua kelompok tersebut tidak tumpang tindih.\n\nGudang menerima 50 unit baru dalam kondisi baik.\nSebanyak 25 unit dari pesanan yang sudah direservasi dikirim.\nKemudian 10 unit dari reservasi yang tersisa dibatalkan oleh\npelanggan tanpa ada barang yang keluar dari gudang.\nTerakhir, 5 unit barang rusak berhasil diperbaiki sehingga\ndapat dijual kembali.\n\nBerapa unit yang tersedia untuk pesanan baru?\nJawab angka saja."
+  },
+  {
+   "case": "H1",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah gudang memiliki 240 unit stok fisik, termasuk 60 unit\nyang sudah direservasi pelanggan dan 20 unit rusak yang tidak\ndapat dijual. Kedua kelompok tersebut tidak tumpang tindih.\n\nGudang menerima 50 unit baru dalam kondisi baik.\nSebanyak 25 unit dari pesanan yang sudah direservasi dikirim.\nKemudian 10 unit dari reservasi yang tersisa dibatalkan oleh\npelanggan tanpa ada barang yang keluar dari gudang.\nTerakhir, 5 unit barang rusak berhasil diperbaiki sehingga\ndapat dijual kembali.\n\nBerapa unit yang tersedia untuk pesanan baru?\nJawab angka saja."
+  },
+  {
+   "case": "H2",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nWarehouse A initially contains 180 units.\nWarehouse B initially contains 90 units.\n\nWarehouse A dispatches 50 units to Warehouse B.\nOnly 35 of those units have arrived at Warehouse B.\nThe remaining units are still in transit.\n\nWarehouse B then sells 25 units to customers.\nWarehouse A receives 20 new units from an external supplier.\nFive units in Warehouse A are permanently discarded.\n\nCalculate the total company-owned inventory, including inventory\nstill in transit but excluding sold and discarded units.\n\nReturn only the integer."
+  },
+  {
+   "case": "H2",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nWarehouse A initially contains 180 units.\nWarehouse B initially contains 90 units.\n\nWarehouse A dispatches 50 units to Warehouse B.\nOnly 35 of those units have arrived at Warehouse B.\nThe remaining units are still in transit.\n\nWarehouse B then sells 25 units to customers.\nWarehouse A receives 20 new units from an external supplier.\nFive units in Warehouse A are permanently discarded.\n\nCalculate the total company-owned inventory, including inventory\nstill in transit but excluding sold and discarded units.\n\nReturn only the integer."
+  },
+  {
+   "case": "H3",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah toko memberikan diskon member sebesar 12% untuk seluruh\nbarang yang memenuhi syarat.\n\nJika subtotal barang yang memenuhi syarat minimal 500000,\npelanggan mendapatkan diskon 20% sebagai pengganti diskon member.\n\nProduk elektronik tidak memenuhi syarat untuk diskon apa pun.\n\nSeorang member membeli pakaian seharga 350000, sepatu seharga\n250000, dan elektronik seharga 400000.\n\nSetelah seluruh diskon diterapkan, biaya pengiriman sebesar\n30000 hanya dikenakan jika total pembayaran barang setelah\ndiskon kurang dari 900000.\n\nBerapa total akhir yang harus dibayar?\nJawab angka saja."
+  },
+  {
+   "case": "H3",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah toko memberikan diskon member sebesar 12% untuk seluruh\nbarang yang memenuhi syarat.\n\nJika subtotal barang yang memenuhi syarat minimal 500000,\npelanggan mendapatkan diskon 20% sebagai pengganti diskon member.\n\nProduk elektronik tidak memenuhi syarat untuk diskon apa pun.\n\nSeorang member membeli pakaian seharga 350000, sepatu seharga\n250000, dan elektronik seharga 400000.\n\nSetelah seluruh diskon diterapkan, biaya pengiriman sebesar\n30000 hanya dikenakan jika total pembayaran barang setelah\ndiskon kurang dari 900000.\n\nBerapa total akhir yang harus dibayar?\nJawab angka saja."
+  },
+  {
+   "case": "H4",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company pays employees a base salary plus a performance bonus.\n\nThe bonus is 10% of the portion of monthly sales exceeding\n10000 dollars. Sales at or below that threshold earn no bonus.\n\nIf the employee has at least three customer complaints,\nthe calculated bonus is reduced by 40%.\n\nThe final bonus cannot exceed 800 dollars.\n\nAn employee has a base salary of 2500 dollars, monthly sales\nof 25000 dollars and four customer complaints.\n\nCalculate the total salary after applying the rules in the\nspecified order.\n\nReturn only the integer."
+  },
+  {
+   "case": "H4",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA company pays employees a base salary plus a performance bonus.\n\nThe bonus is 10% of the portion of monthly sales exceeding\n10000 dollars. Sales at or below that threshold earn no bonus.\n\nIf the employee has at least three customer complaints,\nthe calculated bonus is reduced by 40%.\n\nThe final bonus cannot exceed 800 dollars.\n\nAn employee has a base salary of 2500 dollars, monthly sales\nof 25000 dollars and four customer complaints.\n\nCalculate the total salary after applying the rules in the\nspecified order.\n\nReturn only the integer."
+  },
+  {
+   "case": "H5",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nRina memiliki 24 buku.\nJumlah buku Dodi adalah tiga perempat dari jumlah awal buku Rina.\nJumlah awal buku Sari adalah dua kali jumlah awal buku Dodi.\n\nRina memberikan 6 buku kepada Dodi.\nKemudian Dodi memberikan setengah dari seluruh buku yang\ndimilikinya saat itu kepada Sari.\nTerakhir, Sari memberikan 5 buku kepada Rina.\n\nBerapa selisih absolut antara jumlah buku Sari dan Rina\nsetelah seluruh perpindahan selesai?\n\nJawab angka saja."
+  },
+  {
+   "case": "H5",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nRina memiliki 24 buku.\nJumlah buku Dodi adalah tiga perempat dari jumlah awal buku Rina.\nJumlah awal buku Sari adalah dua kali jumlah awal buku Dodi.\n\nRina memberikan 6 buku kepada Dodi.\nKemudian Dodi memberikan setengah dari seluruh buku yang\ndimilikinya saat itu kepada Sari.\nTerakhir, Sari memberikan 5 buku kepada Rina.\n\nBerapa selisih absolut antara jumlah buku Sari dan Rina\nsetelah seluruh perpindahan selesai?\n\nJawab angka saja."
+  },
+  {
+   "case": "H6",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nThree teams completed a total of 150 tasks.\n\nTeam B completed twice as many tasks as Team A.\nTeam C completed 30 more tasks than Team A.\n\nA later audit discovers that 10 tasks originally credited\nto Team B should have been credited to Team C instead.\n\nAfter correcting the records, how many more tasks did Team C\ncomplete than Team B?\n\nReturn only the integer."
+  },
+  {
+   "case": "H6",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nThree teams completed a total of 150 tasks.\n\nTeam B completed twice as many tasks as Team A.\nTeam C completed 30 more tasks than Team A.\n\nA later audit discovers that 10 tasks originally credited\nto Team B should have been credited to Team C instead.\n\nAfter correcting the records, how many more tasks did Team C\ncomplete than Team B?\n\nReturn only the integer."
+  },
+  {
+   "case": "H7",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah proyek dimulai pada jam ke-0.\nAktivitas A membutuhkan 3 jam.\nAktivitas B membutuhkan 5 jam dan dapat dimulai bersamaan\ndengan A.\nAktivitas C membutuhkan 6 jam dan hanya dapat dimulai\nsetelah A selesai.\nAktivitas D membutuhkan 4 jam dan hanya dapat dimulai\nsetelah A dan B selesai.\nAktivitas E membutuhkan 2 jam dan hanya dapat dimulai\nsetelah C dan D selesai.\nAktivitas F membutuhkan 3 jam dan dimulai setelah E selesai.\n\nSeluruh aktivitas dimulai sesegera mungkin setelah seluruh\nprasyaratnya terpenuhi. Tidak ada batasan sumber daya.\n\nPada jam keberapa seluruh proyek selesai?\nJawab angka saja."
+  },
+  {
+   "case": "H7",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nSebuah proyek dimulai pada jam ke-0.\nAktivitas A membutuhkan 3 jam.\nAktivitas B membutuhkan 5 jam dan dapat dimulai bersamaan\ndengan A.\nAktivitas C membutuhkan 6 jam dan hanya dapat dimulai\nsetelah A selesai.\nAktivitas D membutuhkan 4 jam dan hanya dapat dimulai\nsetelah A dan B selesai.\nAktivitas E membutuhkan 2 jam dan hanya dapat dimulai\nsetelah C dan D selesai.\nAktivitas F membutuhkan 3 jam dan dimulai setelah E selesai.\n\nSeluruh aktivitas dimulai sesegera mungkin setelah seluruh\nprasyaratnya terpenuhi. Tidak ada batasan sumber daya.\n\nPada jam keberapa seluruh proyek selesai?\nJawab angka saja."
+  },
+  {
+   "case": "H8",
+   "arm": "T",
+   "thinking": true,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has exactly two identical machines.\nEach machine can process only one job at a time.\nJobs cannot be interrupted once started.\n\nAt time zero, Job A starts on Machine 1 and takes 6 hours.\nJob B starts on Machine 2 and takes 4 hours.\n\nJob C takes 5 hours and requires Job B to finish.\nJob D takes 3 hours and requires Job A to finish.\nJob E takes 2 hours and requires both C and D to finish.\n\nEach eligible job starts immediately when a machine is available.\nThere are no other jobs or delays.\n\nAt what hour is Job E completed?\n\nReturn only the integer."
+  },
+  {
+   "case": "H8",
+   "arm": "R",
+   "thinking": false,
+   "prompt": "Solve the following problem. Reason freely, using as much space as you need, before you answer.\nIf the problem asks for only the answer, that applies to the final line, not to your reasoning.\nFinish with the final answer alone on the last line, in this form:\nANSWER: your final answer\n\nA workshop has exactly two identical machines.\nEach machine can process only one job at a time.\nJobs cannot be interrupted once started.\n\nAt time zero, Job A starts on Machine 1 and takes 6 hours.\nJob B starts on Machine 2 and takes 4 hours.\n\nJob C takes 5 hours and requires Job B to finish.\nJob D takes 3 hours and requires Job A to finish.\nJob E takes 2 hours and requires both C and D to finish.\n\nEach eligible job starts immediately when a machine is available.\nThere are no other jobs or delays.\n\nAt what hour is Job E completed?\n\nReturn only the integer."
+  }
+ ]
+}
