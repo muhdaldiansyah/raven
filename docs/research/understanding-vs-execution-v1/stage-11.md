@@ -344,7 +344,7 @@ tanpa mengganggu pekerjaan aktif atau reservasi yang tersisa?
     *   Add the 6 GPUs that finished active work (now available).
     *   Add the 4 GPUs that were cancelled from reserved (now available).
     *   Subtract the 3 GPUs that broke down (no longer available).
-    
+
     Alternatively, track the "Available" pool directly:
     *   Start with 0 available.
     *   Add 6 (from finished active work).
@@ -358,9 +358,9 @@ tanpa mengganggu pekerjaan aktif atau reservasi yang tersisa?
     *   Available: 7 (calculated above).
     *   Broken: 3.
     *   Sum: 14 + 8 + 7 + 3 = 32. Wait, the initial calculation of occupied GPUs was 12+20=32. The remaining 16 GPUs were never mentioned as being in any state. Re-reading the problem: "12 GPU sedang digunakan... dan 20 GPU lainnya sudah direservasi". This implies 32 are accounted for. The remaining 16 are implicitly "available" at the start.
-    
+
     *Correction on Step 1*: The problem states 12 are active and 20 are reserved. It does not explicitly state the status of the remaining 16 GPUs, but in the context of "available for new work", they are implicitly available.
-    
+
     *Revised Step 6 Calculation*:
     *   Initial Available = Total (48) - Active (12) - Reserved (20) = 16.
     *   Add 6 (from finished active work).

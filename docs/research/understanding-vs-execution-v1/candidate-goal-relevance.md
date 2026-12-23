@@ -48,4 +48,3 @@ Metrik utama adalah prosedur benar pada seluruh variasi dan keberhasilan kedua a
 - **Seri atau B lebih buruk:** pertahankan pendekatan sederhana A dan hentikan pengembangan prompt tersebut.
 
 Ini eksperimen penyaringan, sehingga ambang keputusan bersifat praktis dan tidak membuktikan signifikansi statistik.
-
