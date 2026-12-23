@@ -1,4 +1,4 @@
-# Raven research context
+# Understanding vs execution in Raven
 
 **Handoff after Stage 18 · 22 December 2026 · 740 reported local model calls**
 
@@ -10,7 +10,7 @@ The current question is how far a general-purpose harness can improve a small lo
 
 This summary uses Aldi's stage reports as shared in conversation. The full local Markdown reports contain the questions, raw outputs, and grading details. Check those before reproducing results or changing a decision. If a summary conflicts with raw evidence, identify the discrepancy and preserve both records.
 
-Both this file and [AGENTS.md](AGENTS.md) belong at the repository root. The report links below resolve from there. If a report is missing, check the original local checkout for untracked files before assuming the work was never done. Do not regenerate missing evidence.
+Each stage report sits beside this index. The stage directories contain scripts and evidence from Stage 12 onward. Keep the paths intact because the experiments refer to earlier stages and frozen protocols. If a report is missing, check the original local checkout for untracked files before assuming the work was never done. Do not regenerate missing evidence.
 
 **Historical prompts are incomplete.** Only the instruction prompts of Stages 1–3 are printed verbatim (Stage 2 reuses Stage 1). The reports for Stages 4–11 describe their instructions without quoting them. Stages 8 and 9 reuse the unprinted Stage 6 and 7 prompts. Those runs cannot be reproduced exactly from the reports. Treat any later reconstruction as a new prompt, never as the original record. From Stage 12 on, each stage stores its exact requests.
 
@@ -29,24 +29,24 @@ GPT-6.3 Astra Medium supported both research coordination and implementation thr
 
 | Stage | Calls | Observed result | Interpretation limit |
 |---|---:|---|---|
-| [1 · Direct vs program](docs/research/understanding-vs-execution-v1/stage-1.md) | 16 | Direct 2/8, Python 7/8. Programs recovered 5/6 direct failures. | Cases were selected from prior V6 failures. |
-| [2 · New problems](docs/research/understanding-vs-execution-v1/stage-2.md) | 16 | Direct 1/8, Python 5/8. Five recoveries and one regression. | G1 depended on system time. G4 lost a separator. |
-| [3 · Mental execution](docs/research/understanding-vs-execution-v1/stage-3.md) | 8 | Qwen predicted 0/7 comparable Python results correctly. | G1 lacked recorded runtime state. Task score was 0/8. |
-| [4 · Intermediate values](docs/research/understanding-vs-execution-v1/stage-4.md) | 7 | Recording variable values recovered G2 and G7. Fidelity reached 2/7. | G3 still failed despite correct initial rates. |
-| [5 · Direct Python](docs/research/understanding-vs-execution-v1/stage-5.md) | 8 | On S1–S8, 6/8 ran, 2/8 procedures were correct, 3/8 answers matched. | S5 matched by accident. S7 and S8 had implementation errors. |
-| [6 · Natural language plans](docs/research/understanding-vs-execution-v1/stage-6.md) | 8 | Same tasks. Review credited 7/8 plans, 6/8 also followed the numerical restriction. | S8 contained an inconsistency and revealed the answer. |
-| [7 · Translate plans](docs/research/understanding-vs-execution-v1/stage-7.md) | 8 | All programs ran. Correct procedures rose from 2/8 to 7/8. Exact answers reached 6/8. | Excluding S8, procedures rose from 2/7 to 6/7. Median combined latency was 6.704 s vs 2.342 s direct. |
-| [8 · New multistep tasks](docs/research/understanding-vs-execution-v1/stage-8.md) | 16 | H1–H8 produced 3/8 correct plans, 2/8 robust procedures, 5/8 numerical matches, 4/8 exact matches. | A stricter robustness check and different tasks limit comparison with Stage 7. Three plans hit the cap. |
-| [9 · Planning budget](docs/research/understanding-vs-execution-v1/stage-9.md) | 3 | Raising the cap from 256 to 1,024 preserved all three original prefixes. H6 and H8 recovered. H3 stayed correct. | Planning only. H8 revealed the answer. Translation was not repeated. |
-| [10 · Explicit states](docs/research/understanding-vs-execution-v1/stage-10.md) | 4 | Recovered H1, H2, H5. S1 still failed. H2 was cut off after stating the procedure. | Selected failures, changed prompt and budget, and all four calculated intermediate values against instructions. |
-| [11 · Matched comparison](docs/research/understanding-vs-execution-v1/stage-11.md) | 8 | On J1–J4, standard planning scored 2/4 and explicit states 0/4. Three explicit responses hit 1,024 tokens. | Both arms allowed arithmetic. Equal caps did not yield equal output lengths. |
-| [12 · Free reasoning and thinking](docs/research/understanding-vs-execution-v1/stage-12.md) | 32 | On S1–S8 and H1–H8, free reasoning scored 15/16 with thinking off and 10/16 with thinking on. Historical Plan-to-Code scored 12/16. | Previously analyzed tasks. All six thinking failures hit 4,096 tokens. Plan-to-Code had smaller caps and was not rerun. |
-| [13 · Goal relevance and Python](docs/research/understanding-vs-execution-v1/stage-13.md) | 32 | On eight new tasks, free reasoning scored 6/8, goal-relevance instructions 7/8, Python functions 6/8, and both together 6/8. Procedures were correct in 5/8 for both Python arms. | Four tasks were solved by every arm. Six responses hit 4,096 tokens. One output per arm and task. |
-| [14 · Voting](docs/research/understanding-vs-execution-v1/stage-14-protocol.md) | 0 | Protocol frozen, not run. Aldi asked to hold it. | — |
-| [15 · Reason before answering](docs/research/understanding-vs-execution-v1/stage-15.md) | 43 | With Raven's own system prompt, reasoning before a marked final answer raised ten new short-answer questions from 1/10 to 9/10. It broke 1 of 10 controls and fixed 11 of 13 V6.0.1 failures. | New questions imitate Raven's failure types. Open chat, JSON, tools and multi-turn use were not tested. |
-| [16 · When to reason](docs/research/understanding-vs-execution-v1/stage-16.md) | 64 | On 16 new questions, direct answers scored 9, always reasoning 15, brief reasoning 13, and letting the model decide 16. None broke a correct direct answer. | Half the questions were simple by design. One output per policy and question. |
-| [17 · Integration](docs/research/understanding-vs-execution-v1/stage-17.md) | 198 | Inside Raven, both notes raised 44 affected V6 cases from 30 to 38. Always reasoning broke two. Letting the model decide broke one but missed the 3 s limit for first visible text in open chat (3.27 s). Neither qualified. | The panel was used in development. Eight open requests and four short conversations. |
-| [18 · Scope](docs/research/understanding-vs-execution-v1/stage-18.md) | 269 | One scoped note scored 10/10 on unseen limited questions (Raven today 2/10) and 41/44 on the V6 cases, but reasoned on 13 of 14 open turns. A separate YES/NO question protected open chat and missed half of the limited turns. Neither qualified. | Ten unseen questions that resemble earlier failures. One broken case followed an instruction inside untrusted data. |
+| [1 · Direct vs program](stage-1.md) | 16 | Direct 2/8, Python 7/8. Programs recovered 5/6 direct failures. | Cases were selected from prior V6 failures. |
+| [2 · New problems](stage-2.md) | 16 | Direct 1/8, Python 5/8. Five recoveries and one regression. | G1 depended on system time. G4 lost a separator. |
+| [3 · Mental execution](stage-3.md) | 8 | Qwen predicted 0/7 comparable Python results correctly. | G1 lacked recorded runtime state. Task score was 0/8. |
+| [4 · Intermediate values](stage-4.md) | 7 | Recording variable values recovered G2 and G7. Fidelity reached 2/7. | G3 still failed despite correct initial rates. |
+| [5 · Direct Python](stage-5.md) | 8 | On S1–S8, 6/8 ran, 2/8 procedures were correct, 3/8 answers matched. | S5 matched by accident. S7 and S8 had implementation errors. |
+| [6 · Natural language plans](stage-6.md) | 8 | Same tasks. Review credited 7/8 plans, 6/8 also followed the numerical restriction. | S8 contained an inconsistency and revealed the answer. |
+| [7 · Translate plans](stage-7.md) | 8 | All programs ran. Correct procedures rose from 2/8 to 7/8. Exact answers reached 6/8. | Excluding S8, procedures rose from 2/7 to 6/7. Median combined latency was 6.704 s vs 2.342 s direct. |
+| [8 · New multistep tasks](stage-8.md) | 16 | H1–H8 produced 3/8 correct plans, 2/8 robust procedures, 5/8 numerical matches, 4/8 exact matches. | A stricter robustness check and different tasks limit comparison with Stage 7. Three plans hit the cap. |
+| [9 · Planning budget](stage-9.md) | 3 | Raising the cap from 256 to 1,024 preserved all three original prefixes. H6 and H8 recovered. H3 stayed correct. | Planning only. H8 revealed the answer. Translation was not repeated. |
+| [10 · Explicit states](stage-10.md) | 4 | Recovered H1, H2, H5. S1 still failed. H2 was cut off after stating the procedure. | Selected failures, changed prompt and budget, and all four calculated intermediate values against instructions. |
+| [11 · Matched comparison](stage-11.md) | 8 | On J1–J4, standard planning scored 2/4 and explicit states 0/4. Three explicit responses hit 1,024 tokens. | Both arms allowed arithmetic. Equal caps did not yield equal output lengths. |
+| [12 · Free reasoning and thinking](stage-12.md) | 32 | On S1–S8 and H1–H8, free reasoning scored 15/16 with thinking off and 10/16 with thinking on. Historical Plan-to-Code scored 12/16. | Previously analyzed tasks. All six thinking failures hit 4,096 tokens. Plan-to-Code had smaller caps and was not rerun. |
+| [13 · Goal relevance and Python](stage-13.md) | 32 | On eight new tasks, free reasoning scored 6/8, goal-relevance instructions 7/8, Python functions 6/8, and both together 6/8. Procedures were correct in 5/8 for both Python arms. | Four tasks were solved by every arm. Six responses hit 4,096 tokens. One output per arm and task. |
+| [14 · Voting](stage-14-protocol.md) | 0 | Protocol frozen, not run. Aldi asked to hold it. | — |
+| [15 · Reason before answering](stage-15.md) | 43 | With Raven's own system prompt, reasoning before a marked final answer raised ten new short-answer questions from 1/10 to 9/10. It broke 1 of 10 controls and fixed 11 of 13 V6.0.1 failures. | New questions imitate Raven's failure types. Open chat, JSON, tools and multi-turn use were not tested. |
+| [16 · When to reason](stage-16.md) | 64 | On 16 new questions, direct answers scored 9, always reasoning 15, brief reasoning 13, and letting the model decide 16. None broke a correct direct answer. | Half the questions were simple by design. One output per policy and question. |
+| [17 · Integration](stage-17.md) | 198 | Inside Raven, both notes raised 44 affected V6 cases from 30 to 38. Always reasoning broke two. Letting the model decide broke one but missed the 3 s limit for first visible text in open chat (3.27 s). Neither qualified. | The panel was used in development. Eight open requests and four short conversations. |
+| [18 · Scope](stage-18.md) | 269 | One scoped note scored 10/10 on unseen limited questions (Raven today 2/10) and 41/44 on the V6 cases, but reasoned on 13 of 14 open turns. A separate YES/NO question protected open chat and missed half of the limited turns. Neither qualified. | Ten unseen questions that resemble earlier failures. One broken case followed an instruction inside untrusted data. |
 
 ## What the evidence supports
 
@@ -65,19 +65,19 @@ The unapproved candidate is an explicit user choice, such as one command that as
 
 Neither policy met every frozen condition, so neither is proposed for production. The gain on strictly formatted answers survived integration. Open chat did not benefit clearly: the model often wrote its full answer as hidden steps and shortened it after the marker, while the user waited.
 
-The frozen rules point to scope. The unapproved candidate is one note that asks for marked, hidden work only when the request limits the form of the answer, and streams everything else as today. The model would still choose, without keyword lists. The known risk is skipped steps: four of the five model-decides failures other than XOR had none. Astra judged Stage 17 valid with corrections. The [Stage 18 draft protocol](docs/research/understanding-vs-execution-v1/stage-18-protocol.md) compares that single note with a separate YES/NO question, on the affected V6 cases and unseen limited, open and mixed requests. It has since been run.
+The frozen rules point to scope. The unapproved candidate is one note that asks for marked, hidden work only when the request limits the form of the answer, and streams everything else as today. The model would still choose, without keyword lists. The known risk is skipped steps: four of the five model-decides failures other than XOR had none. Astra judged Stage 17 valid with corrections. The [Stage 18 draft protocol](stage-18-protocol.md) compares that single note with a separate YES/NO question, on the affected V6 cases and unseen limited, open and mixed requests. It has since been run.
 
 ## Earlier decision after Stage 16
 
 Always reasoning and letting the model decide both met the frozen eligibility rules. The rules choose always reasoning, since the two took about the same time (3.1 and 3.0 s on average). Brief reasoning failed because it described steps without computing them. No policy proved more efficient than always reasoning.
 
-After seeing the results, one observation favours testing both. With the always-reason instruction, three of four questions that quote a command have failed across Stages 15 and 16. The model-decides instruction answered both such questions in Stage 16. Astra judged Stage 16 valid with corrections. The [Stage 17 draft protocol](docs/research/understanding-vs-execution-v1/stage-17-protocol.md) tests both inside Raven through an isolated prototype: the affected V6 cases, open chat, several turns, and time to first visible text. It has since been run.
+After seeing the results, one observation favours testing both. With the always-reason instruction, three of four questions that quote a command have failed across Stages 15 and 16. The model-decides instruction answered both such questions in Stage 16. Astra judged Stage 16 valid with corrections. The [Stage 17 draft protocol](stage-17-protocol.md) tests both inside Raven through an isolated prototype: the affected V6 cases, open chat, several turns, and time to first visible text. It has since been run.
 
 ## Earlier decision after Stage 15
 
 Raven V6.0.1 answers strictly formatted questions in a few tokens, with no room to work them out. Twelve of its 14 panel failures were replies of at most ten tokens. Asking the same model to reason first and mark its final answer fixed eight of ten unseen questions and broke none of them. One control broke, and there the model wrote no steps. Median time rose from 0.5 to 5.2 s.
 
-Under the frozen rules, the next question is when Raven should reason, not whether reasoning helps on these tasks. Avoid keyword lists or per-category rules. The remaining errors were Indonesian schedule words read in the wrong direction and commands inside quoted text. Astra judged the results valid with corrections. The [Stage 16 draft protocol](docs/research/understanding-vs-execution-v1/stage-16-protocol.md) compares always reasoning, brief reasoning and letting the model decide. It has since been run.
+Under the frozen rules, the next question is when Raven should reason, not whether reasoning helps on these tasks. Avoid keyword lists or per-category rules. The remaining errors were Indonesian schedule words read in the wrong direction and commands inside quoted text. Astra judged the results valid with corrections. The [Stage 16 draft protocol](stage-16-protocol.md) compares always reasoning, brief reasoning and letting the model decide. It has since been run.
 
 ## Earlier decision after Stage 13
 
@@ -85,7 +85,7 @@ No arm met the superiority rule frozen before inference, so free reasoning with 
 
 The remaining failures were a misjudged event (returned customer property counted as an ownership loss, a cancelled reservation treated as a lost server) or a response that kept rechecking a value it had already reached. Two programs returned the right answer with event quantities hardcoded and failed every variant. Check any reusable program on changed inputs.
 
-**Unapproved candidate** — The [Stage 14 draft protocol](docs/research/understanding-vs-execution-v1/stage-14-protocol.md) tests whether a vote over five free-reasoning samples beats a single one on eight harder unseen tasks, with at most 48 calls. It has not been run. It adds inference but no prompt structure. The main objection is that errors may be correlated across samples, and sampling above temperature 0 is itself a new factor. Compare the vote with a single sample from the same distribution and with the temperature-0 baseline.
+**Unapproved candidate** — The [Stage 14 draft protocol](stage-14-protocol.md) tests whether a vote over five free-reasoning samples beats a single one on eight harder unseen tasks, with at most 48 calls. It has not been run. It adds inference but no prompt structure. The main objection is that errors may be correlated across samples, and sampling above temperature 0 is itself a new factor. Compare the vote with a single sample from the same distribution and with the temperature-0 baseline.
 
 **Independent review** — Astra judged Stage 13 valid with corrections. The scores and the decision stood, and the corrections are in the report.
 
@@ -95,7 +95,7 @@ Free reasoning with thinking off solved every task that Plan-to-Code solved, plu
 
 The correct value appeared within about 1,200 tokens in all 16 thinking responses, but six never committed to a final answer before the 4,096-token cap. An appearing value is not a final decision. The working hypothesis is difficulty finishing the response. The cause remains open, and these results are not evidence of worse reasoning. The answer-format instruction conflicted with wording inside some questions and may have contributed.
 
-**Direction supported by the independent review** — Added complexity must show a measured capability gain over the simplest competitive baseline. Use free reasoning as the mandatory baseline on unseen, harder tasks. Keep code for reusable procedures and larger exact operations, which Stage 12 did not test. The S and H tasks are close to their ceiling and should not be the main test set again. [Astra's goal-relevance design](docs/research/understanding-vs-execution-v1/candidate-goal-relevance.md) is stored as the candidate confirmation stage. The [Stage 13 protocol](docs/research/understanding-vs-execution-v1/stage-13-protocol.md) built on it, added the free-reasoning baseline, and was approved and run. Astra's original 16-call design was not run separately.
+**Direction supported by the independent review** — Added complexity must show a measured capability gain over the simplest competitive baseline. Use free reasoning as the mandatory baseline on unseen, harder tasks. Keep code for reusable procedures and larger exact operations, which Stage 12 did not test. The S and H tasks are close to their ceiling and should not be the main test set again. [Astra's goal-relevance design](candidate-goal-relevance.md) is stored as the candidate confirmation stage. The [Stage 13 protocol](stage-13-protocol.md) built on it, added the free-reasoning baseline, and was approved and run. Astra's original 16-call design was not run separately.
 
 ## Earlier decision after Stage 11
 

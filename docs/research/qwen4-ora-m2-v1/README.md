@@ -2,7 +2,7 @@
 
 Catatan riset 22–23 Desember 2026 · Qwen4-35B-A3B Ora 2.6 bpw · llama.cpp b13368
 
-**Keputusan saat ini** — pertahankan Ora sebagai model utama. Gunakan 26/14, empat thread, polling 50 dan op offload bawaan sebagai kontrol untuk pengujian bahasa Inggris. Simpan 20/20 sebagai pembanding kecepatan historis. Seluruh optimasi masih berupa eksperimen terpisah dari aplikasi Raven.
+**Keputusan eksperimen** — pertahankan Ora sebagai model utama. Gunakan 26/14, empat thread, polling 50 dan op offload bawaan sebagai kontrol untuk pengujian bahasa Inggris. Simpan 20/20 sebagai pembanding kecepatan historis. Panduan penggunaan [profil opsional 20/20 di Raven](../../USAGE.md#qwen4-ora-on-m2) tersedia terpisah.
 
 **Target 20 tok/s berkelanjutan dengan RAM rendah dan tanpa tambahan swap belum terbukti.** Belum ada bukti kebutuhan RAM total di bawah 4 GB. Prioritas pertama adalah menjaga kondisi termal dan tekanan memori Mac, lalu kualitas jawaban dan kompromi RAM terhadap kecepatan.
 

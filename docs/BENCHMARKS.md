@@ -381,6 +381,9 @@ The [CI workflow](../.github/workflows/regression.yml) specifies the full Ubuntu
 
 ## Research records
 
+- [Understanding vs execution](research/understanding-vs-execution-v1/README.md) covers the 18 stages of the reasoning study, including the unrun Stage 14 protocol.
+- [Qwen4 Ora on M2](research/qwen4-ora-m2-v1/README.md) records the memory and throughput experiments in Indonesian. See the [user guide](USAGE.md#qwen4-ora-on-m2) for the optional 20/20 runtime profile.
+
 - [V6.0.1 cache reuse, deterministic operations and model-mediated controls](research/cache-prefill-v6-0-1/README.md)
 
 - [Adaptive routing V6.0, matched local evaluation](research/adaptive-routing-v6/README.md)
