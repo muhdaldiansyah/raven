@@ -1,7 +1,7 @@
 """The pinned llama.cpp runtimes on disk and which one a model starts with.
 
 Every platform has the base runtime in bin/llama/ (b13041). On darwin-arm64 the optimized runtime
-in bin/llama-b13368/ is used only by the verified Default model. Each directory holds its own
+in bin/llama-b13368/ serves the verified Default and the M2 Ora profile. Each directory holds its own
 libraries (loaded via @loader_path) and its own .installed.json, so the two builds never mix.
 """
 from dataclasses import dataclass
@@ -105,6 +105,14 @@ def optimized_unavailable(weights: Path | None, root: Path | None = None, *, can
         return "The optimized runtime is qualified only on Apple Silicon macOS."
     if not verified_default(weights, cancel_event=cancel_event):
         return "The optimized runtime is qualified only for the verified Default model (Qwen3.5-4B Q4_K_M)."
+    return optimized_install_problem(root, cancel_event=cancel_event)
+
+
+def optimized_install_problem(root: Path | None = None, *, cancel_event=None) -> str | None:
+    """Check the pinned Metal installation independently of model and draft eligibility."""
+    runtime = optimized()
+    if runtime is None:
+        return "The optimized runtime is qualified only on Apple Silicon macOS."
     try:
         directory = local_path(runtime.directory, root)
     except (OSError, RuntimeError):

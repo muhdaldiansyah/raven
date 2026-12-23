@@ -81,7 +81,7 @@ Memory records, web results and peer messages enter the model only as data. They
 
 ## Conversation context
 
-Raven keeps an in-RAM archive of up to 4,096 completed exchanges and 8 MiB of original UTF-8 dialogue. The verified Default has a 32,768-token context; other models use 8,192 tokens. Raven fits each request with the active model's template and tokenizer, budgeting for the reply and a 256-token margin. The request includes recent originals, a summary when available, and the exact current prompt. Each turn can attempt one compaction when needed. Compaction preserves the originals, and lexical recovery can temporarily bring back relevant archived text. When context cannot fit or the archive is full, Raven reports the limit.
+Raven keeps an in-RAM archive of up to 4,096 completed exchanges and 8 MiB of original UTF-8 dialogue. The verified Default has a 32,768-token context. Ora 20/20 uses 4,096 tokens and other models use 8,192. Raven fits each request with the active model's template and tokenizer, budgeting for the reply and a 256-token margin. The request includes recent originals, a summary when available, and the exact current prompt. Each turn can attempt one compaction when needed. Compaction preserves the originals, and lexical recovery can temporarily bring back relevant archived text. When context cannot fit or the archive is full, Raven reports the limit.
 
 During compaction planning, Raven reuses exact counts of identical conversation suffixes within that plan. It verifies the proposed summary and independently fits the complete request before publication. The summarizer receives JSON without extra separator spaces. When older exchanges share a long identical prefix or suffix, the summarizer can receive that text once with each distinct part in order. Raven counts the alternative with the active tokenizer and uses it only if smaller. Generated summaries can omit details or miscount repetitions. Keep important facts in reviewed records.
 
@@ -100,7 +100,8 @@ Completed turns stay in memory across a model switch and are revalidated with th
 | Verified Default on Apple Silicon with macOS 14 or later, reasoning Off or On, runtime Auto or Kapitsa, and Kapitsa with its verified model installed | Kapitsa 0.2.45 with MTP depth 4 by default. Auto can fall back to llama.cpp. | Coding uses DFlash tree with the verified MLX draft. Auto next tries llama.cpp DFlash. |
 | Verified Default on Apple Silicon with the verified optimized runtime | `b13368` (llama.cpp v1.2.0) with Metal Flash Attention | Optional with reasoning Off and a verified draft |
 | Verified Default when the optimized runtime is unavailable or on other hosts | `b13041` | Unavailable |
-| Other models, including `qwen4exp` | `b13041` | Unavailable |
+| Verified Ora 2.6 bpw on Apple M2 16 GB with the local filter installed | `b13368`, 20 CPU / 20 Metal expert layers | Unavailable |
+| Other models, including the standard `qwen4exp` profile | `b13041` | Unavailable |
 
 Every other platform, including Windows, stays on `b13041`: llama.cpp v1.2.0 publishes no macOS x86_64 build, and Ora's replies changed under a newer runtime. Friends messaging between a Mac and a Windows PC does not depend on matching llama.cpp builds. Distributed RPC inference is retired; if it is ever restored from history, both ends must run the same build, which is `b13041` on Windows.
 
@@ -120,9 +121,21 @@ Raven keeps a digest of the warmup request. While the manager still owns the sam
 
 **Kapitsa timing limits.** Per-request decode time and the cumulative draft counters exist only in Kapitsa's authenticated `/engine/events`. Its key is not written when `.raven/kapitsa/run/default.sock` exceeds the 104-byte Unix socket path limit, so Raven does not depend on it. Kapitsa 0.2.45 reports no drafted, accepted or rejected token counts.
 
-Raven manages one loopback server per installation and cleans it up on exit. It stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. The `qwen4exp` profile uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure.
+Raven manages one loopback server per installation and cleans it up on exit. It stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. The standard `qwen4exp` profile uses mmap and CPU decoding. Both Ora profiles refuse startup when macOS reports elevated memory pressure.
 
 **DFlash known limitation.** With `b13368`, llama-server warns at DFlash startup that the draft has no RoPE sections while the target uses M-RoPE, and falls back to `[64, 0, 0, 0]`. A smoke check on the M2 produced byte-identical replies and unchanged decode speed versus `b13171`; broader DFlash output equivalence under `b13368` is not qualified.
+
+### Ora startup filter
+
+On the reference M2, Raven verifies the local filter, b13368 executable, pinned libraries and both GGUF shards before starting the 20/20 server. It uses the same verified private copy of the filter for a version probe and the server. The library path only enters those child environments. Raven removes the temporary copy on shutdown. The filter skips the first 11,868,602,656-byte WILLNEED hint for the named first shard. It forwards small hints, RANDOM advice and subsequent calls. An unexpected first hint of 10 GiB or more aborts loading. Raven verifies one skip and 4,096 context tokens before accepting the server. PLE stays on the CPU with lazy loading. The server skips its built-in load-time warmup. In interactive chat Raven prepares the conversation prefix while the user types and requests reuse of that prefix in the active slot. Ora keeps up to four context checkpoints. Optional tool definitions stay out of the background request, and foreground routing still selects tools for the actual question. Required workspace schemas remain in preparation. The server-wide prompt cache default stays off and Raven keeps `--cache-ram 0`.
+
+The optional library is a local build artifact. From the Raven root on the reference Mac (AppleClang 21.0.0.21000101), build with the command below. Compare the digest to `_FILTER_SHA256` in `raven/engine/ora.py` before starting Raven. A different toolchain can produce a different binary. Raven rejects a mismatched library. Moving the library out of `bin/` while Raven is closed restores the standard CPU profile on the next launch.
+
+```sh
+/usr/bin/clang -O3 -Wall -Wextra -Werror -dynamiclib raven/engine/ora_startup.c \
+  -install_name @rpath/ora-b13368.dylib -o bin/ora-b13368.dylib
+shasum -a 256 bin/ora-b13368.dylib
+```
 
 ## Verification
 

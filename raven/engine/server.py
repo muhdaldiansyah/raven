@@ -18,9 +18,9 @@ from raven.text import _sanitize
 from raven.glyphs import _select_glyphs
 from .control import _HOST, _KAPITSA, _wait_ready, _runtime_capabilities
 from .process import _attach_windows_job, _close_windows_job, _stop
-from .profiles import RuntimeProfile, preflight, resolve, require_default_capacity
+from .profiles import ORA_M2, RuntimeProfile, preflight, resolve, require_default_capacity
 from raven.engine import DEFAULT_CONTEXT_SIZE
-from . import kapitsa, runtime, speculative
+from . import kapitsa, ora, runtime, speculative
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,8 @@ def llama_identity(settings: ModelSettings, profile: RuntimeProfile) -> Identity
     model = "Qwen3.5-4B" if settings.model == MODEL_FILE else split["stem"] if split else settings.model[:-5]
     decoding = (f"DFlash draft (up to {speculative.DRAFT_MAX} tokens)" if settings.speculative == speculative.CHOICE
                 else "conventional")
+    if profile is ORA_M2:
+        decoding = "conventional (20 CPU / 20 Metal, filtered prefetch)"
     return Identity(model, f"llama.cpp {runtime.tag_of(profile.runtime_dir)}", f"GGUF {settings.model}", decoding)
 
 
@@ -99,6 +101,9 @@ def _server_command(port: int, alias: str, *, settings: ModelSettings | None = N
     # DYLD_* could load another build's libraries; each runtime resolves its own via @loader_path.
     env = {key: value for key, value in os.environ.items() if not key.startswith(("LLAMA_", "GGML_", "DYLD_"))}
     env.update(profile.env)
+    if profile is ORA_M2:
+        ora.verify_shards(artifact, cancel_event=cancel_event)
+        preflight(profile)  # Reading two large shards for verification can take several seconds.
     if sys.platform.startswith("linux"):
         lib_dir = str(executable.parent)
         existing = env.get("LD_LIBRARY_PATH", "")
@@ -167,6 +172,10 @@ def _start(stack: ExitStack, lock, port: int, alias: str, command: list[str], en
     )
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
+    if profile is ORA_M2:
+        env = ora.launch_environment(stack, env, command[0], cancel_event=cancel_event)
+        if cancel_event is not None and cancel_event.is_set():
+            raise KeyboardInterrupt
     child = subprocess.Popen(
         command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
         env=env, **popen_kwargs,
@@ -183,6 +192,8 @@ def _start(stack: ExitStack, lock, port: int, alias: str, command: list[str], en
     finally:
         if use_spinner:
             _clear_spinner()
+    if profile is ORA_M2:
+        ora.verify_startup(log, _runtime_capabilities(port).context)
     if profile.context == DEFAULT_CONTEXT_SIZE:
         require_default_capacity(profile, _runtime_capabilities(port).context)
     return child

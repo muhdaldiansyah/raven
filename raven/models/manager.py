@@ -326,17 +326,16 @@ class ModelManager:
         if self._session is not None and self._session is not session:
             raise RavenError("Preparation requires the authoritative manager session")
         self._prepare_max_tokens, self._prepare_tools = max_tokens, tools
-        # The next intent is unknown. Warm the ordinary chat prefix on Kapitsa.
-        # Never prefill a full registry just to answer a tool-free follow-up.
+        # For ordinary chat, optional schemas would invalidate the shared prefix.
+        kapitsa_active = self.identity is not None and self.identity.engine == "kapitsa"
         if tools and (self.capabilities.tools_unsupported or (tools.optional and (
-                not self.capabilities.can_use_tools or self.identity and self.identity.engine == "kapitsa"))):
+                not self.capabilities.can_use_tools or kapitsa_active or self.profile is profiles.ORA_M2))):
             tools = None
         if self.runtime is None or not self.profile.prompt_reuse or (session is not None and not session.can_admit()):
             self._drain_preparation()
             return
         port, alias = self.runtime[:2]
         generation = self._generation
-        kapitsa_active = self.identity is not None and self.identity.engine == "kapitsa"
         if not kapitsa_active or self._preparation_idle_pending:
             self._drain_preparation()
         state = session.state if session is not None else None

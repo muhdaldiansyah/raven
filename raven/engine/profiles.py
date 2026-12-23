@@ -1,8 +1,7 @@
 """Deterministic llama-server settings for a logical model.
 
-A profile is chosen from GGUF metadata alone, never from runtime probing, so the
-same files always start the same way. Only measured, qualified settings belong
-here; they were measured on an Apple M2 with 16 GB RAM.
+Architecture selects the general profile. Verified models may use a more specific
+profile on hosts with a matching pinned runtime.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +14,7 @@ from raven.errors import RavenError
 from raven.models.gguf import architecture
 from raven.models.registry import ModelArtifact, ModelSettings, find_artifact, inspect_models
 from raven.paths import _LLAMA_DIR, _OPTIMIZED_DIR
-from . import runtime
+from . import ora, runtime
 
 
 @dataclass(frozen=True)
@@ -88,6 +87,17 @@ QWEN4_SSD = RuntimeProfile(
 
 )
 
+# Explicitly selected Ora only. No CPU profile polling, priority or offload overrides.
+ORA_M2 = RuntimeProfile(
+    "llama.cpp Ora 20/20", 4096,
+    ("--no-warmup", "--load-mode", "mmap", "--lazy-mode", "on", "--no-repack",
+     "--n-gpu-layers", "999", "--n-cpu-moe", "20", "--override-tensor", "per_layer_token_embd=CPU",
+     "--fit", "off", "--flash-attn", "on", "--threads", "4", "--threads-batch", "4",
+     "--ctx-checkpoints", "4"),
+    startup_seconds=300, needs_normal_pressure=True, turn_seconds=600,
+    prompt_reuse=True, cancel_seconds=60, runtime_dir=_OPTIMIZED_DIR,
+)
+
 _BY_ARCHITECTURE = {"qwen4exp": QWEN4_SSD}
 
 
@@ -96,7 +106,10 @@ def resolve(artifact: ModelArtifact, *, cancel_event=None) -> RuntimeProfile:
         return DEFAULT_METAL
     if runtime.verified_default(artifact.files[0], cancel_event=cancel_event):
         return DEFAULT_BASE
-    return _BY_ARCHITECTURE.get(architecture(artifact.files[0]) or "", GENERIC)
+    arch = architecture(artifact.files[0])
+    if arch == "qwen4exp" and ora.supported(artifact, cancel_event=cancel_event):
+        return ORA_M2
+    return _BY_ARCHITECTURE.get(arch or "", GENERIC)
 
 
 def require_default_capacity(profile: RuntimeProfile, reported: int | None) -> None:
@@ -138,6 +151,8 @@ def _pressure_level() -> int | None:
 def preflight(profile: RuntimeProfile) -> None:
     if profile.needs_normal_pressure and sys.platform == "darwin":
         level = _pressure_level()
+        if profile is ORA_M2 and level not in (1, 2, 4):
+            raise RavenError("Cannot confirm normal macOS memory pressure for Ora 20/20.")
         if level is not None and level > 1:
             raise RavenError("System memory pressure is elevated; this model streams its weights from "
                              "the SSD and would make the Mac unresponsive. Close other apps, or select the Default model.")

@@ -181,7 +181,7 @@ Choose a mode for what you want to do. Each mode is a fixed combination of exist
 
 Press Left/Right to change the mode (the Plain terminal asks). `/model` offers only the modes the selected model and runtime can start: Coding needs the Default on Apple Silicon and the draft for that runtime, Reasoning is hidden when the loaded model reports no thinking support, and Kapitsa does not run Automatic. Raven uses explicit runtime metadata to report thinking support and labels missing capability information as unverified. Raven keeps valid saved selections in `.raven/config.json`; the mode is not stored separately, so earlier selections open as the matching mode. With no valid selection, it prefers the recommended Default and otherwise picks the first complete other model in deterministic order. The large Qwen4-35B-A3B Ora 2.6bpw model (`qwen4exp` profile) requires explicit selection and is never downloaded automatically.
 
-The Default runs with a 32,768-token context; other models run with 8,192 tokens. The `qwen4exp` profile for the Qwen4 Ora model uses mmap and CPU decoding and refuses startup when macOS reports elevated memory pressure. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
+The Default uses 32,768 context tokens. Most custom models use 8,192. The optional M2 Ora profile uses 4,096. Which llama.cpp build each model uses is described in [Architecture](ARCHITECTURE.md#inference-runtime).
 
 Raven stops the old server before a model switch and saves the choice after readiness and identity checks. A failed or cancelled switch tries to restore the prior model. If a selected model fails to load, use `/model` to choose an alternative. Full setup can offer Default for that session.
 
@@ -190,6 +190,12 @@ Raven stops the old server before a model switch and saves the choice after read
 On Apple Silicon (M1 or later) with macOS 14 or later, the Default runs on [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 once setup has installed it. It uses Qwen3.5-4B in MLX 4-bit with multi-token prediction (MTP) for General and Reasoning. Automatic, other models and other hosts use llama.cpp. Kapitsa's files are in `bin/kapitsa-0.2.45/`, `models/kapitsa/` and `.raven/kapitsa/`. See [Benchmarks](BENCHMARKS.md#kapitsa) for measurements and limits.
 
 Where Kapitsa is installed, `/model` shows a runtime for the Default; press Tab to change it (the Plain terminal asks):
+### Qwen4 Ora on M2
+
+Place both Qwen4-35B-A3B Ora 2.6 bpw shards in `models/`. In `python3 run.py`, open `/model`, choose **Installed**, select the first Ora shard, then choose **General** and **Auto** or **llama.cpp**. Use `/status` to check for `llama.cpp b13368`, `20 CPU / 20 Metal, filtered prefetch` and context `4096`. Selecting the recommended model again returns to its usual settings.
+
+This optional profile targets the 16 GB Apple M2 with the [local startup filter](ARCHITECTURE.md#ora-startup-filter) installed. Raven checks normal memory pressure, verifies both shards and runs one local server. Initial verification reads about 23 GB and can take several seconds. The filter skips one large startup read hint. Metal still uses substantial wired memory. While you type, Raven prepares the shared chat history in RAM. The first reply can take longer if you send a message as soon as the model loads. Later turns can reuse matching prefixes. Other hosts and installations without the filter keep the 8,192-token CPU profile.
+
 
 - **Auto** (default) prefers Kapitsa MTP for General and Reasoning and Kapitsa DFlash tree for Coding. It uses llama.cpp when Kapitsa is unavailable or fails to start. Automatic follows the model's reasoning default and always uses llama.cpp.
 - **Kapitsa** never falls back: if it cannot start, Raven says why and keeps the previous model. Selecting it switches Automatic to General.
