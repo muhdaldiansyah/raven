@@ -16,6 +16,8 @@ import time
 
 from raven.engine.process import _attach_windows_job, _close_windows_job
 from raven import observations as obs
+from raven.errors import RavenError
+from raven.paths import local_path
 from .registry import ActionClass, ToolResult
 from .workspace import Workspace, WorkspaceError, _is_secret_path
 
@@ -35,11 +37,36 @@ _DESTRUCTIVE_BINARIES = frozenset({
     "pkill", "curl", "wget", "nc", "ncat", "ssh", "scp", "sftp", "rsync",
 })
 _DESTRUCTIVE_GIT = frozenset({"push", "reset", "clean", "rebase", "force-with-lease"})
-_SEATBELT_PROFILE = "(version 1)(allow default)(deny network*)"
+_SANDBOX_EXEC = "/usr/bin/sandbox-exec"
+_DARWIN_TEMP, _DARWIN_CACHE = 65537, 65538  # confstr names for this user's system temporary and cache folders
+# The last matching rule wins. Opened apps, Apple events and preferences act through services outside this sandbox.
+_SEATBELT_PROFILE = """(version 1)
+(allow default)
+(deny network*)
+(deny lsopen)
+(deny appleevent-send)
+(deny user-preference-write)
+(deny file-write*)
+(allow file-write* (subpath (param "WORKSPACE")) (subpath "/dev")
+  (subpath (param "TEMP")) (subpath (param "CACHE")) (subpath "/private/tmp"))
+(deny file-read-data file-write* (subpath (param "SSH")) (subpath (param "AWS")) (subpath (param "OWNER")))"""
+_SANDBOX_NOTE = ("sandbox blocks network access, opening apps, private folders and changes outside the workspace, "
+                 "temporary and cache folders")
 
 
 def _has_macos_sandbox() -> bool:
-    return sys.platform == "darwin" and shutil.which("sandbox-exec") is not None
+    return sys.platform == "darwin"
+
+
+def _sandbox_argv(root: Path) -> list[str]:
+    # Ask macOS for the folders, because TMPDIR can name any folder, even the home folder.
+    home = Path.home()
+    folders = {"WORKSPACE": root, "TEMP": os.confstr(_DARWIN_TEMP), "CACHE": os.confstr(_DARWIN_CACHE),
+               "SSH": home / ".ssh", "AWS": home / ".aws", "OWNER": local_path(Path(".raven/.raven-owner"))}
+    argv = [_SANDBOX_EXEC, "-p", _SEATBELT_PROFILE]
+    for name, folder in folders.items():
+        argv += ["-D", f"{name}={os.path.realpath(folder)}"]
+    return argv
 
 
 def sanitized_env() -> dict[str, str]:
@@ -64,9 +91,7 @@ def command_identity(command: str) -> str | None:
         executable = shutil.which(argv[0], path=env["PATH"])
         if executable is None or not Path(executable).is_absolute():
             return None
-        sandbox = shutil.which("sandbox-exec", path=env["PATH"]) if _has_macos_sandbox() else None
-        if _has_macos_sandbox() and sandbox is None:
-            return None
+        sandbox = _SANDBOX_EXEC if _has_macos_sandbox() else None
         files = [executable, "/bin/sh", *(arg for arg in argv[1:] if Path(arg).is_absolute())]
         if sandbox:
             files.append(sandbox)
@@ -276,9 +301,7 @@ def run_shell_command(
     timeout = min(max(0.01, timeout_seconds), MAX_SHELL_TIMEOUT)
     use_sandbox = _has_macos_sandbox()
 
-    if use_sandbox:
-        argv = ["sandbox-exec", "-p", _SEATBELT_PROFILE, "/bin/sh", "-c", command]
-    elif os.name == "posix":
+    if os.name == "posix":
         argv = ["/bin/sh", "-c", command]
     else:
         # cmd /s strips the outer quotes. Passing a list would backslash-escape
@@ -301,8 +324,11 @@ def run_shell_command(
     limit = min(output_bytes, MAX_SHELL_OUTPUT_BYTES) // 2
     out, err = _Output(limit), _Output(limit, tail=diagnostic_tail)
     try:
+        if use_sandbox:
+            argv = [*_sandbox_argv(workspace.root), *argv]
+            popen_kwargs["env"]["TMPDIR"] = os.confstr(_DARWIN_TEMP)
         proc = subprocess.Popen(argv, **popen_kwargs)
-    except OSError as exc:
+    except (OSError, RavenError) as exc:
         return ToolResult(ok=False, output="", error=f"Failed to start command: {exc}",
                           action_class=action_class, effect_status="error", summary=f"run {command}",
                           code="START_FAILED")
@@ -323,6 +349,8 @@ def run_shell_command(
         parts.append(f"stdout:\n{stdout}")
     if stderr:
         parts.append(f"stderr:\n{stderr}")
+    if use_sandbox and exit_code and "not permitted" in stderr.casefold():
+        parts.append(_SANDBOX_NOTE)
     if truncated:
         parts.append("[output truncated]")
 

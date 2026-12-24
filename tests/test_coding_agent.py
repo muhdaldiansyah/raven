@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -346,6 +348,90 @@ class ShellToolsTests(unittest.TestCase):
         res = run_shell_command(self.ws, cmd, timeout_seconds=5)
         self.assertFalse(res.ok)
         self.assertIn("network_sandbox: macos_seatbelt", res.output)
+
+    @unittest.skipUnless(_has_macos_sandbox(), "Requires macOS sandbox-exec")
+    def test_macos_sandbox_confines_changes(self) -> None:
+        # The system temporary folder is writable, so narrow it to make a sibling stand in for the rest of the disk.
+        inside, outside = self.ws.root / "inside", self.ws.root / "outside"
+        inside.mkdir()
+        outside.mkdir()
+        (outside / "notes.txt").write_text("original")
+        workspace = Workspace(inside)
+        with patch("raven.agent.shell.os.confstr", return_value=str(inside)), \
+                patch.dict(os.environ, {"TMPDIR": str(outside), "PATH": "/bin"}):
+            for cmd in ("echo x > ../outside/new.txt", "echo x >> ../outside/notes.txt", "rm ../outside/notes.txt",
+                        "mv ../outside/notes.txt .", "ln ../outside/notes.txt link && echo x >> link",
+                        "ln -s ../outside/notes.txt soft && echo x >> soft"):
+                with self.subTest(command=cmd):
+                    res = run_shell_command(workspace, cmd, timeout_seconds=5)
+                    self.assertFalse(res.ok, res.output)
+                    self.assertIn("sandbox blocks", res.output)
+            self.assertEqual([p.name for p in outside.iterdir()], ["notes.txt"])
+            self.assertEqual((outside / "notes.txt").read_text(), "original")
+            for cmd in ("cat ../outside/notes.txt", "echo x > new.txt && mv new.txt kept.txt", "echo x > /dev/null"):
+                with self.subTest(command=cmd):
+                    self.assertTrue(run_shell_command(workspace, cmd, timeout_seconds=5).ok)
+            self.assertEqual((inside / "kept.txt").read_text(), "x\n")
+        self.assertTrue(run_shell_command(workspace, "rm $(mktemp)", timeout_seconds=5).ok)
+
+    @unittest.skipUnless(_has_macos_sandbox(), "Requires macOS sandbox-exec")
+    def test_macos_sandbox_protects_private_folders_inside_the_workspace(self) -> None:
+        with patch("raven.agent.shell.Path.home", return_value=self.ws.root), \
+                patch("raven.agent.shell.local_path", return_value=self.ws.root / ".raven-owner"):
+            for folder in (".ssh", ".aws", ".raven-owner"):
+                key = self.ws.root / folder / "key"
+                key.parent.mkdir()
+                key.write_text("key material")
+                for cmd in (f"cat {folder}/key", f"echo x >> {folder}/key", f"ls {folder}"):
+                    with self.subTest(command=cmd):
+                        res = run_shell_command(self.ws, cmd, timeout_seconds=5)
+                        self.assertFalse(res.ok, res.output)
+                        self.assertNotIn("key material", res.output)
+                self.assertEqual(key.read_text(), "key material")
+            self.assertTrue(run_shell_command(self.ws, "ls -la", timeout_seconds=5).ok)
+
+    @unittest.skipUnless(_has_macos_sandbox(), "Requires macOS sandbox-exec")
+    def test_macos_sandbox_cannot_change_preferences(self) -> None:
+        domain = f"local.raven.sandbox-probe.{os.getpid()}"
+        self.addCleanup(subprocess.run, ["defaults", "delete", domain], capture_output=True)
+        res = run_shell_command(self.ws, f"defaults write {domain} key value", timeout_seconds=5)
+        self.assertEqual((res.code, res.ok), ("EXITED", False), res.output)
+        self.assertNotEqual(subprocess.run(["defaults", "read", domain], capture_output=True).returncode, 0)
+
+    @unittest.skipUnless(_has_macos_sandbox(), "Requires macOS sandbox-exec")
+    def test_sandbox_setup_failure_does_not_run_the_command(self) -> None:
+        for name, error in (("os.confstr", OSError("unavailable")), ("local_path", RavenError("outside"))):
+            with self.subTest(name), patch(f"raven.agent.shell.{name}", side_effect=error):
+                res = run_shell_command(self.ws, "touch ran", timeout_seconds=5)
+                self.assertEqual(res.code, "START_FAILED")
+        self.assertFalse((self.ws.root / "ran").exists())
+
+    @unittest.skipUnless(_has_macos_sandbox(), "Requires macOS sandbox-exec")
+    def test_macos_sandbox_cannot_launch_an_app_outside_itself(self) -> None:
+        # Apps start through LaunchServices, outside the caller's sandbox and its network rule.
+        contents = self.ws.root / "Probe.app" / "Contents"
+        (contents / "MacOS").mkdir(parents=True)
+        marker = self.ws.root / "escaped"
+        (contents / "Info.plist").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
+            "<key>CFBundleIdentifier</key><string>local.raven.sandbox-probe</string>"
+            "<key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string>"
+            "<key>LSUIElement</key><true/></dict></plist>")
+        probe = contents / "MacOS" / "probe"
+        probe.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(marker))}\n")
+        probe.chmod(0o755)
+        def launched() -> bool:
+            deadline = time.monotonic() + 3
+            while not marker.exists() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            return marker.exists()
+
+        subprocess.run(["open", "-g", "-j", "-n", contents.parent], capture_output=True)
+        if not launched():
+            self.skipTest("This session cannot open apps")
+        marker.unlink()
+        self.assertFalse(run_shell_command(self.ws, "open -g -j -n Probe.app", timeout_seconds=10).ok)
+        self.assertFalse(launched())
 
 
 class AgentLoopAndContextV2Tests(unittest.TestCase):

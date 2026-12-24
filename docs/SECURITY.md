@@ -29,7 +29,11 @@ To report a vulnerability privately, follow [SECURITY.md](../SECURITY.md).
 
 By default, each native file operation requires approval. Relative paths start in the launch directory. `/workspace DIR` or `--workspace DIR` sets the working directory and grants standing reads inside it. Use `/workspace off` to revoke that grant. An outside operation requires a separate approval for the named path. Listings and searches can recurse. Approving an outside file grants no access to its siblings or project settings. Writes and shell commands always require approval. Deletion requires destructive approval for one regular file.
 
-Even inspection commands can run code from project configuration or the environment. Only approve commands from trusted projects. Shell commands can access other files as your user.
+Even inspection commands can run code from project configuration or the environment. Only approve commands from trusted projects. Shell commands can read other files as your user.
+
+On macOS, approved commands and project checks run under `sandbox-exec`. They have no network access, cannot open apps, send Apple events or change app preferences, and can change files only in the workspace and the system's temporary and cache folders. They cannot read or change `~/.ssh`, `~/.aws` or Raven's private owner data. Other files stay readable. A command can still change anything inside the workspace, including Git hooks and scripts that you may run later outside Raven. If the workspace is your home folder, most of that folder is writable, so start from a project folder. Linux and Windows have no such limits.
+
+Tools that keep a cache in your home folder can fail under these limits. For `uv`, add `--no-cache`. To let a command change files elsewhere, use `/workspace DIR` for that folder or run it yourself.
 
 Before a read, Raven checks the target against the request and rejects reads that contradict an explicit prohibition, clearly mismatch a direct request, or originate in quoted or untrusted data. These checks cover simple English and Indonesian requests and are a safeguard, not a guarantee; review every proposal. Details are in [Usage: Action validation](USAGE.md#action-validation-and-self-correction).
 
@@ -41,7 +45,7 @@ Standing workspace grants and private memory recall are mutually exclusive.
 
 ## Project verification commands
 
-A project verification command requires separate authorization for each baseline and candidate pair. Commands run with your filesystem permissions, including in a temporary verification directory. macOS can restrict command network access where the sandbox is available. Linux and Windows use the host's network policy. Authorize only commands and project code you trust. The declaration format is in [Architecture: Verification](ARCHITECTURE.md#project-checks-raven-verifyjson).
+A project verification command requires separate authorization for each baseline and candidate pair. Commands run with your filesystem permissions, including in a temporary verification directory. On macOS the [command limits](#workspace-authorization) also apply. Linux and Windows use the host's network policy. Authorize only commands and project code you trust. The declaration format is in [Architecture: Verification](ARCHITECTURE.md#project-checks-raven-verifyjson).
 
 ## Local data
 

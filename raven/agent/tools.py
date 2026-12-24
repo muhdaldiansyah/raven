@@ -5,7 +5,7 @@ from raven.chat.context_projection import ToolPrompt
 from .calculations import calculate, query_csv
 from raven import observations
 from .registry import ActionClass, EffectLedger, Evidence, ToolRegistry, ToolSpec, object_schema
-from .shell import MAX_SHELL_TIMEOUT, classify_command, run_shell_command, sanitized_env
+from .shell import MAX_SHELL_TIMEOUT, _has_macos_sandbox, classify_command, run_shell_command, sanitized_env
 from .execution import observe
 from .workspace import MAX_LIST_ENTRIES, Workspace
 
@@ -251,7 +251,9 @@ def register_shell_tools(registry: ToolRegistry, workspace: Workspace) -> None:
         # configuration and shell expansion may affect even inspection commands.
         if cls == ActionClass.READ_ONLY:
             cls = ActionClass.PROCESS_EXEC
-        preview = f"{reason}\nRuns with your permissions in {str(workspace.root)!r}. May access other files."
+        scope = ("Can change files only there and in temporary and cache folders. May read other files."
+                 if _has_macos_sandbox() else "May access other files.")
+        preview = f"{reason}\nRuns with your permissions in {str(workspace.root)!r}. {scope}"
         return f"Run {cmd!r} once?", cls, preview
 
     registry.register(ToolSpec(
