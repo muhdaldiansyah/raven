@@ -792,8 +792,6 @@ class Terminal:
             self.peer_notice(f"{error or 'Cancelled.'} Use /model for setup or another model.")
             return
         self.label = _label(self.runtime[3])
-        if self.chat.manager.notice:
-            self.peer_notice(self.chat.manager.notice)
         self.start_turn(prompt, submitted=self.submitted)
 
     def start_turn(self, prompt, *, submitted):
@@ -811,6 +809,8 @@ class Terminal:
                 return
             self.runtime = manager.runtime
             self.label = _label(self.runtime[3])
+            if notice := manager.take_notice():
+                self.peer_notice(notice)
         self.notice_text = ""
         self.stream.reset(sender="Raven" if self.online else None)
         self.first_visible = None

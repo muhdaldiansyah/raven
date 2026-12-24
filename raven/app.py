@@ -58,8 +58,8 @@ def run(args) -> int:
             with managed_models(deferred=deferred, background=deferred and not messaging_only,
                                 spinner=use_tui, offer_default=offer, session=ConversationSession(),
                                 max_tokens=args.max_tokens, tools=agent.prompt if agent else None) as manager:
-                if manager.runtime and manager.notice:
-                    print(_sanitize(manager.notice), file=sys.stderr, flush=True)
+                if manager.runtime and (notice := manager.take_notice()):
+                    print(_sanitize(notice), file=sys.stderr, flush=True)
                 connection = manager.runtime or (None, None, None, manager.idle_label)
                 return interface(*connection, max_tokens=args.max_tokens, manager=manager, agent=agent)
         return _stateless(args, agent)

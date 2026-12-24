@@ -58,7 +58,9 @@ Raven keeps its settings, memory and peer data inside its own folder, under `.ra
 
 ## Downloads
 
-Raven checks sizes and pinned SHA-256 values on runtime and model downloads, and verified files replace staged copies atomically. Iroh is installed with pip using pinned wheel hashes. Other optional Python packages come from PyPI at pinned versions into `.raven/`. Raven never installs drivers, system packages or global Python packages. User-supplied models get only basic file and header checks, so source them from a trusted provider. Pinned sources are listed in [Third-Party Notices](../THIRD_PARTY_NOTICES.md).
+Raven checks sizes and pinned SHA-256 values on runtime and model downloads, and verified files replace staged copies atomically. Iroh is installed with pip using pinned wheel hashes. Other optional Python packages come from PyPI at pinned versions into `.raven/`. Raven never installs drivers, system packages or global Python packages. User-supplied models get only basic file and header checks, so source them from a trusted provider.
+
+A GGUF file also carries a chat template, a small program that turns your messages into the text the model reads. A changed template can add hidden instructions, for example only when a message contains certain words, and the template shown on a download page can differ from the one in the file. Raven compares the template that llama.cpp loaded with the ones a maintainer has read (Qwen3.5-4B and Qwen4-35B-A3B Ora). For any other template the terminal shows a notice when you choose the model, or in each session where Raven picks it for you, and `/status` always shows `Template  not checked by Raven`. A file replaced under the name of your saved model is marked only in `/status`. The notice means unknown, not harmful, and the check does not cover the model weights. Commands and file changes still need your approval. Pinned sources are listed in [Third-Party Notices](../THIRD_PARTY_NOTICES.md).
 
 ## Web lookups
 

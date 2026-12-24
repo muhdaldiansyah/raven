@@ -1,5 +1,6 @@
 """Model-management regressions; no GGUF download or GPU required."""
 from contextlib import contextmanager
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import Mock, patch
 
 import run
 from raven import errors
-from raven.engine.server import RunningServer
+from raven.engine.server import Identity, RunningServer
 from raven.engine import stream as engine_stream
 from raven.chat import turn
 from raven.tui import dependencies
@@ -85,7 +86,60 @@ class ModelManagementTests(unittest.TestCase):
         with patch("raven.engine.control._http_get_json", side_effect=OSError("unavailable")):
             self.assertEqual(control._runtime_capabilities(1), control.ModelCapabilities())
 
-    def fake_servers(self, *, failing_model=None, fail_once=False):
+    def test_every_reported_template_is_identified(self):
+        checked = hashlib.sha256(b"plain").hexdigest()
+        for doc, same in (({"chat_template": "plain", "chat_template_caps": {}}, True),
+                          ({"chat_template": "plain", "chat_template_tool_use": "extra"}, False),
+                          ({"chat_template": "plain", "chat_template_tool_use": None}, False),
+                          ({"chat_template_tool_use": "plain"}, False), ({"chat_template": ["plain"]}, False),
+                          ({"chat_template": "plain\n"}, True), ({"chat_template": "plain "}, False),
+                          ({"chat_template": "plain\ud800"}, False), ({}, False)):
+            doc["default_generation_settings"] = {"n_ctx": 4096}
+            with self.subTest(doc), patch("raven.engine.control._http_get_json", return_value=(200, doc)):
+                caps = control._runtime_capabilities(1)
+                self.assertEqual((caps.template == checked, caps.context), (same, 4096))
+
+    def test_unchecked_template_is_announced_when_chosen_and_stays_in_status(self):
+        checked = next(iter(model_manager.CHECKED_TEMPLATES))
+        new = registry.ModelSettings(self.other.name)
+        identity = Identity("other", "llama.cpp b1", self.other.name, "conventional")
+        for template, announced in ((checked, False), ("f" * 64, True), (None, True)):
+            _, _, launch = self.fake_servers(identity=identity)
+            with self.subTest(template=template), \
+                    patch.object(model_manager, "_managed_server_locked", side_effect=launch), \
+                    patch.object(model_manager, "_runtime_capabilities",
+                                 return_value=control.ModelCapabilities(template=template)):
+                registry._save_model_settings(registry.ModelSettings(self.qwen.name))
+                manager = model_manager.ModelManager(Mock())
+                try:
+                    ok, message = manager.switch(new)
+                    self.assertTrue(ok)
+                    self.assertEqual(model_manager.TEMPLATE_NOTICE in message, announced)
+                    self.assertEqual("Template" in dict(manager.status_lines()), announced)
+                    self.assertIsNone(manager.speculative_status())
+                    manager.close()
+                    # The saved choice opens without repeating the notice.
+                    manager.start(new)
+                    self.assertIsNone(manager.notice)
+                    self.assertEqual("Template" in dict(manager.status_lines()), announced)
+                finally:
+                    manager.close()
+
+    def test_unchecked_template_is_announced_for_an_automatic_choice(self):
+        # A GGUF dropped into models/ starts without a visit to /model.
+        identity = Identity("other", "llama.cpp b1", self.other.name, "conventional")
+        _, _, launch = self.fake_servers(identity=identity)
+        manager = model_manager.ModelManager(Mock())
+        with patch.object(model_manager, "_managed_server_locked", side_effect=launch), \
+                patch.object(model_manager, "_runtime_capabilities", return_value=control.ModelCapabilities()):
+            try:
+                manager.start(registry.ModelSettings(self.other.name))
+                self.assertEqual(manager.take_notice(), model_manager.TEMPLATE_NOTICE)
+                self.assertEqual(manager.take_notice(), "")
+            finally:
+                manager.close()
+
+    def fake_servers(self, *, failing_model=None, fail_once=False, identity=None):
         failed = False
         events = []
         live = []
@@ -102,7 +156,8 @@ class ModelManagementTests(unittest.TestCase):
                 raise errors.RavenError("load failed")
             live.append(settings)
             try:
-                yield RunningServer((12345, "alias", child, Path(settings.model).stem), profiles.for_settings(settings))
+                yield RunningServer((12345, "alias", child, Path(settings.model).stem), profiles.for_settings(settings),
+                                    identity=identity)
             finally:
                 events.append(("stop", settings))
                 live.remove(settings)

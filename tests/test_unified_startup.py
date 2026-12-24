@@ -206,6 +206,20 @@ class Startup(unittest.TestCase):
         terminal.emit.assert_not_called()
         terminal.notice.assert_called_once()
 
+    def test_full_terminal_shows_a_launch_notice_after_background_loading(self):
+        from raven.tui.app import Terminal
+        terminal = Terminal.__new__(Terminal)
+        terminal.peers = Mock(talking=None)
+        terminal.peers.inference_problem.return_value = ""
+        terminal.chat = Mock()
+        terminal.chat.manager = Mock(starting=False, runtime=(1, "alias", Mock(), "Mine"))
+        terminal.chat.manager.take_notice.return_value = "Launch notice."
+        terminal.stream, terminal.emit = Mock(), Mock()
+        terminal.peer_notice = Mock()
+        with patch("raven.tui.app.Foreground", side_effect=RavenError("stop here")):
+            terminal.start_turn("Hello", submitted=0.0)
+        terminal.peer_notice.assert_called_once_with("Launch notice.")
+
     def test_slow_processor_probe_is_bounded(self):
         from raven.models import performance
         performance._processor.cache_clear()

@@ -42,7 +42,7 @@ class ConversationTests(unittest.TestCase):
 
     def test_terminal_prepares_the_same_per_operation_tools_it_uses(self):
         for is_tui in (True, False):
-            manager = Mock(runtime=(1, "local", Mock(), "model"), notice="")
+            manager = Mock(runtime=(1, "local", Mock(), "model"), take_notice=Mock(return_value=""))
             with (patch.object(app, "_interactive_terminal", return_value=is_tui),
                   patch.object(app, "_load_tui"), patch("sys.stdin.isatty", return_value=True),
                   patch("sys.stdout.isatty", return_value=True),

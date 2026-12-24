@@ -1,6 +1,7 @@
 """Loopback server control protocol, readiness and capability inspection."""
 from collections.abc import Callable
 from dataclasses import dataclass
+import hashlib
 from http.client import HTTPConnection, HTTPException
 import json
 import subprocess
@@ -36,6 +37,7 @@ class ModelCapabilities:
     # The template shows tools to the model, but the runtime cannot parse its calls.
     # Raven reads them from the reply text instead (raven/engine/stream.py).
     tool_text: bool = False
+    template: str | None = None  # SHA-256 of the only chat template reported, without a final newline
 
     @property
     def can_use_tools(self) -> bool:
@@ -67,11 +69,17 @@ def _runtime_capabilities(port: int) -> ModelCapabilities:
                     return caps[key]
             return None
         tools = flag("supports_tool_calls")
+        # A model can carry a second template that is used only with tools.
+        templates = [key for key in doc if key.startswith("chat_template") and key != "chat_template_caps"]
+        template = doc["chat_template"] if templates == ["chat_template"] else None
         return ModelCapabilities(
             reasoning=flag("supports_enable_thinking", "supports_thinking", "supports_reasoning"),
             tools=tools,
             context=context,
             tool_text=tools is False and flag("supports_tools") is True,
+            # llama.cpp drops a final newline, which Jinja ignores.
+            template=(hashlib.sha256(template.removesuffix("\n").encode("utf-8", "surrogatepass")).hexdigest()
+                      if isinstance(template, str) else None),
         )
     except (OSError, HTTPException, ValueError, RavenError):
         return ModelCapabilities()

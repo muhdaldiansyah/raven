@@ -20,8 +20,12 @@ from raven.chat.session import ConversationSession
 from raven.chat.context_projection import ToolPrompt
 from raven.chat import DEFAULT_MAX_TOKENS, output_limit
 from raven.chat.turn import next_prefix_payload, warmup_payload
-from .registry import (DEFAULT_MODEL, ModelSettings, list_models, validate_artifact,
+from .registry import (CHECKED_TEMPLATES, DEFAULT_MODEL, ModelSettings, list_models, validate_artifact,
                        find_artifact, _load_model_settings, _save_model_settings, _saved_settings)
+
+
+TEMPLATE_NOTICE = ("Raven has not checked the chat template inside this model file. A template can add hidden "
+                   "instructions to your messages, so use models only from a source you trust.")
 
 
 def _serialized(method):
@@ -62,7 +66,8 @@ class ModelManager:
         self.last_warmup: Warmup | None = None  # the most recent background prefill, for measurement
         self._generation = 0  # changes whenever the server stops: preparations for it are void
         self.speculative_active = False  # DFlash flags passed to the running server
-        self.notice: str | None = None   # why a selected DFlash profile fell back, for the user
+        self.notice: str | None = None   # what the user should know about this launch
+        self._fallback: str | None = None  # the part of it that explains why another profile or runtime serves
         self._runtime_notice: str | None = None  # why Kapitsa did not start, when Auto would have used it
         self.identity: Identity | None = None  # what actually serves, for /status
 
@@ -110,16 +115,37 @@ class ModelManager:
         # client worker. Do not start a replacement until that owner is gone.
         if self._warmup is not None:
             self.stop_warmup()
-        self.notice = self._runtime_notice = None
+        self.notice = self._fallback = self._runtime_notice = None
         settings = settings or automatic_settings()
 
         def launch(selected):
             self._launch(selected, spinner=spinner, quiet=quiet, cancel_event=cancel_event, warm=warm)
 
         _, notice = speculative.start_with_fallback(settings, launch, self.close)
-        self.notice = " ".join(filter(None, (notice, self._runtime_notice))) or None
+        self._fallback = " ".join(filter(None, (notice, self._runtime_notice))) or None
+        announce = self.template_unchecked and not self._is_saved(settings.model)
+        self.notice = " ".join(filter(None, (self._fallback, TEMPLATE_NOTICE if announce else None))) or None
         self.speculative_active = self.settings.speculative == speculative.CHOICE
         self.settings = settings
+
+    def take_notice(self) -> str:
+        """The launch notice, once. A background launch can finish before anything could show it."""
+        notice, self.notice = self.notice, None
+        return notice or ""
+
+    @property
+    def template_unchecked(self) -> bool:
+        """The template came from a model file and is not one a maintainer has read. Kapitsa's files are pinned."""
+        return (self.identity is not None and self.identity.engine != "kapitsa"
+                and self.capabilities.template not in CHECKED_TEMPLATES)
+
+    @staticmethod
+    def _is_saved(model: str) -> bool:
+        try:
+            saved = _saved_settings()
+        except (OSError, ValueError, RavenError, TypeError):
+            return False
+        return saved is not None and saved.model == model
 
     @property
     def idle_label(self):
@@ -250,8 +276,8 @@ class ModelManager:
 
     def speculative_status(self) -> str | None:
         """For /status: None when DFlash is neither selected nor reported."""
-        if self.notice:
-            return self.notice
+        if self._fallback:
+            return self._fallback
         if self.speculative_active:
             return "DFlash active"
         return "off" if self.settings is not None and self.settings.speculative != "off" else None
@@ -276,7 +302,8 @@ class ModelManager:
         mode = speculative.MODES[speculative.choice_of(self.running_settings)][0]
         return [("Model", identity.model), ("Runtime", runtime), ("Mode", mode), ("Checkpoint", identity.checkpoint),
                 ("Decoding", identity.decoding), ("Reasoning", settings.reasoning.title()),
-                ("Context", str(self.capabilities.context or self.profile.context))]
+                ("Context", str(self.capabilities.context or self.profile.context)),
+                *([("Template", "not checked by Raven")] if self.template_unchecked else [])]
 
     def _launch(self, settings: ModelSettings, *, spinner: bool, quiet: bool,
                 cancel_event: threading.Event | None, warm: bool) -> None:
@@ -646,7 +673,7 @@ class ModelManager:
         served = f" on {self.identity.runtime}" if self.identity else ""
         mode = speculative.MODES[speculative.choice_of(self.running_settings)][0]
         message = f"Model changed to {self.runtime[3]}{served} ({mode} mode{', DFlash' if self.speculative_active else ''})."
-        return True, f"{message} {self.notice}" if self.notice else message
+        return True, f"{message} {self.take_notice()}".strip()
 
 
 @contextmanager

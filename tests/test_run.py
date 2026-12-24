@@ -1186,6 +1186,7 @@ class TerminalInterfaceTests(unittest.TestCase):
         manager.profile.turn_seconds = 60
         manager.profile.prompt_reuse = True
         manager.speculative_status.return_value = "DFlash active"
+        manager.take_notice.return_value = "Launch notice."  # loading finished before the first message
         manager.status_lines.return_value = [("Runtime", "llama.cpp b13368"), ("Decoding", "conventional")]
         manager.prepare.side_effect = KeyboardInterrupt
         # This mock represents the owner invoking an accepted publication callback.
@@ -1201,6 +1202,8 @@ class TerminalInterfaceTests(unittest.TestCase):
         ):
             self.assertEqual(plain._plain_interactive(12345, "raven-test", child, "Model", manager=manager), 0)
         manager.prepare.assert_called_once()
+        manager.take_notice.assert_called_once()
+        self.assertLess(out.getvalue().index("Launch notice."), out.getvalue().index("Hello."))
         self.assertIn("1 stored turns", out.getvalue())
         self.assertIn("Speculative: DFlash active", out.getvalue())  # plain /status matches the TUI
         self.assertIn("Runtime     llama.cpp b13368", out.getvalue())  # what actually serves

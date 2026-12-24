@@ -260,7 +260,7 @@ class ChatModeTests(unittest.TestCase):
     @patch("sys.stdin.isatty", return_value=False)
     def test_redirected_input_requires_workspace_opt_in_for_both_interfaces(self, _isatty):
         for is_tui in (True, False):
-            manager = Mock(runtime=(1, "local", Mock(), "model"), notice="")
+            manager = Mock(runtime=(1, "local", Mock(), "model"), take_notice=Mock(return_value=""))
             with (patch.object(app, "_interactive_terminal", return_value=is_tui),
                   patch.object(app, "_load_tui"), patch.object(app, "build_agent_session") as build,
                   patch.object(app, "managed_models", side_effect=lambda **kw: nullcontext(manager)),

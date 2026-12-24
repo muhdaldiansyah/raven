@@ -399,11 +399,11 @@ def _plain_loop(chat, peers, port, alias, child, label, *, glyphs=None):
                 try:
                     print(manager.startup_phase or "Loading model…", flush=True)
                     manager.ensure_local()
-                    if manager.notice:
-                        print(_sanitize(manager.notice))
                 except (RuntimeError, OSError, KeyboardInterrupt) as error:
                     print(_sanitize(f"{str(error) or 'Cancelled.'} Use /model for setup or another model."))
                     continue
+            if notice := manager.take_notice():
+                print(_sanitize(notice))
             port, alias, child, label = manager.runtime
         commit_before = session.state.commit_id
         voice = peers.voice

@@ -8,7 +8,7 @@ import sys
 
 from raven.errors import RavenError
 from raven.paths import _MODELS_DIR, local_path, write_local_state
-from raven.setup.assets import MODEL_FILE as DEFAULT_MODEL
+from raven.setup.assets import KAPITSA_FILES, MODEL_FILE as DEFAULT_MODEL
 
 
 def validate_gguf(path: Path) -> None:
@@ -24,6 +24,12 @@ def validate_gguf(path: Path) -> None:
 
 
 ADVANCED_MODEL = "Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf"  # optional, never automatic
+# Chat templates a maintainer has read in full, by SHA-256 without a final newline.
+# They test message roles and types, never message text, except for the </think> tag.
+CHECKED_TEMPLATES = frozenset({
+    KAPITSA_FILES["chat_template.jinja"][0],                             # Qwen3.5-4B, same text in its GGUF
+    "32f281fe8dda4d01939d4e09d77804c507b5217f341525ec1b1e495638e9c64b",  # Qwen4-35B-A3B Ora
+})
 _PREFERENCE = (DEFAULT_MODEL, ADVANCED_MODEL)  # listing order
 _SPLIT = re.compile(r"^(?P<stem>.+)-(?P<index>\d{5})-of-(?P<count>\d{5})\.gguf$", re.IGNORECASE)
 _REASONING_MODES = ("off", "auto", "on")

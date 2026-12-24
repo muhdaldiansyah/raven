@@ -179,7 +179,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 
 ## Models and modes
 
-Use `/model` to choose from **Recommended**, the Qwen3.5-4B Q4_K_M starter verified on the reference Mac, or **Installed**, every complete GGUF in `models/` listed by file name. Earlier versions grouped models as Default, Advanced and Custom; saved selections are stored by file name and keep working. Place compatible GGUF files in `models/`. Keep every shard of a split model together and select it by its first shard. Raven verifies the Default model by size and SHA-256. User-supplied models get basic file and header checks, so source them from a trusted provider.
+Use `/model` to choose from **Recommended**, the Qwen3.5-4B Q4_K_M starter verified on the reference Mac, or **Installed**, every complete GGUF in `models/` listed by file name. Earlier versions grouped models as Default, Advanced and Custom; saved selections are stored by file name and keep working. Place compatible GGUF files in `models/`. Keep every shard of a split model together and select it by its first shard. Raven verifies the Default model by size and SHA-256. User-supplied models get basic file and header checks, so source them from a trusted provider. Raven tells you when it does not know a model's [chat template](SECURITY.md#downloads).
 
 Choose a mode for what you want to do. Each mode is a fixed combination of existing settings; Raven does not classify your requests or run extra inference to pick one.
 

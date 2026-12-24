@@ -143,7 +143,7 @@ class ReadinessTests(unittest.TestCase):
         def models(**_kwargs):
             with paths.workspace_lock():  # setup released the lock before the server lifecycle
                 entered.append(True)
-            return nullcontext(Mock(runtime=(1, "alias", Mock(), "model"), notice=""))
+            return nullcontext(Mock(runtime=(1, "alias", Mock(), "model"), take_notice=Mock(return_value="")))
 
         err = io.StringIO()
         with (redirect_stdout(io.StringIO()), redirect_stderr(err),

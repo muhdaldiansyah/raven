@@ -256,4 +256,4 @@ def model_setup(ui):
         return "Choose an installed model with /model."
     ui.progress("Loading model…")
     manager.ensure_local(ui.cancel, warm=True)
-    return f"{manager.runtime[3]} ready. {manager.notice or ''}".strip()
+    return f"{manager.runtime[3]} ready. {manager.take_notice()}".strip()
