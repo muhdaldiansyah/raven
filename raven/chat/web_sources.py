@@ -2,6 +2,7 @@
 import http.client
 import json
 import re
+import socket
 import sys
 from urllib.parse import quote, urlsplit
 
@@ -32,8 +33,20 @@ def destination(query):
     return _SEARCH, "/mcp", " ".join([w for w in words if w.lower() not in _IGNORE] or words)
 
 
+def valid_terms(text):
+    return bool(re.fullmatch(r"[\w .:+#/-]{1,180}", text) and any(c.isalnum() for c in text)
+                and len(text.split()) <= 24 and "://" not in text)
+
+
 def _get(query):
+    planned = isinstance(query, list)
+    if planned:
+        query, selected = query
     host, path, terms = destination(query)
+    if planned:
+        if not terms or (selected != terms and not valid_terms(selected)):
+            raise ValueError
+        terms = selected
     headers = {"User-Agent": "Raven/1.0 (+https://github.com/muhdaldiansyah/raven)",
                "Accept": "application/json"}
     body = None
@@ -106,7 +119,11 @@ def _excerpts(rows):
             raise ValueError
         text = " ".join(" ".join(parts).split())
         text = re.sub(r"\[([^\]]{0,160})\]\([^) ]{1,500}\)", r"\1", text)
-        text = text[:1400 if sources else 2600]
+        limit = 1400 if sources else 2600
+        if len(text) > limit and not text[limit].isspace() and not text[limit - 1].isspace():
+            # A cut inside a word or decimal must never create a new exact match.
+            limit = text.rfind(" ", 0, limit) + 1
+        text = text[:limit]
         if text and text.isprintable():
             sources.append((url, text))
         if len(sources) == 2:
@@ -117,6 +134,8 @@ def _excerpts(rows):
 if __name__ == "__main__":
     try:
         result = _get(json.loads(sys.stdin.buffer.read(8192)))
+    except socket.gaierror:
+        result = {"error": "Cannot resolve the web service. Check DNS and network access."}
     except (OSError, http.client.HTTPException, ValueError, TypeError, LookupError, AttributeError, RecursionError):
         result = {"error": "Web lookup failed or returned an invalid response."}
     print(json.dumps(result))

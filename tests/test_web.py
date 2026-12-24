@@ -92,6 +92,16 @@ class SourceTests(unittest.TestCase):
         for output in ("2.3", "3.4", "and", "2.3.5", "version Release", "UNKNOWN", "Brand [2]", "a" * 151):
             self.assertIsNone(web._match(output, pages))
 
+    def test_only_the_selected_source_can_supply_evidence(self):
+        pages = [("https://one.org", "Proposal in 2025 was cancelled."),
+                 ("https://two.org", "The final launch took place in 2025.")]
+        text = web._evidence("2|2025", pages)
+        self.assertIn("final launch", text)
+        self.assertTrue(text.endswith("https://two.org"))
+        for answer in ("2025", "1|final launch", "3|2025", "UNKNOWN", "0|2025", "2|"):
+            self.assertIsNone(web._evidence(answer, pages))
+        self.assertIsNone(web._evidence("2|2025", pages[:1]))
+
     def test_never_detach_a_selected_phrase_from_a_qualifying_statement(self):
         url = "https://example.org/events"
         source = "The scheduled host was London, but the games did not take place."
@@ -201,10 +211,21 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotIn("SECRET", reply.text)
         self.assertIn("leads", reply.text)
 
+    def test_lookup_keeps_the_selected_source_when_dates_repeat(self):
+        data = {"sources": [("https://one.org", "Proposal cancelled in 2025."),
+                            ("https://two.org", "Launch completed in 2025.")]}
+        with (patch.object(web, "_retrieve", return_value=data),
+              patch.object(web.TurnBudget, "count", return_value=100),
+              patch.object(web, "_stream_completion", return_value=_StreamOutcome("2|2025", "stop")) as gen):
+            reply = self.turn("When was the launch completed?")
+        self.assertIn("2 | two.org", gen.call_args.args[2]["messages"][1]["content"])
+        self.assertIn("https://two.org", reply.text)
+        self.assertNotIn("one.org", reply.text)
+
     def test_no_evidence_or_truncation_never_produces_an_answer(self):
         with (patch.object(web, "_retrieve", return_value={"sources": []}) as get,
               patch.object(web.TurnBudget, "count", return_value=100),
-              patch.object(web, "_stream_completion", return_value=_StreamOutcome("partial", "length")) as gen):
+              patch.object(web, "_stream_completion", return_value=_StreamOutcome("1|partial", "length")) as gen):
             with self.assertRaises(RavenError):
                 self.turn("query")
             gen.assert_not_called()

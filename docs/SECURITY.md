@@ -58,7 +58,7 @@ Raven checks sizes and pinned SHA-256 values on runtime and model downloads, and
 
 ## Web lookups
 
-Ordinary chat never goes online. `/web` sends a request to an online service only after you approve it. Keep secrets, private URLs and personal data out of lookups. The destination sees your IP address and request. For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms; release lookups go directly to PyPI or GitHub. No files, chat history, cookies or API keys are added. Web results stay out of the model's conversation history and workspace tools. Esc cannot recall a request already sent.
+Ordinary chat never goes online. `/web` sends a request to an online service only after you approve it. For `/web auto`, one approval covers the displayed question and up to three displayed search terms. Retrieved content cannot add outgoing requests beyond that plan. Keep secrets, private URLs and personal data out of lookups. The destination sees your IP address and request. For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms; release lookups go directly to PyPI or GitHub. No files, chat history, cookies or API keys are added. Web results stay out of the model's conversation history and workspace tools. Esc cannot recall a request already sent.
 
 ## Peer networking
 

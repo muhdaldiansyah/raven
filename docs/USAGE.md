@@ -138,6 +138,7 @@ In Plain, Ctrl+C cancels a response or exits at the prompt, and `/online` and `/
 | `/workspace off` | Revoke standing reads and return to the launch directory without clearing history |
 | `/recipe save NAME` | After an answer Raven verified with read-only steps (no failed operation), keep those steps. Saved only if replaying them gives the same results. RAM only |
 | `/recipe NAME VALUES` | Rerun a recipe with the request's numbers and file names replaced, in order. Each step is validated and checked again; no model call. `/recipe` lists recipes |
+| `/web auto QUESTION` | Plan up to three public searches with one approval |
 | `/web QUESTION` | Search for a public excerpt, with approval |
 | `/web pypi:PACKAGE`, `/web github:OWNER/REPO` | Look up the latest release, with approval |
 
@@ -418,16 +419,19 @@ Allow at least five seconds of idle time. Defaults include quiet hours from 22 t
 `/web` is experimental. In the interactive terminal, type a self-contained question after `/web`. Review the destination and the public text or identifier before approving each request. Decline with `n`. Ordinary chat stays offline.
 
 ```text
+/web auto How long did the first Ingenuity flight last according to NASA?
 /web Which version of Python made dictionary insertion order a language guarantee?
 /web pypi:prompt_toolkit
 /web github:ggml-org/llama.cpp
 ```
 
+With `/web auto`, the selected local model proposes two alternative searches. Raven adds the original terms as a fallback. Inspect the public question and terms before pressing y once. The plan cannot change after approval. Raven checks up to two excerpts per search, retains up to four recent excerpts for comparison, and stops on a supported selection. It shows one or two matched passages with their source links. It does not generate a free-form summary. Missing or unmatched evidence advances to the next query. A transport error stops the run. Text matches alone cannot establish that a claim is true. The command works without a workspace, Codex or Claude.
+
 For a release, use the last two forms. Raven reads the [PyPI project version](https://docs.pypi.org/api/json/) or [GitHub's latest full release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) directly and links to the record. GitHub prereleases and nightly tags can differ. These lookups use no model generation.
 
-For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms. The selected local model proposes a short phrase from up to two search results. Raven checks for that phrase and displays the surrounding excerpt and its link. Without a match it can show unverified leads. The time shown is the lookup time. **Check the source before relying on the excerpt.** An index can lag, a passage may contradict a question, and complex questions may need more evidence or calculation. Raven does not open returned links or claim independent verification.
+For questions, [Parallel's anonymous search service](https://parallel.ai/mcp) receives the question and derived search terms. The selected local model proposes a short phrase from up to two search results. Raven checks for that phrase only in the result selected by the model and displays the surrounding excerpt and its link. Without a match it can show unverified leads. The time shown is the lookup time. **Check the source before relying on the excerpt.** An index can lag, a passage may contradict a question, and complex questions may need more evidence or calculation. Raven does not open returned links or claim independent verification.
 
-Web results stay out of the model's conversation history and workspace tools. Use `/copy` in the full UI to keep a result. Esc cancels work in progress but cannot recall a request already sent. Each lookup uses one bounded HTTPS request. No redirects, retries or fallback providers. Rate limits and outages can prevent an answer. What a lookup discloses is described in [Security: Web lookups](SECURITY.md#web-lookups). A small reliability study is summarized in [Benchmarks](BENCHMARKS.md#web-lookups).
+Web results stay out of the model's conversation history and workspace tools. Use `/copy` in the full UI to keep a result. Esc cancels work in progress but cannot recall a request already sent. Each query uses one bounded HTTPS request. The ordinary form makes one query. Auto sends only queries from the approved plan. No redirects or fallback providers. Rate limits and outages can prevent an answer. What a lookup discloses is described in [Security: Web lookups](SECURITY.md#web-lookups). A small reliability study is summarized in [Benchmarks](BENCHMARKS.md#web-lookups).
 
 ## Voice
 

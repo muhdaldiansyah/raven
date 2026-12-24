@@ -135,6 +135,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 | `/reset` | Start a new conversation |
 | `/voice` · `/listen` · `/duplex` | Turn speaking and spoken replies on or off, keep talking back and forth, or talk over the answer (Apple Silicon) |
 | `/memory` | Memory controls; off until `/memory on` or `/memory project` |
+| `/web auto QUESTION` | Plan up to three searches, approve once, and check excerpts locally |
 | `/web QUESTION` | Approved public lookup |
 | `/copy` | Copy the last reply (full UI) |
 | `/exit` | Quit |

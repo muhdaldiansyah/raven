@@ -20,7 +20,7 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/status", "Show active model, limits, and session stats"),
     ("/debug", "Local Tarsier monitor: on, off, status, trace on/off, neural on/off"),
     ("/workspace", "Grant standing reads: /workspace DIR, or revoke: /workspace off"),
-    ("/web", "Check a public question or release with approval"),
+    ("/web", "Public lookup or /web auto for up to three searches"),
     ("/voice", "Speak and hear replies, on or off (Apple Silicon)"),
     ("/listen", "Keep talking: Raven answers aloud, then listens again"),
     ("/duplex", "Talk at any time, also over Raven's answer (barge-in)"),
@@ -29,8 +29,8 @@ _SLASH_COMMANDS: tuple[tuple[str, str], ...] = (
     ("/exit", "Close Raven"),
 )
 
-WEB_USAGE = ("Use /web QUESTION for a public excerpt search, /web pypi:PACKAGE or "
-             "/web github:OWNER/REPO for a release. Approve each lookup. Results stay out of chat history.")
+WEB_USAGE = ("Use /web auto QUESTION for up to three searches with one approval, /web QUESTION for one search, /web pypi:PACKAGE or "
+             "/web github:OWNER/REPO for a release. Results stay out of chat history.")
 
 
 def _matching_slash_commands(text: str) -> list[tuple[str, str]]:
