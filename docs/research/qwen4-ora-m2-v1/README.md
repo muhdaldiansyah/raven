@@ -16,6 +16,10 @@ Catatan riset 22–23 Desember 2026 · Qwen4-35B-A3B Ora 2.6 bpw · llama.cpp b1
 | Apa kontrol dan batas pengujian? | Pertahankan 26/14 dan prototipe terpisah. Utamakan tekanan memori, termal dan swap. | [06 · Model performa dan keputusan](06-keputusan.md) |
 | Di mana data sumbernya? | Laporan, jejak, skrip, dan CSV berada di direktori eksperimen lokal. | [07 · Peta bukti](07-bukti.md) |
 | Apakah 20 tok/s masih mungkin? | Dengan empat pembaca, pekerjaan di luar expert mendapat 22,125 ms pada rata-rata replay atau 14,619 ms dalam skenario giliran pertama. Belum terbukti pada model lengkap. | [08 · Analisis kelayakan](08-kelayakan.md) |
+| Bagaimana waktu tunggu di chat Raven? | Pengujian mencakup verifikasi model, streaming, prefill dan pembagian CPU–Metal. | [09 · Respons chat](09-chat.md) |
+| Apakah checkpoint mempercepat chat produksi? | Pada tiga rotasi, TTFT pertama bertambah rata-rata 1,08 detik. Pertahankan warmup penuh. | [10 · Rotasi berpasangan](10-rotasi.md) |
+| Bagaimana pengaruh enam thread prefill? | Waktu tunggu awal turun pada dua pasangan. Decode tetap sekitar 16,5 tok/s. | [11 · Status dan prefill](11-prefill.md) |
+| Berapa lama CPU menunggu Metal pada 20/20? | Dari 43,30 ms tunggu, 38,12 ms bertepatan dengan aktivitas GPU. | [12 · Profil 20/20](12-profil.md) |
 
 ## Cara membaca hasil
 

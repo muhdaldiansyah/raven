@@ -254,6 +254,7 @@ class ManagerTests(unittest.TestCase):
     def test_ora_short_prefill_yields_to_user_and_confirms_idle(self):
         manager = self._manager(profiles.ORA_M2)
         worker = Mock(token_prefix=True, done=False)
+        worker.join.side_effect = AssertionError("waiting for optional prefix")
         manager._warmup = manager._startup_warmup = worker
         worker.cancel.side_effect = lambda: setattr(worker, "done", True)
         lease = manager.begin_foreground()

@@ -13,9 +13,10 @@ def activity_fragments(cols: int, glyphs: _Glyphs, *, status: str, elapsed: floa
         right_txt = ""
     else:
         phase = ("Loading model..." if switching_model else status
-                 if status.startswith(("Checking model", "Downloading", "Installing", "Verifying",
-                                       "Loading model", "Preparing prompt cache", "Connecting",
-                                       "Sending", "Waiting", "Looking", "Starting", "Running", "Awaiting"))
+                 if status == "Drafting..." or status.startswith((
+                     "Checking model", "Downloading", "Installing", "Verifying",
+                     "Loading model", "Preparing prompt cache", "Connecting",
+                     "Sending", "Waiting", "Looking", "Starting", "Running", "Awaiting"))
                  else ("Generating..." if has_text else "Thinking..."))
         left = [
             ("class:status.spinner", f"{frame} "),

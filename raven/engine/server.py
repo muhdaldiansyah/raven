@@ -41,13 +41,14 @@ KAPITSA_IDENTITY = Identity("Qwen3.5-4B", kapitsa.RUNTIME, kapitsa.CHECKPOINT, k
 KAPITSA_DFLASH = Identity("Qwen3.5-4B", kapitsa.RUNTIME, kapitsa.CHECKPOINT, "DFlash tree")
 
 
-def llama_identity(settings: ModelSettings, profile: RuntimeProfile) -> Identity:
+def llama_identity(settings: ModelSettings, profile: RuntimeProfile, *, prefill: bool = False) -> Identity:
     split = _SPLIT.match(settings.model)
     model = "Qwen3.5-4B" if settings.model == MODEL_FILE else split["stem"] if split else settings.model[:-5]
     decoding = (f"DFlash draft (up to {speculative.DRAFT_MAX} tokens)" if settings.speculative == speculative.CHOICE
                 else "conventional")
     if profile is ORA_M2:
-        decoding = "conventional (20 CPU / 20 Metal, filtered prefetch)"
+        extra = ", direct prefill loaded" if prefill else ""
+        decoding = f"conventional (20 CPU / 20 Metal, filtered prefetch{extra})"
     return Identity(model, f"llama.cpp {runtime.tag_of(profile.runtime_dir)}", f"GGUF {settings.model}", decoding)
 
 
@@ -173,7 +174,8 @@ def _start(stack: ExitStack, lock, port: int, alias: str, command: list[str], en
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
     if profile is ORA_M2:
-        env = ora.launch_environment(stack, env, command[0], cancel_event=cancel_event)
+        # Keep this launch's private environment for the verified identity.
+        env.update(ora.launch_environment(stack, env, command[0], cancel_event=cancel_event))
         if cancel_event is not None and cancel_event.is_set():
             raise KeyboardInterrupt
     child = subprocess.Popen(
@@ -193,7 +195,7 @@ def _start(stack: ExitStack, lock, port: int, alias: str, command: list[str], en
         if use_spinner:
             _clear_spinner()
     if profile is ORA_M2:
-        ora.verify_startup(log, _runtime_capabilities(port).context)
+        ora.verify_startup(log, _runtime_capabilities(port).context, prefill=ora.direct_prefill(env))
     if profile.context == DEFAULT_CONTEXT_SIZE:
         require_default_capacity(profile, _runtime_capabilities(port).context)
     return child
@@ -264,7 +266,7 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
             if on_kapitsa:
                 identity = KAPITSA_DFLASH if profile is kapitsa.DFLASH_PROFILE else KAPITSA_IDENTITY
             else:
-                identity = llama_identity(settings, profile)
+                identity = llama_identity(settings, profile, prefill=profile is ORA_M2 and ora.direct_prefill(env))
             if settings.model == MODEL_FILE and settings.reasoning == "on":
                 reasoning.ACTIVE[port] = alias
                 stack.callback(reasoning.ACTIVE.pop, port, None)

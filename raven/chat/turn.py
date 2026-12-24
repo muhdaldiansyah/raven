@@ -322,6 +322,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                 max_tokens: int = DEFAULT_MAX_TOKENS,
                 on_text: Callable[[str], None] | None = None,
                 on_status: Callable[[str], None] | None = None,
+                report_draft: bool = False,
                 child_poll: Callable[[], int | None] | None = None,
                 timeout_seconds: float = _CHAT_SECONDS,
                 cancel_event: threading.Event | None = None,
@@ -337,6 +338,16 @@ def stream_chat(port: int, alias: str, prompt: str, *,
                           cache_prompt=cache_prompt, recovery_current=recovery_current,
                           on_notice=on_notice, on_status=on_status, compact=compact, evidence=evidence, admit=admit, format_note=format_note)
     stream = SafeStream(on_text) if on_text else None
+    callback = stream
+    if report_draft and on_status and stream is None:
+        # Observe generation only. A final refusal must not start a new activity.
+        def progress(chunk):
+            nonlocal report_draft
+            if report_draft and chunk.strip():
+                report_draft = False
+                on_status("Drafting...")
+
+        callback = progress
 
     def complete(payload, **options):
         check_current(cancel_event, recovery_current)
@@ -344,7 +355,7 @@ def stream_chat(port: int, alias: str, prompt: str, *,
         if left <= 0:
             raise RavenError("The request timed out")
         return _stream_completion(
-            port, alias, payload, allow_tool_calls=False, on_text=stream, child_poll=child_poll,
+            port, alias, payload, allow_tool_calls=False, on_text=callback, child_poll=child_poll,
             timeout_seconds=left, cancel_event=cancel_event, request_bytes=budget.request_bytes, **options,
         )
 

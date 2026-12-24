@@ -137,6 +137,31 @@ The optional library is a local build artifact. From the Raven root on the refer
 shasum -a 256 bin/ora-b13368.dylib
 ```
 
+### Ora direct prefill
+
+On this same verified profile, Raven loads an optional second library from `bin/ora-prefill-b13368.dylib`. It verifies the SHA-256 of the bytes copied to a private directory and requires a load marker from both the version probe and the running server. An absent library keeps the original transfers. A failed check stops startup. Use `RAVEN_ORA_PREFILL=0 python3 run.py` to bypass only this extension. No other profile loads it.
+
+`raven/engine/ora_prefill.cpp` wraps the b13368 expert copy callback for one scheduler copy with the MoE cache disabled. llama.cpp still selects the experts and padding. For a multi-token `MUL_MAT_ID` split from host weights into the shared Metal allocation (`MTL0`), the wrapper collects disjoint uploads on the callback thread. It synchronizes prior GPU readers, then four GCD jobs write the original byte ranges through the synchronous GGML setter. All jobs finish before the callback returns. Unexpected uploads cause an ordered replay through the original API. The first completed direct transfer emits a single `raven-ora: direct prefill active` server log marker. The status label only confirms loading.
+
+For a local build, set `L` to a clean, trusted llama.cpp checkout at the revision below. The reference build uses Apple clang 21.0.0 (clang-2100.4.1.1). From the Raven root, build in a new directory, compare the digest with `_PREFILL_SHA256` in `raven/engine/ora.py`, and run the native test against the verified b13368 installation. This exercises the shared Metal setter, padding, fallback, exceptions and single-token bypass.
+
+```sh
+set -e
+test "$(git -C "$L" rev-parse HEAD)" = 7b923e60af99239b876f33c192b736623ab573cf
+git -C "$L" diff --exit-code HEAD -- ggml/include
+out=$(mktemp -d)
+lib="$PWD/bin/llama-b13368"
+/usr/bin/clang++ -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -O3 -Wall -Wextra -Werror \
+  -fblocks -dynamiclib -undefined dynamic_lookup -I"$L/ggml/include" raven/engine/ora_prefill.cpp \
+  -install_name @rpath/ora-prefill-b13368.dylib -o "$out/ora-prefill-b13368.dylib"
+shasum -a 256 "$out/ora-prefill-b13368.dylib"
+/usr/bin/clang++ -std=c++17 -O2 -Wall -Wextra -Werror -fblocks -I"$L/ggml/include" tests/ora_prefill.cpp \
+  -L"$lib" -Wl,-rpath,"$lib" -lggml-metal -lggml-base -o "$out/test-prefill"
+"$out/test-prefill"
+```
+
+With Raven closed, install a matching build using `cp -n "$out/ora-prefill-b13368.dylib" bin/`. The library stays local to the installation. No llama.cpp binaries need to be replaced.
+
 ## Verification
 
 Raven checks exact matches and file freshness before publishing a change. If a file uses only Windows line endings (CRLF) and neither edit argument contains a carriage return, `edit_file` converts LF to CRLF in both the search text and replacement before matching. Mixed endings and explicit carriage returns keep literal matching. Indentation still has to match exactly. This rule leaves whole-file writes and piped edits unchanged.

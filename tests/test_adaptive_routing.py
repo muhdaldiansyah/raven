@@ -101,7 +101,7 @@ class Routing(unittest.TestCase):
             set(),
         )
 
-    def stream(self, prompt, text, size=3, agent=True, finish="stop", error=None):
+    def stream(self, prompt, text, size=3, agent=True, finish="stop", error=None, statuses=None):
         """Shown text, model output needed before the first piece, the reply and the saved history."""
         shown, sent, session = [], [0], ConversationSession()
 
@@ -114,6 +114,9 @@ class Routing(unittest.TestCase):
                 raise error
             return _StreamOutcome(text, finish)
 
+        def status(value):
+            statuses.append((value, sent[0]))
+
         job = Foreground(None, session, self.agent if agent else None, prompt, 256, True)
         reply = None
         with (
@@ -123,12 +126,37 @@ class Routing(unittest.TestCase):
         ):
             try:
                 reply = job.generate(1, "fixture", Mock(), on_text=lambda s: shown.append((s, sent[0])),
+                                     on_status=status if statuses is not None else None,
                                      on_event=None, on_notice=None, on_authorize=self.auth)
             except (KeyboardInterrupt, RavenError):
                 self.assertIsNotNone(error)
             job.finish(reply)
         saved = [turn.assistant for turn in session.state.turns]
         return "".join(s for s, _ in shown), shown[0][1] if shown else None, reply and reply.text, saved
+
+    def test_buffered_chat_reports_progress_without_releasing_unverified_text(self):
+        prompt = "Create a backup of my photos."
+        for text, first in (("  Backup complete. I ran a command.", 3), ("[Workspace actions: wrote backup]", 1)):
+            statuses = []
+            shown, needed, reply, saved = self.stream(prompt, text, size=1, statuses=statuses)
+            self.assertEqual((shown, needed, reply, saved), (REFUSAL, len(text), REFUSAL, [REFUSAL]))
+            self.assertEqual(statuses, [("Generating...", 0), ("Drafting...", first)])
+
+    def test_cancelled_buffered_chat_does_not_publish_or_save_a_draft(self):
+        for text in ("", "  \n", "Working..."):
+            statuses = []
+            result = self.stream("Create a backup of my photos.", text, error=KeyboardInterrupt(), statuses=statuses)
+            self.assertEqual(result, ("", None, None, []))
+            expected = [("Generating...", 0)]
+            if text.strip():
+                expected.append(("Drafting...", 3))
+            self.assertEqual(statuses, expected)
+
+    def test_streaming_text_keeps_its_normal_status(self):
+        for prompt in ("Hello", "Write a greeting for Ana."):
+            statuses = []
+            self.stream(prompt, "Hi, Ana. How are you?", statuses=statuses)
+            self.assertEqual(statuses, [("Generating...", 0)])
 
     def test_drafted_text_appears_before_the_reply_ends(self):
         text = "Selamat ulang tahun, Ibu. Terima kasih atas kasih sayangmu.\n\nSemoga selalu sehat dan bahagia"

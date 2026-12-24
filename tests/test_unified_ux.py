@@ -27,12 +27,23 @@ from raven.glyphs import _ASCII_GLYPHS, _UNICODE_GLYPHS
 from raven.peers.console import ALIASES, COMMANDS, Peers
 from raven.peers.store import Book
 from raven.tui import app as tui_app
-from raven.tui import layout, render
+from raven.tui import chrome, layout, render
 from raven.tui.composer import Composer
 from raven.tui.dependencies import _load_tui
 
 
 class UnifiedRenderingAndStyleTests(unittest.TestCase):
+    def test_drafting_is_visible_without_treating_status_as_answer_text(self):
+        terminal = Mock(status="Generating...", first_visible=None)
+        tui_app.Terminal.update_status(terminal, "Drafting...")
+        parts = chrome.activity_fragments(80, _ASCII_GLYPHS, status=terminal.status, elapsed=1.5,
+                                          spinner_tick=0, switching_model=False, has_text=False)
+        self.assertIn("Drafting... 1.5s", "".join(text for _, text in parts))
+        self.assertIsNone(terminal.first_visible)
+        terminal.status = "Cancelling..."
+        tui_app.Terminal.update_status(terminal, "Drafting...")
+        self.assertEqual(terminal.status, "Cancelling...")
+
     def test_message_and_history_styling_never_dims_conversation_content(self):
         entries = [
             render.ConversationEntry("event", "Connected to teammate.", level="success"),

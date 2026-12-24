@@ -106,6 +106,62 @@ class OraTests(unittest.TestCase):
             self.assertEqual(copied.read_bytes(), b"filter")
         self.assertFalse(copied.exists())
 
+    def install_prefill(self):
+        path = self.root / ora._PREFILL
+        path.write_bytes(b"prefill")
+        self.enterContext(patch.object(ora, "_PREFILL_SHA256", hashlib.sha256(b"prefill").hexdigest()))
+        return path
+
+    def test_prefill_is_pinned_private_and_optional(self):
+        path = self.install_prefill()
+        with ExitStack() as stack:
+            with self.assertRaisesRegex(RavenError, "prefill"):
+                ora.launch_environment(stack, {}, self.executable)
+            self.probe.return_value += b"\nraven-ora: direct prefill loaded\n"
+            env = ora.launch_environment(stack, {"DYLD_INSERT_LIBRARIES": "/tmp/other"}, self.executable)
+            self.assertEqual(self.probe.call_args.kwargs["env"], env)
+            self.assertTrue(ora.direct_prefill(env))
+            copies = [Path(p) for p in env["DYLD_INSERT_LIBRARIES"].split(os.pathsep)]
+            path.write_bytes(b"wrong")
+            self.assertEqual([p.read_bytes() for p in copies], [b"filter", b"prefill"])
+            self.probe.reset_mock()
+            with self.assertRaisesRegex(RavenError, "verification"):
+                ora.launch_environment(stack, {}, self.executable)
+            self.probe.assert_not_called()
+            rollback = ora.launch_environment(stack, {"RAVEN_ORA_PREFILL": "0"}, self.executable)
+            self.assertFalse(ora.direct_prefill(rollback))
+            self.assertEqual(Path(rollback["DYLD_INSERT_LIBRARIES"]).read_bytes(), b"filter")
+        self.assertFalse(any(p.exists() for p in copies))
+
+    @unittest.skipUnless(hasattr(os, "pread"), "POSIX readiness log")
+    def test_prefill_requires_confirmation_in_the_actual_server(self):
+        self.install_prefill()
+        self.probe.return_value += b"\nraven-ora: direct prefill loaded\n"
+        enabled = server.llama_identity(self.settings, profiles.ORA_M2, prefill=True)
+        self.assertIn("direct prefill", enabled.decoding)
+        self.assertNotIn("direct prefill", server.llama_identity(self.settings, profiles.ORA_M2).decoding)
+        for count in range(3):
+            def launch(*args, **kwargs):
+                log = kwargs["stdout"]
+                log.write(b"raven-ora: skipped shard 1 WILLNEED\n" + ora._PREFILL_MARKER * count)
+                log.flush()
+                return child
+
+            child = Mock()
+            with self.subTest(count=count), patch.object(server.subprocess, "Popen", side_effect=launch), \
+                    patch.object(server, "_attach_windows_job"), patch.object(server, "_wait_ready"), \
+                    patch.object(server, "_runtime_capabilities", return_value=Mock(context=4096)), \
+                    patch.object(server, "_stop") as stop, ExitStack() as stack:
+                args = stack, Mock(), 1234, "test", [self.executable], {}, "test", profiles.ORA_M2, "llama-server"
+                if count == 1:
+                    result = server._start(*args, spinner=False, quiet=True, cancel_event=None)
+                    self.assertIs(result, child)
+                    stop.assert_not_called()
+                else:
+                    with self.assertRaisesRegex(RavenError, "prefill"):
+                        server._start(*args, spinner=False, quiet=True, cancel_event=None)
+            stop.assert_called_once_with(child)
+
     def test_ora_needs_known_normal_pressure(self):
         with patch.object(profiles.sys, "platform", "darwin"):
             for pressure in (None, 2, 4):

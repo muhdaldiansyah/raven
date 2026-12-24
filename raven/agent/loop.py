@@ -166,6 +166,7 @@ def run_agent_turn(
         chat = stream_chat(
             port, alias, prompt,
             max_tokens=max_tokens, on_text=drafting if protected else on_text, on_status=on_status,
+            report_draft=bool(protected and not drafting and on_text and route.reason == "conversation"),
             child_poll=child_poll, timeout_seconds=timeout_seconds,
             cancel_event=cancel_event, context=context, cache_prompt=cache_prompt,
             context_size=context_size, recovery_current=recovery_current, on_notice=on_notice,

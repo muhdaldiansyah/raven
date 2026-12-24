@@ -423,8 +423,9 @@ class ModelManager:
             if (lease.kind == "user" and use_startup_prefix and warmup is not None
                     and warmup is self._startup_warmup
                     and not (self.profile is profiles.ORA_M2 and warmup.token_prefix)):
-                while not warmup.done and not lease.cancel_event.wait(0.05):
-                    pass
+                # Wake when the worker exits. Check cancellation during long prefills.
+                while not warmup.done and not lease.cancel_event.is_set():
+                    warmup.join(0.01)
             elif (lease.kind == "user" and checkpoint is not None and deadline is not None
                   and self.preparing_checkpoint and warmup.matches(checkpoint)):
                 # Cancelling mid-prefill discards whole chunks the user needs.

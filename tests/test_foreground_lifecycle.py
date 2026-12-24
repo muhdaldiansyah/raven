@@ -40,28 +40,33 @@ class ForegroundLifecycleTests(unittest.TestCase):
         self.assertFalse(m.owns_foreground(lease))
 
     def test_admission_reuses_active_startup_prefill_and_cancellation_drains_it(self):
-        for cancelled in (False, True):
-            with self.subTest(cancelled=cancelled):
+        for cancel in (None, "before", "during"):
+            with self.subTest(cancel=cancel):
                 m = self.manager()
-                warmup = Mock()
-                warmup.done = False
+                warmup = Mock(done=False)
                 m._warmup = m._startup_warmup = warmup
                 lease = m.begin_foreground()
+                if cancel == "before":
+                    m.cancel_foreground(lease)
 
-                def wait(_timeout):
-                    warmup.done = True
-                    if cancelled:
+                def join(timeout):
+                    self.assertGreater(timeout, 0)
+                    self.assertLessEqual(timeout, 0.01)
+                    if cancel == "during":
                         m.cancel_foreground(lease)
-                    return cancelled
+                    else:
+                        warmup.done = True
 
-                with (patch.object(lease.cancel_event, "wait", side_effect=wait) as wait_for_prefill,
+                warmup.join.side_effect = join
+                warmup.cancel.side_effect = lambda: setattr(warmup, "done", True)
+                with (patch.object(lease.cancel_event, "wait", side_effect=AssertionError("polling cancellation")),
                       patch("raven.models.manager._confirm_idle") as idle):
-                    if cancelled:
+                    if cancel:
                         with self.assertRaises(KeyboardInterrupt):
                             m.admit_foreground(lease)
                     else:
                         m.admit_foreground(lease)
-                    wait_for_prefill.assert_called_once()
+                    self.assertEqual(warmup.join.call_count, 0 if cancel == "before" else 1)
                     warmup.cancel.assert_called_once()
                     idle.assert_called_once()
                     self.assertIsNone(m._warmup)
