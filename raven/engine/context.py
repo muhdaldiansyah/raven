@@ -4,7 +4,7 @@ import json
 import threading
 import time
 
-from raven.engine import encode_request
+from raven.engine import encode_request, reasoning
 from raven.errors import RavenError
 from .control import _HOST, _KAPITSA
 from .kapitsa import count_request
@@ -56,6 +56,7 @@ def _count_context_tokens(port: int, payload: dict, *, deadline: float,
 def template_tokens(port: int, payload: dict, *, deadline: float, cancel_event: threading.Event | None,
                     tokenizer_response_bytes: int | None = None) -> list[int]:
     """Tokenize the exact prompt rendered by the active llama.cpp template."""
+    payload = {**payload, **reasoning.ora_fields(port, payload)}
     rendered = _context_post(port, "/apply-template",
                              {k: v for k, v in payload.items() if k != "stream"},
                              deadline=deadline, cancel_event=cancel_event)

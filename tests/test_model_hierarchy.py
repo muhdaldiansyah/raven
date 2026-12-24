@@ -10,7 +10,7 @@ from raven.engine.server import RunningServer
 from raven.engine import control, profiles
 from raven.models import manager as model_manager, registry
 from raven.setup import assets
-from raven.tui import catalog
+from raven.tui import catalog, selector
 
 SHARD2 = registry.ADVANCED_MODEL.replace("00001-of", "00002-of")
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,6 +53,17 @@ class HierarchyTests(unittest.TestCase):
         self.assertIsNone(registry.inspect_models())
         # Explicit selection still works.
         self.assertEqual(registry.inspect_models(model_name=registry.ADVANCED_MODEL).name, registry.ADVANCED_MODEL)
+
+    def test_ora_picker_defaults_to_reasoning_but_keeps_active_mode(self):
+        picker = selector.ModelPicker(Mock(settings=registry.ModelSettings(registry.DEFAULT_MODEL)))
+        picker.choices = (Path(registry.ADVANCED_MODEL), Path("Custom.gguf"))
+        picker.move(0)
+        self.assertEqual(picker.mode, "on")
+        picker.move(1)
+        self.assertEqual(picker.mode, "off")
+        picker.manager.settings = registry.ModelSettings(registry.ADVANCED_MODEL, "off")
+        picker.move(-1)
+        self.assertEqual(picker.mode, "off")
 
     def test_saved_selections_and_reasoning_are_preserved(self):
         self.install(registry.DEFAULT_MODEL, "Custom.gguf")

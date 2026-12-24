@@ -11,7 +11,7 @@ import threading
 
 from raven.errors import RavenError
 from raven.paths import _executable_path, _setup_hint, local_path, workspace_lock
-from raven.models.registry import (ModelSettings, find_artifact, inspect_models, validate_artifact,
+from raven.models.registry import (ADVANCED_MODEL, ModelSettings, find_artifact, inspect_models, validate_artifact,
                                    _load_model_settings, _SPLIT)
 from raven.setup.assets import MODEL_FILE
 from raven.text import _sanitize
@@ -267,9 +267,10 @@ def _managed_server_locked(lock, *, spinner: bool = False, settings: ModelSettin
                 identity = KAPITSA_DFLASH if profile is kapitsa.DFLASH_PROFILE else KAPITSA_IDENTITY
             else:
                 identity = llama_identity(settings, profile, prefill=profile is ORA_M2 and ora.direct_prefill(env))
-            if settings.model == MODEL_FILE and settings.reasoning == "on":
-                reasoning.ACTIVE[port] = alias
-                stack.callback(reasoning.ACTIVE.pop, port, None)
+            if settings.reasoning == "on" and settings.model in (MODEL_FILE, ADVANCED_MODEL):
+                active = reasoning.ORA if settings.model == ADVANCED_MODEL else reasoning.ACTIVE
+                active[port] = alias
+                stack.callback(active.pop, port, None)
             yield RunningServer((port, alias, child, label), profile,
                                 f"{cause} Using llama.cpp." if cause else None, identity)
             return

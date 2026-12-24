@@ -33,10 +33,14 @@ RUNTIMES = ("auto", "kapitsa", "llama.cpp")
 _MODEL_CONFIG = Path(".raven/config.json")
 
 
+def default_reasoning(model: str) -> str:
+    return "on" if model == ADVANCED_MODEL else "off"
+
+
 @dataclass(frozen=True)
 class ModelSettings:
     model: str
-    reasoning: str = "off"
+    reasoning: str | None = None
     speculative: str = "off"
     runtime: str = "auto"
 
@@ -46,6 +50,8 @@ class ModelSettings:
                 or "/" in self.model or "\\" in self.model
                 or not self.model.lower().endswith(".gguf")):
             raise RavenError("Invalid GGUF model filename.")
+        if self.reasoning is None:
+            object.__setattr__(self, "reasoning", default_reasoning(self.model))
         if self.reasoning not in _REASONING_MODES:
             raise RavenError("Invalid reasoning mode; use off, auto or on.")
         if self.speculative not in _SPECULATIVE_MODES:
@@ -151,7 +157,10 @@ def _saved_settings(root: Path | None = None) -> ModelSettings | None:
     data = json.loads(raw)
     if not isinstance(data, dict):
         raise ValueError("invalid configuration")
-    return ModelSettings(data.get("model"), data.get("reasoning", "off"), data.get("speculative", "off"),
+    model = data.get("model")
+    if "reasoning" in data and data["reasoning"] is None:
+        raise ValueError("invalid reasoning mode")
+    return ModelSettings(model, data.get("reasoning"), data.get("speculative", "off"),
                          data.get("runtime", "auto"))
 
 

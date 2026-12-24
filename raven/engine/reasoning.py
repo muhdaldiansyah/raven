@@ -1,9 +1,20 @@
-"""Bounds for Qwen3.5-4B Reasoning. Other modes keep the ordinary chat defaults."""
+"""Request settings for managed Qwen3.5-4B and Ora Reasoning sessions."""
 from raven.errors import RavenError
 
 
 # Owned by the managed server's ExitStack, like control._KAPITSA.
-ACTIVE: dict[int, str] = {}
+ACTIVE: dict[int, str] = {}  # Qwen3.5-4B uses a larger default output limit.
+ORA: dict[int, str] = {}
+
+
+def ora_fields(port: int, payload: dict) -> dict:
+    """Keep counting, prefill and generation aligned. Structured replies disable thinking."""
+    if "messages" not in payload or port not in ORA or ORA[port] != payload.get("model"):
+        return {}
+    kwargs = payload.get("chat_template_kwargs", {})
+    if kwargs.get("enable_thinking") is False:
+        return {}
+    return {"chat_template_kwargs": {**kwargs, "enable_thinking": True, "reasoning_effort": "low"}}
 
 
 def reserve(limit):

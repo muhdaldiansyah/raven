@@ -16,7 +16,7 @@ import socket
 import threading
 import time
 
-from raven.engine import encode_request
+from raven.engine import encode_request, reasoning
 from .control import _HOST, _REPLY_BYTES, request_fields
 
 
@@ -45,6 +45,7 @@ class Warmup:
         self._thread = threading.Thread(target=self._run, args=(body,), name="raven-warmup", daemon=True)
 
     def _encode(self, payload):
+        payload = {**payload, **reasoning.ora_fields(self._port, payload)}
         return encode_request({**request_fields(self._port), **payload, "stream": True})
 
     def matches(self, payload: dict) -> bool:

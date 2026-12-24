@@ -8,6 +8,7 @@ import time
 from urllib.parse import urlsplit
 
 from raven.authorization import ActionClass, AuthorizationRequest
+from raven.engine import reasoning
 from raven.engine.stream import _stream_completion
 from raven.errors import RavenError
 from . import web_sources
@@ -85,13 +86,21 @@ def _evidence(answer, sources):
     return _match(span, sources[index:index + 1])
 
 
+def _web_payload(port, alias, system, content, limit):
+    payload = normal_payload(alias, system, content, limit, cache_prompt=False)
+    # Short plans and exact spans need the entire output budget.
+    if reasoning.ORA.get(port) == alias:
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+    return payload
+
+
 def _select(query, sources, alias, budget, child_poll, max_tokens):
     excerpts = "\n".join(f"{i} | {urlsplit(url).hostname} | {neutralize(text)}"
                          for i, (url, text) in enumerate(sources, 1))
     content = excerpts + "\nQuestion: " + query + "\nSource number|exact answer span or UNKNOWN:"
     system = _SELECT + f"Today is {datetime.now().date().isoformat()}."
     limit = min(max_tokens, 52, budget.capacity // 2)
-    payload = normal_payload(alias, system, content, limit, cache_prompt=False)
+    payload = _web_payload(budget.port, alias, system, content, limit)
     fitted = budget.fit(payload, None, limit)
     remaining = budget.deadline - time.monotonic()
     if remaining <= 0:

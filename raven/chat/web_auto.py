@@ -8,7 +8,6 @@ from raven.authorization import ActionClass, AuthorizationRequest
 from raven.engine.stream import _stream_completion
 from raven.errors import RavenError
 from . import web, web_sources
-from .context_projection import normal_payload
 from .history import neutralize
 from .turn import Reply, TurnBudget, _validate_template_control, check_current
 
@@ -77,7 +76,7 @@ def research(question, port, alias, capacity, max_tokens, timeout, cancel, child
     def generate(system, body, limit):
         check_current(cancel, None)
         limit = min(limit, max_tokens, capacity // 2)
-        payload = normal_payload(alias, system, body, limit, cache_prompt=False)
+        payload = web._web_payload(port, alias, system, body, limit)
         fitted = budget.fit(payload, None, limit)
         remaining = budget.deadline - time.monotonic()
         if remaining <= 0:

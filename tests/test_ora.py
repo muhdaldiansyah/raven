@@ -1,6 +1,7 @@
 """Exercise Raven's optional M2 path with tiny, synthetic model files."""
 from contextlib import ExitStack
 import hashlib
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
@@ -9,7 +10,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from raven import paths
-from raven.engine import ora, profiles, runtime, server, speculative
+from raven.chat import output_limit
+from raven.engine import context, ora, profiles, reasoning, runtime, server, speculative, stream, warmup
 from raven.errors import RavenError
 from raven.models import registry
 from test_runtime_profiles import gguf_with_arch
@@ -65,6 +67,35 @@ class OraTests(unittest.TestCase):
         self.assertIn("20 CPU / 20 Metal", server.llama_identity(self.settings, profile).decoding)
         self.assertFalse(speculative.offered(self.settings.model))
         self.assertIsNone(registry.automatic_choice(registry.list_models()))
+
+    def test_ora_reasoning_is_scoped_to_session_and_request(self):
+        self.assertEqual(self.settings.reasoning, "on")
+        for mode in ("on", "off", "auto"):
+            settings = registry.ModelSettings(self.settings.model, mode)
+            with self.subTest(mode=mode), patch.object(server, "_start") as start, \
+                    server._managed_server_locked(Mock(), settings=settings) as running:
+                port, alias, *_ = running.connection
+                self.assertNotIn("--reasoning-effort", start.call_args.args[4])
+                self.assertEqual(output_limit(port, None), 2048)
+                payload = dict(model=alias, messages=[], max_tokens=2048, tool_choice="none")
+                for disabled in (False, True):
+                    if disabled:
+                        payload["chat_template_kwargs"] = {"enable_thinking": False}
+                    enabled = mode == "on" and not disabled
+                    expected = ({"enable_thinking": True, "reasoning_effort": "low"} if enabled
+                                else payload.get("chat_template_kwargs"))
+                    with patch.object(context, "_context_post", side_effect=[{"prompt": "p"}, {"tokens": [1]}]) as post:
+                        context.template_tokens(port, payload, deadline=1, cancel_event=None)
+                    with patch.object(stream, "encode_request", side_effect=RavenError("captured")) as encode:
+                        with self.assertRaisesRegex(RavenError, "captured"):
+                            stream._stream_completion(port, alias, payload)
+                    body = encode.call_args.args[0]
+                    self.assertEqual(body.get("reasoning_budget_tokens"), 1664 if enabled else None)
+                    for request in (post.call_args_list[0].args[2], body,
+                                    json.loads(warmup.Warmup(port, payload, 1)._encode(payload))):
+                        self.assertEqual(request.get("chat_template_kwargs"), expected)
+                    self.assertFalse(reasoning.ora_fields(port, dict(payload, model="other")))
+            self.assertNotIn(port, reasoning.ORA)
 
     def test_other_host_build_and_model_keep_cpu(self):
         for obj, name, value in ((ora, "_reference_mac", False), (runtime, "optimized", None),

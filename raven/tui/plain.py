@@ -25,7 +25,7 @@ from raven.engine import kapitsa, speculative
 from raven.errors import RavenError, StreamCleanupError
 from raven.models.manager import ModelManager
 from raven.models import performance
-from raven.models.registry import ModelSettings, RUNTIMES
+from raven.models.registry import default_reasoning, ModelSettings, RUNTIMES
 from raven.text import _sanitize
 from raven.voice.speech import Unusable
 from .layout import _tui_style_dict
@@ -475,7 +475,7 @@ def _select_model(manager: ModelManager, peers: Peers) -> None:
     names = {speculative.MODES[m][0].lower(): m for m in modes}
     for label, m in names.items():
         print(f"  {label:<10} {speculative.MODES[m][1]}")
-    current = speculative.choice_of(active) if active else "off"
+    current = speculative.choice_of(active) if active else default_reasoning(name)
     current = speculative.MODES[current if current in modes else "off"][0].lower()
     mode = input(f"Mode [{'/'.join(names)}, empty = {current}]: ").strip().lower() or current
     if mode not in names:

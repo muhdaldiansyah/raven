@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from raven.agent import AuthorizationDecision
 from raven.chat import web, web_auto, web_sources
 from raven.chat.session import ConversationSession
+from raven.engine import reasoning
 from raven.engine.stream import _StreamOutcome
 from raven.errors import RavenError
 from raven.tui.foreground import Foreground
@@ -46,6 +47,18 @@ class AutoTests(TestCase):
         self.assertEqual(self.session.state, self.original)
         self.assertEqual(sink, [reply.text])
         return reply
+
+    def test_ora_web_requests_reserve_the_full_limit_for_visible_output(self):
+        with patch.dict(reasoning.ORA, {1: "alias"}):
+            self.gen.side_effect = [self.plan, completion("1|seven")]
+            self.get.return_value = hits(("one", "seven"))
+            self.turn()
+            requests = [call.args[2] for call in self.gen.call_args_list]
+            self.assertEqual([r["max_tokens"] for r in requests], [96, 128])
+            for payload in requests:
+                self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+                self.assertFalse(reasoning.ora_fields(1, payload))
+            self.assertNotIn("chat_template_kwargs", web._web_payload(2, "other", "", "", 52))
 
     def test_retry_uses_only_preapproved_terms_and_combines_evidence(self):
         self.gen.side_effect = [self.plan, completion("UNKNOWN"), completion("1|seven\n2|nine")]

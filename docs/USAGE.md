@@ -185,7 +185,7 @@ Choose a mode for what you want to do. Each mode is a fixed combination of exist
 
 | Mode | Settings | Use |
 | --- | --- | --- |
-| **General** (default) | Reasoning off | Fast everyday conversation and general tasks |
+| **General** (default except Ora) | Reasoning off | Fast everyday conversation and general tasks |
 | **Coding** | Reasoning off + [DFlash](#dflash) | Code and structured output. A faster decoding method for the same model, not a different model or better coding accuracy |
 | **Reasoning** | Reasoning on | Complex reasoning and problem solving; slower |
 | **Automatic** | Reasoning auto | The model's own default reasoning behavior, from its chat template |
@@ -204,7 +204,7 @@ Raven asks llama.cpp to stop thinking with one quarter of the budget left (at mo
 
 ### Qwen4 Ora on M2
 
-Place both Qwen4-35B-A3B Ora 2.6 bpw shards in `models/`. In `python3 run.py`, open `/model`, choose **Installed**, select the first Ora shard, then choose **General**. Qwen4 always uses llama.cpp. Use `/status` to check for `llama.cpp b13368`, `20 CPU / 20 Metal, filtered prefetch` and context `4096`. Selecting the recommended model again returns to its usual settings.
+Place both Qwen4-35B-A3B Ora 2.6 bpw shards in `models/`. In `python3 run.py`, open `/model`, choose **Installed**, select the first Ora shard and confirm **Reasoning** (the Ora default). Raven requests low effort per chat turn and leaves thinking off for structured tasks such as CSV queries. At the default 2,048-token output limit, Raven requests up to 1,664 thinking tokens to leave room for the answer. Choose **General** for faster replies or **Automatic** for the template default. Saved modes take precedence. Qwen4 always uses llama.cpp. Use `/status` to check for `llama.cpp b13368`, `20 CPU / 20 Metal, filtered prefetch` and context `4096`. Selecting the recommended model again returns to its usual settings.
 
 This optional profile targets the 16 GB Apple M2 with the [local startup filter](ARCHITECTURE.md#ora-startup-filter) installed. Raven checks normal memory pressure, verifies both shards and runs one local server. Initial verification reads about 23 GB and can take several seconds. The filter skips one large startup read hint. Metal still uses substantial wired memory. While you type, Raven prepares the shared chat history in RAM. The first reply can take longer if you send a message as soon as the model loads. Later turns can reuse matching prefixes. Other hosts and installations without the filter keep the 8,192-token CPU profile.
 

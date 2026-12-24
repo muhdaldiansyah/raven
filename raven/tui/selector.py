@@ -7,7 +7,7 @@ from raven.text import _sanitize
 from raven.engine import kapitsa
 from raven.engine.speculative import CHOICE, MODES, choice_of, modes, settings_for
 from raven.models import performance
-from raven.models.registry import DEFAULT_MODEL, RUNTIMES, find_artifact
+from raven.models.registry import default_reasoning, DEFAULT_MODEL, RUNTIMES, find_artifact
 from raven.errors import RavenError
 from .catalog import CATEGORIES, DESCRIPTIONS, incomplete, local_choices, unavailable
 from .layout import _display_width, _truncate_width, _join_visual_lines
@@ -118,7 +118,7 @@ class ModelPicker:
             self.index = (self.index + direction) % len(self.choices)
             active = self.manager.settings
             current = self.selected.name == self.current_model
-            self.mode = choice_of(active) if current else "off"
+            self.mode = choice_of(active) if current else default_reasoning(self.selected.name)
             self.runtime = active.runtime if current else "auto"
             if self.mode == CHOICE and self.mode not in self.available_modes():
                 self.mode = "off"

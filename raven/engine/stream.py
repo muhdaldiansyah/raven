@@ -280,12 +280,13 @@ def _stream_completion(
 ) -> _StreamOutcome:
     if cancel_event is not None and cancel_event.is_set():
         raise KeyboardInterrupt
-    thinking = reasoning.ACTIVE.get(port) == alias
+    ora = reasoning.ora_fields(port, payload)
+    thinking = reasoning.ACTIVE.get(port) == alias or bool(ora)
     fields = request_fields(port)
     if thinking and not fields and payload.get("tool_choice") in ("none", "auto") and "max_tokens" in payload:
         limit = payload["max_tokens"]
         fields["reasoning_budget_tokens"] = limit - reasoning.reserve(limit)
-    body = encode_request({**fields, **payload})
+    body = encode_request({**fields, **payload, **ora})
     if len(body) > (_REQUEST_BYTES if request_bytes is None else request_bytes):
         raise RavenError("The request exceeds the transport byte limit")
 
