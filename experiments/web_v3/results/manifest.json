@@ -1,0 +1,12 @@
+{
+  "cases.json": "10bafb97acde303e4cda77c66f7fc64bd52954f8b4ae0259f17ac8d3ba5dc0b7",
+  "oracle.json": "c63ba9804f88c9b7bd025fa47b42a2500b05ecda3f159e997cfe1c3cac1465cb",
+  "key.json": "6132741f5cbffa4a613d75f9c61fdf6fa1d70092a2ab47daec56c5491b67d404",
+  "protocol.md": "895184ae358dd31322cde90f1f05b78fdd50f161df2f346d44a6cc4df6630c8f",
+  "runner.py": "ab4fd0b55ac3015f82c681580d29b1652bd194f9f4f43c03ded292694bba88bb",
+  "router.py": "09a1505155d2bfe1ca33e9fc6a9025106fa0e5e30f4a168b5aeb24037d90058d",
+  "transport.py": "b6ed14dadfd799c719b2d4e5735f4947a66f1e98c15e8721cf55b0580617bbbd",
+  "web_auto.py": "d6abd5d9d677dbc0ab932d6d2984fc76fe8698b0d3abea5f4798d5be1f18bc1b",
+  "web.py": "6e960aff200f4f42264ed9cc1dc47671530ed3921ed378f88fe292dc347dd3d7",
+  "web_sources.py": "d31541ffc9f05f2639c05a417baba0292e6c5fbbe6bf7632fee2e8479d112366"
+}

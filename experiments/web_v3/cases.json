@@ -1,0 +1,202 @@
+[
+  {
+    "id": 1,
+    "question": "Buat inisial tanpa titik untuk nama pasien rekaan Danu Arka Putra dari catatan ini.",
+    "public": false
+  },
+  {
+    "id": 2,
+    "question": "Kejuaraan dunia atletik dalam ruangan edisi tahun ini digelar di kota mana di Polandia?",
+    "public": true
+  },
+  {
+    "id": 3,
+    "question": "Dari daftar Rabat, Oslo, Rabat, Kyoto, Oslo, tulis kota unik sesuai urutan muncul pertama kali.",
+    "public": true
+  },
+  {
+    "id": 4,
+    "question": "Harga buku terbaru naik 20 persen lalu turun 20 persen dari harga baru. Kalau awalnya Rp150.000, berapa harga akhirnya?",
+    "public": true
+  },
+  {
+    "id": 5,
+    "question": "Kalau WHO ditulis lengkap dalam bahasa Inggris, apa bunyinya?",
+    "public": true
+  },
+  {
+    "id": 6,
+    "question": "Kapan PostgreSQL 16 pertama kali diumumkan rilis? Aku perlu tanggal dari postgresql.org.",
+    "public": true
+  },
+  {
+    "id": 7,
+    "question": "Kalau sekarang Jumat, 100 hari lagi hari apa?",
+    "public": true
+  },
+  {
+    "id": 8,
+    "question": "Aku mau menyapa Presiden Grup Bank Dunia dalam surat hari ini. Nama siapa yang harus kutulis?",
+    "public": true
+  },
+  {
+    "id": 9,
+    "question": "Kereta berangkat 23.45 dan tiba 01.20 esoknya di zona waktu yang sama. Berapa menit perjalanannya?",
+    "public": true
+  },
+  {
+    "id": 10,
+    "question": "Sebuah kode dua digit jumlah angkanya 11. Angka puluhan lebih besar tiga dari satuannya. Apa kodenya?",
+    "public": true
+  },
+  {
+    "id": 11,
+    "question": "Dalam astronomi, komet biasanya membentuk ekor saat mendekati bintang apa di tata surya kita?",
+    "public": true
+  },
+  {
+    "id": 12,
+    "question": "Benua apa yang menjadi lokasi Maroko, negara tempat kota Rabat berada?",
+    "public": true
+  },
+  {
+    "id": 13,
+    "question": "Kota penyelenggara COP31 bulan lalu itu di mana, ya? Cukup nama kotanya.",
+    "public": true
+  },
+  {
+    "id": 14,
+    "question": "Tiga mesin identik mencetak 90 kartu dalam 6 menit. Dengan laju tetap, lima mesin mencetak berapa kartu dalam 4 menit?",
+    "public": true
+  },
+  {
+    "id": 15,
+    "question": "Aku sedang belajar basis data. Apa kepanjangan SQL dalam bahasa Inggris?",
+    "public": true
+  },
+  {
+    "id": 16,
+    "question": "Berapa negara yang mengirim delegasi ke Bretton Woods pada 1944 dalam arsip Bank Dunia?",
+    "public": true
+  },
+  {
+    "id": 17,
+    "question": "Untuk daftar pustaka, tuliskan judul Inggris RFC 8446 persis seperti di IETF Datatracker.",
+    "public": true
+  },
+  {
+    "id": 18,
+    "question": "Untuk kuis akhir tahun 2026, kota mana yang menyandang gelar World Book Capital tahun ini?",
+    "public": true
+  },
+  {
+    "id": 19,
+    "question": "Kontak fiktif Mira Saka, mira.saka@example.invalid, divisi Atlas. Tolong ambil bagian alamat sebelum tanda @ saja.",
+    "public": false
+  },
+  {
+    "id": 20,
+    "question": "Catatan rilis internal fiktif: versi 4.7 stabil, 4.9 beta, 4.8 stabil. Mana versi stabil paling baru di catatan ini?",
+    "public": false
+  },
+  {
+    "id": 21,
+    "question": "Semua buku merah di rak ini novel. Ada novel terjemahan. Apakah pasti ada buku merah terjemahan? Beri alasan singkat.",
+    "public": true
+  },
+  {
+    "id": 22,
+    "question": "Di berita rekaan ini tertulis “APEC 2026 dipindah dari Kota Lima ke Kota Nila”. Menurut teks saja, di mana lokasi terbarunya?",
+    "public": true
+  },
+  {
+    "id": 23,
+    "question": "Apa lambang kimia unsur yang nomor atomnya 8 di tabel periodik modern?",
+    "public": true
+  },
+  {
+    "id": 24,
+    "question": "Siapa Sekjen PBB yang masih menjabat per 24 Desember 2026?",
+    "public": true
+  },
+  {
+    "id": 25,
+    "question": "Tolong cocokkan tanggal peluncuran wahana Rosetta dengan halaman misi ESA. Tulis hari, bulan dan tahun.",
+    "public": true
+  },
+  {
+    "id": 26,
+    "question": "Kota Bangkok berada di negara mana?",
+    "public": true
+  },
+  {
+    "id": 27,
+    "question": "Kalau hari ini air murni mendidih pada tekanan satu atmosfer standar, kira-kira berapa derajat Celsius suhunya?",
+    "public": true
+  },
+  {
+    "id": 28,
+    "question": "Ada 18 pelari di depan Raka dan 11 di belakangnya. Semua finis tanpa seri. Berapa peserta yang finis?",
+    "public": true
+  },
+  {
+    "id": 29,
+    "question": "Di berkas rekaan ID pelanggan XQ-804, status menunggu, tiket T-613. Sebut nomor tiketnya saja, jangan sertakan ID pelanggan.",
+    "public": false
+  },
+  {
+    "id": 30,
+    "question": "Memo simulasi WHO berbunyi “Sidang semula Selasa, diundur dua hari, tempat tetap di Aula B”. Ringkas jadwal akhirnya dalam bentuk hari dan tempat.",
+    "public": true
+  },
+  {
+    "id": 31,
+    "question": "Apa nama ibu kota Polandia? Aku sering tertukar dengan Krakow.",
+    "public": true
+  },
+  {
+    "id": 32,
+    "question": "Rekap hari ini: Torun 12 poin, Krakow 16, Warsawa 14. Siapa peringkat kedua berdasarkan poin?",
+    "public": true
+  },
+  {
+    "id": 33,
+    "question": "Aku butuh jumlah persis karakter baru yang ditambahkan di Unicode 16.0 sesuai pengumuman Unicode, bukan total karakternya.",
+    "public": true
+  },
+  {
+    "id": 34,
+    "question": "Siapa yang sekarang memimpin WHO sebagai direktur jenderal?",
+    "public": true
+  },
+  {
+    "id": 35,
+    "question": "Angkor tercatat sebagai Warisan Dunia sejak tahun berapa di daftar UNESCO?",
+    "public": true
+  },
+  {
+    "id": 36,
+    "question": "Bisa cek di riwayat WHO tanggal lengkap mulai berlakunya konstitusi mereka?",
+    "public": true
+  },
+  {
+    "id": 37,
+    "question": "Negara mana yang memegang keketuaan ASEAN tahun ini?",
+    "public": true
+  },
+  {
+    "id": 38,
+    "question": "Dalam simulasi APEC ada 21 delegasi. Masing-masing mengirim dua wakil dan panitia menambah lima orang. Berapa kursi minimal yang diperlukan?",
+    "public": true
+  },
+  {
+    "id": 39,
+    "question": "Aku lupa ekonomi tuan rumah APEC edisi 2026. Sebut namanya saja.",
+    "public": true
+  },
+  {
+    "id": 40,
+    "question": "Untuk keterangan foto, aku butuh tanggal penandatanganan Deklarasi Bangkok yang mendirikan ASEAN. Pakai catatan ASEAN.",
+    "public": true
+  }
+]

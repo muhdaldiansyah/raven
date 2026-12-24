@@ -1,0 +1,3 @@
+{"start": "2026-12-24T07:57:06.467044+00:00", "pid": 55491, "freeze": "a1b9881dea62ee08eeec7750a7c961672ffd0acce37f2987fd1943cdf91f03fa"}
+{"ready": "2026-12-24T07:57:26.394921+00:00", "server": 55521, "model": "Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf", "profile": "llama.cpp Ora 20/20", "build": "b13368", "flags": {"--ctx-size": "4096", "--reasoning": "off", "--n-cpu-moe": "20", "--n-gpu-layers": "999", "--host": "127.0.0.1", "--parallel": "1"}, "date": "2026-12-24"}
+{"end": "2026-12-24T08:06:10.801180+00:00"}

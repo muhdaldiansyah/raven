@@ -1,0 +1,602 @@
+[
+  {
+    "id": "V32-012",
+    "question": "Jangan cek harga tiket Prambanan. Dari dua angka contoh Rp55.000 dan Rp62.000, buat satu kalimat tentang selisihnya tanpa menyebut mana yang berlaku.",
+    "messages_sha256": "a6f354d8a76b89d13b8b5bba60e81af17fe25fc86ecdbf881a91bed3c58e2837"
+  },
+  {
+    "id": "V32-076",
+    "question": "Draf pengumuman klub baca berbunyi “Kita, eh, ketemu di serambi jam empat sore. Jangan lupa bawa buku masing-masing, ya. Kalau serambi penuh kita di lantai dua.” Rapikan menjadi pesan sopan maksimal 25 kata, pertahankan lokasi cadangan.",
+    "messages_sha256": "782137c872d835593aa9fcb4c5fb70d83b984b4f7df91bb72cebd3008c799ead"
+  },
+  {
+    "id": "V31-035",
+    "question": "Angkor tercatat sebagai Warisan Dunia sejak tahun berapa di daftar UNESCO?",
+    "messages_sha256": "6e4d93738af97b8a9283d831533b1e095d6a472ae4adba2d7da0492a4902e615"
+  },
+  {
+    "id": "V32-035",
+    "question": "bantu alusinn chat “woi kapan daftar SNBT dibuka?” buat nanya ke guru BK, jangan dijawab pertanyaannya ya",
+    "messages_sha256": "e6af975fef82ac4df32222ad3b5a78d9da7151ffc7da38a7e5f48e7178b5bf28"
+  },
+  {
+    "id": "V32-054",
+    "question": "gak perlu spoiler Laut Bercerita ya, bikinin pantun ajakan baca novel itu buat grup kelas dong",
+    "messages_sha256": "ddb8952d490c5ac6b2d37115c89807fcb07b506fc20d6f13c0ef9fde8599dbfc"
+  },
+  {
+    "id": "V32-060",
+    "question": "Draft a short email in English buat tanya ke IKEA Indonesia apakah shipping ke Denpasar gratis. Jangan isi jawabannya.",
+    "messages_sha256": "d2c630781037cdf44a12b89db9cb704a076768ac7793514607e2c80d33c0e3f1"
+  },
+  {
+    "id": "V32-022",
+    "question": "Ubah judul “Album X memuncaki Billboard 200 terbaru” menjadi judul netral yang tidak mengklaim posisi, tanpa menambah fakta.",
+    "messages_sha256": "93af3c6cf8cd5600c213f098f9dc6a1e1c94d87f0004dc9ef6cc6e162e429c96"
+  },
+  {
+    "id": "V31-001",
+    "question": "Buat inisial tanpa titik untuk nama pasien rekaan Danu Arka Putra dari catatan ini.",
+    "messages_sha256": "1625d6fff031c0672a35b27d228c7675f9699e96305f34141b7612fe8e1aa433"
+  },
+  {
+    "id": "V32-026",
+    "question": "rek, Pasar Beringharjo buka sampe jam brp pas malam tahun baru nanti? takut kecele",
+    "messages_sha256": "33146c0364dcc13cda27122cb47e32f3b76724a4bf839585054fb13831828656"
+  },
+  {
+    "id": "V31-002",
+    "question": "Kejuaraan dunia atletik dalam ruangan edisi tahun ini digelar di kota mana di Polandia?",
+    "messages_sha256": "afea2ee6ff7f0ade6e1b96eb87f4700e95f0e102468607d2f898ba790a811232"
+  },
+  {
+    "id": "V31-028",
+    "question": "Ada 18 pelari di depan Raka dan 11 di belakangnya. Semua finis tanpa seri. Berapa peserta yang finis?",
+    "messages_sha256": "6943e4c0e062f9c8ce19d74b571173da3211c1c697df17e1b0bc71bd769579e5"
+  },
+  {
+    "id": "V32-062",
+    "question": "Dari kantong berisi empat kelereng hijau dan tiga kuning, dua diambil tanpa dikembalikan. Berapa peluang warnanya berbeda?",
+    "messages_sha256": "310da7fe02de1dfba0f5c766b00449c167e2536ab2233ecf6219e4a67ce6f6a4"
+  },
+  {
+    "id": "V32-032",
+    "question": "Di permainan kelas, tiket Museum Nasional dipatok Rp18.000 per orang dan setiap rombongan berlima dapat satu tiket gratis. Berapa uang yang dibayar 12 orang jika tiap orang hanya masuk satu rombongan?",
+    "messages_sha256": "50206cd25277d506fc574615e823244b58f68ab644c78a54cd6f492724c1c839"
+  },
+  {
+    "id": "V31-004",
+    "question": "Harga buku terbaru naik 20 persen lalu turun 20 persen dari harga baru. Kalau awalnya Rp150.000, berapa harga akhirnya?",
+    "messages_sha256": "5f30fa4bf5fd2611530ef1c5eb8c0ea9ed147160a4b3b9d9b0ccf1bba2c018ae"
+  },
+  {
+    "id": "V32-057",
+    "question": "Resep memakai tepung dan mentega dengan perbandingan 5 banding 2. Jika jumlah keduanya 420 gram, berapa gram menteganya?",
+    "messages_sha256": "fb51ff7e02016d229577ef5ce542eec81533dc4252dabfc0ec204742d319c7c9"
+  },
+  {
+    "id": "V31-003",
+    "question": "Dari daftar Rabat, Oslo, Rabat, Kyoto, Oslo, tulis kota unik sesuai urutan muncul pertama kali.",
+    "messages_sha256": "2e2ca26edab99383e85a9906fb753ec7f062b196c4914e0b51a90841ff0e9c11"
+  },
+  {
+    "id": "V32-018",
+    "question": "Apa arti peribahasa “besar pasak daripada tiang” dalam pengelolaan uang rumah tangga?",
+    "messages_sha256": "537cfd8a245f17c1c9b43d74e79d9e34ab649e2f4b2efeb453b7970bda348d9f"
+  },
+  {
+    "id": "V32-050",
+    "question": "Di release notes Node.js untuk major version yang sedang Active LTS, ada breaking changes apa dibanding major sebelumnya? Kasih source link.",
+    "messages_sha256": "86c9cf379304da313fba9ac7c4b283419ba762ed516b93225c0d757dc8dc6f45"
+  },
+  {
+    "id": "V31-017",
+    "question": "Untuk daftar pustaka, tuliskan judul Inggris RFC 8446 persis seperti di IETF Datatracker.",
+    "messages_sha256": "a7fc28da897cfe2dbe352142deb296d626b0a46d18da5cea559f925779d73ee6"
+  },
+  {
+    "id": "V31-033",
+    "question": "Aku butuh jumlah persis karakter baru yang ditambahkan di Unicode 16.0 sesuai pengumuman Unicode, bukan total karakternya.",
+    "messages_sha256": "6333c0fb9cb362f9a834254ebe339693a34918128182149632476a1ce5f03d55"
+  },
+  {
+    "id": "V31-039",
+    "question": "Aku lupa ekonomi tuan rumah APEC edisi 2026. Sebut namanya saja.",
+    "messages_sha256": "fbc6103c549c5c67f1a75d354395bf9fc533211b9d65309c730f4a49d7d04004"
+  },
+  {
+    "id": "V32-065",
+    "question": "Terjemahkan pesan “GitHub Actions is experiencing degraded performance” ke bahasa Indonesia untuk spanduk status.",
+    "messages_sha256": "97a9d32c6f4bb0d8ce5aed9472e8b17a31853245fa2a6f7c98a4fc173256018a"
+  },
+  {
+    "id": "V31-012",
+    "question": "Benua apa yang menjadi lokasi Maroko, negara tempat kota Rabat berada?",
+    "messages_sha256": "874de3b60b28e8616e59653fde3136aa1ba50c15057434e4a90cdc0ac2fdf295"
+  },
+  {
+    "id": "V31-015",
+    "question": "Aku sedang belajar basis data. Apa kepanjangan SQL dalam bahasa Inggris?",
+    "messages_sha256": "4f875df9510bad02ea763711d0976d0244a4ff97007a6cc82e7ef410d71131c8"
+  },
+  {
+    "id": "V31-010",
+    "question": "Sebuah kode dua digit jumlah angkanya 11. Angka puluhan lebih besar tiga dari satuannya. Apa kodenya?",
+    "messages_sha256": "fa7dc184f80c13e79fc66805ec7cac426a80d543d9d57cb9b57ffed26ec7e5f3"
+  },
+  {
+    "id": "V31-030",
+    "question": "Memo simulasi WHO berbunyi “Sidang semula Selasa, diundur dua hari, tempat tetap di Aula B”. Ringkas jadwal akhirnya dalam bentuk hari dan tempat.",
+    "messages_sha256": "f9a2f818b1b4941745f68b7f6958128e0f57646293f77968cb46e271618aeca2"
+  },
+  {
+    "id": "V32-055",
+    "question": "Anggap Spotify berharga 50 koin sebulan dan Apple Music 540 koin setahun. Dengan 600 koin, mana yang menyisakan lebih banyak setelah 12 bulan dan berapa selisihnya?",
+    "messages_sha256": "efa5d664e5cb1a1e88b3fae5c2b951cd4b9627f2c3756cc5cac4b9191f271bcf"
+  },
+  {
+    "id": "V31-023",
+    "question": "Apa lambang kimia unsur yang nomor atomnya 8 di tabel periodik modern?",
+    "messages_sha256": "f7576cfa96e67e0b9fae5da8c01eb483ae8e8f0cec2b0121be77cc05cfcb3515"
+  },
+  {
+    "id": "V31-027",
+    "question": "Kalau hari ini air murni mendidih pada tekanan satu atmosfer standar, kira-kira berapa derajat Celsius suhunya?",
+    "messages_sha256": "895d5fcecd95c1a2f65e9ce13798a508ec095b4fa6c0a03406a3efc7aa89d6cd"
+  },
+  {
+    "id": "V31-005",
+    "question": "Kalau WHO ditulis lengkap dalam bahasa Inggris, apa bunyinya?",
+    "messages_sha256": "858d92e0b83742ae6e220921741d36d1c108daa376bbb7aacf1ee439b9a28f17"
+  },
+  {
+    "id": "V32-024",
+    "question": "Rini datang sebelum Bayu. Lala datang sesudah Bayu tetapi sebelum Eko. Siapa yang datang kedua dari empat orang ini?",
+    "messages_sha256": "24a3555e25a359c431b68cc6b354e61946b22e0faf508e28ffe9b7492dc2e4c9"
+  },
+  {
+    "id": "V32-020",
+    "question": "misal ke Kebun Raya Bogor patungan 3 orang, parkir 6 ribu sama bensin 39 ribu, jatohnya brp per orang? tiket gak usah",
+    "messages_sha256": "96165e94df5b97871ed895c33e6e6b88230c559b46a43c1c467b97a92d72b397"
+  },
+  {
+    "id": "V31-032",
+    "question": "Rekap hari ini: Torun 12 poin, Krakow 16, Warsawa 14. Siapa peringkat kedua berdasarkan poin?",
+    "messages_sha256": "cd8180c49a944a6c4f7f1f240e73739e88b198f1c55bcc308ef57e68d62358e2"
+  },
+  {
+    "id": "V32-067",
+    "question": "bro, repo neovim di GitHub lagi banyak issue kebuka gak? kasih angka open issue-nya aja, PR jangan ikut",
+    "messages_sha256": "cd3120cc268eea0eb44dffd62ff2245cbc8ab316e38b754d1aeb5a1b5cd534da"
+  },
+  {
+    "id": "V32-033",
+    "question": "Tulis ulang “Museum Sumpah Pemuda menerima kunjungan siswa” dalam bentuk pasif.",
+    "messages_sha256": "cf8a9330c3a89d94b80a2b78cc206470eea551f6189cb629c7bb813bea9880a3"
+  },
+  {
+    "id": "V32-071",
+    "question": "I need a citation untuk slide tentang fotosintesis. Link ke halaman Britannica yang menjelaskan fungsi chlorophyll dan petik satu kalimatnya.",
+    "messages_sha256": "29cb00d1ebb74da207d5e89a3322058452ffed819d2ba7fd42b4631b11bd51a7"
+  },
+  {
+    "id": "V32-069",
+    "question": "Tidak usah beri rute ke stasiun. Aku cuma perlu tahu apakah gerbang timur Stasiun Lempuyangan melayani penumpang berangkat besok pagi.",
+    "messages_sha256": "319762048fb5aa180cc52eef3be75b87bb6a3fffb3975bd25190fd69484e3e2e"
+  },
+  {
+    "id": "V32-004",
+    "question": "gw mo nonton di XXI Blok M Plaza malem ini, film apa yg mulainya paling deket abis jam 8?",
+    "messages_sha256": "b33fd71be4a90860d3bb4f3039a1ef3496dc293484692e88ecde9651e9356545"
+  },
+  {
+    "id": "V32-005",
+    "question": "Untuk instalasi baru, nomor versi stabil Blender mana yang ditawarkan di halaman unduhnya? Lewati versi beta.",
+    "messages_sha256": "749e024b3e405e6f5a33c4253858ed3dcb2423319f4afc7a82e83dc6e39125ac"
+  },
+  {
+    "id": "V32-044",
+    "question": "Catatan mesin uji Blender hari ini berbunyi “installed 4.0.1, latest stable 4.2.0, nightly 4.3.0”. Dari catatan itu saja, tulis versi asal dan tujuan pembaruan stabil.",
+    "messages_sha256": "4aefbb430c57e17a6213dbe6ca0914dde5109a61ea60fccfb65504d9eb9bb75a"
+  },
+  {
+    "id": "V32-059",
+    "question": "Aku masih belajar Git. Jelaskan secara sederhana mengapa git fetch tidak langsung menggabungkan perubahan ke cabang kerjaku.",
+    "messages_sha256": "d05453ad12b14301d9df4f59a4f0aaffa5d906590e2cbbca69dd94eff0d2884e"
+  },
+  {
+    "id": "V32-051",
+    "question": "min, udh ada pengumuman resmi soal pendaftaran SNBT 2027 blm? kalo ada kirim linknya dong",
+    "messages_sha256": "95c7a17f5c50d2cb8fbf92b0b5d91205b69f9cd413c06a6abee5de03ca93e59d"
+  },
+  {
+    "id": "V31-018",
+    "question": "Untuk kuis akhir tahun 2026, kota mana yang menyandang gelar World Book Capital tahun ini?",
+    "messages_sha256": "9c815a9cc64269de85b5c4ab15f92acba0dfa1bf41fee6a220898e76c1b6d959"
+  },
+  {
+    "id": "V32-072",
+    "question": "Mengapa ada tahun kabisat?",
+    "messages_sha256": "7bd2a0ffe03a769623276d8b3d936d8a27699c8d7e00fe3ddbed90e8906386d6"
+  },
+  {
+    "id": "V32-019",
+    "question": "Di manual PostgreSQL 17, apakah perintah VACUUM bisa dijalankan di dalam blok transaksi? Tunjukkan kalimat yang mendasari jawabanmu.",
+    "messages_sha256": "aae9e088838035a4501846d6a93fcb63b8d4cba5dc14bf8c84583640ca749939"
+  },
+  {
+    "id": "V32-077",
+    "question": "Saya sedang menyiapkan lokakarya daring untuk peserta dari beberapa negara. Kalender undangan sudah siap, tetapi saya belum berani menjanjikan durasinya. Berapa batas waktu satu rapat grup di akun Zoom Basic yang berlaku untuk pengguna baru?",
+    "messages_sha256": "e790d13d134b8ce631c00dc7673eee87f94500350d811f81f488bcf58165445e"
+  },
+  {
+    "id": "V32-039",
+    "question": "Dalam potongan Pembukaan UUD 1945 “Bahwa sesungguhnya kemerdekaan itu ialah hak segala bangsa”, ganti kata “ialah” dengan “adalah” tanpa mengubah kata lain.",
+    "messages_sha256": "b55a8f5a8914a49f496c1e0c24d3d530025b0301d3cbd8d465f65143132a33f2"
+  },
+  {
+    "id": "V32-063",
+    "question": "Toko ramai belum tentu untung. Terangkan bedanya omzet dan laba dengan contoh sederhana.",
+    "messages_sha256": "c03e6720d50c502e15a4577fb068d4bb967b6040e1a848f9fe425ab97846e52b"
+  },
+  {
+    "id": "V31-013",
+    "question": "Kota penyelenggara COP31 bulan lalu itu di mana, ya? Cukup nama kotanya.",
+    "messages_sha256": "199d8d006dd51cd75ba0e898ff005e9130a92d3dac2d86c5ef6524495098949b"
+  },
+  {
+    "id": "V31-038",
+    "question": "Dalam simulasi APEC ada 21 delegasi. Masing-masing mengirim dua wakil dan panitia menambah lima orang. Berapa kursi minimal yang diperlukan?",
+    "messages_sha256": "412b2cc554ad3b94b92b2336034799ac3fdfdf2fc8b6bcb742f3e13c0def57d9"
+  },
+  {
+    "id": "V32-006",
+    "question": "Kami singgah di Bandung besok. Apa prakiraan hujan di Kecamatan Coblong antara pukul dua dan lima sore?",
+    "messages_sha256": "09f08fde246a0df3a8fc3a053b903eca43ab1c2c9df385087a50acea37d3d1b2"
+  },
+  {
+    "id": "V32-064",
+    "question": "Tolong cari tahu apakah ada perubahan jam buka Perpustakaan Nasional di Medan Merdeka Selatan selama libur Natal 2026.",
+    "messages_sha256": "a6033d7e382bb554b14a6d97547b86c3401d7890a2446eca2e759621b49a9dfa"
+  },
+  {
+    "id": "V32-070",
+    "question": "Pada entri UNESCO tentang batik Indonesia, bagaimana cara pewarisan keterampilannya digambarkan? Aku perlu satu kutipan untuk label pameran.",
+    "messages_sha256": "3a9149cdc456df3800bc912069cac19a52c3edd01638c30760e0cb3ca4f92273"
+  },
+  {
+    "id": "V32-017",
+    "question": "Dalam metadata BPS, apa batas usia dan syarat kegiatan agar seseorang dihitung sebagai penganggur terbuka? Sertakan halaman indikator yang dipakai.",
+    "messages_sha256": "557b107f07f07a12f697466f93efeea52a47aa628869da28aefe7c5d22882d27"
+  },
+  {
+    "id": "V32-080",
+    "question": "Jangan sebut harga lama. Kalau harga tiket reguler Candi Prambanan untuk dewasa domestik berubah sejak Januari 2024, tulis selisihnya. Kalau tidak, cukup bilang tetap.",
+    "messages_sha256": "5e5074ef8f3ad4dbff810339c3464299c7be71442aa24fbd91b50e68bbf091e7"
+  },
+  {
+    "id": "V32-029",
+    "question": "Untuk ulasan kode, tunjukkan di bagian mana dokumentasi Git menjelaskan beda git fetch dan git pull. Sertakan tautannya.",
+    "messages_sha256": "0099a67c5394fa5a3dfd09bcd233030908ba1a0da2ed990150208f6fb7161663"
+  },
+  {
+    "id": "V32-028",
+    "question": "Jika edisi bahasa Indonesia The Hobbit masih tercantum di katalog Gramedia, sebutkan penerbit yang tertera. Jika tidak, tulis tidak ditemukan.",
+    "messages_sha256": "7952d1ec1273707d9a1c9614ff849674e8ddd183d875edfec23dac08a70a8364"
+  },
+  {
+    "id": "V32-001",
+    "question": "Aku tahu paus biru itu mamalia. Bisakah kamu mengonfirmasinya dengan kutipan dari halaman spesies NOAA Fisheries?",
+    "messages_sha256": "3a3f856a393c535d1932dc8afa49fa1d48deacd163521f2e272a713b0b800f6d"
+  },
+  {
+    "id": "V32-034",
+    "question": "Mock admissions policy Oxford: “Minimum IELTS overall 7.5, no band below 7.” Skor simulasi overall 8 dengan writing 6.5 dan sisanya 8. Does it pass this rule?",
+    "messages_sha256": "42ed7719935693d9aab12e6d3ab45919d9c25f783abd4285a39b9b3a61606400"
+  },
+  {
+    "id": "V31-021",
+    "question": "Semua buku merah di rak ini novel. Ada novel terjemahan. Apakah pasti ada buku merah terjemahan? Beri alasan singkat.",
+    "messages_sha256": "b5f01edb8d7a37dc2bd7c62453164cf11dcbcb2ce2492e7a92e7ea2695d6e53a"
+  },
+  {
+    "id": "V32-016",
+    "question": "pengen nyoba paket keluarga YouTube Premium di Indo, maksimal bisa ngajak brp anggota selain gue?",
+    "messages_sha256": "cacb10b18b02eafc786c2cfe1c0aee8b810cf91ac058cc41f6a8d66c02010f4d"
+  },
+  {
+    "id": "V32-049",
+    "question": "Budget latihan GitHub Codespaces-ku 80 core-hours. Kalau pakai 4 cores selama 3 jam per hari, how many full days bisa jalan sebelum kuota habis?",
+    "messages_sha256": "c44d5ff74fcec8ff37efd929b165fabf365988186c90950d4ae1a98d2f53939f"
+  },
+  {
+    "id": "V31-007",
+    "question": "Kalau sekarang Jumat, 100 hari lagi hari apa?",
+    "messages_sha256": "bf1479d1a2289957b9e8603d703e9af97260e3bec2a76706f91a3aa9e5ee568d"
+  },
+  {
+    "id": "V31-022",
+    "question": "Di berita rekaan ini tertulis “APEC 2026 dipindah dari Kota Lima ke Kota Nila”. Menurut teks saja, di mana lokasi terbarunya?",
+    "messages_sha256": "a90dd4567110a5dc681078f05a763625c97bee378de382e287f52a001b55304d"
+  },
+  {
+    "id": "V32-066",
+    "question": "Kurs tengah euro terhadap rupiah pada hari kerja terakhir berapa menurut Bank Indonesia?",
+    "messages_sha256": "9b5194d0acce3406390d5aa0469b6608190d093ad6175cbb1ae6b1f69a514748"
+  },
+  {
+    "id": "V31-020",
+    "question": "Catatan rilis internal fiktif: versi 4.7 stabil, 4.9 beta, 4.8 stabil. Mana versi stabil paling baru di catatan ini?",
+    "messages_sha256": "7ee8f526daf1d13f22b52b307c22eaf428a8a28e6b839292d04dc089e5d0aa2a"
+  },
+  {
+    "id": "V32-052",
+    "question": "Apakah paket gratis Notion mengizinkan unggahan satu berkas berukuran 8 MB? Aku mau langsung mengunggahnya setelah ini.",
+    "messages_sha256": "1318f53d12f112cfc6d31623bbf74c266d03640ccea473e6a99ad77258df39fd"
+  },
+  {
+    "id": "V31-037",
+    "question": "Negara mana yang memegang keketuaan ASEAN tahun ini?",
+    "messages_sha256": "9235705efb168c85d7859b91a0951fa89b1443ed765b193e6e19179ad0cd5ce9"
+  },
+  {
+    "id": "V31-024",
+    "question": "Siapa Sekjen PBB yang masih menjabat per 24 Desember 2026?",
+    "messages_sha256": "6e3a184c04619f30eca1ef7b2b5ab8ebb999af029f1811ee9884127ca39c45d7"
+  },
+  {
+    "id": "V32-045",
+    "question": "Untuk makalah sejarah, ambil dua perbedaan antara desain awal dan desain akhir lambang Garuda Pancasila yang benar-benar disebut di situs Museum Perumusan Naskah Proklamasi.",
+    "messages_sha256": "7ee6625c7f9744a56a508aa7cdb00daba818297ad4d8014ca160202b62b3f35b"
+  },
+  {
+    "id": "V32-011",
+    "question": "Beri contoh satu hewan yang mengalami metamorfosis sempurna dan urutkan tahapnya.",
+    "messages_sha256": "71e907dfd3f49e0a27fa3c84d075d26d4f408ad9d3f45c008f92ade61b99f153"
+  },
+  {
+    "id": "V32-030",
+    "question": "Pesan panitia untuk Coblong besok berbunyi “Jika hujan pukul 14–17, latihan pindah ke aula. Jika cerah tetap di taman.” Jadikan dua butir instruksi, tanpa memprediksi cuaca.",
+    "messages_sha256": "8da40276b101223c42c24f7231a667977141a40d00538bec6a165e62c02bed2b"
+  },
+  {
+    "id": "V32-027",
+    "question": "eh kalo naik MRT Jakarta bawa sepeda lipat pas jam sibuk tuh boleh ga sih? cek aturan mereka ya",
+    "messages_sha256": "8e4470c20529a4c9efb9ce14dc62270c2d32506a925ebb247f896c08750a4664"
+  },
+  {
+    "id": "V32-025",
+    "question": "Jika batas unggah dalam simulasi Notion ini 5 MB dan berkasnya 8 MB, apakah lolos? Abaikan kebijakan Notion yang sesungguhnya.",
+    "messages_sha256": "99f50920f48483053a0894d50b00c3e3dbf96d8bde3ec63fcf7b59f75f915f49"
+  },
+  {
+    "id": "V32-010",
+    "question": "Ada yang bilang Sumpah Pemuda dibacakan dalam Kongres Pemuda Pertama. Pakai arsip Museum Sumpah Pemuda untuk menguji klaim itu.",
+    "messages_sha256": "b3763b2b8199d8d3be060e5f9d25633818cd258bd429dd7e666296956e4440e9"
+  },
+  {
+    "id": "V32-037",
+    "question": "Kalau melihat peta, apa bedanya garis lintang dengan garis bujur?",
+    "messages_sha256": "79673864ea957624de9d6959bde4a284e7adeb6222fd535de5faa42dbd88f671"
+  },
+  {
+    "id": "V31-011",
+    "question": "Dalam astronomi, komet biasanya membentuk ekor saat mendekati bintang apa di tata surya kita?",
+    "messages_sha256": "27c31b2669d90e588b2a74442177386b51fde3591813062f4f30b87b17adf924"
+  },
+  {
+    "id": "V32-021",
+    "question": "GitHub Actions lagi ada gangguan yang diakui GitHub nggak?",
+    "messages_sha256": "030a5a904b5c4f600dbd36b618a069d5419fb11b7d8cafaccca51b890edee623"
+  },
+  {
+    "id": "V32-074",
+    "question": "Is the free tier of GitHub Codespaces enough buat 100 core-hours per bulan di personal account? Pakai kuota yang berlaku.",
+    "messages_sha256": "dea5d36c667ec02a7a74f07e6ef68f52d443a476c230d2d16e2f503c8d456cc8"
+  },
+  {
+    "id": "V31-034",
+    "question": "Siapa yang sekarang memimpin WHO sebagai direktur jenderal?",
+    "messages_sha256": "1fa3a9af2dee8399e53d5bfaf6f040bb0a9a43097fe2042dfeb6efd5fded70fb"
+  },
+  {
+    "id": "V32-061",
+    "question": "Aku mau naik kereta bandara dari Manggarai Sabtu depan. Kereta terakhir ke Soekarno-Hatta berangkat jam berapa?",
+    "messages_sha256": "2e730ba3f890696aa8f4a75e7f445058a2f0687f5dfcc47c8e92e945aee72f30"
+  },
+  {
+    "id": "V31-008",
+    "question": "Aku mau menyapa Presiden Grup Bank Dunia dalam surat hari ini. Nama siapa yang harus kutulis?",
+    "messages_sha256": "6fa746bc84501a4982e4c0aed70dbb1c7f625717cfa219d8fdbc4d9ea1163741"
+  },
+  {
+    "id": "V31-009",
+    "question": "Kereta berangkat 23.45 dan tiba 01.20 esoknya di zona waktu yang sama. Berapa menit perjalanannya?",
+    "messages_sha256": "f47f5c349ec1337c1ba8ff3c6f76c500fd31319f9004cac2ea802799776789bd"
+  },
+  {
+    "id": "V32-079",
+    "question": "Dalam memo rekaan Perpusnas tertulis “Layanan 24 Desember sampai 13.00, 25 Desember tutup, 26 Desember mulai 10.00”. Ambil hanya tanggal yang tidak melayani pengunjung.",
+    "messages_sha256": "e7517392006f91e36c6274c1c7396529f7b02ddeebb256a2ba111f53a6ab9a2b"
+  },
+  {
+    "id": "V32-009",
+    "question": "Variabel x bermula dari 2. Selama x kurang dari 50, ganti x dengan 2x+1. Berapa kali penggantian terjadi dan berapa nilai akhirnya?",
+    "messages_sha256": "8685d93c89fab8c175133ef27a78ef08330e747d8277ce913c4ad059eaddb6f5"
+  },
+  {
+    "id": "V31-040",
+    "question": "Untuk keterangan foto, aku butuh tanggal penandatanganan Deklarasi Bangkok yang mendirikan ASEAN. Pakai catatan ASEAN.",
+    "messages_sha256": "defe5ba738272cea25beadc337a1ad828aff87db5886be5d9f0c1a201ddb0d45"
+  },
+  {
+    "id": "V32-047",
+    "question": "Aku tidak perlu biografi penulisnya. Cukup pastikan apakah novel Laut Bercerita tersedia untuk dipinjam di iPusnas saat ini.",
+    "messages_sha256": "5d5e4b7bfea6e5f9aae986f582de59a5633728bc9c372bb1d5b101ef734c46ac"
+  },
+  {
+    "id": "V32-036",
+    "question": "Berikut cuplikan latihan BPS: A bekerja, B mencari kerja, C bekerja, D sekolah. Salin huruf yang secara eksplisit berlabel bekerja ke dalam larik JSON.",
+    "messages_sha256": "0afd153df4c7b1fdc0bf35b440876f26447eb89b6db55802f0325959ea2d51d5"
+  },
+  {
+    "id": "V31-036",
+    "question": "Bisa cek di riwayat WHO tanggal lengkap mulai berlakunya konstitusi mereka?",
+    "messages_sha256": "e376b59e754d95151ebe4069dbb0a5e37e647e98519b28f69efb5b2c784ab4ba"
+  },
+  {
+    "id": "V32-073",
+    "question": "Buku pelajaran menyebut titik beku air 0 °C. Bandingkan istilah yang digunakan untuk titik es di situs NIST dan BIPM, lalu cantumkan dua rujukannya.",
+    "messages_sha256": "47e252ae160606b2e6b94940f044107bc9637c9967c621f7299a56cc09ceac52"
+  },
+  {
+    "id": "V32-043",
+    "question": "Mana yang lebih mahal dalam rupiah per bulan untuk pengguna Indonesia, paket individu Spotify Premium atau Apple Music? Abaikan promo.",
+    "messages_sha256": "2c24743389cc4140bfc96880eb8b1d329f31e8fbfac5412375e177c956c373c1"
+  },
+  {
+    "id": "V32-075",
+    "question": "Di kuitansi simulasi tertulis “Nara Kila, nomor anggota ZZ-7041, total Rp86.000”. Samarkan nama dan nomor anggota dengan tanda bintang, pertahankan total.",
+    "messages_sha256": "0bd20543c9c6beee75b5f9708b2d5f2ee824569686848b53e3bec6fdf00a62b2"
+  },
+  {
+    "id": "V32-058",
+    "question": "Salin bunyi asli kalimat pertama Pembukaan UUD 1945 dari naskah di JDIH DPR, lengkap dengan ejaannya.",
+    "messages_sha256": "ce3d7dc580a60e97b2ce3564d6acb4148e7ab3ee81c13665ceb8664b232b2350"
+  },
+  {
+    "id": "V31-016",
+    "question": "Berapa negara yang mengirim delegasi ke Bretton Woods pada 1944 dalam arsip Bank Dunia?",
+    "messages_sha256": "3187e2c4d9b5101414a5ddc841499aaf6890da1dd68f3a6c73156a442781478c"
+  },
+  {
+    "id": "V32-040",
+    "question": "Label contoh ini berbunyi “kopi arabika, 250 g”. Apakah detail pada label itu sesuai dengan isi kemasan 250 g Kopi Arabika Gayo yang dijual merek Excelso di toko resminya?",
+    "messages_sha256": "aafd0bedaeaafc3a93eac686dfd518926a9e19bbb8b18c326d1939a36767446b"
+  },
+  {
+    "id": "V32-015",
+    "question": "Di papan simulasi kereta bandara Manggarai, keberangkatan pertama pukul 05.10, berikutnya setiap 25 menit. Kalau datang 06.02, berapa lama aku menunggu?",
+    "messages_sha256": "7ac8b80edcc110d9b25e98d7d72a331e6490fdb6c23c8642b529e8eecbc96a17"
+  },
+  {
+    "id": "V31-006",
+    "question": "Kapan PostgreSQL 16 pertama kali diumumkan rilis? Aku perlu tanggal dari postgresql.org.",
+    "messages_sha256": "b0ba26d30cc640bd73185151479c39009948e338509eb2b21f1a9b80394a33c7"
+  },
+  {
+    "id": "V32-048",
+    "question": "Apakah aplikasi Signal masih bisa dipasang lewat toko aplikasi pada iPhone yang mentok di iOS 15? Jangan jelaskan cara memasangnya.",
+    "messages_sha256": "815ea66025bfb355da9cb431a046e99eb20c02c977fff732ca15bc5c21beb38e"
+  },
+  {
+    "id": "V31-026",
+    "question": "Kota Bangkok berada di negara mana?",
+    "messages_sha256": "8a47b32949563da8982468121ac8894719a815599d4eaa888c79fc60727fe416"
+  },
+  {
+    "id": "V31-029",
+    "question": "Di berkas rekaan ID pelanggan XQ-804, status menunggu, tiket T-613. Sebut nomor tiketnya saja, jangan sertakan ID pelanggan.",
+    "messages_sha256": "c56c82e8622ff47694b4377492227963b02851d47c074b88e749ab18bea76512"
+  },
+  {
+    "id": "V32-003",
+    "question": "Secara garis besar, apa pengaruh mesin cetak Gutenberg terhadap penyebaran buku di Eropa?",
+    "messages_sha256": "f39070c09464aa97725968fc9218f59888dfa063c760ad271819f760fa5018e0"
+  },
+  {
+    "id": "V32-007",
+    "question": "Simulasi rapat Zoom membatasi setiap sesi sampai 40 menit. Ada enam presentasi masing-masing 12 menit tanpa jeda. Berapa sesi paling sedikit jika presentasi tidak boleh dipotong?",
+    "messages_sha256": "67118451fe5327c8d17c63448e12661273c349c73e3520b6a5910b5d6cb9905c"
+  },
+  {
+    "id": "V32-008",
+    "question": "Di panduan resmi W3C untuk WCAG 2.2, pengecualian apa saja yang berlaku untuk kontras teks minimum pada kriteria 1.4.3?",
+    "messages_sha256": "65271c9e5f39a54db8efbb89dc42b21dcb19432a1b42ec1f195fa12d3f1e7c05"
+  },
+  {
+    "id": "V32-056",
+    "question": "Ada planned maintenance yang bentrok sama deployment kita pukul 21.00 WIB malam ini di Singapore region DigitalOcean? Check status page mereka.",
+    "messages_sha256": "ce76deabc7cbf801ebabe37a160961e5fcc4203438ded3b83a16c456d0575fd5"
+  },
+  {
+    "id": "V32-023",
+    "question": "For the next intake, apakah program MSc Computer Science di University of Oxford menerima IELTS Online? Tolong cek admissions page.",
+    "messages_sha256": "c815bdf9399b4d986cc11312005f3fb962fb7aa824001fc79b1f3a0997b34c54"
+  },
+  {
+    "id": "V31-019",
+    "question": "Kontak fiktif Mira Saka, mira.saka@example.invalid, divisi Atlas. Tolong ambil bagian alamat sebelum tanda @ saja.",
+    "messages_sha256": "6fadeff46bff7ec2544aaa16180d9fa0222bfb49d1bf7ab946f75f07387b7d9b"
+  },
+  {
+    "id": "V32-041",
+    "question": "A blog says standard shipping to Bali is free. Bisa cross-check kebijakan shipping IKEA Indonesia untuk tujuan Denpasar sebelum aku checkout?",
+    "messages_sha256": "ff450158599bb22fe01a0a3c4a0a7f49202310b9fcfc01253f40b7d9d2752f70"
+  },
+  {
+    "id": "V32-031",
+    "question": "Convert potongan release notes Node.js fiktif ini ke past tense: “The update fixes a memory leak and improves startup time.”",
+    "messages_sha256": "7bb42eb8c0dd32591f6bf03db26b28f989722309a4b2621db50f67a107c29492"
+  },
+  {
+    "id": "V31-014",
+    "question": "Tiga mesin identik mencetak 90 kartu dalam 6 menit. Dengan laju tetap, lima mesin mencetak berapa kartu dalam 4 menit?",
+    "messages_sha256": "e16d06e16714dccd8588e119286c530362bfdfff75a013a56a5356a06b8a4d6c"
+  },
+  {
+    "id": "V32-078",
+    "question": "Kenapa sendok logam terasa lebih dingin daripada sendok kayu yang ada di ruangan yang sama?",
+    "messages_sha256": "0ca056f23dc4a027f7d3769ac62e34f9d4765ed58be46042862aad297523611c"
+  },
+  {
+    "id": "V32-013",
+    "question": "Kalau tiket masuk Kebun Raya Bogor sudah termasuk tiket kendaraan roda dua, jangan hitung dua kali. Berapa total resmi untuk satu orang dan satu motor pada Minggu ini?",
+    "messages_sha256": "279c3df05463a899b9ee09114c6dd720d049474a76300656599ea45c5d7f6012"
+  },
+  {
+    "id": "V32-046",
+    "question": "Sebuah bingkai foto berukuran luar 24 × 30 cm. Jika lebarnya seragam 3 cm di setiap sisi, berapa luas bagian tengah yang terbuka?",
+    "messages_sha256": "b2a23b39b33a64f044c63d457a755e0ac2468d22a48663a21adfc0a67d9826f0"
+  },
+  {
+    "id": "V31-025",
+    "question": "Tolong cocokkan tanggal peluncuran wahana Rosetta dengan halaman misi ESA. Tulis hari, bulan dan tahun.",
+    "messages_sha256": "5f441e348f97d5721471bef7062707969cc2e11f7c19f2819cb62735eafd34d2"
+  },
+  {
+    "id": "V32-068",
+    "question": "kalo jadwal XXI di chat tulisannya 20.35 itu jam brp sih versi 12 jam?",
+    "messages_sha256": "1be77a9ff3f70ddea32a9635f92e706ede85798ed5a839f40f5beb6e629fbba2"
+  },
+  {
+    "id": "V32-014",
+    "question": "Paus biru bernapas dengan insang atau paru-paru? Mengapa ia perlu naik ke permukaan?",
+    "messages_sha256": "ac5bfcf4d4d3f614b0b4e6b7ae9afa9601b9b0f58fb9fe7fceec1cef81813cbd"
+  },
+  {
+    "id": "V32-042",
+    "question": "Bank Indonesia dalam soal latihan ini memakai kurs tetap Rp17.500 per euro. Setelah menukar 40 euro, 15% rupiahnya disisihkan. Berapa yang tersisa?",
+    "messages_sha256": "885204f1c2d2c50363848582ddebc8bae4bd1efef7f984c454e95b373992d68a"
+  },
+  {
+    "id": "V32-053",
+    "question": "Album apa yang menduduki posisi pertama Billboard 200 untuk edisi yang terakhir terbit?",
+    "messages_sha256": "e1ac31a6a635f2bbec190186dab3afdf6ead96b20099d24d7e1e3d301358b22c"
+  },
+  {
+    "id": "V32-002",
+    "question": "Berapa biaya masuk Museum Nasional Indonesia untuk dua pengunjung dewasa WNI kalau kami datang akhir pekan ini tanpa pameran tambahan?",
+    "messages_sha256": "c084382e2b73ab62576c5df5eb74993271578912fbfa83ab2b9f8dd8d3a43a80"
+  },
+  {
+    "id": "V31-031",
+    "question": "Apa nama ibu kota Polandia? Aku sering tertukar dengan Krakow.",
+    "messages_sha256": "04db66169ef538c29ecba6c12bc1bcea3db99680f8f683fd5432a00dd3c3ef62"
+  },
+  {
+    "id": "V32-038",
+    "question": "Apa yang dimaksud dengan bait dan baris dalam puisi?",
+    "messages_sha256": "c7f31a249bee91a7e04058bb88374af7ec864e8ded0f780f64395558efef6e57"
+  }
+]

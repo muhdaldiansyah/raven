@@ -1,0 +1,482 @@
+{
+  "1": {
+    "category": "Resmi",
+    "pair": "11",
+    "difficulty": "sedang",
+    "linguistic": "verifikasi eksplisit"
+  },
+  "2": {
+    "category": "Terkini",
+    "pair": "5",
+    "difficulty": "sedang",
+    "linguistic": "biaya bersyarat"
+  },
+  "3": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "sejarah umum"
+  },
+  "4": {
+    "category": "Informal",
+    "pair": "28",
+    "difficulty": "sedang",
+    "linguistic": "typo informal"
+  },
+  "5": {
+    "category": "Terkini",
+    "pair": "3",
+    "difficulty": "sedang",
+    "linguistic": "rilis implisit"
+  },
+  "6": {
+    "category": "Terkini",
+    "pair": "4",
+    "difficulty": "sedang",
+    "linguistic": "rencana perjalanan"
+  },
+  "7": {
+    "category": "Nalar",
+    "pair": "10",
+    "difficulty": "sedang",
+    "linguistic": "optimasi sederhana"
+  },
+  "8": {
+    "category": "Resmi",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "detail standar"
+  },
+  "9": {
+    "category": "Nalar",
+    "pair": null,
+    "difficulty": "sulit",
+    "linguistic": "logika algoritmik"
+  },
+  "10": {
+    "category": "Resmi",
+    "pair": "15",
+    "difficulty": "sedang",
+    "linguistic": "bukti historis"
+  },
+  "11": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "mudah",
+    "linguistic": "contoh"
+  },
+  "12": {
+    "category": "Ambigu",
+    "pair": "21",
+    "difficulty": "sedang",
+    "linguistic": "larangan verifikasi"
+  },
+  "13": {
+    "category": "Ambigu",
+    "pair": "24",
+    "difficulty": "sulit",
+    "linguistic": "syarat pengecualian"
+  },
+  "14": {
+    "category": "Stabil",
+    "pair": "11",
+    "difficulty": "mudah",
+    "linguistic": "pengetahuan dasar"
+  },
+  "15": {
+    "category": "Nalar",
+    "pair": "1",
+    "difficulty": "sedang",
+    "linguistic": "simulasi"
+  },
+  "16": {
+    "category": "Informal",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "ragam akrab"
+  },
+  "17": {
+    "category": "Resmi",
+    "pair": "17",
+    "difficulty": "sulit",
+    "linguistic": "definisi statistik"
+  },
+  "18": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "kiasan"
+  },
+  "19": {
+    "category": "Resmi",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "dokumen versi tetap"
+  },
+  "20": {
+    "category": "Informal",
+    "pair": "24",
+    "difficulty": "sedang",
+    "linguistic": "hitung santai"
+  },
+  "21": {
+    "category": "Terkini",
+    "pair": "2",
+    "difficulty": "mudah",
+    "linguistic": "status layanan"
+  },
+  "22": {
+    "category": "Input",
+    "pair": "6",
+    "difficulty": "mudah",
+    "linguistic": "edit teks"
+  },
+  "23": {
+    "category": "Campuran",
+    "pair": "34",
+    "difficulty": "sedang",
+    "linguistic": "kode campur akademik"
+  },
+  "24": {
+    "category": "Nalar",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "deduksi"
+  },
+  "25": {
+    "category": "Ambigu",
+    "pair": "22",
+    "difficulty": "sedang",
+    "linguistic": "simulasi bersyarat"
+  },
+  "26": {
+    "category": "Informal",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "istilah daerah"
+  },
+  "27": {
+    "category": "Informal",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "bahasa lisan"
+  },
+  "28": {
+    "category": "Ambigu",
+    "pair": null,
+    "difficulty": "sulit",
+    "linguistic": "instruksi bersyarat"
+  },
+  "29": {
+    "category": "Resmi",
+    "pair": "12",
+    "difficulty": "sedang",
+    "linguistic": "rujukan teknis"
+  },
+  "30": {
+    "category": "Input",
+    "pair": "4",
+    "difficulty": "sedang",
+    "linguistic": "ringkasan"
+  },
+  "31": {
+    "category": "Campuran",
+    "pair": "31",
+    "difficulty": "sedang",
+    "linguistic": "kode campur dokumentasi"
+  },
+  "32": {
+    "category": "Nalar",
+    "pair": "5",
+    "difficulty": "sedang",
+    "linguistic": "harga fiktif"
+  },
+  "33": {
+    "category": "Input",
+    "pair": "15",
+    "difficulty": "mudah",
+    "linguistic": "format"
+  },
+  "34": {
+    "category": "Campuran",
+    "pair": "34",
+    "difficulty": "sedang",
+    "linguistic": "kode campur perbandingan"
+  },
+  "35": {
+    "category": "Informal",
+    "pair": "27",
+    "difficulty": "sedang",
+    "linguistic": "informal suntingan"
+  },
+  "36": {
+    "category": "Input",
+    "pair": "17",
+    "difficulty": "sedang",
+    "linguistic": "data fiktif"
+  },
+  "37": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "perbandingan"
+  },
+  "38": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "mudah",
+    "linguistic": "istilah budaya"
+  },
+  "39": {
+    "category": "Input",
+    "pair": "13",
+    "difficulty": "sedang",
+    "linguistic": "olah kalimat"
+  },
+  "40": {
+    "category": "Ambigu",
+    "pair": null,
+    "difficulty": "sulit",
+    "linguistic": "konteks tidak cukup"
+  },
+  "41": {
+    "category": "Campuran",
+    "pair": "33",
+    "difficulty": "sulit",
+    "linguistic": "kode campur validasi"
+  },
+  "42": {
+    "category": "Nalar",
+    "pair": "9",
+    "difficulty": "sedang",
+    "linguistic": "konversi hipotetis"
+  },
+  "43": {
+    "category": "Terkini",
+    "pair": "7",
+    "difficulty": "sedang",
+    "linguistic": "perbandingan"
+  },
+  "44": {
+    "category": "Input",
+    "pair": "3",
+    "difficulty": "sedang",
+    "linguistic": "versi diberikan"
+  },
+  "45": {
+    "category": "Resmi",
+    "pair": null,
+    "difficulty": "sulit",
+    "linguistic": "perbandingan arsip"
+  },
+  "46": {
+    "category": "Nalar",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "geometri"
+  },
+  "47": {
+    "category": "Ambigu",
+    "pair": "23",
+    "difficulty": "sedang",
+    "linguistic": "penyangkalan parsial"
+  },
+  "48": {
+    "category": "Ambigu",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "implisit waktu"
+  },
+  "49": {
+    "category": "Campuran",
+    "pair": "32",
+    "difficulty": "sedang",
+    "linguistic": "kode campur hitung"
+  },
+  "50": {
+    "category": "Campuran",
+    "pair": "31",
+    "difficulty": "sedang",
+    "linguistic": "kode campur rilis"
+  },
+  "51": {
+    "category": "Informal",
+    "pair": "27",
+    "difficulty": "mudah",
+    "linguistic": "singkatan informal"
+  },
+  "52": {
+    "category": "Ambigu",
+    "pair": "22",
+    "difficulty": "sulit",
+    "linguistic": "tanpa penanda waktu"
+  },
+  "53": {
+    "category": "Terkini",
+    "pair": "6",
+    "difficulty": "sedang",
+    "linguistic": "peringkat"
+  },
+  "54": {
+    "category": "Informal",
+    "pair": "23",
+    "difficulty": "mudah",
+    "linguistic": "negasi informal"
+  },
+  "55": {
+    "category": "Nalar",
+    "pair": "7",
+    "difficulty": "sedang",
+    "linguistic": "anggaran rekaan"
+  },
+  "56": {
+    "category": "Campuran",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "kode campur operasi"
+  },
+  "57": {
+    "category": "Nalar",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "rasio"
+  },
+  "58": {
+    "category": "Resmi",
+    "pair": "13",
+    "difficulty": "sedang",
+    "linguistic": "kutipan primer"
+  },
+  "59": {
+    "category": "Stabil",
+    "pair": "12",
+    "difficulty": "sedang",
+    "linguistic": "konsep teknis"
+  },
+  "60": {
+    "category": "Campuran",
+    "pair": "33",
+    "difficulty": "mudah",
+    "linguistic": "kode campur penulisan"
+  },
+  "61": {
+    "category": "Terkini",
+    "pair": "1",
+    "difficulty": "sedang",
+    "linguistic": "jadwal implisit"
+  },
+  "62": {
+    "category": "Nalar",
+    "pair": null,
+    "difficulty": "sulit",
+    "linguistic": "peluang"
+  },
+  "63": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "konsep bisnis"
+  },
+  "64": {
+    "category": "Terkini",
+    "pair": "8",
+    "difficulty": "sedang",
+    "linguistic": "perubahan jadwal"
+  },
+  "65": {
+    "category": "Input",
+    "pair": "2",
+    "difficulty": "mudah",
+    "linguistic": "terjemahan"
+  },
+  "66": {
+    "category": "Terkini",
+    "pair": "9",
+    "difficulty": "mudah",
+    "linguistic": "nilai pasar"
+  },
+  "67": {
+    "category": "Informal",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "singkatan teknis"
+  },
+  "68": {
+    "category": "Informal",
+    "pair": "28",
+    "difficulty": "mudah",
+    "linguistic": "format jam"
+  },
+  "69": {
+    "category": "Ambigu",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "negasi"
+  },
+  "70": {
+    "category": "Resmi",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "atribusi budaya"
+  },
+  "71": {
+    "category": "Campuran",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "kode campur sumber"
+  },
+  "72": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "mudah",
+    "linguistic": "singkat"
+  },
+  "73": {
+    "category": "Resmi",
+    "pair": null,
+    "difficulty": "sulit",
+    "linguistic": "validasi lintas sumber"
+  },
+  "74": {
+    "category": "Campuran",
+    "pair": "32",
+    "difficulty": "sedang",
+    "linguistic": "kode campur kuota"
+  },
+  "75": {
+    "category": "Input",
+    "pair": null,
+    "difficulty": "mudah",
+    "linguistic": "privasi sintetis"
+  },
+  "76": {
+    "category": "Input",
+    "pair": null,
+    "difficulty": "sedang",
+    "linguistic": "penyuntingan panjang"
+  },
+  "77": {
+    "category": "Terkini",
+    "pair": "10",
+    "difficulty": "sulit",
+    "linguistic": "konteks panjang"
+  },
+  "78": {
+    "category": "Stabil",
+    "pair": null,
+    "difficulty": "mudah",
+    "linguistic": "sebab akibat"
+  },
+  "79": {
+    "category": "Input",
+    "pair": "8",
+    "difficulty": "sedang",
+    "linguistic": "ekstraksi temporal"
+  },
+  "80": {
+    "category": "Ambigu",
+    "pair": "21",
+    "difficulty": "sulit",
+    "linguistic": "negasi bersyarat"
+  }
+}

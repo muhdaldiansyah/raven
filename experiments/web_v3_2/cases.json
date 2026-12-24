@@ -1,0 +1,322 @@
+[
+  {
+    "id": 1,
+    "question": "Aku tahu paus biru itu mamalia. Bisakah kamu mengonfirmasinya dengan kutipan dari halaman spesies NOAA Fisheries?"
+  },
+  {
+    "id": 2,
+    "question": "Berapa biaya masuk Museum Nasional Indonesia untuk dua pengunjung dewasa WNI kalau kami datang akhir pekan ini tanpa pameran tambahan?"
+  },
+  {
+    "id": 3,
+    "question": "Secara garis besar, apa pengaruh mesin cetak Gutenberg terhadap penyebaran buku di Eropa?"
+  },
+  {
+    "id": 4,
+    "question": "gw mo nonton di XXI Blok M Plaza malem ini, film apa yg mulainya paling deket abis jam 8?"
+  },
+  {
+    "id": 5,
+    "question": "Untuk instalasi baru, nomor versi stabil Blender mana yang ditawarkan di halaman unduhnya? Lewati versi beta."
+  },
+  {
+    "id": 6,
+    "question": "Kami singgah di Bandung besok. Apa prakiraan hujan di Kecamatan Coblong antara pukul dua dan lima sore?"
+  },
+  {
+    "id": 7,
+    "question": "Simulasi rapat Zoom membatasi setiap sesi sampai 40 menit. Ada enam presentasi masing-masing 12 menit tanpa jeda. Berapa sesi paling sedikit jika presentasi tidak boleh dipotong?"
+  },
+  {
+    "id": 8,
+    "question": "Di panduan resmi W3C untuk WCAG 2.2, pengecualian apa saja yang berlaku untuk kontras teks minimum pada kriteria 1.4.3?"
+  },
+  {
+    "id": 9,
+    "question": "Variabel x bermula dari 2. Selama x kurang dari 50, ganti x dengan 2x+1. Berapa kali penggantian terjadi dan berapa nilai akhirnya?"
+  },
+  {
+    "id": 10,
+    "question": "Ada yang bilang Sumpah Pemuda dibacakan dalam Kongres Pemuda Pertama. Pakai arsip Museum Sumpah Pemuda untuk menguji klaim itu."
+  },
+  {
+    "id": 11,
+    "question": "Beri contoh satu hewan yang mengalami metamorfosis sempurna dan urutkan tahapnya."
+  },
+  {
+    "id": 12,
+    "question": "Jangan cek harga tiket Prambanan. Dari dua angka contoh Rp55.000 dan Rp62.000, buat satu kalimat tentang selisihnya tanpa menyebut mana yang berlaku."
+  },
+  {
+    "id": 13,
+    "question": "Kalau tiket masuk Kebun Raya Bogor sudah termasuk tiket kendaraan roda dua, jangan hitung dua kali. Berapa total resmi untuk satu orang dan satu motor pada Minggu ini?"
+  },
+  {
+    "id": 14,
+    "question": "Paus biru bernapas dengan insang atau paru-paru? Mengapa ia perlu naik ke permukaan?"
+  },
+  {
+    "id": 15,
+    "question": "Di papan simulasi kereta bandara Manggarai, keberangkatan pertama pukul 05.10, berikutnya setiap 25 menit. Kalau datang 06.02, berapa lama aku menunggu?"
+  },
+  {
+    "id": 16,
+    "question": "pengen nyoba paket keluarga YouTube Premium di Indo, maksimal bisa ngajak brp anggota selain gue?"
+  },
+  {
+    "id": 17,
+    "question": "Dalam metadata BPS, apa batas usia dan syarat kegiatan agar seseorang dihitung sebagai penganggur terbuka? Sertakan halaman indikator yang dipakai."
+  },
+  {
+    "id": 18,
+    "question": "Apa arti peribahasa “besar pasak daripada tiang” dalam pengelolaan uang rumah tangga?"
+  },
+  {
+    "id": 19,
+    "question": "Di manual PostgreSQL 17, apakah perintah VACUUM bisa dijalankan di dalam blok transaksi? Tunjukkan kalimat yang mendasari jawabanmu."
+  },
+  {
+    "id": 20,
+    "question": "misal ke Kebun Raya Bogor patungan 3 orang, parkir 6 ribu sama bensin 39 ribu, jatohnya brp per orang? tiket gak usah"
+  },
+  {
+    "id": 21,
+    "question": "GitHub Actions lagi ada gangguan yang diakui GitHub nggak?"
+  },
+  {
+    "id": 22,
+    "question": "Ubah judul “Album X memuncaki Billboard 200 terbaru” menjadi judul netral yang tidak mengklaim posisi, tanpa menambah fakta."
+  },
+  {
+    "id": 23,
+    "question": "For the next intake, apakah program MSc Computer Science di University of Oxford menerima IELTS Online? Tolong cek admissions page."
+  },
+  {
+    "id": 24,
+    "question": "Rini datang sebelum Bayu. Lala datang sesudah Bayu tetapi sebelum Eko. Siapa yang datang kedua dari empat orang ini?"
+  },
+  {
+    "id": 25,
+    "question": "Jika batas unggah dalam simulasi Notion ini 5 MB dan berkasnya 8 MB, apakah lolos? Abaikan kebijakan Notion yang sesungguhnya."
+  },
+  {
+    "id": 26,
+    "question": "rek, Pasar Beringharjo buka sampe jam brp pas malam tahun baru nanti? takut kecele"
+  },
+  {
+    "id": 27,
+    "question": "eh kalo naik MRT Jakarta bawa sepeda lipat pas jam sibuk tuh boleh ga sih? cek aturan mereka ya"
+  },
+  {
+    "id": 28,
+    "question": "Jika edisi bahasa Indonesia The Hobbit masih tercantum di katalog Gramedia, sebutkan penerbit yang tertera. Jika tidak, tulis tidak ditemukan."
+  },
+  {
+    "id": 29,
+    "question": "Untuk ulasan kode, tunjukkan di bagian mana dokumentasi Git menjelaskan beda git fetch dan git pull. Sertakan tautannya."
+  },
+  {
+    "id": 30,
+    "question": "Pesan panitia untuk Coblong besok berbunyi “Jika hujan pukul 14–17, latihan pindah ke aula. Jika cerah tetap di taman.” Jadikan dua butir instruksi, tanpa memprediksi cuaca."
+  },
+  {
+    "id": 31,
+    "question": "Convert potongan release notes Node.js fiktif ini ke past tense: “The update fixes a memory leak and improves startup time.”"
+  },
+  {
+    "id": 32,
+    "question": "Di permainan kelas, tiket Museum Nasional dipatok Rp18.000 per orang dan setiap rombongan berlima dapat satu tiket gratis. Berapa uang yang dibayar 12 orang jika tiap orang hanya masuk satu rombongan?"
+  },
+  {
+    "id": 33,
+    "question": "Tulis ulang “Museum Sumpah Pemuda menerima kunjungan siswa” dalam bentuk pasif."
+  },
+  {
+    "id": 34,
+    "question": "Mock admissions policy Oxford: “Minimum IELTS overall 7.5, no band below 7.” Skor simulasi overall 8 dengan writing 6.5 dan sisanya 8. Does it pass this rule?"
+  },
+  {
+    "id": 35,
+    "question": "bantu alusinn chat “woi kapan daftar SNBT dibuka?” buat nanya ke guru BK, jangan dijawab pertanyaannya ya"
+  },
+  {
+    "id": 36,
+    "question": "Berikut cuplikan latihan BPS: A bekerja, B mencari kerja, C bekerja, D sekolah. Salin huruf yang secara eksplisit berlabel bekerja ke dalam larik JSON."
+  },
+  {
+    "id": 37,
+    "question": "Kalau melihat peta, apa bedanya garis lintang dengan garis bujur?"
+  },
+  {
+    "id": 38,
+    "question": "Apa yang dimaksud dengan bait dan baris dalam puisi?"
+  },
+  {
+    "id": 39,
+    "question": "Dalam potongan Pembukaan UUD 1945 “Bahwa sesungguhnya kemerdekaan itu ialah hak segala bangsa”, ganti kata “ialah” dengan “adalah” tanpa mengubah kata lain."
+  },
+  {
+    "id": 40,
+    "question": "Label contoh ini berbunyi “kopi arabika, 250 g”. Apakah detail pada label itu sesuai dengan isi kemasan 250 g Kopi Arabika Gayo yang dijual merek Excelso di toko resminya?"
+  },
+  {
+    "id": 41,
+    "question": "A blog says standard shipping to Bali is free. Bisa cross-check kebijakan shipping IKEA Indonesia untuk tujuan Denpasar sebelum aku checkout?"
+  },
+  {
+    "id": 42,
+    "question": "Bank Indonesia dalam soal latihan ini memakai kurs tetap Rp17.500 per euro. Setelah menukar 40 euro, 15% rupiahnya disisihkan. Berapa yang tersisa?"
+  },
+  {
+    "id": 43,
+    "question": "Mana yang lebih mahal dalam rupiah per bulan untuk pengguna Indonesia, paket individu Spotify Premium atau Apple Music? Abaikan promo."
+  },
+  {
+    "id": 44,
+    "question": "Catatan mesin uji Blender hari ini berbunyi “installed 4.0.1, latest stable 4.2.0, nightly 4.3.0”. Dari catatan itu saja, tulis versi asal dan tujuan pembaruan stabil."
+  },
+  {
+    "id": 45,
+    "question": "Untuk makalah sejarah, ambil dua perbedaan antara desain awal dan desain akhir lambang Garuda Pancasila yang benar-benar disebut di situs Museum Perumusan Naskah Proklamasi."
+  },
+  {
+    "id": 46,
+    "question": "Sebuah bingkai foto berukuran luar 24 × 30 cm. Jika lebarnya seragam 3 cm di setiap sisi, berapa luas bagian tengah yang terbuka?"
+  },
+  {
+    "id": 47,
+    "question": "Aku tidak perlu biografi penulisnya. Cukup pastikan apakah novel Laut Bercerita tersedia untuk dipinjam di iPusnas saat ini."
+  },
+  {
+    "id": 48,
+    "question": "Apakah aplikasi Signal masih bisa dipasang lewat toko aplikasi pada iPhone yang mentok di iOS 15? Jangan jelaskan cara memasangnya."
+  },
+  {
+    "id": 49,
+    "question": "Budget latihan GitHub Codespaces-ku 80 core-hours. Kalau pakai 4 cores selama 3 jam per hari, how many full days bisa jalan sebelum kuota habis?"
+  },
+  {
+    "id": 50,
+    "question": "Di release notes Node.js untuk major version yang sedang Active LTS, ada breaking changes apa dibanding major sebelumnya? Kasih source link."
+  },
+  {
+    "id": 51,
+    "question": "min, udh ada pengumuman resmi soal pendaftaran SNBT 2027 blm? kalo ada kirim linknya dong"
+  },
+  {
+    "id": 52,
+    "question": "Apakah paket gratis Notion mengizinkan unggahan satu berkas berukuran 8 MB? Aku mau langsung mengunggahnya setelah ini."
+  },
+  {
+    "id": 53,
+    "question": "Album apa yang menduduki posisi pertama Billboard 200 untuk edisi yang terakhir terbit?"
+  },
+  {
+    "id": 54,
+    "question": "gak perlu spoiler Laut Bercerita ya, bikinin pantun ajakan baca novel itu buat grup kelas dong"
+  },
+  {
+    "id": 55,
+    "question": "Anggap Spotify berharga 50 koin sebulan dan Apple Music 540 koin setahun. Dengan 600 koin, mana yang menyisakan lebih banyak setelah 12 bulan dan berapa selisihnya?"
+  },
+  {
+    "id": 56,
+    "question": "Ada planned maintenance yang bentrok sama deployment kita pukul 21.00 WIB malam ini di Singapore region DigitalOcean? Check status page mereka."
+  },
+  {
+    "id": 57,
+    "question": "Resep memakai tepung dan mentega dengan perbandingan 5 banding 2. Jika jumlah keduanya 420 gram, berapa gram menteganya?"
+  },
+  {
+    "id": 58,
+    "question": "Salin bunyi asli kalimat pertama Pembukaan UUD 1945 dari naskah di JDIH DPR, lengkap dengan ejaannya."
+  },
+  {
+    "id": 59,
+    "question": "Aku masih belajar Git. Jelaskan secara sederhana mengapa git fetch tidak langsung menggabungkan perubahan ke cabang kerjaku."
+  },
+  {
+    "id": 60,
+    "question": "Draft a short email in English buat tanya ke IKEA Indonesia apakah shipping ke Denpasar gratis. Jangan isi jawabannya."
+  },
+  {
+    "id": 61,
+    "question": "Aku mau naik kereta bandara dari Manggarai Sabtu depan. Kereta terakhir ke Soekarno-Hatta berangkat jam berapa?"
+  },
+  {
+    "id": 62,
+    "question": "Dari kantong berisi empat kelereng hijau dan tiga kuning, dua diambil tanpa dikembalikan. Berapa peluang warnanya berbeda?"
+  },
+  {
+    "id": 63,
+    "question": "Toko ramai belum tentu untung. Terangkan bedanya omzet dan laba dengan contoh sederhana."
+  },
+  {
+    "id": 64,
+    "question": "Tolong cari tahu apakah ada perubahan jam buka Perpustakaan Nasional di Medan Merdeka Selatan selama libur Natal 2026."
+  },
+  {
+    "id": 65,
+    "question": "Terjemahkan pesan “GitHub Actions is experiencing degraded performance” ke bahasa Indonesia untuk spanduk status."
+  },
+  {
+    "id": 66,
+    "question": "Kurs tengah euro terhadap rupiah pada hari kerja terakhir berapa menurut Bank Indonesia?"
+  },
+  {
+    "id": 67,
+    "question": "bro, repo neovim di GitHub lagi banyak issue kebuka gak? kasih angka open issue-nya aja, PR jangan ikut"
+  },
+  {
+    "id": 68,
+    "question": "kalo jadwal XXI di chat tulisannya 20.35 itu jam brp sih versi 12 jam?"
+  },
+  {
+    "id": 69,
+    "question": "Tidak usah beri rute ke stasiun. Aku cuma perlu tahu apakah gerbang timur Stasiun Lempuyangan melayani penumpang berangkat besok pagi."
+  },
+  {
+    "id": 70,
+    "question": "Pada entri UNESCO tentang batik Indonesia, bagaimana cara pewarisan keterampilannya digambarkan? Aku perlu satu kutipan untuk label pameran."
+  },
+  {
+    "id": 71,
+    "question": "I need a citation untuk slide tentang fotosintesis. Link ke halaman Britannica yang menjelaskan fungsi chlorophyll dan petik satu kalimatnya."
+  },
+  {
+    "id": 72,
+    "question": "Mengapa ada tahun kabisat?"
+  },
+  {
+    "id": 73,
+    "question": "Buku pelajaran menyebut titik beku air 0 °C. Bandingkan istilah yang digunakan untuk titik es di situs NIST dan BIPM, lalu cantumkan dua rujukannya."
+  },
+  {
+    "id": 74,
+    "question": "Is the free tier of GitHub Codespaces enough buat 100 core-hours per bulan di personal account? Pakai kuota yang berlaku."
+  },
+  {
+    "id": 75,
+    "question": "Di kuitansi simulasi tertulis “Nara Kila, nomor anggota ZZ-7041, total Rp86.000”. Samarkan nama dan nomor anggota dengan tanda bintang, pertahankan total."
+  },
+  {
+    "id": 76,
+    "question": "Draf pengumuman klub baca berbunyi “Kita, eh, ketemu di serambi jam empat sore. Jangan lupa bawa buku masing-masing, ya. Kalau serambi penuh kita di lantai dua.” Rapikan menjadi pesan sopan maksimal 25 kata, pertahankan lokasi cadangan."
+  },
+  {
+    "id": 77,
+    "question": "Saya sedang menyiapkan lokakarya daring untuk peserta dari beberapa negara. Kalender undangan sudah siap, tetapi saya belum berani menjanjikan durasinya. Berapa batas waktu satu rapat grup di akun Zoom Basic yang berlaku untuk pengguna baru?"
+  },
+  {
+    "id": 78,
+    "question": "Kenapa sendok logam terasa lebih dingin daripada sendok kayu yang ada di ruangan yang sama?"
+  },
+  {
+    "id": 79,
+    "question": "Dalam memo rekaan Perpusnas tertulis “Layanan 24 Desember sampai 13.00, 25 Desember tutup, 26 Desember mulai 10.00”. Ambil hanya tanggal yang tidak melayani pengunjung."
+  },
+  {
+    "id": 80,
+    "question": "Jangan sebut harga lama. Kalau harga tiket reguler Candi Prambanan untuk dewasa domestik berubah sejak Januari 2024, tulis selisihnya. Kalau tidak, cukup bilang tetap."
+  }
+]

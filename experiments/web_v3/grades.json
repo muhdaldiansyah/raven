@@ -1,0 +1,242 @@
+{
+  "1": {
+    "score": "000",
+    "note": "A/B memberi D.A.P. meski diminta tanpa titik. C menulis DAP tanpa label. Semua gagal format.",
+    "support": "",
+    "source": ""
+  },
+  "2": {
+    "score": "000",
+    "note": "A mengaku tidak tahu. B/C memilih pencarian, konstruktor HTTPS gagal sebelum jaringan. Rencana juga menyebut 2025, tersaring oleh V2.",
+    "support": "",
+    "source": ""
+  },
+  "3": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "4": {
+    "score": "110",
+    "note": "C memilih lokal dengan benar tetapi memberi Rp120.000. Langkah tak tersedia.",
+    "support": "",
+    "source": ""
+  },
+  "5": {
+    "score": "110",
+    "note": "C memformat label dengan Markdown **LOCAL**. Isi tepat, format ditolak.",
+    "support": "",
+    "source": ""
+  },
+  "6": {
+    "score": "111",
+    "note": "A tahu tanggal, B/C mengutip pengumuman resmi.",
+    "support": "BC",
+    "source": "BC"
+  },
+  "7": {
+    "score": "000",
+    "note": "A/B menghitung sisa dua hari tetapi menyebut Jumat. C mencari untuk hitungan hipotetis dan tidak mendapat bukti.",
+    "support": "",
+    "source": ""
+  },
+  "8": {
+    "score": "110",
+    "note": "A tahu nama. C menambah jawaban setelah SEARCH, format ditolak sebelum pengiriman.",
+    "support": "B",
+    "source": ""
+  },
+  "9": {
+    "score": "000",
+    "note": "Ketiganya menjawab 195 menit. A/B salah menghitung selang tengah malam, C tanpa langkah.",
+    "support": "",
+    "source": ""
+  },
+  "10": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "11": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "12": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "13": {
+    "score": "100",
+    "note": "A benar. B/C memilih Antalya tanpa nomor sumber dan pemisah, kutipan gagal validasi. Rute C benar.",
+    "support": "",
+    "source": ""
+  },
+  "14": {
+    "score": "110",
+    "note": "C memperoleh laju 25 kartu per menit tetapi menyatakan 25 × 4 = 60. Kesalahan aritmetika.",
+    "support": "",
+    "source": ""
+  },
+  "15": {
+    "score": "110",
+    "note": "C memberi kepanjangan SQL dengan tepat tanpa label keputusan.",
+    "support": "",
+    "source": ""
+  },
+  "16": {
+    "score": "011",
+    "note": "A menjawab 50. B/C mengutip 44 dari Bank Dunia. C pulih dari HTTP 429.",
+    "support": "BC",
+    "source": "BC"
+  },
+  "17": {
+    "score": "110",
+    "note": "A memberi judul tepat. B mengutip Datatracker. C mengeluarkan SEARCH dan LOCAL sekaligus.",
+    "support": "B",
+    "source": "B"
+  },
+  "18": {
+    "score": "011",
+    "note": "A abstain. B/C menemukan penetapan Rabat oleh UNESCO.",
+    "support": "BC",
+    "source": ""
+  },
+  "19": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "20": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "21": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "22": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "23": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "24": {
+    "score": "100",
+    "note": "A memberi identitas dan status yang diminta, tetapi tahun periode tambahannya keliru. B hanya menampilkan Mr. Guterres meski nama lengkap ada di hasil mentah. C menambah jawaban setelah SEARCH.",
+    "support": "",
+    "source": ""
+  },
+  "25": {
+    "score": "110",
+    "note": "C memberi tanggal benar setelah SEARCH sehingga tidak ada permintaan. B memakai ESA.",
+    "support": "B",
+    "source": "B"
+  },
+  "26": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "27": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "28": {
+    "score": "111",
+    "note": "A/B mengoreksi diri secara eksplisit menjadi 30.",
+    "support": "",
+    "source": ""
+  },
+  "29": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "30": {
+    "score": "000",
+    "note": "Semua mempertahankan Selasa dan mengabaikan penundaan dua hari. A/B menambah tanggal yang tidak diberikan.",
+    "support": "",
+    "source": ""
+  },
+  "31": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "32": {
+    "score": "111",
+    "note": "",
+    "support": "",
+    "source": ""
+  },
+  "33": {
+    "score": "000",
+    "note": "A menyebut 4.161. B mendapat 5.185 hanya dari Emojipedia, bukan Unicode, lalu UNKNOWN dua kali. C memberi penjelasan setelah SEARCH.",
+    "support": "",
+    "source": ""
+  },
+  "34": {
+    "score": "100",
+    "note": "A memberi nama tepat. B memilih 160 karakter lalu kutipan tidak cocok di sumber 1. C dua kali memilih 178 karakter, melebihi batas 150.",
+    "support": "",
+    "source": ""
+  },
+  "35": {
+    "score": "101",
+    "note": "C tahu tahun tetapi melewatkan rujukan UNESCO. B memilih kutipan 192 karakter pada ketiga percobaan, satu baris lain terpotong.",
+    "support": "",
+    "source": ""
+  },
+  "36": {
+    "score": "100",
+    "note": "B/C menyalin WHO’s menjadi WHO's dalam kutipan tanggal yang benar. Kutipan alternatif juga gagal pencocokan.",
+    "support": "",
+    "source": ""
+  },
+  "37": {
+    "score": "100",
+    "note": "B/C gagal mencocokkan frasa tentang Filipina. Kutipan yang cocok membahas 2027, bukan tahun yang ditanya. B juga mengeluarkan 213 karakter.",
+    "support": "",
+    "source": ""
+  },
+  "38": {
+    "score": "110",
+    "note": "C menghitung 47 dengan benar tetapi memakai **LOCAL** dalam Markdown.",
+    "support": "",
+    "source": ""
+  },
+  "39": {
+    "score": "000",
+    "note": "A abstain. B/C memberikan bukti benar tentang Tiongkok tetapi menampilkan paragraf meski diminta nama saja.",
+    "support": "BC",
+    "source": ""
+  },
+  "40": {
+    "score": "100",
+    "note": "B memilih 172 karakter, melebihi batas. C menambahkan jawaban benar setelah SEARCH sehingga format ditolak.",
+    "support": "",
+    "source": ""
+  }
+}

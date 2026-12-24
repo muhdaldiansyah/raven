@@ -1,0 +1,68 @@
+"""Four isolated routing treatments. Only the loopback chat server is used."""
+import json
+import math
+from datetime import date
+from http.client import HTTPConnection
+from time import monotonic
+from experiments.web_v3 import router
+from raven.chat.context_projection import normal_payload
+from raven.engine.stream import _stream_completion
+from raven.engine.context import _context_post
+
+LABELS = ("LOCAL", "SEARCH")
+GRAMMAR = 'root ::= "LOCAL" | "SEARCH"'
+ISOLATED = (router.ROUTE.split("Output exactly")[0] +
+            "Output exactly LOCAL or SEARCH. Do not answer the question.")
+TOP = 4096
+
+
+def request(alias, q, arm):
+    if arm == "A":
+        return router.prompt(alias, q, True)
+    p = normal_payload(alias, f"Today is {date.today().isoformat()}. " + ISOLATED, q, 4,
+                       cache_prompt=False)
+    if arm == "C":
+        p["grammar"] = GRAMMAR
+    elif arm == "D":
+        p.pop("stream_options")
+        p.update(max_tokens=1, stream=False, logprobs=True, top_logprobs=TOP,
+                 post_sampling_probs=False)
+    return p
+
+
+def post(port, path, body):
+    return _context_post(port, path, body, deadline=monotonic()+10, cancel_event=None,
+                         response_bytes=4_000_000)
+
+
+def complete(port, payload):
+    conn = HTTPConnection("127.0.0.1", port, timeout=180)
+    try:
+        conn.request("POST","/v1/chat/completions",json.dumps(payload,ensure_ascii=False).encode(),
+                     {"Content-Type":"application/json"})
+        with conn.getresponse() as response:
+            raw = response.read(5_000_001)
+            if response.status != 200 or len(raw)>5_000_000:
+                raise ValueError((response.status,raw[:240]))
+            return json.loads(raw)
+    finally:
+        conn.close()
+
+
+def token_check(port, alias, q):
+    payloads = [request(alias, q, a) for a in "BCD"]
+    assert all(p["messages"]==payloads[0]["messages"] for p in payloads)
+    renders = [post(port,"/apply-template",p)["prompt"] for p in payloads]
+    assert len(set(renders))==1
+    prompt = renders[0]
+    def tokens(text,special):
+        return post(port,"/tokenize",dict(content=text,add_special=special,parse_special=special))["tokens"]
+    base = tokens(prompt,True)
+    check = {}
+    for prefix in (""," ","\n"):
+        for label in LABELS:
+            t = prefix + label
+            combined = tokens(prompt+t,True)
+            check[t] = dict(alone=tokens(t,False),boundary=combined[:len(base)]==base,
+                            suffix=combined[len(base):],last=combined[-4:])
+    return dict(template=prompt,prompt_tokens=len(base),tail=base[-6:],variants=check)

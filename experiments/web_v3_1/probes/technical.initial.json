@@ -1,0 +1,178 @@
+[
+  {
+    "mode": "raw",
+    "usage": {
+      "completion_tokens": 1,
+      "prompt_tokens": 118,
+      "total_tokens": 119,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "n": 4096,
+    "first": [
+      {
+        "id": 177307,
+        "token": "Saya",
+        "bytes": [
+          83,
+          97,
+          121,
+          97
+        ],
+        "logprob": -1.0850945711135864
+      },
+      {
+        "id": 28571,
+        "token": "Ma",
+        "bytes": [
+          77,
+          97
+        ],
+        "logprob": -1.155544400215149
+      },
+      {
+        "id": 79758,
+        "token": "Moh",
+        "bytes": [
+          77,
+          111,
+          104
+        ],
+        "logprob": -2.8757686614990234
+      }
+    ],
+    "mass": 0.9979752896567922,
+    "labels": [
+      {
+        "id": 37787,
+        "token": "LOCAL",
+        "bytes": [
+          76,
+          79,
+          67,
+          65,
+          76
+        ],
+        "logprob": -5.3784685134887695
+      },
+      {
+        "id": 42106,
+        "token": "SEARCH",
+        "bytes": [
+          83,
+          69,
+          65,
+          82,
+          67,
+          72
+        ],
+        "logprob": -10.851179122924805
+      }
+    ]
+  },
+  {
+    "mode": "top1",
+    "usage": {
+      "completion_tokens": 1,
+      "prompt_tokens": 118,
+      "total_tokens": 119,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "n": 4096,
+    "first": [
+      {
+        "id": 177307,
+        "token": "Saya",
+        "bytes": [
+          83,
+          97,
+          121,
+          97
+        ],
+        "logprob": -1.0850945711135864
+      },
+      {
+        "id": 28571,
+        "token": "Ma",
+        "bytes": [
+          77,
+          97
+        ],
+        "logprob": -1.155544400215149
+      },
+      {
+        "id": 79758,
+        "token": "Moh",
+        "bytes": [
+          77,
+          111,
+          104
+        ],
+        "logprob": -2.8757686614990234
+      }
+    ],
+    "mass": 0.9979752896567922,
+    "labels": [
+      {
+        "id": 37787,
+        "token": "LOCAL",
+        "bytes": [
+          76,
+          79,
+          67,
+          65,
+          76
+        ],
+        "logprob": -5.3784685134887695
+      },
+      {
+        "id": 42106,
+        "token": "SEARCH",
+        "bytes": [
+          83,
+          69,
+          65,
+          82,
+          67,
+          72
+        ],
+        "logprob": -10.851179122924805
+      }
+    ]
+  },
+  {
+    "mode": "post",
+    "error": "'top_logprobs'"
+  },
+  {
+    "arm": "B",
+    "grammar": null,
+    "text": "KUARSA",
+    "finish": "stop",
+    "n": 4
+  },
+  {
+    "arm": "C",
+    "grammar": "root ::= \"QZX91\"",
+    "text": "QZX91",
+    "finish": "stop",
+    "n": 6
+  },
+  {
+    "arm": "C",
+    "grammar": "root ::= \"SEARCH\"",
+    "text": "SEARCH",
+    "finish": "stop",
+    "n": 5
+  },
+  {
+    "arm": "C",
+    "grammar": "root ::= \"LOCAL\" | \"SEARCH\"",
+    "text": "SEARCH",
+    "finish": "length",
+    "n": 4
+  }
+]

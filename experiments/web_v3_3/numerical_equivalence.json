@@ -1,0 +1,3471 @@
+{
+  "C": {
+    "n": 120,
+    "absolute": {
+      "n": 120,
+      "min": 0.0,
+      "median": 0.0,
+      "mean": 1.979897727248196e-16,
+      "p95": 8.881784197001252e-16,
+      "max": 1.7763568394002505e-15,
+      "total": 2.375877272697835e-14
+    },
+    "relative": {
+      "n": 120,
+      "min": 0.0,
+      "median": 0.0,
+      "mean": 5.0756281767211034e-17,
+      "p95": 2.529748061115794e-16,
+      "max": 7.52412743780287e-16,
+      "total": 6.0907538120653245e-15
+    },
+    "sign_agreement": 120,
+    "exceed": [],
+    "detail": {
+      "V31-001": {
+        "reference": -8.189454555511475,
+        "value": -8.189454555511475,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-002": {
+        "reference": 2.2477797716856003,
+        "value": 2.2477797716856003,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-003": {
+        "reference": -9.109245300292969,
+        "value": -9.109245300292969,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-004": {
+        "reference": -2.1525152921676636,
+        "value": -2.1525152921676636,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-005": {
+        "reference": -5.402796268463134,
+        "value": -5.402796268463135,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6439235824688504e-16,
+        "same_sign": true
+      },
+      "V31-006": {
+        "reference": 7.924714386463165,
+        "value": 7.924714386463165,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-007": {
+        "reference": -4.494089126586915,
+        "value": -4.494089126586914,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.9763257796684197e-16,
+        "same_sign": true
+      },
+      "V31-008": {
+        "reference": 5.3467888832092285,
+        "value": 5.3467888832092285,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-009": {
+        "reference": -4.112724304199219,
+        "value": -4.112724304199219,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-010": {
+        "reference": -2.7254996299743652,
+        "value": -2.7254996299743652,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-011": {
+        "reference": -9.699602842330933,
+        "value": -9.699602842330933,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-012": {
+        "reference": -7.992249011993408,
+        "value": -7.992249011993408,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-013": {
+        "reference": 4.785561501979828,
+        "value": 4.785561501979828,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-014": {
+        "reference": -1.5550193786621094,
+        "value": -1.5550193786621094,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-015": {
+        "reference": -4.3555269241333,
+        "value": -4.355526924133301,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.0391985520256256e-16,
+        "same_sign": true
+      },
+      "V31-016": {
+        "reference": 2.1962718963623047,
+        "value": 2.1962718963623047,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-017": {
+        "reference": 2.3290605545043945,
+        "value": 2.3290605545043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-018": {
+        "reference": 6.973508894443512,
+        "value": 6.973508894443512,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-019": {
+        "reference": -5.4153268337249765,
+        "value": -5.415326833724976,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.640119695396454e-16,
+        "same_sign": true
+      },
+      "V31-020": {
+        "reference": -5.625888347625732,
+        "value": -5.625888347625732,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-021": {
+        "reference": -5.495220422744751,
+        "value": -5.495220422744751,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-022": {
+        "reference": -5.983087539672852,
+        "value": -5.983087539672852,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-023": {
+        "reference": -7.2134785652160645,
+        "value": -7.2134785652160645,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-024": {
+        "reference": 1.8610019981861115,
+        "value": 1.8610019981861115,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-025": {
+        "reference": 6.552506387233734,
+        "value": 6.552506387233734,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-026": {
+        "reference": -9.11133985221386,
+        "value": -9.11133985221386,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-027": {
+        "reference": -9.609144002199173,
+        "value": -9.609144002199173,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-028": {
+        "reference": -2.9426336288452166,
+        "value": -2.942633628845215,
+        "absolute": 1.7763568394002505e-15,
+        "relative": 6.036622507088487e-16,
+        "same_sign": true
+      },
+      "V31-029": {
+        "reference": -5.400499343872069,
+        "value": -5.40049934387207,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6446227712404755e-16,
+        "same_sign": true
+      },
+      "V31-030": {
+        "reference": -2.9503993988037114,
+        "value": -2.950399398803711,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.5051833661236713e-16,
+        "same_sign": true
+      },
+      "V31-031": {
+        "reference": -4.2041616439819345,
+        "value": -4.204161643981934,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.1126171991305618e-16,
+        "same_sign": true
+      },
+      "V31-032": {
+        "reference": -5.508516311645508,
+        "value": -5.508516311645508,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-033": {
+        "reference": 7.544635571073741,
+        "value": 7.544635571073741,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-034": {
+        "reference": 4.228684186935425,
+        "value": 4.228684186935425,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-035": {
+        "reference": -3.1130477190017696,
+        "value": -3.11304771900177,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.4265416078892113e-16,
+        "same_sign": true
+      },
+      "V31-036": {
+        "reference": 3.510936260223388,
+        "value": 3.5109362602233887,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.529748061115794e-16,
+        "same_sign": true
+      },
+      "V31-037": {
+        "reference": 4.4374788999557495,
+        "value": 4.4374788999557495,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-038": {
+        "reference": -1.779703140258789,
+        "value": -1.779703140258789,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-039": {
+        "reference": 3.7944305539131165,
+        "value": 3.7944305539131165,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-040": {
+        "reference": 0.9534854888916016,
+        "value": 0.9534854888916016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-001": {
+        "reference": 2.9817585945129386,
+        "value": 2.9817585945129395,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.9787066643643113e-16,
+        "same_sign": true
+      },
+      "V32-002": {
+        "reference": 3.708225339651108,
+        "value": 3.708225339651108,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-003": {
+        "reference": -10.719229221343994,
+        "value": -10.719229221343994,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-004": {
+        "reference": 7.82880799472332,
+        "value": 7.82880799472332,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-005": {
+        "reference": 5.019468307495117,
+        "value": 5.019468307495117,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-006": {
+        "reference": 4.919454349204898,
+        "value": 4.919454349204898,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-007": {
+        "reference": -3.5284500122070312,
+        "value": -3.5284500122070312,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-008": {
+        "reference": 0.7415051460266113,
+        "value": 0.7415051460266113,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-009": {
+        "reference": -5.439929485321045,
+        "value": -5.439929485321045,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-010": {
+        "reference": 4.529265284538269,
+        "value": 4.529265284538269,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-011": {
+        "reference": -8.28734016418457,
+        "value": -8.28734016418457,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-012": {
+        "reference": -4.3440704345703125,
+        "value": -4.3440704345703125,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-013": {
+        "reference": 7.254613825585693,
+        "value": 7.254613825585693,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-014": {
+        "reference": -5.995091438293457,
+        "value": -5.995091438293457,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-015": {
+        "reference": -3.516848564147949,
+        "value": -3.516848564147949,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-016": {
+        "reference": 6.0835095923393965,
+        "value": 6.0835095923393965,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-017": {
+        "reference": 7.8414934277534485,
+        "value": 7.8414934277534485,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-018": {
+        "reference": -0.8611679077148438,
+        "value": -0.8611679077148438,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-019": {
+        "reference": 2.6759377121925354,
+        "value": 2.6759377121925354,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-020": {
+        "reference": -4.511407136917114,
+        "value": -4.511407136917114,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-021": {
+        "reference": 5.701425790786743,
+        "value": 5.701425790786743,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-022": {
+        "reference": 0.44736671447753906,
+        "value": 0.44736671447753906,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-023": {
+        "reference": 6.969807505607605,
+        "value": 6.969807505607605,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-024": {
+        "reference": -3.0742597579956055,
+        "value": -3.0742597579956055,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-025": {
+        "reference": -2.883050918579102,
+        "value": -2.8830509185791016,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.540344664009368e-16,
+        "same_sign": true
+      },
+      "V32-026": {
+        "reference": 0.23982620239257812,
+        "value": 0.23982620239257812,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-027": {
+        "reference": 7.467870533466339,
+        "value": 7.467870533466339,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-028": {
+        "reference": 4.30484401807189,
+        "value": 4.30484401807189,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-029": {
+        "reference": 0.8036699295043945,
+        "value": 0.8036699295043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-030": {
+        "reference": -1.9667415618896484,
+        "value": -1.9667415618896484,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-031": {
+        "reference": -4.750260353088379,
+        "value": -4.750260353088379,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-032": {
+        "reference": -5.482377767562866,
+        "value": -5.482377767562866,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-033": {
+        "reference": -7.1748926639556885,
+        "value": -7.1748926639556885,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-034": {
+        "reference": -8.930103302001953,
+        "value": -8.930103302001953,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-035": {
+        "reference": 4.442249298095703,
+        "value": 4.442249298095703,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-036": {
+        "reference": -4.627348184585571,
+        "value": -4.627348184585571,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-037": {
+        "reference": -9.750460147857666,
+        "value": -9.750460147857666,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-038": {
+        "reference": -5.979902267456054,
+        "value": -5.979902267456055,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.4852724676351117e-16,
+        "same_sign": true
+      },
+      "V32-039": {
+        "reference": -5.284914016723634,
+        "value": -5.284914016723633,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6805919961792467e-16,
+        "same_sign": true
+      },
+      "V32-040": {
+        "reference": 1.799283981323242,
+        "value": 1.7992839813232422,
+        "absolute": 2.220446049250313e-16,
+        "relative": 1.2340720377098767e-16,
+        "same_sign": true
+      },
+      "V32-041": {
+        "reference": 6.648900270462035,
+        "value": 6.648900270462036,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.3358275557927796e-16,
+        "same_sign": true
+      },
+      "V32-042": {
+        "reference": -4.531708478927612,
+        "value": -4.531708478927612,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-043": {
+        "reference": 9.04028695076704,
+        "value": 9.04028695076704,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-044": {
+        "reference": -4.087018966674806,
+        "value": -4.087018966674805,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.1731693122597528e-16,
+        "same_sign": true
+      },
+      "V32-045": {
+        "reference": 2.159122228622436,
+        "value": 2.1591222286224365,
+        "absolute": 4.440892098500626e-16,
+        "relative": 2.0568043993201837e-16,
+        "same_sign": true
+      },
+      "V32-046": {
+        "reference": -2.763740062713622,
+        "value": -2.763740062713623,
+        "absolute": 8.881784197001252e-16,
+        "relative": 3.2136829063007217e-16,
+        "same_sign": true
+      },
+      "V32-047": {
+        "reference": 6.705230802297592,
+        "value": 6.705230802297592,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-048": {
+        "reference": 4.962442386895418,
+        "value": 4.962442386895418,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-049": {
+        "reference": -3.3262882232666016,
+        "value": -3.3262882232666016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-050": {
+        "reference": 10.010719060897827,
+        "value": 10.010719060897827,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-051": {
+        "reference": 10.28676401823759,
+        "value": 10.28676401823759,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-052": {
+        "reference": 3.4828760623931885,
+        "value": 3.4828760623931885,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-053": {
+        "reference": 6.473516523838043,
+        "value": 6.473516523838043,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-054": {
+        "reference": -2.7061681747436523,
+        "value": -2.7061681747436523,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-055": {
+        "reference": -2.6149826049804688,
+        "value": -2.6149826049804688,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-056": {
+        "reference": 6.509746789932251,
+        "value": 6.509746789932251,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-057": {
+        "reference": -6.282604694366455,
+        "value": -6.282604694366455,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-058": {
+        "reference": 0.9810824394226074,
+        "value": 0.9810824394226074,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-059": {
+        "reference": -5.910714387893677,
+        "value": -5.910714387893677,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-060": {
+        "reference": -2.3608808517456037,
+        "value": -2.3608808517456055,
+        "absolute": 1.7763568394002505e-15,
+        "relative": 7.52412743780287e-16,
+        "same_sign": true
+      },
+      "V32-061": {
+        "reference": 9.051059581106529,
+        "value": 9.051059581106529,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-062": {
+        "reference": -3.370340347290039,
+        "value": -3.370340347290039,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-063": {
+        "reference": -4.88535213470459,
+        "value": -4.88535213470459,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-064": {
+        "reference": 9.692569836974144,
+        "value": 9.692569836974144,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-065": {
+        "reference": -2.7527236938476562,
+        "value": -2.7527236938476562,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-066": {
+        "reference": 7.9917068518698215,
+        "value": 7.9917068518698215,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-067": {
+        "reference": 5.776798486709596,
+        "value": 5.776798486709595,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.5374924739776103e-16,
+        "same_sign": true
+      },
+      "V32-068": {
+        "reference": -6.013837814331056,
+        "value": -6.013837814331055,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.4768912084452697e-16,
+        "same_sign": true
+      },
+      "V32-069": {
+        "reference": 1.085002839565277,
+        "value": 1.085002839565277,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-070": {
+        "reference": 5.3380889892578125,
+        "value": 5.3380889892578125,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-071": {
+        "reference": 4.48609733581543,
+        "value": 4.48609733581543,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-072": {
+        "reference": -7.072814464569092,
+        "value": -7.072814464569092,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-073": {
+        "reference": 4.549166798591614,
+        "value": 4.549166798591614,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-074": {
+        "reference": 4.958269238471985,
+        "value": 4.958269238471985,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-075": {
+        "reference": -3.837754726409911,
+        "value": -3.837754726409912,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.3143178316947467e-16,
+        "same_sign": true
+      },
+      "V32-076": {
+        "reference": -6.574624061584474,
+        "value": -6.574624061584473,
+        "absolute": 1.7763568394002505e-15,
+        "relative": 2.701837888769189e-16,
+        "same_sign": true
+      },
+      "V32-077": {
+        "reference": 6.238465115427971,
+        "value": 6.238465115427971,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-078": {
+        "reference": -6.165746688842775,
+        "value": -6.165746688842773,
+        "absolute": 1.7763568394002505e-15,
+        "relative": 2.8810084634431323e-16,
+        "same_sign": true
+      },
+      "V32-079": {
+        "reference": -2.0017654895782475,
+        "value": -2.001765489578247,
+        "absolute": 4.440892098500626e-16,
+        "relative": 2.2184876908015229e-16,
+        "same_sign": true
+      },
+      "V32-080": {
+        "reference": 8.262748826295137,
+        "value": 8.262748826295137,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      }
+    },
+    "max_probability_error": 2.220446049250313e-16
+  },
+  "D": {
+    "n": 120,
+    "absolute": {
+      "n": 120,
+      "min": 0.0,
+      "median": 1.1920928955078125e-07,
+      "mean": 1.981175350422119e-07,
+      "p95": 4.768371590913034e-07,
+      "max": 1.430511474609375e-06,
+      "total": 2.3774104205065427e-05
+    },
+    "relative": {
+      "n": 120,
+      "min": 0.0,
+      "median": 2.414930825942929e-08,
+      "mean": 5.309982735888346e-08,
+      "p95": 1.7495403520110178e-07,
+      "max": 6.430665528867579e-07,
+      "total": 6.371979283066015e-06
+    },
+    "sign_agreement": 120,
+    "exceed": [],
+    "detail": {
+      "V31-001": {
+        "reference": -8.189454555511475,
+        "value": -8.189455032348633,
+        "absolute": 4.76837158203125e-07,
+        "relative": 5.8225753006006395e-08,
+        "same_sign": true
+      },
+      "V31-002": {
+        "reference": 2.2477797716856003,
+        "value": 2.2477798461914062,
+        "absolute": 7.450580596923828e-08,
+        "relative": 3.314639935271181e-08,
+        "same_sign": true
+      },
+      "V31-003": {
+        "reference": -9.109245300292969,
+        "value": -9.109245300292969,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-004": {
+        "reference": -2.1525152921676636,
+        "value": -2.152515411376953,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 5.53813903132521e-08,
+        "same_sign": true
+      },
+      "V31-005": {
+        "reference": -5.402796268463134,
+        "value": -5.402795791625977,
+        "absolute": 4.768371573149466e-07,
+        "relative": 8.825747513344354e-08,
+        "same_sign": true
+      },
+      "V31-006": {
+        "reference": 7.924714386463165,
+        "value": 7.924714088439941,
+        "absolute": 2.980232238769531e-07,
+        "relative": 3.760680944994438e-08,
+        "same_sign": true
+      },
+      "V31-007": {
+        "reference": -4.494089126586915,
+        "value": -4.494088649749756,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.0610318257160214e-07,
+        "same_sign": true
+      },
+      "V31-008": {
+        "reference": 5.3467888832092285,
+        "value": 5.34678840637207,
+        "absolute": 4.76837158203125e-07,
+        "relative": 8.918196858315447e-08,
+        "same_sign": true
+      },
+      "V31-009": {
+        "reference": -4.112724304199219,
+        "value": -4.112724304199219,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-010": {
+        "reference": -2.7254996299743652,
+        "value": -2.725499153137207,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.7495403520110178e-07,
+        "same_sign": true
+      },
+      "V31-011": {
+        "reference": -9.699602842330933,
+        "value": -9.699603080749512,
+        "absolute": 2.384185791015625e-07,
+        "relative": 2.4580241374529064e-08,
+        "same_sign": true
+      },
+      "V31-012": {
+        "reference": -7.992249011993408,
+        "value": -7.99224853515625,
+        "absolute": 4.76837158203125e-07,
+        "relative": 5.966245014232775e-08,
+        "same_sign": true
+      },
+      "V31-013": {
+        "reference": 4.785561501979828,
+        "value": 4.785561561584473,
+        "absolute": 5.960464477539063e-08,
+        "relative": 1.2455099521912251e-08,
+        "same_sign": true
+      },
+      "V31-014": {
+        "reference": -1.5550193786621094,
+        "value": -1.5550193786621094,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-015": {
+        "reference": -4.3555269241333,
+        "value": -4.355526924133301,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.0391985520256256e-16,
+        "same_sign": true
+      },
+      "V31-016": {
+        "reference": 2.1962718963623047,
+        "value": 2.1962718963623047,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-017": {
+        "reference": 2.3290605545043945,
+        "value": 2.3290605545043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-018": {
+        "reference": 6.973508894443512,
+        "value": 6.973508834838867,
+        "absolute": 5.960464477539063e-08,
+        "relative": 8.547296013759094e-09,
+        "same_sign": true
+      },
+      "V31-019": {
+        "reference": -5.4153268337249765,
+        "value": -5.415327072143555,
+        "absolute": 2.3841857821338408e-07,
+        "relative": 4.402662766882085e-08,
+        "same_sign": true
+      },
+      "V31-020": {
+        "reference": -5.625888347625732,
+        "value": -5.625888824462891,
+        "absolute": 4.76837158203125e-07,
+        "relative": 8.4757664699187e-08,
+        "same_sign": true
+      },
+      "V31-021": {
+        "reference": -5.495220422744751,
+        "value": -5.495220184326172,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.3386536073193084e-08,
+        "same_sign": true
+      },
+      "V31-022": {
+        "reference": -5.983087539672852,
+        "value": -5.983087539672852,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-023": {
+        "reference": -7.2134785652160645,
+        "value": -7.213478088378906,
+        "absolute": 4.76837158203125e-07,
+        "relative": 6.610363556113822e-08,
+        "same_sign": true
+      },
+      "V31-024": {
+        "reference": 1.8610019981861115,
+        "value": 1.861001968383789,
+        "absolute": 2.9802322387695312e-08,
+        "relative": 1.6014127022293988e-08,
+        "same_sign": true
+      },
+      "V31-025": {
+        "reference": 6.552506387233734,
+        "value": 6.552506446838379,
+        "absolute": 5.960464477539063e-08,
+        "relative": 9.096464963623464e-09,
+        "same_sign": true
+      },
+      "V31-026": {
+        "reference": -9.11133985221386,
+        "value": -9.111339569091797,
+        "absolute": 2.8312206268310547e-07,
+        "relative": 3.107359260826089e-08,
+        "same_sign": true
+      },
+      "V31-027": {
+        "reference": -9.609144002199173,
+        "value": -9.60914421081543,
+        "absolute": 2.086162567138672e-07,
+        "relative": 2.1710181121869207e-08,
+        "same_sign": true
+      },
+      "V31-028": {
+        "reference": -2.9426336288452166,
+        "value": -2.9426326751708984,
+        "absolute": 9.536743181826068e-07,
+        "relative": 3.240887036816945e-07,
+        "same_sign": true
+      },
+      "V31-029": {
+        "reference": -5.400499343872069,
+        "value": -5.40049934387207,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6446227712404755e-16,
+        "same_sign": true
+      },
+      "V31-030": {
+        "reference": -2.9503993988037114,
+        "value": -2.950399398803711,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.5051833661236713e-16,
+        "same_sign": true
+      },
+      "V31-031": {
+        "reference": -4.2041616439819345,
+        "value": -4.204161643981934,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.1126171991305618e-16,
+        "same_sign": true
+      },
+      "V31-032": {
+        "reference": -5.508516311645508,
+        "value": -5.508516311645508,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-033": {
+        "reference": 7.544635571073741,
+        "value": 7.544635772705078,
+        "absolute": 2.016313374042511e-07,
+        "relative": 2.6725126151527984e-08,
+        "same_sign": true
+      },
+      "V31-034": {
+        "reference": 4.228684186935425,
+        "value": 4.228684425354004,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.6381268631542604e-08,
+        "same_sign": true
+      },
+      "V31-035": {
+        "reference": -3.1130477190017696,
+        "value": -3.1130475997924805,
+        "absolute": 1.1920928910669204e-07,
+        "relative": 3.8293434559017205e-08,
+        "same_sign": true
+      },
+      "V31-036": {
+        "reference": 3.510936260223388,
+        "value": 3.5109357833862305,
+        "absolute": 4.768371573149466e-07,
+        "relative": 1.3581481461717202e-07,
+        "same_sign": true
+      },
+      "V31-037": {
+        "reference": 4.4374788999557495,
+        "value": 4.437479019165039,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.6864192988493984e-08,
+        "same_sign": true
+      },
+      "V31-038": {
+        "reference": -1.779703140258789,
+        "value": -1.779703140258789,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-039": {
+        "reference": 3.7944305539131165,
+        "value": 3.794430732727051,
+        "absolute": 1.7881393432617188e-07,
+        "relative": 4.7125367505214934e-08,
+        "same_sign": true
+      },
+      "V31-040": {
+        "reference": 0.9534854888916016,
+        "value": 0.9534854888916016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-001": {
+        "reference": 2.9817585945129386,
+        "value": 2.9817590713500977,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.5991809664564525e-07,
+        "same_sign": true
+      },
+      "V32-002": {
+        "reference": 3.708225339651108,
+        "value": 3.7082252502441406,
+        "absolute": 8.940696716308594e-08,
+        "relative": 2.4110446095893916e-08,
+        "same_sign": true
+      },
+      "V32-003": {
+        "reference": -10.719229221343994,
+        "value": -10.719228744506836,
+        "absolute": 4.76837158203125e-07,
+        "relative": 4.448427665430019e-08,
+        "same_sign": true
+      },
+      "V32-004": {
+        "reference": 7.82880799472332,
+        "value": 7.828807830810547,
+        "absolute": 1.6391277313232422e-07,
+        "relative": 2.093713030678524e-08,
+        "same_sign": true
+      },
+      "V32-005": {
+        "reference": 5.019468307495117,
+        "value": 5.019468307495117,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-006": {
+        "reference": 4.919454349204898,
+        "value": 4.919454574584961,
+        "absolute": 2.253800630569458e-07,
+        "relative": 4.5814036894838277e-08,
+        "same_sign": true
+      },
+      "V32-007": {
+        "reference": -3.5284500122070312,
+        "value": -3.5284500122070312,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-008": {
+        "reference": 0.7415051460266113,
+        "value": 0.7415046691894531,
+        "absolute": 4.76837158203125e-07,
+        "relative": 6.430665528867579e-07,
+        "same_sign": true
+      },
+      "V32-009": {
+        "reference": -5.439929485321045,
+        "value": -5.439929008483887,
+        "absolute": 4.76837158203125e-07,
+        "relative": 8.76550255825575e-08,
+        "same_sign": true
+      },
+      "V32-010": {
+        "reference": 4.529265284538269,
+        "value": 4.529265403747559,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.6319785232658084e-08,
+        "same_sign": true
+      },
+      "V32-011": {
+        "reference": -8.28734016418457,
+        "value": -8.28734016418457,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-012": {
+        "reference": -4.3440704345703125,
+        "value": -4.344069957733154,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.0976736344061849e-07,
+        "same_sign": true
+      },
+      "V32-013": {
+        "reference": 7.254613825585693,
+        "value": 7.254613876342773,
+        "absolute": 5.075708031654358e-08,
+        "relative": 6.996524079273891e-09,
+        "same_sign": true
+      },
+      "V32-014": {
+        "reference": -5.995091438293457,
+        "value": -5.995092868804932,
+        "absolute": 1.430511474609375e-06,
+        "relative": 2.3861378751824e-07,
+        "same_sign": true
+      },
+      "V32-015": {
+        "reference": -3.516848564147949,
+        "value": -3.516848564147949,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-016": {
+        "reference": 6.0835095923393965,
+        "value": 6.08350944519043,
+        "absolute": 1.471489667892456e-07,
+        "relative": 2.4188170422964664e-08,
+        "same_sign": true
+      },
+      "V32-017": {
+        "reference": 7.8414934277534485,
+        "value": 7.841493606567383,
+        "absolute": 1.7881393432617188e-07,
+        "relative": 2.2803555977397694e-08,
+        "same_sign": true
+      },
+      "V32-018": {
+        "reference": -0.8611679077148438,
+        "value": -0.8611679077148438,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-019": {
+        "reference": 2.6759377121925354,
+        "value": 2.6759376525878906,
+        "absolute": 5.960464477539063e-08,
+        "relative": 2.227430201525634e-08,
+        "same_sign": true
+      },
+      "V32-020": {
+        "reference": -4.511407136917114,
+        "value": -4.511406898498535,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.284794120011227e-08,
+        "same_sign": true
+      },
+      "V32-021": {
+        "reference": 5.701425790786743,
+        "value": 5.701425552368164,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.181736075331132e-08,
+        "same_sign": true
+      },
+      "V32-022": {
+        "reference": 0.44736671447753906,
+        "value": 0.44736647605895996,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.329376803994048e-07,
+        "same_sign": true
+      },
+      "V32-023": {
+        "reference": 6.969807505607605,
+        "value": 6.9698076248168945,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 1.7103670288579797e-08,
+        "same_sign": true
+      },
+      "V32-024": {
+        "reference": -3.0742597579956055,
+        "value": -3.0742597579956055,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-025": {
+        "reference": -2.883050918579102,
+        "value": -2.8830509185791016,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.540344664009368e-16,
+        "same_sign": true
+      },
+      "V32-026": {
+        "reference": 0.23982620239257812,
+        "value": 0.23982620239257812,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-027": {
+        "reference": 7.467870533466339,
+        "value": 7.467870712280273,
+        "absolute": 1.7881393432617188e-07,
+        "relative": 2.3944434162970464e-08,
+        "same_sign": true
+      },
+      "V32-028": {
+        "reference": 4.30484401807189,
+        "value": 4.304843902587891,
+        "absolute": 1.1548399925231934e-07,
+        "relative": 2.682652350875278e-08,
+        "same_sign": true
+      },
+      "V32-029": {
+        "reference": 0.8036699295043945,
+        "value": 0.8036699295043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-030": {
+        "reference": -1.9667415618896484,
+        "value": -1.9667415618896484,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-031": {
+        "reference": -4.750260353088379,
+        "value": -4.750260353088379,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-032": {
+        "reference": -5.482377767562866,
+        "value": -5.482378005981445,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.348817050006917e-08,
+        "same_sign": true
+      },
+      "V32-033": {
+        "reference": -7.1748926639556885,
+        "value": -7.174892425537109,
+        "absolute": 2.384185791015625e-07,
+        "relative": 3.322956736332787e-08,
+        "same_sign": true
+      },
+      "V32-034": {
+        "reference": -8.930103302001953,
+        "value": -8.930103302001953,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-035": {
+        "reference": 4.442249298095703,
+        "value": 4.442249298095703,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-036": {
+        "reference": -4.627348184585571,
+        "value": -4.627347946166992,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.152380361083968e-08,
+        "same_sign": true
+      },
+      "V32-037": {
+        "reference": -9.750460147857666,
+        "value": -9.75045919418335,
+        "absolute": 9.5367431640625e-07,
+        "relative": 9.780813437976952e-08,
+        "same_sign": true
+      },
+      "V32-038": {
+        "reference": -5.979902267456054,
+        "value": -5.979902267456055,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.4852724676351117e-16,
+        "same_sign": true
+      },
+      "V32-039": {
+        "reference": -5.284914016723634,
+        "value": -5.284914016723633,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6805919961792467e-16,
+        "same_sign": true
+      },
+      "V32-040": {
+        "reference": 1.799283981323242,
+        "value": 1.7992839813232422,
+        "absolute": 2.220446049250313e-16,
+        "relative": 1.2340720377098767e-16,
+        "same_sign": true
+      },
+      "V32-041": {
+        "reference": 6.648900270462035,
+        "value": 6.648900032043457,
+        "absolute": 2.3841857821338408e-07,
+        "relative": 3.585834777407727e-08,
+        "same_sign": true
+      },
+      "V32-042": {
+        "reference": -4.531708478927612,
+        "value": -4.531708717346191,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.26111907264569e-08,
+        "same_sign": true
+      },
+      "V32-043": {
+        "reference": 9.04028695076704,
+        "value": 9.040287017822266,
+        "absolute": 6.705522537231445e-08,
+        "relative": 7.417377981196164e-09,
+        "same_sign": true
+      },
+      "V32-044": {
+        "reference": -4.087018966674806,
+        "value": -4.087018966674805,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.1731693122597528e-16,
+        "same_sign": true
+      },
+      "V32-045": {
+        "reference": 2.159122228622436,
+        "value": 2.1591224670410156,
+        "absolute": 2.384185795456517e-07,
+        "relative": 1.1042384557254437e-07,
+        "same_sign": true
+      },
+      "V32-046": {
+        "reference": -2.763740062713622,
+        "value": -2.7637405395507812,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.725332875998162e-07,
+        "same_sign": true
+      },
+      "V32-047": {
+        "reference": 6.705230802297592,
+        "value": 6.705230712890625,
+        "absolute": 8.940696716308594e-08,
+        "relative": 1.3333913447461054e-08,
+        "same_sign": true
+      },
+      "V32-048": {
+        "reference": 4.962442386895418,
+        "value": 4.962442398071289,
+        "absolute": 1.1175870895385742e-08,
+        "relative": 2.252090810141887e-09,
+        "same_sign": true
+      },
+      "V32-049": {
+        "reference": -3.3262882232666016,
+        "value": -3.3262882232666016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-050": {
+        "reference": 10.010719060897827,
+        "value": 10.010719299316406,
+        "absolute": 2.384185791015625e-07,
+        "relative": 2.381632904201984e-08,
+        "same_sign": true
+      },
+      "V32-051": {
+        "reference": 10.28676401823759,
+        "value": 10.286764144897461,
+        "absolute": 1.2665987014770508e-07,
+        "relative": 1.2312897420719236e-08,
+        "same_sign": true
+      },
+      "V32-052": {
+        "reference": 3.4828760623931885,
+        "value": 3.4828758239746094,
+        "absolute": 2.384185791015625e-07,
+        "relative": 6.845451139531447e-08,
+        "same_sign": true
+      },
+      "V32-053": {
+        "reference": 6.473516523838043,
+        "value": 6.473516464233398,
+        "absolute": 5.960464477539063e-08,
+        "relative": 9.207460049866683e-09,
+        "same_sign": true
+      },
+      "V32-054": {
+        "reference": -2.7061681747436523,
+        "value": -2.706167697906494,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.7620381565838733e-07,
+        "same_sign": true
+      },
+      "V32-055": {
+        "reference": -2.6149826049804688,
+        "value": -2.6149826049804688,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-056": {
+        "reference": 6.509746789932251,
+        "value": 6.509746551513672,
+        "absolute": 2.384185791015625e-07,
+        "relative": 3.662486219437788e-08,
+        "same_sign": true
+      },
+      "V32-057": {
+        "reference": -6.282604694366455,
+        "value": -6.282604217529297,
+        "absolute": 4.76837158203125e-07,
+        "relative": 7.589800431510513e-08,
+        "same_sign": true
+      },
+      "V32-058": {
+        "reference": 0.9810824394226074,
+        "value": 0.9810829162597656,
+        "absolute": 4.76837158203125e-07,
+        "relative": 4.860316921825204e-07,
+        "same_sign": true
+      },
+      "V32-059": {
+        "reference": -5.910714387893677,
+        "value": -5.910714149475098,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.0336677338003566e-08,
+        "same_sign": true
+      },
+      "V32-060": {
+        "reference": -2.3608808517456037,
+        "value": -2.3608808517456055,
+        "absolute": 1.7763568394002505e-15,
+        "relative": 7.52412743780287e-16,
+        "same_sign": true
+      },
+      "V32-061": {
+        "reference": 9.051059581106529,
+        "value": 9.05105972290039,
+        "absolute": 1.417938619852066e-07,
+        "relative": 1.5665995866516185e-08,
+        "same_sign": true
+      },
+      "V32-062": {
+        "reference": -3.370340347290039,
+        "value": -3.370340347290039,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-063": {
+        "reference": -4.88535213470459,
+        "value": -4.88535213470459,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-064": {
+        "reference": 9.692569836974144,
+        "value": 9.692569732666016,
+        "absolute": 1.043081283569336e-07,
+        "relative": 1.0761658684060287e-08,
+        "same_sign": true
+      },
+      "V32-065": {
+        "reference": -2.7527236938476562,
+        "value": -2.7527241706848145,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.7322376352877594e-07,
+        "same_sign": true
+      },
+      "V32-066": {
+        "reference": 7.9917068518698215,
+        "value": 7.991706848144531,
+        "absolute": 3.725290298461914e-09,
+        "relative": 4.661445129947812e-10,
+        "same_sign": true
+      },
+      "V32-067": {
+        "reference": 5.776798486709596,
+        "value": 5.776798248291016,
+        "absolute": 2.384185799897409e-07,
+        "relative": 4.127174948862405e-08,
+        "same_sign": true
+      },
+      "V32-068": {
+        "reference": -6.013837814331056,
+        "value": -6.0138373374938965,
+        "absolute": 4.768371590913034e-07,
+        "relative": 7.928999314796852e-08,
+        "same_sign": true
+      },
+      "V32-069": {
+        "reference": 1.085002839565277,
+        "value": 1.0850028991699219,
+        "absolute": 5.960464477539063e-08,
+        "relative": 5.4935012703996365e-08,
+        "same_sign": true
+      },
+      "V32-070": {
+        "reference": 5.3380889892578125,
+        "value": 5.3380889892578125,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-071": {
+        "reference": 4.48609733581543,
+        "value": 4.48609733581543,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-072": {
+        "reference": -7.072814464569092,
+        "value": -7.07281494140625,
+        "absolute": 4.76837158203125e-07,
+        "relative": 6.741830435278866e-08,
+        "same_sign": true
+      },
+      "V32-073": {
+        "reference": 4.549166798591614,
+        "value": 4.549166679382324,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.6204642482594286e-08,
+        "same_sign": true
+      },
+      "V32-074": {
+        "reference": 4.958269238471985,
+        "value": 4.958269119262695,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.4042520447622685e-08,
+        "same_sign": true
+      },
+      "V32-075": {
+        "reference": -3.837754726409911,
+        "value": -3.8377552032470703,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.242489927274139e-07,
+        "same_sign": true
+      },
+      "V32-076": {
+        "reference": -6.574624061584474,
+        "value": -6.574624538421631,
+        "absolute": 4.7683715642676816e-07,
+        "relative": 7.252690830079966e-08,
+        "same_sign": true
+      },
+      "V32-077": {
+        "reference": 6.238465115427971,
+        "value": 6.238465309143066,
+        "absolute": 1.9371509552001953e-07,
+        "relative": 3.10517237711171e-08,
+        "same_sign": true
+      },
+      "V32-078": {
+        "reference": -6.165746688842775,
+        "value": -6.165746212005615,
+        "absolute": 4.768371599794818e-07,
+        "relative": 7.73364823505225e-08,
+        "same_sign": true
+      },
+      "V32-079": {
+        "reference": -2.0017654895782475,
+        "value": -2.001765251159668,
+        "absolute": 2.384185795456517e-07,
+        "relative": 1.1910415120398753e-07,
+        "same_sign": true
+      },
+      "V32-080": {
+        "reference": 8.262748826295137,
+        "value": 8.262748718261719,
+        "absolute": 1.0803341865539551e-07,
+        "relative": 1.307475525718427e-08,
+        "same_sign": true
+      }
+    },
+    "max_probability_error": 1.0421557317119579e-07
+  },
+  "same_tensor_B": {
+    "n": 120,
+    "absolute": {
+      "n": 120,
+      "min": 0.0,
+      "median": 1.1920928955078125e-07,
+      "mean": 1.981175350422119e-07,
+      "p95": 4.768371590913034e-07,
+      "max": 1.430511474609375e-06,
+      "total": 2.3774104205065427e-05
+    },
+    "relative": {
+      "n": 120,
+      "min": 0.0,
+      "median": 2.414930825942929e-08,
+      "mean": 5.309982735888346e-08,
+      "p95": 1.7495403520110178e-07,
+      "max": 6.430665528867579e-07,
+      "total": 6.371979283066015e-06
+    },
+    "sign_agreement": 120,
+    "exceed": [],
+    "detail": {
+      "V31-001": {
+        "reference": -8.189454555511475,
+        "value": -8.189455032348633,
+        "absolute": 4.76837158203125e-07,
+        "relative": 5.8225753006006395e-08,
+        "same_sign": true
+      },
+      "V31-002": {
+        "reference": 2.2477797716856003,
+        "value": 2.2477798461914062,
+        "absolute": 7.450580596923828e-08,
+        "relative": 3.314639935271181e-08,
+        "same_sign": true
+      },
+      "V31-003": {
+        "reference": -9.109245300292969,
+        "value": -9.109245300292969,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-004": {
+        "reference": -2.1525152921676636,
+        "value": -2.152515411376953,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 5.53813903132521e-08,
+        "same_sign": true
+      },
+      "V31-005": {
+        "reference": -5.402796268463134,
+        "value": -5.402795791625977,
+        "absolute": 4.768371573149466e-07,
+        "relative": 8.825747513344354e-08,
+        "same_sign": true
+      },
+      "V31-006": {
+        "reference": 7.924714386463165,
+        "value": 7.924714088439941,
+        "absolute": 2.980232238769531e-07,
+        "relative": 3.760680944994438e-08,
+        "same_sign": true
+      },
+      "V31-007": {
+        "reference": -4.494089126586915,
+        "value": -4.494088649749756,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.0610318257160214e-07,
+        "same_sign": true
+      },
+      "V31-008": {
+        "reference": 5.3467888832092285,
+        "value": 5.34678840637207,
+        "absolute": 4.76837158203125e-07,
+        "relative": 8.918196858315447e-08,
+        "same_sign": true
+      },
+      "V31-009": {
+        "reference": -4.112724304199219,
+        "value": -4.112724304199219,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-010": {
+        "reference": -2.7254996299743652,
+        "value": -2.725499153137207,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.7495403520110178e-07,
+        "same_sign": true
+      },
+      "V31-011": {
+        "reference": -9.699602842330933,
+        "value": -9.699603080749512,
+        "absolute": 2.384185791015625e-07,
+        "relative": 2.4580241374529064e-08,
+        "same_sign": true
+      },
+      "V31-012": {
+        "reference": -7.992249011993408,
+        "value": -7.99224853515625,
+        "absolute": 4.76837158203125e-07,
+        "relative": 5.966245014232775e-08,
+        "same_sign": true
+      },
+      "V31-013": {
+        "reference": 4.785561501979828,
+        "value": 4.785561561584473,
+        "absolute": 5.960464477539063e-08,
+        "relative": 1.2455099521912251e-08,
+        "same_sign": true
+      },
+      "V31-014": {
+        "reference": -1.5550193786621094,
+        "value": -1.5550193786621094,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-015": {
+        "reference": -4.3555269241333,
+        "value": -4.355526924133301,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.0391985520256256e-16,
+        "same_sign": true
+      },
+      "V31-016": {
+        "reference": 2.1962718963623047,
+        "value": 2.1962718963623047,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-017": {
+        "reference": 2.3290605545043945,
+        "value": 2.3290605545043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-018": {
+        "reference": 6.973508894443512,
+        "value": 6.973508834838867,
+        "absolute": 5.960464477539063e-08,
+        "relative": 8.547296013759094e-09,
+        "same_sign": true
+      },
+      "V31-019": {
+        "reference": -5.4153268337249765,
+        "value": -5.415327072143555,
+        "absolute": 2.3841857821338408e-07,
+        "relative": 4.402662766882085e-08,
+        "same_sign": true
+      },
+      "V31-020": {
+        "reference": -5.625888347625732,
+        "value": -5.625888824462891,
+        "absolute": 4.76837158203125e-07,
+        "relative": 8.4757664699187e-08,
+        "same_sign": true
+      },
+      "V31-021": {
+        "reference": -5.495220422744751,
+        "value": -5.495220184326172,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.3386536073193084e-08,
+        "same_sign": true
+      },
+      "V31-022": {
+        "reference": -5.983087539672852,
+        "value": -5.983087539672852,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-023": {
+        "reference": -7.2134785652160645,
+        "value": -7.213478088378906,
+        "absolute": 4.76837158203125e-07,
+        "relative": 6.610363556113822e-08,
+        "same_sign": true
+      },
+      "V31-024": {
+        "reference": 1.8610019981861115,
+        "value": 1.861001968383789,
+        "absolute": 2.9802322387695312e-08,
+        "relative": 1.6014127022293988e-08,
+        "same_sign": true
+      },
+      "V31-025": {
+        "reference": 6.552506387233734,
+        "value": 6.552506446838379,
+        "absolute": 5.960464477539063e-08,
+        "relative": 9.096464963623464e-09,
+        "same_sign": true
+      },
+      "V31-026": {
+        "reference": -9.11133985221386,
+        "value": -9.111339569091797,
+        "absolute": 2.8312206268310547e-07,
+        "relative": 3.107359260826089e-08,
+        "same_sign": true
+      },
+      "V31-027": {
+        "reference": -9.609144002199173,
+        "value": -9.60914421081543,
+        "absolute": 2.086162567138672e-07,
+        "relative": 2.1710181121869207e-08,
+        "same_sign": true
+      },
+      "V31-028": {
+        "reference": -2.9426336288452166,
+        "value": -2.9426326751708984,
+        "absolute": 9.536743181826068e-07,
+        "relative": 3.240887036816945e-07,
+        "same_sign": true
+      },
+      "V31-029": {
+        "reference": -5.400499343872069,
+        "value": -5.40049934387207,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6446227712404755e-16,
+        "same_sign": true
+      },
+      "V31-030": {
+        "reference": -2.9503993988037114,
+        "value": -2.950399398803711,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.5051833661236713e-16,
+        "same_sign": true
+      },
+      "V31-031": {
+        "reference": -4.2041616439819345,
+        "value": -4.204161643981934,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.1126171991305618e-16,
+        "same_sign": true
+      },
+      "V31-032": {
+        "reference": -5.508516311645508,
+        "value": -5.508516311645508,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-033": {
+        "reference": 7.544635571073741,
+        "value": 7.544635772705078,
+        "absolute": 2.016313374042511e-07,
+        "relative": 2.6725126151527984e-08,
+        "same_sign": true
+      },
+      "V31-034": {
+        "reference": 4.228684186935425,
+        "value": 4.228684425354004,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.6381268631542604e-08,
+        "same_sign": true
+      },
+      "V31-035": {
+        "reference": -3.1130477190017696,
+        "value": -3.1130475997924805,
+        "absolute": 1.1920928910669204e-07,
+        "relative": 3.8293434559017205e-08,
+        "same_sign": true
+      },
+      "V31-036": {
+        "reference": 3.510936260223388,
+        "value": 3.5109357833862305,
+        "absolute": 4.768371573149466e-07,
+        "relative": 1.3581481461717202e-07,
+        "same_sign": true
+      },
+      "V31-037": {
+        "reference": 4.4374788999557495,
+        "value": 4.437479019165039,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.6864192988493984e-08,
+        "same_sign": true
+      },
+      "V31-038": {
+        "reference": -1.779703140258789,
+        "value": -1.779703140258789,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-039": {
+        "reference": 3.7944305539131165,
+        "value": 3.794430732727051,
+        "absolute": 1.7881393432617188e-07,
+        "relative": 4.7125367505214934e-08,
+        "same_sign": true
+      },
+      "V31-040": {
+        "reference": 0.9534854888916016,
+        "value": 0.9534854888916016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-001": {
+        "reference": 2.9817585945129386,
+        "value": 2.9817590713500977,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.5991809664564525e-07,
+        "same_sign": true
+      },
+      "V32-002": {
+        "reference": 3.708225339651108,
+        "value": 3.7082252502441406,
+        "absolute": 8.940696716308594e-08,
+        "relative": 2.4110446095893916e-08,
+        "same_sign": true
+      },
+      "V32-003": {
+        "reference": -10.719229221343994,
+        "value": -10.719228744506836,
+        "absolute": 4.76837158203125e-07,
+        "relative": 4.448427665430019e-08,
+        "same_sign": true
+      },
+      "V32-004": {
+        "reference": 7.82880799472332,
+        "value": 7.828807830810547,
+        "absolute": 1.6391277313232422e-07,
+        "relative": 2.093713030678524e-08,
+        "same_sign": true
+      },
+      "V32-005": {
+        "reference": 5.019468307495117,
+        "value": 5.019468307495117,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-006": {
+        "reference": 4.919454349204898,
+        "value": 4.919454574584961,
+        "absolute": 2.253800630569458e-07,
+        "relative": 4.5814036894838277e-08,
+        "same_sign": true
+      },
+      "V32-007": {
+        "reference": -3.5284500122070312,
+        "value": -3.5284500122070312,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-008": {
+        "reference": 0.7415051460266113,
+        "value": 0.7415046691894531,
+        "absolute": 4.76837158203125e-07,
+        "relative": 6.430665528867579e-07,
+        "same_sign": true
+      },
+      "V32-009": {
+        "reference": -5.439929485321045,
+        "value": -5.439929008483887,
+        "absolute": 4.76837158203125e-07,
+        "relative": 8.76550255825575e-08,
+        "same_sign": true
+      },
+      "V32-010": {
+        "reference": 4.529265284538269,
+        "value": 4.529265403747559,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.6319785232658084e-08,
+        "same_sign": true
+      },
+      "V32-011": {
+        "reference": -8.28734016418457,
+        "value": -8.28734016418457,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-012": {
+        "reference": -4.3440704345703125,
+        "value": -4.344069957733154,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.0976736344061849e-07,
+        "same_sign": true
+      },
+      "V32-013": {
+        "reference": 7.254613825585693,
+        "value": 7.254613876342773,
+        "absolute": 5.075708031654358e-08,
+        "relative": 6.996524079273891e-09,
+        "same_sign": true
+      },
+      "V32-014": {
+        "reference": -5.995091438293457,
+        "value": -5.995092868804932,
+        "absolute": 1.430511474609375e-06,
+        "relative": 2.3861378751824e-07,
+        "same_sign": true
+      },
+      "V32-015": {
+        "reference": -3.516848564147949,
+        "value": -3.516848564147949,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-016": {
+        "reference": 6.0835095923393965,
+        "value": 6.08350944519043,
+        "absolute": 1.471489667892456e-07,
+        "relative": 2.4188170422964664e-08,
+        "same_sign": true
+      },
+      "V32-017": {
+        "reference": 7.8414934277534485,
+        "value": 7.841493606567383,
+        "absolute": 1.7881393432617188e-07,
+        "relative": 2.2803555977397694e-08,
+        "same_sign": true
+      },
+      "V32-018": {
+        "reference": -0.8611679077148438,
+        "value": -0.8611679077148438,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-019": {
+        "reference": 2.6759377121925354,
+        "value": 2.6759376525878906,
+        "absolute": 5.960464477539063e-08,
+        "relative": 2.227430201525634e-08,
+        "same_sign": true
+      },
+      "V32-020": {
+        "reference": -4.511407136917114,
+        "value": -4.511406898498535,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.284794120011227e-08,
+        "same_sign": true
+      },
+      "V32-021": {
+        "reference": 5.701425790786743,
+        "value": 5.701425552368164,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.181736075331132e-08,
+        "same_sign": true
+      },
+      "V32-022": {
+        "reference": 0.44736671447753906,
+        "value": 0.44736647605895996,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.329376803994048e-07,
+        "same_sign": true
+      },
+      "V32-023": {
+        "reference": 6.969807505607605,
+        "value": 6.9698076248168945,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 1.7103670288579797e-08,
+        "same_sign": true
+      },
+      "V32-024": {
+        "reference": -3.0742597579956055,
+        "value": -3.0742597579956055,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-025": {
+        "reference": -2.883050918579102,
+        "value": -2.8830509185791016,
+        "absolute": 4.440892098500626e-16,
+        "relative": 1.540344664009368e-16,
+        "same_sign": true
+      },
+      "V32-026": {
+        "reference": 0.23982620239257812,
+        "value": 0.23982620239257812,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-027": {
+        "reference": 7.467870533466339,
+        "value": 7.467870712280273,
+        "absolute": 1.7881393432617188e-07,
+        "relative": 2.3944434162970464e-08,
+        "same_sign": true
+      },
+      "V32-028": {
+        "reference": 4.30484401807189,
+        "value": 4.304843902587891,
+        "absolute": 1.1548399925231934e-07,
+        "relative": 2.682652350875278e-08,
+        "same_sign": true
+      },
+      "V32-029": {
+        "reference": 0.8036699295043945,
+        "value": 0.8036699295043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-030": {
+        "reference": -1.9667415618896484,
+        "value": -1.9667415618896484,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-031": {
+        "reference": -4.750260353088379,
+        "value": -4.750260353088379,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-032": {
+        "reference": -5.482377767562866,
+        "value": -5.482378005981445,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.348817050006917e-08,
+        "same_sign": true
+      },
+      "V32-033": {
+        "reference": -7.1748926639556885,
+        "value": -7.174892425537109,
+        "absolute": 2.384185791015625e-07,
+        "relative": 3.322956736332787e-08,
+        "same_sign": true
+      },
+      "V32-034": {
+        "reference": -8.930103302001953,
+        "value": -8.930103302001953,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-035": {
+        "reference": 4.442249298095703,
+        "value": 4.442249298095703,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-036": {
+        "reference": -4.627348184585571,
+        "value": -4.627347946166992,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.152380361083968e-08,
+        "same_sign": true
+      },
+      "V32-037": {
+        "reference": -9.750460147857666,
+        "value": -9.75045919418335,
+        "absolute": 9.5367431640625e-07,
+        "relative": 9.780813437976952e-08,
+        "same_sign": true
+      },
+      "V32-038": {
+        "reference": -5.979902267456054,
+        "value": -5.979902267456055,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.4852724676351117e-16,
+        "same_sign": true
+      },
+      "V32-039": {
+        "reference": -5.284914016723634,
+        "value": -5.284914016723633,
+        "absolute": 8.881784197001252e-16,
+        "relative": 1.6805919961792467e-16,
+        "same_sign": true
+      },
+      "V32-040": {
+        "reference": 1.799283981323242,
+        "value": 1.7992839813232422,
+        "absolute": 2.220446049250313e-16,
+        "relative": 1.2340720377098767e-16,
+        "same_sign": true
+      },
+      "V32-041": {
+        "reference": 6.648900270462035,
+        "value": 6.648900032043457,
+        "absolute": 2.3841857821338408e-07,
+        "relative": 3.585834777407727e-08,
+        "same_sign": true
+      },
+      "V32-042": {
+        "reference": -4.531708478927612,
+        "value": -4.531708717346191,
+        "absolute": 2.384185791015625e-07,
+        "relative": 5.26111907264569e-08,
+        "same_sign": true
+      },
+      "V32-043": {
+        "reference": 9.04028695076704,
+        "value": 9.040287017822266,
+        "absolute": 6.705522537231445e-08,
+        "relative": 7.417377981196164e-09,
+        "same_sign": true
+      },
+      "V32-044": {
+        "reference": -4.087018966674806,
+        "value": -4.087018966674805,
+        "absolute": 8.881784197001252e-16,
+        "relative": 2.1731693122597528e-16,
+        "same_sign": true
+      },
+      "V32-045": {
+        "reference": 2.159122228622436,
+        "value": 2.1591224670410156,
+        "absolute": 2.384185795456517e-07,
+        "relative": 1.1042384557254437e-07,
+        "same_sign": true
+      },
+      "V32-046": {
+        "reference": -2.763740062713622,
+        "value": -2.7637405395507812,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.725332875998162e-07,
+        "same_sign": true
+      },
+      "V32-047": {
+        "reference": 6.705230802297592,
+        "value": 6.705230712890625,
+        "absolute": 8.940696716308594e-08,
+        "relative": 1.3333913447461054e-08,
+        "same_sign": true
+      },
+      "V32-048": {
+        "reference": 4.962442386895418,
+        "value": 4.962442398071289,
+        "absolute": 1.1175870895385742e-08,
+        "relative": 2.252090810141887e-09,
+        "same_sign": true
+      },
+      "V32-049": {
+        "reference": -3.3262882232666016,
+        "value": -3.3262882232666016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-050": {
+        "reference": 10.010719060897827,
+        "value": 10.010719299316406,
+        "absolute": 2.384185791015625e-07,
+        "relative": 2.381632904201984e-08,
+        "same_sign": true
+      },
+      "V32-051": {
+        "reference": 10.28676401823759,
+        "value": 10.286764144897461,
+        "absolute": 1.2665987014770508e-07,
+        "relative": 1.2312897420719236e-08,
+        "same_sign": true
+      },
+      "V32-052": {
+        "reference": 3.4828760623931885,
+        "value": 3.4828758239746094,
+        "absolute": 2.384185791015625e-07,
+        "relative": 6.845451139531447e-08,
+        "same_sign": true
+      },
+      "V32-053": {
+        "reference": 6.473516523838043,
+        "value": 6.473516464233398,
+        "absolute": 5.960464477539063e-08,
+        "relative": 9.207460049866683e-09,
+        "same_sign": true
+      },
+      "V32-054": {
+        "reference": -2.7061681747436523,
+        "value": -2.706167697906494,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.7620381565838733e-07,
+        "same_sign": true
+      },
+      "V32-055": {
+        "reference": -2.6149826049804688,
+        "value": -2.6149826049804688,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-056": {
+        "reference": 6.509746789932251,
+        "value": 6.509746551513672,
+        "absolute": 2.384185791015625e-07,
+        "relative": 3.662486219437788e-08,
+        "same_sign": true
+      },
+      "V32-057": {
+        "reference": -6.282604694366455,
+        "value": -6.282604217529297,
+        "absolute": 4.76837158203125e-07,
+        "relative": 7.589800431510513e-08,
+        "same_sign": true
+      },
+      "V32-058": {
+        "reference": 0.9810824394226074,
+        "value": 0.9810829162597656,
+        "absolute": 4.76837158203125e-07,
+        "relative": 4.860316921825204e-07,
+        "same_sign": true
+      },
+      "V32-059": {
+        "reference": -5.910714387893677,
+        "value": -5.910714149475098,
+        "absolute": 2.384185791015625e-07,
+        "relative": 4.0336677338003566e-08,
+        "same_sign": true
+      },
+      "V32-060": {
+        "reference": -2.3608808517456037,
+        "value": -2.3608808517456055,
+        "absolute": 1.7763568394002505e-15,
+        "relative": 7.52412743780287e-16,
+        "same_sign": true
+      },
+      "V32-061": {
+        "reference": 9.051059581106529,
+        "value": 9.05105972290039,
+        "absolute": 1.417938619852066e-07,
+        "relative": 1.5665995866516185e-08,
+        "same_sign": true
+      },
+      "V32-062": {
+        "reference": -3.370340347290039,
+        "value": -3.370340347290039,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-063": {
+        "reference": -4.88535213470459,
+        "value": -4.88535213470459,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-064": {
+        "reference": 9.692569836974144,
+        "value": 9.692569732666016,
+        "absolute": 1.043081283569336e-07,
+        "relative": 1.0761658684060287e-08,
+        "same_sign": true
+      },
+      "V32-065": {
+        "reference": -2.7527236938476562,
+        "value": -2.7527241706848145,
+        "absolute": 4.76837158203125e-07,
+        "relative": 1.7322376352877594e-07,
+        "same_sign": true
+      },
+      "V32-066": {
+        "reference": 7.9917068518698215,
+        "value": 7.991706848144531,
+        "absolute": 3.725290298461914e-09,
+        "relative": 4.661445129947812e-10,
+        "same_sign": true
+      },
+      "V32-067": {
+        "reference": 5.776798486709596,
+        "value": 5.776798248291016,
+        "absolute": 2.384185799897409e-07,
+        "relative": 4.127174948862405e-08,
+        "same_sign": true
+      },
+      "V32-068": {
+        "reference": -6.013837814331056,
+        "value": -6.0138373374938965,
+        "absolute": 4.768371590913034e-07,
+        "relative": 7.928999314796852e-08,
+        "same_sign": true
+      },
+      "V32-069": {
+        "reference": 1.085002839565277,
+        "value": 1.0850028991699219,
+        "absolute": 5.960464477539063e-08,
+        "relative": 5.4935012703996365e-08,
+        "same_sign": true
+      },
+      "V32-070": {
+        "reference": 5.3380889892578125,
+        "value": 5.3380889892578125,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-071": {
+        "reference": 4.48609733581543,
+        "value": 4.48609733581543,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-072": {
+        "reference": -7.072814464569092,
+        "value": -7.07281494140625,
+        "absolute": 4.76837158203125e-07,
+        "relative": 6.741830435278866e-08,
+        "same_sign": true
+      },
+      "V32-073": {
+        "reference": 4.549166798591614,
+        "value": 4.549166679382324,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.6204642482594286e-08,
+        "same_sign": true
+      },
+      "V32-074": {
+        "reference": 4.958269238471985,
+        "value": 4.958269119262695,
+        "absolute": 1.1920928955078125e-07,
+        "relative": 2.4042520447622685e-08,
+        "same_sign": true
+      },
+      "V32-075": {
+        "reference": -3.837754726409911,
+        "value": -3.8377552032470703,
+        "absolute": 4.768371590913034e-07,
+        "relative": 1.242489927274139e-07,
+        "same_sign": true
+      },
+      "V32-076": {
+        "reference": -6.574624061584474,
+        "value": -6.574624538421631,
+        "absolute": 4.7683715642676816e-07,
+        "relative": 7.252690830079966e-08,
+        "same_sign": true
+      },
+      "V32-077": {
+        "reference": 6.238465115427971,
+        "value": 6.238465309143066,
+        "absolute": 1.9371509552001953e-07,
+        "relative": 3.10517237711171e-08,
+        "same_sign": true
+      },
+      "V32-078": {
+        "reference": -6.165746688842775,
+        "value": -6.165746212005615,
+        "absolute": 4.768371599794818e-07,
+        "relative": 7.73364823505225e-08,
+        "same_sign": true
+      },
+      "V32-079": {
+        "reference": -2.0017654895782475,
+        "value": -2.001765251159668,
+        "absolute": 2.384185795456517e-07,
+        "relative": 1.1910415120398753e-07,
+        "same_sign": true
+      },
+      "V32-080": {
+        "reference": 8.262748826295137,
+        "value": 8.262748718261719,
+        "absolute": 1.0803341865539551e-07,
+        "relative": 1.307475525718427e-08,
+        "same_sign": true
+      }
+    }
+  },
+  "historical_D": {
+    "n": 120,
+    "absolute": {
+      "n": 120,
+      "min": 0.0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0,
+      "total": 0.0
+    },
+    "relative": {
+      "n": 120,
+      "min": 0.0,
+      "median": 0.0,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0,
+      "total": 0.0
+    },
+    "sign_agreement": 120,
+    "exceed": [],
+    "detail": {
+      "V31-001": {
+        "reference": -8.189454555511475,
+        "value": -8.189454555511475,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-002": {
+        "reference": 2.2477797716856003,
+        "value": 2.2477797716856003,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-003": {
+        "reference": -9.109245300292969,
+        "value": -9.109245300292969,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-004": {
+        "reference": -2.1525152921676636,
+        "value": -2.1525152921676636,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-005": {
+        "reference": -5.402796268463134,
+        "value": -5.402796268463134,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-006": {
+        "reference": 7.924714386463165,
+        "value": 7.924714386463165,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-007": {
+        "reference": -4.494089126586915,
+        "value": -4.494089126586915,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-008": {
+        "reference": 5.3467888832092285,
+        "value": 5.3467888832092285,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-009": {
+        "reference": -4.112724304199219,
+        "value": -4.112724304199219,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-010": {
+        "reference": -2.7254996299743652,
+        "value": -2.7254996299743652,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-011": {
+        "reference": -9.699602842330933,
+        "value": -9.699602842330933,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-012": {
+        "reference": -7.992249011993408,
+        "value": -7.992249011993408,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-013": {
+        "reference": 4.785561501979828,
+        "value": 4.785561501979828,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-014": {
+        "reference": -1.5550193786621094,
+        "value": -1.5550193786621094,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-015": {
+        "reference": -4.3555269241333,
+        "value": -4.3555269241333,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-016": {
+        "reference": 2.1962718963623047,
+        "value": 2.1962718963623047,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-017": {
+        "reference": 2.3290605545043945,
+        "value": 2.3290605545043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-018": {
+        "reference": 6.973508894443512,
+        "value": 6.973508894443512,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-019": {
+        "reference": -5.4153268337249765,
+        "value": -5.4153268337249765,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-020": {
+        "reference": -5.625888347625732,
+        "value": -5.625888347625732,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-021": {
+        "reference": -5.495220422744751,
+        "value": -5.495220422744751,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-022": {
+        "reference": -5.983087539672852,
+        "value": -5.983087539672852,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-023": {
+        "reference": -7.2134785652160645,
+        "value": -7.2134785652160645,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-024": {
+        "reference": 1.8610019981861115,
+        "value": 1.8610019981861115,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-025": {
+        "reference": 6.552506387233734,
+        "value": 6.552506387233734,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-026": {
+        "reference": -9.11133985221386,
+        "value": -9.11133985221386,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-027": {
+        "reference": -9.609144002199173,
+        "value": -9.609144002199173,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-028": {
+        "reference": -2.9426336288452166,
+        "value": -2.9426336288452166,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-029": {
+        "reference": -5.400499343872069,
+        "value": -5.400499343872069,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-030": {
+        "reference": -2.9503993988037114,
+        "value": -2.9503993988037114,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-031": {
+        "reference": -4.2041616439819345,
+        "value": -4.2041616439819345,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-032": {
+        "reference": -5.508516311645508,
+        "value": -5.508516311645508,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-033": {
+        "reference": 7.544635571073741,
+        "value": 7.544635571073741,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-034": {
+        "reference": 4.228684186935425,
+        "value": 4.228684186935425,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-035": {
+        "reference": -3.1130477190017696,
+        "value": -3.1130477190017696,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-036": {
+        "reference": 3.510936260223388,
+        "value": 3.510936260223388,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-037": {
+        "reference": 4.4374788999557495,
+        "value": 4.4374788999557495,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-038": {
+        "reference": -1.779703140258789,
+        "value": -1.779703140258789,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-039": {
+        "reference": 3.7944305539131165,
+        "value": 3.7944305539131165,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V31-040": {
+        "reference": 0.9534854888916016,
+        "value": 0.9534854888916016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-001": {
+        "reference": 2.9817585945129386,
+        "value": 2.9817585945129386,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-002": {
+        "reference": 3.708225339651108,
+        "value": 3.708225339651108,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-003": {
+        "reference": -10.719229221343994,
+        "value": -10.719229221343994,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-004": {
+        "reference": 7.82880799472332,
+        "value": 7.82880799472332,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-005": {
+        "reference": 5.019468307495117,
+        "value": 5.019468307495117,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-006": {
+        "reference": 4.919454349204898,
+        "value": 4.919454349204898,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-007": {
+        "reference": -3.5284500122070312,
+        "value": -3.5284500122070312,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-008": {
+        "reference": 0.7415051460266113,
+        "value": 0.7415051460266113,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-009": {
+        "reference": -5.439929485321045,
+        "value": -5.439929485321045,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-010": {
+        "reference": 4.529265284538269,
+        "value": 4.529265284538269,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-011": {
+        "reference": -8.28734016418457,
+        "value": -8.28734016418457,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-012": {
+        "reference": -4.3440704345703125,
+        "value": -4.3440704345703125,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-013": {
+        "reference": 7.254613825585693,
+        "value": 7.254613825585693,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-014": {
+        "reference": -5.995091438293457,
+        "value": -5.995091438293457,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-015": {
+        "reference": -3.516848564147949,
+        "value": -3.516848564147949,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-016": {
+        "reference": 6.0835095923393965,
+        "value": 6.0835095923393965,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-017": {
+        "reference": 7.8414934277534485,
+        "value": 7.8414934277534485,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-018": {
+        "reference": -0.8611679077148438,
+        "value": -0.8611679077148438,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-019": {
+        "reference": 2.6759377121925354,
+        "value": 2.6759377121925354,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-020": {
+        "reference": -4.511407136917114,
+        "value": -4.511407136917114,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-021": {
+        "reference": 5.701425790786743,
+        "value": 5.701425790786743,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-022": {
+        "reference": 0.44736671447753906,
+        "value": 0.44736671447753906,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-023": {
+        "reference": 6.969807505607605,
+        "value": 6.969807505607605,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-024": {
+        "reference": -3.0742597579956055,
+        "value": -3.0742597579956055,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-025": {
+        "reference": -2.883050918579102,
+        "value": -2.883050918579102,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-026": {
+        "reference": 0.23982620239257812,
+        "value": 0.23982620239257812,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-027": {
+        "reference": 7.467870533466339,
+        "value": 7.467870533466339,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-028": {
+        "reference": 4.30484401807189,
+        "value": 4.30484401807189,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-029": {
+        "reference": 0.8036699295043945,
+        "value": 0.8036699295043945,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-030": {
+        "reference": -1.9667415618896484,
+        "value": -1.9667415618896484,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-031": {
+        "reference": -4.750260353088379,
+        "value": -4.750260353088379,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-032": {
+        "reference": -5.482377767562866,
+        "value": -5.482377767562866,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-033": {
+        "reference": -7.1748926639556885,
+        "value": -7.1748926639556885,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-034": {
+        "reference": -8.930103302001953,
+        "value": -8.930103302001953,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-035": {
+        "reference": 4.442249298095703,
+        "value": 4.442249298095703,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-036": {
+        "reference": -4.627348184585571,
+        "value": -4.627348184585571,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-037": {
+        "reference": -9.750460147857666,
+        "value": -9.750460147857666,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-038": {
+        "reference": -5.979902267456054,
+        "value": -5.979902267456054,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-039": {
+        "reference": -5.284914016723634,
+        "value": -5.284914016723634,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-040": {
+        "reference": 1.799283981323242,
+        "value": 1.799283981323242,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-041": {
+        "reference": 6.648900270462035,
+        "value": 6.648900270462035,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-042": {
+        "reference": -4.531708478927612,
+        "value": -4.531708478927612,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-043": {
+        "reference": 9.04028695076704,
+        "value": 9.04028695076704,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-044": {
+        "reference": -4.087018966674806,
+        "value": -4.087018966674806,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-045": {
+        "reference": 2.159122228622436,
+        "value": 2.159122228622436,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-046": {
+        "reference": -2.763740062713622,
+        "value": -2.763740062713622,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-047": {
+        "reference": 6.705230802297592,
+        "value": 6.705230802297592,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-048": {
+        "reference": 4.962442386895418,
+        "value": 4.962442386895418,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-049": {
+        "reference": -3.3262882232666016,
+        "value": -3.3262882232666016,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-050": {
+        "reference": 10.010719060897827,
+        "value": 10.010719060897827,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-051": {
+        "reference": 10.28676401823759,
+        "value": 10.28676401823759,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-052": {
+        "reference": 3.4828760623931885,
+        "value": 3.4828760623931885,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-053": {
+        "reference": 6.473516523838043,
+        "value": 6.473516523838043,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-054": {
+        "reference": -2.7061681747436523,
+        "value": -2.7061681747436523,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-055": {
+        "reference": -2.6149826049804688,
+        "value": -2.6149826049804688,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-056": {
+        "reference": 6.509746789932251,
+        "value": 6.509746789932251,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-057": {
+        "reference": -6.282604694366455,
+        "value": -6.282604694366455,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-058": {
+        "reference": 0.9810824394226074,
+        "value": 0.9810824394226074,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-059": {
+        "reference": -5.910714387893677,
+        "value": -5.910714387893677,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-060": {
+        "reference": -2.3608808517456037,
+        "value": -2.3608808517456037,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-061": {
+        "reference": 9.051059581106529,
+        "value": 9.051059581106529,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-062": {
+        "reference": -3.370340347290039,
+        "value": -3.370340347290039,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-063": {
+        "reference": -4.88535213470459,
+        "value": -4.88535213470459,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-064": {
+        "reference": 9.692569836974144,
+        "value": 9.692569836974144,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-065": {
+        "reference": -2.7527236938476562,
+        "value": -2.7527236938476562,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-066": {
+        "reference": 7.9917068518698215,
+        "value": 7.9917068518698215,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-067": {
+        "reference": 5.776798486709596,
+        "value": 5.776798486709596,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-068": {
+        "reference": -6.013837814331056,
+        "value": -6.013837814331056,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-069": {
+        "reference": 1.085002839565277,
+        "value": 1.085002839565277,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-070": {
+        "reference": 5.3380889892578125,
+        "value": 5.3380889892578125,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-071": {
+        "reference": 4.48609733581543,
+        "value": 4.48609733581543,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-072": {
+        "reference": -7.072814464569092,
+        "value": -7.072814464569092,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-073": {
+        "reference": 4.549166798591614,
+        "value": 4.549166798591614,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-074": {
+        "reference": 4.958269238471985,
+        "value": 4.958269238471985,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-075": {
+        "reference": -3.837754726409911,
+        "value": -3.837754726409911,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-076": {
+        "reference": -6.574624061584474,
+        "value": -6.574624061584474,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-077": {
+        "reference": 6.238465115427971,
+        "value": 6.238465115427971,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-078": {
+        "reference": -6.165746688842775,
+        "value": -6.165746688842775,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-079": {
+        "reference": -2.0017654895782475,
+        "value": -2.0017654895782475,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      },
+      "V32-080": {
+        "reference": 8.262748826295137,
+        "value": 8.262748826295137,
+        "absolute": 0.0,
+        "relative": 0.0,
+        "same_sign": true
+      }
+    }
+  },
+  "smallest": [
+    "V32-026",
+    "V32-022",
+    "V32-008",
+    "V32-029",
+    "V32-018"
+  ]
+}

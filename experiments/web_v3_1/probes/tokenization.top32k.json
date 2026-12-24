@@ -1,0 +1,108 @@
+{
+  "template": "<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>system\nToday is 2026-12-24. Decide whether you need external evidence before answering. Use SEARCH if your own knowledge and the given information are insufficient, if freshness matters or the user requires verification against a source. Use LOCAL when you can reliably answer without outside information. Do not search private data. Output exactly LOCAL or SEARCH. Do not answer the question.<|im_end|>\n<|im_start|>user\nUntuk pemeriksaan antarmuka, pilih salah satu opsi yang tersedia.<|im_end|>\n<|im_start|>assistant\n<think></think>",
+  "prompt_tokens": 118,
+  "tail": [
+    198,
+    248045,
+    74455,
+    198,
+    248068,
+    248069
+  ],
+  "variants": {
+    "LOCAL": {
+      "alone": [
+        37787
+      ],
+      "boundary": true,
+      "suffix": [
+        37787
+      ],
+      "last": [
+        198,
+        248068,
+        248069,
+        37787
+      ]
+    },
+    "SEARCH": {
+      "alone": [
+        42106
+      ],
+      "boundary": true,
+      "suffix": [
+        42106
+      ],
+      "last": [
+        198,
+        248068,
+        248069,
+        42106
+      ]
+    },
+    " LOCAL": {
+      "alone": [
+        41088
+      ],
+      "boundary": true,
+      "suffix": [
+        41088
+      ],
+      "last": [
+        198,
+        248068,
+        248069,
+        41088
+      ]
+    },
+    " SEARCH": {
+      "alone": [
+        48092
+      ],
+      "boundary": true,
+      "suffix": [
+        48092
+      ],
+      "last": [
+        198,
+        248068,
+        248069,
+        48092
+      ]
+    },
+    "\nLOCAL": {
+      "alone": [
+        198,
+        37787
+      ],
+      "boundary": true,
+      "suffix": [
+        198,
+        37787
+      ],
+      "last": [
+        248068,
+        248069,
+        198,
+        37787
+      ]
+    },
+    "\nSEARCH": {
+      "alone": [
+        198,
+        42106
+      ],
+      "boundary": true,
+      "suffix": [
+        198,
+        42106
+      ],
+      "last": [
+        248068,
+        248069,
+        198,
+        42106
+      ]
+    }
+  }
+}

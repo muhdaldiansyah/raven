@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-24",
+  "device": "Apple M2 16 GiB",
+  "runtime": "llama.cpp b13368 / Ora 20 CPU 20 Metal",
+  "model": "Qwen4-35B-A3B Ora 2.6 bpw",
+  "context": 4096,
+  "thinking": false,
+  "tokens": {
+    "LOCAL": 37787,
+    "SEARCH": 42106
+  },
+  "order": [
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB"
+  ],
+  "payloads": {
+    "A": {
+      "model": "ALIAS",
+      "max_tokens": 132,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "temperature": 0,
+      "seed": 271828,
+      "n": 1,
+      "cache_prompt": false,
+      "tool_choice": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Today is 2026-12-24. Decide whether you need external evidence before answering. Use SEARCH if your own knowledge and the given information are insufficient, if freshness matters or the user requires verification against a source. Use LOCAL when you can reliably answer without outside information. Do not search private data. Output exactly SEARCH alone, or LOCAL on the first line followed by your answer on the next line. Answer the user's question accurately and concisely in Indonesian. Follow the requested format. Give just the result unless explanation is requested. If you don't know, say so."
+        },
+        {
+          "role": "user",
+          "content": "QUESTION"
+        }
+      ]
+    },
+    "B": {
+      "model": "ALIAS",
+      "max_tokens": 8,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "temperature": 0,
+      "seed": 271828,
+      "n": 1,
+      "cache_prompt": false,
+      "tool_choice": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Today is 2026-12-24. Decide whether you need external evidence before answering. Use SEARCH if your own knowledge and the given information are insufficient, if freshness matters or the user requires verification against a source. Use LOCAL when you can reliably answer without outside information. Do not search private data. Output exactly LOCAL or SEARCH. Do not answer the question."
+        },
+        {
+          "role": "user",
+          "content": "QUESTION"
+        }
+      ]
+    },
+    "C": {
+      "model": "ALIAS",
+      "max_tokens": 8,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "temperature": 0,
+      "seed": 271828,
+      "n": 1,
+      "cache_prompt": false,
+      "tool_choice": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Today is 2026-12-24. Decide whether you need external evidence before answering. Use SEARCH if your own knowledge and the given information are insufficient, if freshness matters or the user requires verification against a source. Use LOCAL when you can reliably answer without outside information. Do not search private data. Output exactly LOCAL or SEARCH. Do not answer the question."
+        },
+        {
+          "role": "user",
+          "content": "QUESTION"
+        }
+      ],
+      "grammar": "root ::= \"LOCAL\" | \"SEARCH\""
+    },
+    "D": {
+      "model": "ALIAS",
+      "max_tokens": 1,
+      "stream": false,
+      "temperature": 0,
+      "seed": 271828,
+      "n": 1,
+      "cache_prompt": false,
+      "tool_choice": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Today is 2026-12-24. Decide whether you need external evidence before answering. Use SEARCH if your own knowledge and the given information are insufficient, if freshness matters or the user requires verification against a source. Use LOCAL when you can reliably answer without outside information. Do not search private data. Output exactly LOCAL or SEARCH. Do not answer the question."
+        },
+        {
+          "role": "user",
+          "content": "QUESTION"
+        }
+      ],
+      "logprobs": true,
+      "top_logprobs": 248320,
+      "post_sampling_probs": false
+    }
+  }
+}
