@@ -162,6 +162,36 @@ shasum -a 256 "$out/ora-prefill-b13368.dylib"
 
 With Raven closed, install a matching build using `cp -n "$out/ora-prefill-b13368.dylib" bin/`. The library stays local to the installation. No llama.cpp binaries need to be replaced.
 
+### Performance decision
+
+**FROZEN** · `FREEZE_PERFORMANCE_OPTIMIZATION`
+
+Everyday performance is sufficient on the reference MacBook Air M2 with 16 GB unified memory.
+Raven retains two P0 changes. Cancellable SHA-256 verification reuses one buffer while hashing every byte.
+Ora can reuse an identical completed preparation within the same session epoch and runtime after confirming slot idleness.
+
+The verified setup used Python, Qwen4-35B-A3B Ora 2.6 bpw and an independent llama.cpp b13368 server.
+It used a 20/20 CPU/Metal expert split, four CPU threads, 4096 context tokens, F16 keys and values, and LOW thinking.
+Direct Metal prefill, lazy PLE, filtered prefetch, prefix reuse and background prefix preparation were enabled.
+MTP, additional expert streaming and adaptive logit bias were off. Other models and platforms retain their own defaults.
+
+Limited historical observations include 15–18 tokens/s in short chats, 13.41 tokens/s in sustained control
+and about 19.40 s for manager startup. Time to first token was 119–227 ms for identical warm replays
+and 723–1102 ms for observed follow-ups with background preparation. Raw follow-up prefix reuse was about
+93–94%. Median time to visible content was 1491 ms for the compared follow-ups (turns 2–3).
+Additional swap was 0 MiB at sample points, although memory pressure interrupted some runs.
+These observations give no performance guarantee.
+
+Research remains available in Git, including the reports under `docs/research/` at these revisions.
+
+- `experiment/raven-performance-p0-v1` — instrumentation `5c5120c`, implementation `b7459ce`, evidence and report `8544395`.
+- `experiment/rust-raven-v1` — prototype, measurements and report `8f21b86`.
+
+There is no active performance backlog. Rust migration, parallel or persistent verification, residency and SSD work,
+adaptive prefill or reasoning, alternative quantization, speculation, kernel tuning and throughput campaigns are deferred.
+Reopen only on explicit request, a regression, a concrete daily-use problem or a correctness or stability need.
+Bug and security fixes, features, maintenance, compatibility work and necessary regression checks continue normally.
+
 ## Verification
 
 Raven checks exact matches and file freshness before publishing a change. If a file uses only Windows line endings (CRLF) and neither edit argument contains a carriage return, `edit_file` converts LF to CRLF in both the search text and replacement before matching. Mixed endings and explicit carriage returns keep literal matching. Indentation still has to match exactly. This rule leaves whole-file writes and piped edits unchanged.
