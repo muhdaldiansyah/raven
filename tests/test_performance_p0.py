@@ -24,6 +24,13 @@ class VerificationTests(unittest.TestCase):
     def valid(self):
         return runtime.matches(self.path, self.sha, len(self.data), cancel_event=threading.Event())
 
+    def test_empty_and_partial_final_block(self):
+        for data in (b"", self.data):
+            self.path.write_bytes(data)
+            for event in (None, threading.Event()):
+                self.assertEqual(runtime._sha256_file(self.path, cancel_event=event),
+                                 hashlib.sha256(data).hexdigest())
+
     def test_cache_identity_and_untrusted_replacements(self):
         with patch.object(runtime, "_sha256_file", wraps=runtime._sha256_file) as read:
             self.assertTrue(self.valid())
@@ -95,19 +102,42 @@ class PrefixTests(unittest.TestCase):
             self.assertIsNot(m.last_warmup, changed)
             m.confirm_idle()
 
-    def test_startup_only_preserves_turns_and_reset(self):
-        s = ConversationSession()
-        m = manager.ModelManager(Mock(), session=s)
+    def test_identical_payload_across_reset_restart_and_cancellation(self):
+        session = ConversationSession()
+        m = manager.ModelManager(Mock(), session=session)
         m.profile = profiles.ORA_M2
         m.runtime = (1, "alias", Mock(), "label")
-        with patch.dict(os.environ, RAVEN_ORA_WARMUP="startup"), \
-                patch.object(manager, "next_prefix_payload", return_value={"model": "alias"}) as prepare, \
-                patch.object(manager, "Warmup") as create:
-            s.commit(s.begin(), "  exact question  ", "answer", finish="stop")
-            state = s.state
+
+        def done(worker, body):
+            worker.outcome = "done"
+
+        with patch.dict(os.environ, RAVEN_ORA_WARMUP=""), patch.object(manager, "_confirm_idle"), \
+                patch.object(manager, "next_prefix_payload", return_value={"model": "alias"}), \
+                patch.object(manager.Warmup, "_run", done):
             m.warm()
-            self.assertIs(s.state, state)
-            prepare.assert_not_called()
+            first = m.last_warmup
+            first.join(2)
             m.reset_context()
-            self.assertFalse(s.state.turns)
-            create.assert_called_once()
+            reset = m.last_warmup
+            self.assertIsNot(reset, first)
+            reset.join(2)
+            for field, value in (("runtime", (1, "alias", Mock(), "label")),
+                                 ("_generation", m._generation + 1),
+                                 ("_context_runtime_identity", "new-server"),
+                                 ("settings", manager.ModelSettings("other.gguf"))):
+                with self.subTest(field=field):
+                    previous = m.last_warmup
+                    setattr(m, field, value)
+                    m.warm()
+                    self.assertIsNot(m.last_warmup, previous)
+                    m.last_warmup.join(2)
+            restarted = m.last_warmup
+            cancel = threading.Event()
+            cancel.set()
+            m.prepare(session, None, cancel_event=cancel)
+            self.assertIsNone(m._warmup)
+            m.warm()
+            self.assertIsNot(m.last_warmup, restarted)
+            m.close()
+            self.assertIsNone(m._warmup)
+            self.assertIsNone(m.last_warmup)
