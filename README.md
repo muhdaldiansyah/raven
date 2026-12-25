@@ -8,7 +8,7 @@ Raven runs the model on your computer. No account or API key is required. The fi
 
 *There is always a better way to understand.*
 
-**Supervised alpha.** Tested live on one MacBook Air M2 (16 GB) with Qwen3.5-4B. Licensed under [Apache-2.0](LICENSE).
+**Supervised alpha.** Live acceptance tests covered Qwen3.5-4B on one MacBook Air M2 (16 GB). We also measured chat performance with [Qwen4 Ora](#qwen4-ora-on-m2) on that Mac. Licensed under [Apache-2.0](LICENSE).
 
 ```text
 ❯ Total grams by region in sales.csv.
@@ -118,7 +118,7 @@ The model either answers or proposes an operation. Raven validates the proposal,
 **Three limitations.**
 
 1. **The model can be wrong.** It can pick the wrong operation, operands or rows, and Raven cannot judge intent. Read the operation line and Raven's report before relying on a result.
-2. **One tested computer.** Full live gates cover Qwen on one Apple Silicon Mac. [Three other chat models](docs/BENCHMARKS.md#alternative-chat-models) passed basic chat checks there. Their templates reported no tool-call support. Raven now reads tool calls from the reply text when a template shows tools that llama.cpp cannot parse, so SmolLM3 can use workspace tools ([details](docs/USAGE.md#workspace-and-files)). Windows and Linux still need live qualification.
+2. **One tested computer.** Full live gates cover Qwen3.5-4B on one Apple Silicon Mac. [Three other chat models](docs/BENCHMARKS.md#alternative-chat-models) passed basic chat checks there. Their templates reported no tool-call support. Raven now reads tool calls from the reply text when a template shows tools that llama.cpp cannot parse, so SmolLM3 can use workspace tools ([details](docs/USAGE.md#workspace-and-files)). Windows and Linux still need live qualification.
 3. **Your account is trusted.** Approved commands run as you, the local server does not authenticate other local processes, and local data is plaintext. See [Security](docs/SECURITY.md).
 
 ## Commands
@@ -146,12 +146,22 @@ Command-line options: `--workspace DIR`, `--setup`, `--messaging-only`, `--csv`,
 
 | In `/model` | Contents |
 | --- | --- |
-| **Recommended** | Qwen3.5-4B Q4_K_M (about 3 GB), downloaded on request and verified by SHA-256, with a 32,768-token context. This is the configuration tested live on the reference Mac. |
-| **Installed** | Every complete GGUF in `models/`, listed by file name. Most custom models use 8,192 tokens. Ora defaults to Reasoning with low effort. The optional [Ora 20/20 profile](docs/USAGE.md#qwen4-ora-on-m2) uses 4,096 tokens on the 16 GB M2 and supports direct prefill into shared Metal memory. Without a valid selection Raven prefers the starter, then the first eligible local model. |
+| **Recommended** | Qwen3.5-4B Q4_K_M (about 3 GB), downloaded on request and verified by SHA-256, with a 32,768-token context. This is the model used for release acceptance. |
+| **Installed** | Every complete GGUF in `models/`, listed by file name. Most custom models use 8,192 tokens. Without a valid selection Raven prefers the starter, then the first eligible local model. |
 
 Raven runs one inference server at a time on `127.0.0.1`. [llama.cpp](https://github.com/ggml-org/llama.cpp) build `b13041` runs everywhere, plus `b13368` with Metal Flash Attention for the recommended model on Apple Silicon and the optional M2 Ora profile. Where it is installed on Apple Silicon with macOS 14 or later, [Kapitsa](https://github.com/nace-ai/kapitsa) 0.2.45 runs the recommended model instead. Raven falls back to llama.cpp if Kapitsa fails to start, unless you selected Kapitsa or llama.cpp explicitly as the runtime in `/model` ([Usage](docs/USAGE.md#kapitsa)). A GGUF can load without supporting chat or workspace tools. [Report how a model works for you](CONTRIBUTING.md#ways-to-help).
 
 You need about 3 GB of disk for the recommended model and runtime, plus 3.1 GB for Kapitsa. Raven and the server used about 4.3 GiB of memory with it loaded on the reference Mac.
+
+### Qwen4 Ora on M2
+
+If you already have both Qwen4-35B-A3B Ora 2.6 bpw shards (about 23.4 GB total), put them in `models/`. Run `python3 run.py`, open `/model`, choose **Installed**, select the first shard and confirm **Reasoning** for low-effort chat.
+
+The optional [M2 profile](docs/USAGE.md#qwen4-ora-on-m2) requires the local startup filter on a 16 GB M2. Check `/status` for llama.cpp `b13368`, **20 CPU / 20 Metal**, filtered prefetch and a **4,096-token** context. Without the filter, Raven uses the 8,192-token CPU profile.
+
+Raven verifies both shards before loading the model and prepares shared conversation history while you type. On the reference Mac, model manager startup took about 19.4 seconds. Short chats ran at 15–18 tokens/s. In a small follow-up comparison, the median wait for visible text was about 1.5 seconds. The first reply can take longer.
+
+Performance tuning is frozen. The [engineering decision](docs/ARCHITECTURE.md#performance-decision) records the tested configuration, measurement limits and conditions for reopening the work.
 
 ## Contribute
 
