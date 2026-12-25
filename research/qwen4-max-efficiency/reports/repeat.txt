@@ -1,0 +1,37 @@
+la 0 3 None
+la 1 4 None
+la 2 5 None
+lb 0 3 None
+lb 1 4 None
+lb 2 5 None
+lc 0 3 None
+lc 1 4 None
+lc 2 5 None
+ld 0 3 None
+ld 1 4 None
+ld 2 5 None
+le 0 3 None
+le 1 4 None
+le 2 5 None
+lf 0 3 None
+lf 1 4 None
+lf 2 5 None
+lqa 0 3 None
+lqa 1 4 None
+lqa 2 5 None
+lg 0 3 88
+'# Recursion vs. Iteration\n\nBoth recursion and iteration are techniques for solving problems that involve repeating tasks or breaking down problems into smaller subproblems. However, they differ in their approach and implementation.\n\n### Recursion\n\nRecursion is a method where a function calls itself in order to solve a problem. It typically involves two main parts:\n\n1. **Base Case**: A condition that stops the recursion and returns a result without making any further recursive calls.\n2. **Recursive Case**: The part of the function that calls itself, breaking down the problem into smaller subproblems.\n\nRecursion is often used for problems that can'
+'# Recursion vs. Iteration\n\nBoth recursion and iteration are techniques for solving problems that involve repeating tasks or breaking down problems into smaller subproblems. However, they differ in their approach and implementation.\n\n### Recursion\n\nRecursion is a method where a function calls itself in order to solve a problem. It typically involves two main parts:\n\n1. **Base Case**: A condition that stops the recursion and returns a result without calling the function again.\n2. **Base Case**: A condition that stops the recursion and returns a result without calling the function again.\n3. **Recursive Case**: The part of the function that'
+lg 1 4 None
+lg 2 5 None
+lh 0 3 88
+'# Recursion vs. Iteration\n\nBoth recursion and iteration are techniques for solving problems that involve repeating tasks or breaking down problems into smaller subproblems. However, they differ in their approach and implementation.\n\n### Recursion\n\nRecursion is a method where a function calls itself in order to solve a problem. It typically involves two main parts:\n\n1. **Base Case**: A condition that stops the recursion and returns a result without making any further recursive calls.\n2. **Recursive Case**: The part of the function that calls itself, breaking down the problem into smaller subproblems.\n\nRecursion is often used for problems that can'
+'# Recursion vs. Iteration\n\nBoth recursion and iteration are techniques for solving problems that involve repeating tasks or breaking down problems into smaller subproblems. However, they differ in their approach and implementation.\n\n### Recursion\n\nRecursion is a method where a function calls itself in order to solve a problem. It typically involves two main parts:\n\n1. **Base Case**: A condition that stops the recursion and returns a result without calling the function again.\n2. **Base Case**: A condition that stops the recursion and returns a result without calling the function again.\n3. **Recursive Case**: The part of the function that'
+lh 1 4 None
+lh 2 5 None
+lqb 0 3 None
+lqb 1 4 None
+lqb 2 5 None
+kvisolate 0 3 None
+kvisolate 1 4 None
+kvisolate 2 5 None

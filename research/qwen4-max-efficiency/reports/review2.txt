@@ -1,0 +1,35 @@
+## Hasil audit independen
+
+**Rekomendasi tetap KEEP_CURRENT_CONFIGURATION.** Perhitungan ulang dengan Python mengonfirmasi seluruh laju gabungan. Ada satu regresi kualitas yang belum dilaporkan dan beberapa keterbatasan interpretasi.
+
+### Temuan berdasarkan tingkat keparahan
+
+- **Tinggi — regresi tersembunyi combo Q8_0 + MTP1.** Pada `lg` dan `lh`, permintaan pertama dan keempat identik, tetapi keluaran mulai berbeda pada token ke-88. Keduanya mengulang definisi *Base Case* dua kali pada permintaan keempat. Regresi muncul dalam kedua sesi. Kesamaan 104/104 ID pada `qd` tidak menjamin stabilitas keluaran panjang.
+- **Sedang — bias urutan termal.** Kontrol `la→lf` turun 25,06% dan `lqa→lqb` turun 26,31%. Hanya `lqa` dimulai pada kondisi nominal dalam kelompok kedua. Desain ABCCBA dan ABBA membantu mengimbangi urutan, tetapi besarnya penalti MTP belum dapat diatribusikan sepenuhnya kepada konfigurasi.
+- **Sedang — keuntungan pendek tidak berkelanjutan.** `comb` memang mencapai 19,364 tok/s (+14,31%), tetapi hanya berdasarkan 47 interval hangat. Pada sesi panjang justru turun 12,06%.
+- **Rendah — kualitas.** `qc` turun dari 9/12 menjadi 8/12 karena `3973.`. Klaim laporan sesuai. Seluruh respons panjang dibatasi 128 token sehingga kelengkapan jawaban belum tervalidasi.
+
+### Rekalkulasi sustained
+
+| Pasangan | Decode tok/s | Dinding tok/s | Δ kontrol |
+|---|---:|---:|---:|
+| la+lf | 13,159 | 12,121 | — |
+| lb+le | 9,945 | 9,024 | −24,42% |
+| lc+ld | 11,126 | 10,045 | −15,45% |
+| lqa+lqb | 13,664 | 12,679 | — |
+| lg+lh | 12,016 | 11,218 | −12,06% |
+
+### TTFT dan kontaminasi
+
+| Run | Pertama (s) | Hangat (s) |
+|---|---:|---:|
+| pp1 | 4,007 | 1,601 |
+| pp2 | 1,409 | 1,401 |
+| pp3 | 1,403 | 1,381 |
+| pp4 | 1,705 | 1,539 |
+
+Direct prefill menurunkan rerata TTFT hangat **11,40%**, dengan ID identik. Seluruh 68 permintaan sustained dan prefill menunjukkan `cache_n=0`. Kondisi cache OS tetap tidak terisolasi.
+
+**Puncak Δ swap 0,00 MiB**, tambahan Swapouts 0 pada 3.059 sampel dari 69 run non-`rep*`.
+
+Tidak ada bukti pencapaian 20 tok/s sustained. Audit sepenuhnya baca-saja tanpa benchmark baru.

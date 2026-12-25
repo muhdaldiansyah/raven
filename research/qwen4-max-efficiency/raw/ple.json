@@ -1,0 +1,240 @@
+{
+ "start": {
+  "time": 1798200650.286059,
+  "pressure": 1,
+  "swap": 890.5,
+  "thermal": 1,
+  "ac": true,
+  "battery": 28,
+  "disk": 46106779648,
+  "disk0": "   47.10 275979295 12694362.32",
+  "pages": {
+   "Pages wired down": 113289,
+   "Pages free": 31659,
+   "Pages inactive": 616395,
+   "Pages speculative": 12448,
+   "Anonymous pages": 56635,
+   "File-backed pages": 730002,
+   "Swapouts": 3823062,
+   "Pageins": 681634433
+  },
+  "ps": "18.8  33936      0",
+  "cpu_ns": 2238760,
+  "pageins": 59,
+  "rss": 34750464,
+  "footprint": 21430800,
+  "disk_read": 712704
+ },
+ "all": {
+  "requests": 3408,
+  "distinct": 2904,
+  "pages": 2904,
+  "cross": 5,
+  "logical": 245376,
+  "unique_page_span": 47579136
+ },
+ "prompt": {
+  "requests": 1152,
+  "distinct": 784,
+  "pages": 785,
+  "cross": 1,
+  "logical": 82944,
+  "unique_page_span": 12861440
+ },
+ "decode": {
+  "requests": 2256,
+  "distinct": 2176,
+  "pages": 2176,
+  "cross": 4,
+  "logical": 162432,
+  "unique_page_span": 35651584
+ },
+ "runs": [
+  {
+   "mib": 0,
+   "ns": 309869083,
+   "hits": 0,
+   "sample": {
+    "time": 1798200650.652021,
+    "pressure": 1,
+    "swap": 890.5,
+    "thermal": 1,
+    "ac": true,
+    "battery": 28,
+    "disk": 46106894336,
+    "disk0": "   47.10 275983891 12694539.20",
+    "pages": {
+     "Pages wired down": 113565,
+     "Pages free": 19014,
+     "Pages inactive": 616398,
+     "Pages speculative": 21541,
+     "Anonymous pages": 57255,
+     "File-backed pages": 742192,
+     "Swapouts": 3823062,
+     "Pageins": 681646615
+    },
+    "ps": "15.0  81200      0",
+    "cpu_ns": 3259743,
+    "pageins": 2273,
+    "rss": 83148800,
+    "footprint": 27877968,
+    "disk_read": 179494912
+   }
+  },
+  {
+   "mib": 32,
+   "ns": 2370917,
+   "hits": 504,
+   "sample": {
+    "time": 1798200650.7082372,
+    "pressure": 1,
+    "swap": 890.5,
+    "thermal": 1,
+    "ac": true,
+    "battery": 28,
+    "disk": 46106877952,
+    "disk0": "   47.10 275983904 12694543.21",
+    "pages": {
+     "Pages wired down": 113523,
+     "Pages free": 18694,
+     "Pages inactive": 616414,
+     "Pages speculative": 21781,
+     "Anonymous pages": 57144,
+     "File-backed pages": 742672,
+     "Swapouts": 3823062,
+     "Pageins": 681647157
+    },
+    "ps": "15.0  81824      0",
+    "cpu_ns": 3665254,
+    "pageins": 2273,
+    "rss": 83787776,
+    "footprint": 28516944,
+    "disk_read": 179494912
+   }
+  },
+  {
+   "mib": 32,
+   "ns": 2387000,
+   "hits": 504,
+   "sample": {
+    "time": 1798200650.76004,
+    "pressure": 1,
+    "swap": 890.5,
+    "thermal": 1,
+    "ac": true,
+    "battery": 28,
+    "disk": 46106877952,
+    "disk0": "   47.10 275983907 12694543.22",
+    "pages": {
+     "Pages wired down": 113523,
+     "Pages free": 17909,
+     "Pages inactive": 616414,
+     "Pages speculative": 21781,
+     "Anonymous pages": 57691,
+     "File-backed pages": 742912,
+     "Swapouts": 3823062,
+     "Pageins": 681647408
+    },
+    "ps": "18.2  81824      0",
+    "cpu_ns": 3974385,
+    "pageins": 2273,
+    "rss": 83787776,
+    "footprint": 28516944,
+    "disk_read": 179494912
+   }
+  },
+  {
+   "mib": 0,
+   "ns": 1739333,
+   "hits": 0,
+   "sample": {
+    "time": 1798200650.811286,
+    "pressure": 1,
+    "swap": 890.5,
+    "thermal": 1,
+    "ac": true,
+    "battery": 28,
+    "disk": 46106877952,
+    "disk0": "   47.10 275983921 12694547.23",
+    "pages": {
+     "Pages wired down": 113524,
+     "Pages free": 17595,
+     "Pages inactive": 616414,
+     "Pages speculative": 21788,
+     "Anonymous pages": 57782,
+     "File-backed pages": 743144,
+     "Swapouts": 3823062,
+     "Pageins": 681647643
+    },
+    "ps": "18.2  81872      0",
+    "cpu_ns": 4265800,
+    "pageins": 2273,
+    "rss": 83836928,
+    "footprint": 28566096,
+    "disk_read": 179494912
+   }
+  },
+  {
+   "mib": 0,
+   "ns": 1787916,
+   "hits": 0,
+   "sample": {
+    "time": 1798200650.858596,
+    "pressure": 1,
+    "swap": 890.5,
+    "thermal": 1,
+    "ac": true,
+    "battery": 28,
+    "disk": 46106877952,
+    "disk0": "   47.10 275983926 12694547.29",
+    "pages": {
+     "Pages wired down": 113526,
+     "Pages free": 17141,
+     "Pages inactive": 616414,
+     "Pages speculative": 22042,
+     "Anonymous pages": 57787,
+     "File-backed pages": 743592,
+     "Swapouts": 3823062,
+     "Pageins": 681648102
+    },
+    "ps": "20.5  81872      0",
+    "cpu_ns": 4536179,
+    "pageins": 2273,
+    "rss": 83836928,
+    "footprint": 28566096,
+    "disk_read": 179494912
+   }
+  },
+  {
+   "mib": 32,
+   "ns": 2336916,
+   "hits": 504,
+   "sample": {
+    "time": 1798200650.906187,
+    "pressure": 1,
+    "swap": 890.5,
+    "thermal": 1,
+    "ac": true,
+    "battery": 28,
+    "disk": 46106877952,
+    "disk0": "   47.10 275983926 12694547.29",
+    "pages": {
+     "Pages wired down": 113880,
+     "Pages free": 16943,
+     "Pages inactive": 616414,
+     "Pages speculative": 22045,
+     "Anonymous pages": 57447,
+     "File-backed pages": 743780,
+     "Swapouts": 3823062,
+     "Pageins": 681648301
+    },
+    "ps": "20.5  81888      0",
+    "cpu_ns": 4822554,
+    "pageins": 2273,
+    "rss": 83853312,
+    "footprint": 28582480,
+    "disk_read": 179494912
+   }
+  }
+ ]
+}

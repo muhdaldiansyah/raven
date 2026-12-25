@@ -1,0 +1,13 @@
+{
+  "overall": "KEEP_CURRENT_CONFIGURATION",
+  "quality_preserving": "20/20 b13368 F16 no draft",
+  "daily": "Raven ORA_M2, filtered startup, direct prefill, 4 threads, 4 checkpoints",
+  "thermal_optimum": null,
+  "physical_minimum": null,
+  "minimum_wired_short": "cpu",
+  "cached_conversation": "app",
+  "matched_prefix": "pfx",
+  "max_standard_warm": "comb",
+  "highest_pair": "lqa+lqb",
+  "highest_session": "lqa"
+}

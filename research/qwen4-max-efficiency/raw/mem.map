@@ -1,0 +1,78 @@
+Process:         llama-server [40554]
+Path:            /Users/USER/*/llama-server
+Load Address:    0x10276c000
+Identifier:      llama-server
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  Python [37599]
+Target Type:     live task
+
+Date/Time:       2026-12-25 20:13:42.881 +0800
+Launch Time:     2026-12-25 20:13:15.253 +0800
+OS Version:      macOS 27.2.1 (26B131)
+Report Version:  7
+Analysis Tool:   /usr/bin/vmmap
+
+Physical footprint:         424.4M
+Physical footprint (peak):  424.6M
+Idle exit:                  untracked
+----
+
+ReadOnly portion of Libraries: Total=2.0G resident=203.5M(10%) swapped_out_or_unallocated=1.8G(90%)
+Writable regions: Total=1.3G written=249.7M(19%) resident=190.9M(15%) swapped_out=235.1M(18%) unallocated=871.5M(67%)
+
+                                VIRTUAL RESIDENT    DIRTY  SWAPPED VOLATILE   NONVOL    EMPTY   REGION 
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+Activity Tracing                   256K      32K       0K      32K       0K      32K       0K        1 
+Deferred Reclaim                  64.0M       0K       0K      16K       0K       0K       0K        1 
+Guard                            385.0G       0K       0K       0K       0K       0K       0K        1 
+IOAccelerator                      112K     112K     112K       0K       0K       0K       0K        3 
+IOAccelerator (graphics)          8560K    7984K    4752K    3232K       0K    7984K     448K      246 
+IOKit                               64K      64K      64K       0K       0K      16K       0K        4 
+IOSurface                           16K       0K       0K       0K       0K       0K       0K        1 
+Malloc Guard Page                 3136K       0K       0K       0K       0K       0K       0K        4         see MALLOC ZONE table below
+Malloc Large                     233.5M    3008K    3008K    76.2M       0K       0K       0K       21         see MALLOC ZONE table below
+Malloc Large (empty)              14.0M      64K      64K    13.4M       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Large (reserved)          415.8M       0K       0K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+Malloc Metadata                    160K       0K       0K     160K       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Metadata metadata          1680K       0K       0K     976K       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Nano metadata                96K       0K       0K      80K       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Small                      96.0M    2768K    2768K    73.8M       0K       0K       0K       26         see MALLOC ZONE table below
+Malloc Small (empty)              8192K      16K      16K    1968K       0K       0K       0K        2         see MALLOC ZONE table below
+Malloc Tiny                       4096K       0K       0K     288K       0K       0K       0K        1         see MALLOC ZONE table below
+OS Alloc Once                       32K       0K       0K      16K       0K       0K       0K        1 
+Stack                             18.1M      16K      16K     544K       0K       0K       0K       20 
+Stack (reserved)                  1632K       0K       0K       0K       0K       0K       0K        3         reserved VM address space (unallocated)
+Stack Guard                       56.4M       0K       0K       0K       0K       0K       0K       23 
+Untagged                          86.6M    3360K    3360K    64.0M       0K       0K       0K        9 
+__AUTH                            1934K     260K       0K       8K       0K       0K       0K      180 
+__AUTH_CONST                      34.3M    5504K       0K       0K       0K       0K       0K      408 
+__CTF                               824      824       0K       0K       0K       0K       0K        1 
+__DATA                            13.8M    7584K       0K     995K       0K       0K       0K      390 
+__DATA_CONST                      25.4M    5711K       0K      43K       0K       0K       0K      419 
+__DATA_DIRTY                      2328K     136K      48K     459K       0K       0K       0K      403 
+__FONT_DATA                        2352     2352       0K       0K       0K       0K       0K        1 
+__LINKEDIT                         1.6G    13.1M       0K       0K       0K       0K       0K       14 
+__OBJC_RO                        118.5M    16.5M       0K       0K       0K       0K       0K        1 
+__OBJC_RW                         2740K     640K       0K      36K       0K       0K       0K        1 
+__TEXT                           407.6M   190.4M       0K       0K       0K       0K       0K      496 
+__TPRO_CONST                       132K      36K      32K      32K       0K       0K       0K        4 
+mapped file                       22.4G     2.1G       0K       0K       0K       0K       0K       11 
+owned unmapped (graphics)           16K      16K      16K       0K       0K       0K       0K        1 
+page table in kernel              9005K    9005K    9005K       0K       0K       0K       0K        1 
+shared memory                    336.5M   165.3M   165.3M      96K       0K       0K       0K       18 
+unused but dirty shlib __DATA      872K     107K      16K     220K       0K       0K       0K      111 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+TOTAL                            410.9G     2.5G   188.1M   236.3M       0K    8032K     448K     2840 
+TOTAL, minus reserved VM space   410.9G     2.5G   188.1M   236.3M       0K    8032K     448K     2840 
+
+                                 VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION
+MALLOC ZONE                         SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+===========                      =======  =========  =========  =========  =========  =========  =========  ======  ======
+DefaultMallocZone_0x1031dc000     343.2M      5792K      5792K     153.1M     599980     712.5M         0K      0%      54
+objc-class_rw_t_0x103284000          32K         0K         0K        32K        700        16K        16K     49%       2
+===========                      =======  =========  =========  =========  =========  =========  =========  ======  ======
+TOTAL                             343.3M      5792K      5792K     153.2M     600680     712.5M         0K      0%      56
+

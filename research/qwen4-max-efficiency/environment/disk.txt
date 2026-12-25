@@ -1,0 +1,5 @@
+   Device / Media Name:       APPLE SSD AP0256Z
+   Protocol:                  Apple Fabric
+   Disk Size:                 251.0 GB (251000193024 Bytes) (exactly 490234752 512-Byte-Units)
+   Device Location:           Internal
+   Solid State:               Yes

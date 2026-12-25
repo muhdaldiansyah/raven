@@ -1,0 +1,3 @@
+# Pilot keputusan awal Ora
+
+a1 menggunakan 6 percakapan untuk pemeriksaan manual, 11 validator dari quality.py dan 7 kasus tambahan dengan kunci dibekukan di trial.py sebelum generasi. Tidak melatih atau memilih parameter dengan kasus hold. Metrik utama TTFT teks terlihat, token sebelum penutup dan kelulusan ketat (terpotong gagal). Periksa hilangnya jawaban benar per kasus, jangan promosi bila ada regresi tanpa penjelasan. Pengukuran /completion dari prompt /apply-template, bukan total TUI. Bandingkan low, off, low yang sudah ditutup; batas sama 256. Urutan prompt dibalik pada off. Pemeriksaan sinyal satu token terpisah dari waktu. Probe +20 hanya untuk mengangkat kandidat ke top 32. Jika hilang, ulangi dengan +36 dan cek konsistensi selisih.

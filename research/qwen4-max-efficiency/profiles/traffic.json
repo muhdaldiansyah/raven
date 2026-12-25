@@ -1,0 +1,12 @@
+{
+  "output": 358055936,
+  "one_token_row": 1152,
+  "other_block": 1099526656,
+  "expert_cpu": 189923328,
+  "shared": 63979520,
+  "router": 83886080,
+  "ple_projection_and_conv": 42106880,
+  "expert_gpu": 104988672,
+  "ple_rows": 1152,
+  "all": 1942469376
+}

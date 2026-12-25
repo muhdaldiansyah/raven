@@ -1,0 +1,40 @@
+raven-ora: startup filter loaded
+raven-ora: direct prefill loaded
+0.00.049.442 I srv  llama_server: initializing ...
+0.00.049.449 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.049.575 I srv  init_listene: The UI is disabled
+0.00.049.577 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.049.622 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.051.026 I srv    load_model: loading model '/Users/USER/raven/models/Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf'
+0.00.187.530 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+raven-ora: skipped shard 1 WILLNEED
+0.00.790.395 W resolve_fused_ops: layer 3 is assigned to device MTL0 but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+0.00.790.398 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+0.00.839.486 I cmn          init: llama threadpool init, n_threads = 4
+0.00.839.558 I common_speculative_init_result: creating MTP draft context against the target model '/Users/USER/raven/models/Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf'
+0.00.843.838 W resolve_fused_ops: layer 40 is assigned to device MTL0 but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+0.00.843.841 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+0.00.845.718 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.00.901.799 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.00.906.025 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.00.906.038 I srv  server_run_i: model loaded
+0.00.906.100 I srv  server_on_li: listening on http://127.0.0.1:49571
+0.00.919.174 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.00.919.187 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.04.411.881 I slot print_timing: id  0 | task 0 | prompt eval time =     726.41 ms /    25 tokens (   29.06 ms per token,    34.42 tokens per second)
+0.04.411.884 I slot print_timing: id  0 | task 0 |        eval time =    2766.25 ms /    48 tokens (   58.86 ms per token,    16.99 tokens per second)
+0.04.411.885 I slot print_timing: id  0 | task 0 |       total time =    3492.66 ms /    73 tokens
+0.04.411.885 I slot print_timing: id  0 | task 0 |    graphs reused =         26
+0.04.411.886 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.04.411.887 I slot print_timing: id  0 | task 0 | draft acceptance = 0.74074 (   20 accepted /    27 generated), mean len =  1.74
+0.04.411.962 I slot      release: id  0 | task 0 | stop processing: n_tokens = 72, truncated = 0
+0.04.413.440 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.347
+0.04.413.455 I slot launch_slot_: id  0 | task 30 | processing task, is_child = 0
+0.07.556.023 I slot print_timing: id  0 | task 30 | prompt eval time =     573.16 ms /    25 tokens (   22.93 ms per token,    43.62 tokens per second)
+0.07.556.025 I slot print_timing: id  0 | task 30 |        eval time =    2569.39 ms /    48 tokens (   54.67 ms per token,    18.29 tokens per second)
+0.07.556.025 I slot print_timing: id  0 | task 30 |       total time =    3142.55 ms /    73 tokens
+0.07.556.026 I slot print_timing: id  0 | task 30 |    graphs reused =         52
+0.07.556.026 I slot print_timing: id  0 | task 30 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.07.556.028 I slot print_timing: id  0 | task 30 | draft acceptance = 0.74074 (   20 accepted /    27 generated), mean len =  1.74
+0.07.556.050 I slot      release: id  0 | task 30 | stop processing: n_tokens = 72, truncated = 0
+0.07.556.863 I srv    operator(): operator(): cleaning up before exit...

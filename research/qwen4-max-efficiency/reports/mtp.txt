@@ -1,0 +1,7 @@
+D 1 1dfa60 27 7.0349491851851855 189.943628
+T 2 128bd4 27 84.55378081481481 2282.952082
+D 2 1df49c 27 2.3566326666666666 63.629082000000004
+window_ms 2551.45775
+ctrlm {'cache_n': 0, 'prompt_n': 25, 'prompt_ms': 560.355, 'prompt_per_token_ms': 22.4142, 'prompt_per_second': 44.614574689259484, 'predicted_n': 48, 'predicted_ms': 2526.217, 'predicted_per_token_ms': 53.74929787234043, 'predicted_per_second': 18.604894195550102, 'draft_n': 27, 'draft_n_accepted': 20}
+timed {'cache_n': 0, 'prompt_n': 25, 'prompt_ms': 558.638, 'prompt_per_token_ms': 22.34552, 'prompt_per_second': 44.751699669553446, 'predicted_n': 48, 'predicted_ms': 2551.901, 'predicted_per_token_ms': 54.295765957446804, 'predicted_per_second': 18.417642377192532, 'draft_n': 27, 'draft_n_accepted': 20}
+ctrlm2 {'cache_n': 0, 'prompt_n': 25, 'prompt_ms': 556.927, 'prompt_per_token_ms': 22.27708, 'prompt_per_second': 44.889186554072616, 'predicted_n': 48, 'predicted_ms': 2523.389, 'predicted_per_token_ms': 53.689127659574474, 'predicted_per_second': 18.625744980262652, 'draft_n': 27, 'draft_n_accepted': 20}

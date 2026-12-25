@@ -1,0 +1,1486 @@
+{
+ "a1-a2": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-b": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-mt1": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-mt2": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 47,
+   "matched": 15,
+   "prefix": 15,
+   "equal": false
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 47,
+   "matched": 15,
+   "prefix": 15,
+   "equal": false
+  }
+ ],
+ "a1-mt3": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-mt4": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-s16": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 21,
+   "prefix": 21,
+   "equal": false
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 21,
+   "prefix": 21,
+   "equal": false
+  }
+ ],
+ "a1-s16m": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 23,
+   "prefix": 20,
+   "equal": false
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 23,
+   "prefix": 20,
+   "equal": false
+  }
+ ],
+ "a1-latest": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-df": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 20,
+   "prefix": 20,
+   "equal": false
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 20,
+   "prefix": 20,
+   "equal": false
+  }
+ ],
+ "a1-nm": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-comb": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-eco": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-adapt": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "qa-qb": [
+  {
+   "case": "IF5",
+   "reference": 4,
+   "test": 4,
+   "matched": 4,
+   "prefix": 4,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "IF2",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "python",
+   "reference": 12,
+   "test": 12,
+   "matched": 12,
+   "prefix": 12,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "debug",
+   "reference": 6,
+   "test": 6,
+   "matched": 6,
+   "prefix": 6,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "logic",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "math",
+   "reference": 5,
+   "test": 5,
+   "matched": 5,
+   "prefix": 5,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "json",
+   "reference": 24,
+   "test": 24,
+   "matched": 24,
+   "prefix": 24,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "extract",
+   "reference": 4,
+   "test": 4,
+   "matched": 4,
+   "prefix": 4,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "IF4",
+   "reference": 10,
+   "test": 10,
+   "matched": 10,
+   "prefix": 10,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "MT2",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "AC1",
+   "reference": 27,
+   "test": 27,
+   "matched": 27,
+   "prefix": 27,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "retrieve",
+   "reference": 6,
+   "test": 6,
+   "matched": 6,
+   "prefix": 6,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  }
+ ],
+ "qa-qc": [
+  {
+   "case": "IF5",
+   "reference": 4,
+   "test": 4,
+   "matched": 4,
+   "prefix": 4,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "IF2",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "python",
+   "reference": 12,
+   "test": 12,
+   "matched": 12,
+   "prefix": 12,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "debug",
+   "reference": 6,
+   "test": 6,
+   "matched": 6,
+   "prefix": 6,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "logic",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "math",
+   "reference": 5,
+   "test": 6,
+   "matched": 4,
+   "prefix": 4,
+   "equal": false,
+   "passes": [
+    true,
+    false
+   ]
+  },
+  {
+   "case": "json",
+   "reference": 24,
+   "test": 24,
+   "matched": 24,
+   "prefix": 24,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "extract",
+   "reference": 4,
+   "test": 4,
+   "matched": 4,
+   "prefix": 4,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "IF4",
+   "reference": 10,
+   "test": 10,
+   "matched": 10,
+   "prefix": 10,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "MT2",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "AC1",
+   "reference": 27,
+   "test": 27,
+   "matched": 27,
+   "prefix": 27,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "retrieve",
+   "reference": 6,
+   "test": 6,
+   "matched": 6,
+   "prefix": 6,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  }
+ ],
+ "la-lb": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 64,
+   "prefix": 64,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 8,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 9,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 64,
+   "prefix": 64,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 8,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 9,
+   "equal": false
+  }
+ ],
+ "la-lc": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 24,
+   "prefix": 20,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 20,
+   "prefix": 15,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 9,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 24,
+   "prefix": 20,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 20,
+   "prefix": 15,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 9,
+   "equal": false
+  }
+ ],
+ "lf-le": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 64,
+   "prefix": 64,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 8,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 9,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 64,
+   "prefix": 64,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 8,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 9,
+   "equal": false
+  }
+ ],
+ "lf-ld": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 24,
+   "prefix": 20,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 20,
+   "prefix": 15,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 9,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 24,
+   "prefix": 20,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 20,
+   "prefix": 15,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 9,
+   "equal": false
+  }
+ ],
+ "la-lf": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  }
+ ],
+ "lb-le": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  }
+ ],
+ "lc-ld": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  }
+ ],
+ "qa-qd": [
+  {
+   "case": "IF5",
+   "reference": 4,
+   "test": 4,
+   "matched": 4,
+   "prefix": 4,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "IF2",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "python",
+   "reference": 12,
+   "test": 12,
+   "matched": 12,
+   "prefix": 12,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "debug",
+   "reference": 6,
+   "test": 6,
+   "matched": 6,
+   "prefix": 6,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "logic",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "math",
+   "reference": 5,
+   "test": 5,
+   "matched": 5,
+   "prefix": 5,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "json",
+   "reference": 24,
+   "test": 24,
+   "matched": 24,
+   "prefix": 24,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "extract",
+   "reference": 4,
+   "test": 4,
+   "matched": 4,
+   "prefix": 4,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "IF4",
+   "reference": 10,
+   "test": 10,
+   "matched": 10,
+   "prefix": 10,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "MT2",
+   "reference": 2,
+   "test": 2,
+   "matched": 2,
+   "prefix": 2,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  },
+  {
+   "case": "AC1",
+   "reference": 27,
+   "test": 27,
+   "matched": 27,
+   "prefix": 27,
+   "equal": true,
+   "passes": [
+    false,
+    false
+   ]
+  },
+  {
+   "case": "retrieve",
+   "reference": 6,
+   "test": 6,
+   "matched": 6,
+   "prefix": 6,
+   "equal": true,
+   "passes": [
+    true,
+    true
+   ]
+  }
+ ],
+ "lqa-lg": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 63,
+   "prefix": 63,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 11,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 63,
+   "prefix": 63,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 11,
+   "equal": false
+  }
+ ],
+ "lqb-lh": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 63,
+   "prefix": 63,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 11,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 63,
+   "prefix": 63,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 12,
+   "prefix": 11,
+   "equal": false
+  }
+ ],
+ "lqa-lqb": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  }
+ ],
+ "lg-lh": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 128,
+   "prefix": 128,
+   "equal": true
+  }
+ ],
+ "pp1-pp2": [
+  {
+   "case": "0",
+   "reference": 32,
+   "test": 32,
+   "matched": 32,
+   "prefix": 32,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 32,
+   "test": 32,
+   "matched": 32,
+   "prefix": 32,
+   "equal": true
+  }
+ ],
+ "pp3-pp4": [
+  {
+   "case": "0",
+   "reference": 32,
+   "test": 32,
+   "matched": 32,
+   "prefix": 32,
+   "equal": true
+  },
+  {
+   "case": "1",
+   "reference": 32,
+   "test": 32,
+   "matched": 32,
+   "prefix": 32,
+   "equal": true
+  }
+ ],
+ "a1-u1": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-u2": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-u3": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "a1-u4": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "ctrlm-timed": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "timed-ctrlm2": [
+  {
+   "case": "00",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  },
+  {
+   "case": "01",
+   "reference": 48,
+   "test": 48,
+   "matched": 48,
+   "prefix": 48,
+   "equal": true
+  }
+ ],
+ "lqa-kvisolate": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 43,
+   "prefix": 41,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 11,
+   "prefix": 11,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 43,
+   "prefix": 41,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 9,
+   "prefix": 7,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 11,
+   "prefix": 11,
+   "equal": false
+  }
+ ],
+ "kvisolate-lg": [
+  {
+   "case": "0",
+   "reference": 128,
+   "test": 128,
+   "matched": 42,
+   "prefix": 41,
+   "equal": false
+  },
+  {
+   "case": "1",
+   "reference": 128,
+   "test": 128,
+   "matched": 102,
+   "prefix": 101,
+   "equal": false
+  },
+  {
+   "case": "2",
+   "reference": 128,
+   "test": 128,
+   "matched": 53,
+   "prefix": 52,
+   "equal": false
+  },
+  {
+   "case": "3",
+   "reference": 128,
+   "test": 128,
+   "matched": 42,
+   "prefix": 41,
+   "equal": false
+  },
+  {
+   "case": "4",
+   "reference": 128,
+   "test": 128,
+   "matched": 102,
+   "prefix": 101,
+   "equal": false
+  },
+  {
+   "case": "5",
+   "reference": 128,
+   "test": 128,
+   "matched": 53,
+   "prefix": 52,
+   "equal": false
+  }
+ ]
+}

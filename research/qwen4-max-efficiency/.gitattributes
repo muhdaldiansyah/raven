@@ -1,0 +1,3 @@
+# Keep the exact spacing from macOS vmmap and llama.cpp diagnostics.
+raw/*.map -whitespace
+raw/*.log -whitespace

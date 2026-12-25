@@ -1,0 +1,3 @@
+# Pemulihan
+
+Kembali ke direktori Raven semula dan jalankan perintah normal python3 run.py. Tidak perlu menyalin, memulihkan model, mengubah pengaturan atau melakukan reset Git. Pustaka DYLD hanya dipasang di lingkungan anak dan salinan privat dihapus saat keluar. Tidak ada server yang dimaksudkan bertahan. Interupsi biasa saat benchmark memanggil finally untuk menghentikan hanya anak yang dibuat. Bila mesin mati mendadak, periksa STATE.json serta pid dan waktu di log sebelum melanjutkan. Gunakan ID baru agar bukti parsial tidak tertimpa. Pertahankan worktree riset untuk akses ke bukti lokal dan komponen yang tidak dimasukkan Git.

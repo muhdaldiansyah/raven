@@ -1,0 +1,82 @@
+{
+  "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/MTP/dflash-Qwen4-35B-A3B-Q4_K_M.gguf",
+  "source_sha256": "6105d5449d575c797247cd624b72fe8c36f5507d371285ce1036a902edb8b4ca",
+  "output_sha256": "4eb405fb45390816716804140acf2651924338044fc88329e80f2472eee5678c",
+  "payload_sha256": "599fcf17c2b72bbf1e404014c48deaaf34a955a7422c37c60b09183c906d20ca",
+  "tokenizer_byte_identity": {
+    "tokenizer.chat_template": true,
+    "tokenizer.ggml.add_bos_token": true,
+    "tokenizer.ggml.add_eos_token": true,
+    "tokenizer.ggml.clean_spaces": false,
+    "tokenizer.ggml.eos_token_id": true,
+    "tokenizer.ggml.mask_token_id": false,
+    "tokenizer.ggml.merges": true,
+    "tokenizer.ggml.model": true,
+    "tokenizer.ggml.padding_token_id": true,
+    "tokenizer.ggml.pre": true,
+    "tokenizer.ggml.token_type": true,
+    "tokenizer.ggml.tokens": true
+  },
+  "target_arch": "qwen4exp",
+  "original_pre": "qwen35",
+  "new_pre": "qwen4",
+  "draft_meta": {
+    "dflash.target_feature_tap": "attn_input",
+    "general.architecture": "dflash",
+    "general.type": "model",
+    "general.name": "Df2_Hf",
+    "general.size_label": "395M",
+    "general.license": "apache-2.0",
+    "general.base_model.count": 1,
+    "general.base_model.0.name": "Qwen4 35B A3B",
+    "general.base_model.0.organization": "Qwen",
+    "general.base_model.0.repo_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "general.tags": [
+      "speculative-decoding",
+      "dflash2",
+      "qwen4",
+      "text-generation"
+    ],
+    "dflash.block_count": 5,
+    "dflash.context_length": 1048576,
+    "dflash.embedding_length": 2048,
+    "dflash.feed_forward_length": 6144,
+    "dflash.attention.head_count": 16,
+    "dflash.attention.head_count_kv": 2,
+    "dflash.rope.freq_base": 10000000.0,
+    "dflash.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+    "dflash.attention.key_length": 128,
+    "dflash.attention.value_length": 128,
+    "dflash.rope.dimension_count": 128,
+    "dflash.block_size": 8,
+    "dflash.conv_kernel_size": 2,
+    "dflash.conv_group_size": 16,
+    "dflash.selector_rank": 256,
+    "dflash.selector_top_k": 16,
+    "dflash.logit_scale": 1.0,
+    "dflash.target_layers": [
+      20,
+      24,
+      28,
+      32,
+      36
+    ],
+    "dflash.attention.sliding_window": 2048,
+    "dflash.attention.sliding_window_pattern": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dflash.attention.causal": true,
+    "dflash.rope.dimension_sections": [
+      64,
+      0,
+      0,
+      0
+    ],
+    "general.quantization_version": 2,
+    "general.file_type": 15
+  }
+}

@@ -1,0 +1,5 @@
+# Preregistrasi replay sebelum jejak
+
+Ambil seluruh urutan decode lengkap (40 layer, 8 ID berbeda, indeks 0–255) dari interposer pada b13368. Pisahkan berdasarkan prompt, mulai ulang state tiap prompt. Latih dari prompt pertama, pilih pada prompt kedua, laporkan semua prompt lain sebagai konfirmasi. Jika hanya satu prompt, potong kronologis 50/25/25, nyatakan keterbatasan ini. Tanpa pembacaan masa depan kecuali pembanding oracle. Keluarkan batch prefill. Satu slot saja.
+
+Bandingkan tanpa tebakan, top-k sebelumnya, frekuensi pelatihan, transisi antar-token dan antar-layer, recency/frequency dan oracle. Uji k = 2, 4, 8. Tampilkan juga prediksi yang tidak berada di LRU 512 MiB. Modelkan scratch satu layer tanpa polusi, tanpa transfer tambahan untuk hit. Pilih berdasarkan byte benar dikurangi byte terbuang (bobot setara) pada dev. Hanya lanjut bila untung positif dengan cache 512 MiB serta mampu menutupi setidaknya 10% byte miss pada validasi. Ini syarat pengembangan, bukan klaim peningkatan waktu. Ukur waktu Python untuk ranking terpisah dari simulasi. Hitung hit per permintaan dan byte, laju kebutuhan untuk 20 tok/s. Tanpa inferensi performa dari replay.

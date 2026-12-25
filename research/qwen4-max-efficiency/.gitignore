@@ -1,0 +1,9 @@
+/environment/b13710/
+/environment/uv/
+/environment/thermal
+*.gguf
+*.dylib
+*.tar.gz
+/profiles/bandwidth
+/profiles/stream
+__pycache__/

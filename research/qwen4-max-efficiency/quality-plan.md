@@ -1,0 +1,3 @@
+# Kunci beku sebelum pengujian kualitas
+
+quality.py SHA-256 di quality.sha. Kriteria 12 tugas ketat, case-sensitive sesuai fungsi. Gunakan greedy seed 41, maksimum 48, EOS normal. Tanpa retry jawaban, tanpa mengubah soal. Hanya jawaban akhir, bukan kode, dievaluasi. Uji A 20/20, B 20/20 MTP1, C 16/24 MTP1. Periksa skor dan kesamaan seluruh token. Kasus kode memakai AST, tanpa eval. Tolak promosi bila hasil lebih buruk atau selisih greedy tidak terjelaskan. Prompt pengembangan berupa pertanyaan rekursi, hujan dan email berbeda dari suite ini. Uji laju panjang mengulang tiga prompt pengembangan untuk mengukur peluruhan, bukan generalisasi.

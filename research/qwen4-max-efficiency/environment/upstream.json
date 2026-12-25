@@ -1,0 +1,510 @@
+{
+  "urls": {
+    "ggml-org/llama.cpp": "https://api.github.com/repos/ggml-org/llama.cpp/commits/HEAD",
+    "huggingface/transformers": "https://api.github.com/repos/huggingface/transformers/commits/HEAD",
+    "ml-explore/mlx-lm": "https://api.github.com/repos/ml-explore/mlx-lm/commits/HEAD",
+    "ml-explore/mlx": "https://api.github.com/repos/ml-explore/mlx/commits/HEAD",
+    "pulls/33248": "https://api.github.com/repos/ggml-org/llama.cpp/pulls/33248",
+    "issues/34315": "https://api.github.com/repos/ggml-org/llama.cpp/issues/34315",
+    "releases/latest": "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest",
+    "qwen4 mtp": "https://api.github.com/search/issues?q=repo%3Aggml-org/llama.cpp%20qwen4%20mtp&sort=updated&per_page=15",
+    "qwen4 metal": "https://api.github.com/search/issues?q=repo%3Aggml-org/llama.cpp%20qwen4%20metal&sort=updated&per_page=15",
+    "moe cache": "https://api.github.com/search/issues?q=repo%3Aggml-org/llama.cpp%20moe%20cache&sort=updated&per_page=15",
+    "per_layer_token_embd": "https://api.github.com/search/issues?q=repo%3Aggml-org/llama.cpp%20per_layer_token_embd&sort=updated&per_page=15",
+    "qwen4 is:merged": "https://api.github.com/search/issues?q=repo%3Aggml-org/llama.cpp%20qwen4%20is%3Amerged&sort=updated&per_page=15",
+    "disk-backed host cache": "https://api.github.com/search/issues?q=repo%3Aggml-org/llama.cpp%20disk-backed%20host%20cache&sort=updated&per_page=15",
+    "Qwen4-35B-A3B": "https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B",
+    "Qwen4-Exp": "https://huggingface.co/api/models/Qwen/Qwen4-Exp"
+  },
+  "data": {
+    "ggml-org/llama.cpp": {
+      "sha": "5090ef2882aa8c665218b633b840ef48afd186c0",
+      "html_url": "https://github.com/ggml-org/llama.cpp/commit/5090ef2882aa8c665218b633b840ef48afd186c0"
+    },
+    "huggingface/transformers": {
+      "sha": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+      "html_url": "https://github.com/huggingface/transformers/commit/f49b28caecaa62d8ada68f639d06aad8b2aea7b6"
+    },
+    "ml-explore/mlx-lm": {
+      "sha": "bd0c171d51c5791b9640688ae23b915cf3fdf4b5",
+      "html_url": "https://github.com/ml-explore/mlx-lm/commit/bd0c171d51c5791b9640688ae23b915cf3fdf4b5"
+    },
+    "ml-explore/mlx": {
+      "sha": "488232059ffcc71314262d5f87c24e1db30f3618",
+      "html_url": "https://github.com/ml-explore/mlx/commit/488232059ffcc71314262d5f87c24e1db30f3618"
+    },
+    "pulls/33248": {
+      "updated_at": "2026-12-25T06:34:05Z",
+      "state": "open",
+      "closed_at": null,
+      "merged_at": null,
+      "html_url": "https://github.com/ggml-org/llama.cpp/pull/33248",
+      "head": "8c0513cf5e4fefad2ddbaf51768072fd6a54baf7"
+    },
+    "issues/34315": {
+      "updated_at": "2026-12-10T16:05:53Z",
+      "state": "open",
+      "closed_at": null,
+      "html_url": "https://github.com/ggml-org/llama.cpp/issues/34315"
+    },
+    "releases/latest": {
+      "updated_at": "2026-12-16T10:53:20Z",
+      "tag_name": "v1.2.0",
+      "published_at": "2026-12-16T10:52:54Z",
+      "html_url": "https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0"
+    },
+    "qwen4 mtp": [
+      [
+        31156,
+        "llama : graph arenas per topology, with schedulers that share the compute buffers",
+        "open"
+      ],
+      [
+        33248,
+        "llama_moe_cache: add disk-backed host cache",
+        "open"
+      ],
+      [
+        34604,
+        "Eval bug: CUDA decode on Pascal (sm_61) is 4x slower than Vulkan and near CPU speed (zaya1)",
+        "open"
+      ],
+      [
+        33975,
+        "llama : opt-in BF16 activations (`--act-type bf16`)",
+        "open"
+      ],
+      [
+        34922,
+        "llama-server: with -np 2, one slot's decode throughput collapses while the other slot prefills a long prompt",
+        "open"
+      ],
+      [
+        33487,
+        "sycl : Add kv_rows support for GGML_OP_FLASH_ATTN_EXT on SYCL",
+        "open"
+      ],
+      [
+        33327,
+        "split_groups in moe cache with probe_fits (Vulkan backend)",
+        "open"
+      ],
+      [
+        24055,
+        "Misc. bug: Context checkpoints always invalidated on hybrid/recurrent models ",
+        "open"
+      ],
+      [
+        33751,
+        "Misc. bug: Qwen4-35B-A3B: greedy output depends on prompt batch split (-ub / chat checkpoint split), so /v1/chat/completions differs from /completion; identical with --skip-chat-parsing [update: not the chat parser]",
+        "open"
+      ],
+      [
+        27721,
+        "CUDA graphs on Pascal (sm_61): +40% on MoE, +7% on dense, no regression",
+        "open"
+      ],
+      [
+        35039,
+        "ggml : fix graph reuse with shared meta compute buffers",
+        "open"
+      ],
+      [
+        35817,
+        "cuda : support kv_rows Flash Attention on Pascal",
+        "open"
+      ],
+      [
+        27210,
+        "spec : add adaptive MTP draft depth (draft-mtp-adaptive)",
+        "closed"
+      ],
+      [
+        35807,
+        "HIP: re-instantiate graph executables instead of updating them",
+        "open"
+      ],
+      [
+        35805,
+        "Eval bug: ROCm: VRAM grows on each HIP graph update",
+        "open"
+      ]
+    ],
+    "qwen4 metal": [
+      [
+        33869,
+        "convert : merge LoRA halves of shared-input tensors for Qwen linear attention",
+        "open"
+      ],
+      [
+        33248,
+        "llama_moe_cache: add disk-backed host cache",
+        "open"
+      ],
+      [
+        24055,
+        "Misc. bug: Context checkpoints always invalidated on hybrid/recurrent models ",
+        "open"
+      ],
+      [
+        33751,
+        "Misc. bug: Qwen4-35B-A3B: greedy output depends on prompt batch split (-ub / chat checkpoint split), so /v1/chat/completions differs from /completion; identical with --skip-chat-parsing [update: not the chat parser]",
+        "open"
+      ],
+      [
+        35007,
+        "moe-cache : read the expert tensors of large batches ahead",
+        "open"
+      ],
+      [
+        35273,
+        "server : move mtmd embeddings to llama_batch_ext directly",
+        "2026-12-23T17:45:52Z"
+      ],
+      [
+        34304,
+        "llama: add opt-in Q1_0 2-stage output shortlist (LLAMA_OUTPUT_SHORTLIST_K)",
+        "closed"
+      ],
+      [
+        34806,
+        "metal : support ggml_internal_top_k_rows and inline kv_rows in FA",
+        "open"
+      ],
+      [
+        35455,
+        "ggml-alloc : don't reuse a broadcast src in place",
+        "open"
+      ],
+      [
+        34165,
+        "metal : avoid redundant blit copies on unified memory (up to 2x faster MoE offload)",
+        "open"
+      ],
+      [
+        27428,
+        "eval bug: draft-mtp roughly halves prompt processing on multi-GPU layer split (single GPU is fine)",
+        "open"
+      ],
+      [
+        34174,
+        "llama : keep the K/V of sparse attention layers in a mapped file (--kv-offload-dir)",
+        "2026-12-21T15:00:07Z"
+      ],
+      [
+        26157,
+        "ggml: add support for MXFP8 CPU",
+        "open"
+      ],
+      [
+        35233,
+        "Feature Request: faster on-demand row prefetch on macOS when the model file is on OpenZFS",
+        "open"
+      ],
+      [
+        34655,
+        "distilled : Common Distilled Plugin Framework (`llama-distilled`)",
+        "open"
+      ]
+    ],
+    "moe cache": [
+      [
+        31156,
+        "llama : graph arenas per topology, with schedulers that share the compute buffers",
+        "open"
+      ],
+      [
+        34832,
+        "sycl: overlap K/V staging with compute in the DPAS decode FA kernel",
+        "open"
+      ],
+      [
+        35857,
+        "Misc. bug: timing side channel between slots of llama-server with mixture-of-experts models",
+        "open"
+      ],
+      [
+        33248,
+        "llama_moe_cache: add disk-backed host cache",
+        "open"
+      ],
+      [
+        35724,
+        "common : fix MoE cache fitting using model loader override status",
+        "open"
+      ],
+      [
+        35715,
+        "Misc. bug: Vulkan: Qwen4-35B-A3B decode 2.5x slower on Intel Raptor Lake iGPU since b13151, GGML_VK_DISABLE_FUSION=1 restores it",
+        "open"
+      ],
+      [
+        33975,
+        "llama : opt-in BF16 activations (`--act-type bf16`)",
+        "open"
+      ],
+      [
+        27180,
+        "ggml-openvino: frontend compiled-model cache import loads but cannot compute \u2014 exported port names embed pointer-derived hash suffix (map::at on first inference)",
+        "closed"
+      ],
+      [
+        27206,
+        "ggml-openvino: hybrid-attention MoE models (qwen35moe, e.g. Ornith 1.0 35B) fail to compute \u2014 three defects in split-boundary tensor handling (reshape view-src extra sharing, boundary view/reshape outputs never emitted, shape-blind compiled-model cache)",
+        "closed"
+      ],
+      [
+        27205,
+        "ggml-openvino: RESHAPE result that crosses a graph-split boundary is bound with the source tensor's shape \u2192 GPU plugin rejects input (\"tensor size is not equal to model\") on hybrid MoE models (qwen35moe 35B)",
+        "closed"
+      ],
+      [
+        32771,
+        "server : fix stale tokens in slot cache when generation stops inside an accepted draft",
+        "closed"
+      ],
+      [
+        34922,
+        "llama-server: with -np 2, one slot's decode throughput collapses while the other slot prefills a long prompt",
+        "open"
+      ],
+      [
+        35351,
+        "[SYCL][Refactor] Merge fp32 & fp16 code path in one built package",
+        "open"
+      ],
+      [
+        33487,
+        "sycl : Add kv_rows support for GGML_OP_FLASH_ATTN_EXT on SYCL",
+        "open"
+      ],
+      [
+        33875,
+        "model : add ERNIE 5.5 (supersedes #31925)",
+        "open"
+      ]
+    ],
+    "per_layer_token_embd": [
+      [
+        35715,
+        "Misc. bug: Vulkan: Qwen4-35B-A3B decode 2.5x slower on Intel Raptor Lake iGPU since b13151, GGML_VK_DISABLE_FUSION=1 restores it",
+        "open"
+      ],
+      [
+        32900,
+        "CUDA illegal memory access in SET_ROWS after SWA context checkpoint invalidation (Gemma 4 E4B + q8_0 KV + draft-mtp)",
+        "open"
+      ],
+      [
+        32935,
+        "Eval bug: CUDA Xid 13 / 31 / 62 crashes on RTX 2060 with draft-mtp + q8_0 KV across Gemma 4 and Qwen 3.6",
+        "open"
+      ],
+      [
+        35007,
+        "moe-cache : read the expert tensors of large batches ahead",
+        "open"
+      ],
+      [
+        34569,
+        "sycl : support ggml_internal_top_k_rows",
+        "2026-12-17T04:14:31Z"
+      ],
+      [
+        33385,
+        "sycl : support weight scales in MUL_MAT and MUL_MAT_ID",
+        "2026-12-07T14:00:52Z"
+      ],
+      [
+        35701,
+        "Vulkan (RDNA2 / RX 6800 XT / RADV): codegen drops greedy DFlash2 acceptance (75.4% \u2192 65.2%, -16.7% tok/s) while speeding up no-draft (+2.3\u20135.8%)",
+        "open"
+      ],
+      [
+        35688,
+        "Vulkan (RDNA2 / RX 6800 XT / RADV): PR #34011 graph replay regresses Qwen4-35B-A3B + DFlash2 decode by 24\u201341%",
+        "open"
+      ],
+      [
+        34299,
+        "Eval bug: Qwen4 crashing with gfx906 GPUs (segfault in rocBLAS)",
+        "open"
+      ],
+      [
+        35533,
+        "Misc. bug: Qwen4 35B A3B Q6_K_XL --split-mode tensor loads extremely slowly on dual 7900 XTX (ROCm)",
+        "open"
+      ],
+      [
+        33882,
+        "Eval bug: Garbled output on gfx1152 Qwen4-35B-A3B-Q4_K_M",
+        "closed"
+      ],
+      [
+        33586,
+        "spec : verify drafts on the backend when backend sampling is on",
+        "open"
+      ],
+      [
+        35505,
+        "llama : make -ot apply to TENSOR_READ_LAZY tensors",
+        "open"
+      ],
+      [
+        34165,
+        "metal : avoid redundant blit copies on unified memory (up to 2x faster MoE offload)",
+        "open"
+      ],
+      [
+        33992,
+        "hip : support kv_rows flash attention on RDNA3/4",
+        "open"
+      ]
+    ],
+    "qwen4 is:merged": [
+      [
+        35094,
+        "ggml-hip : compress the embedded device code by default",
+        "2026-12-18T12:33:02Z"
+      ],
+      [
+        35049,
+        "Vulkan: Use device local memory on DGX and RTX Spark",
+        "2026-12-24T15:55:29Z"
+      ],
+      [
+        35560,
+        "vulkan: add Intel Xe2 int8 coopmat matmul support",
+        "2026-12-24T09:46:49Z"
+      ],
+      [
+        34899,
+        "ggml : add HGGC backend",
+        "2026-12-24T08:39:06Z"
+      ],
+      [
+        34569,
+        "sycl : support ggml_internal_top_k_rows",
+        "2026-12-17T04:14:31Z"
+      ],
+      [
+        33385,
+        "sycl : support weight scales in MUL_MAT and MUL_MAT_ID",
+        "2026-12-07T14:00:52Z"
+      ],
+      [
+        35273,
+        "server : move mtmd embeddings to llama_batch_ext directly",
+        "2026-12-23T17:45:52Z"
+      ],
+      [
+        35000,
+        "vulkan: use larger mul_mat_vec workgroups for 8-bit and 16-bit weights on AMD RDNA3",
+        "2026-12-23T15:04:20Z"
+      ],
+      [
+        35189,
+        "fit : measure DFlash draft contexts, keep the draft ubatch in --moe-cache-fit",
+        "2026-12-22T09:36:28Z"
+      ],
+      [
+        35102,
+        "vulkan: add a mul_mat path for very small K",
+        "2026-12-22T20:14:16Z"
+      ],
+      [
+        35083,
+        "vulkan: optimize FA for Linux Intel B70",
+        "2026-12-22T14:31:51Z"
+      ],
+      [
+        34419,
+        "vulkan: faster get_rows for short rows",
+        "2026-12-22T13:33:40Z"
+      ],
+      [
+        35463,
+        "opencl: sparse flash attention for the n_kv_max hint (qwen4exp)",
+        "2026-12-22T10:59:37Z"
+      ],
+      [
+        34787,
+        "cuda : BF16 for the gated delta net decode fusions",
+        "2026-12-22T09:26:02Z"
+      ],
+      [
+        34386,
+        "cuda : tile ssm_conv_state fusion along tokens for prompt batches",
+        "2026-12-22T04:00:44Z"
+      ]
+    ],
+    "disk-backed host cache": [
+      [
+        33248,
+        "llama_moe_cache: add disk-backed host cache",
+        "open"
+      ],
+      [
+        27210,
+        "spec : add adaptive MTP draft depth (draft-mtp-adaptive)",
+        "closed"
+      ],
+      [
+        20697,
+        "Feature Request: Disk-based context checkpoint offloading (`--cache-disk`)",
+        "closed"
+      ],
+      [
+        34174,
+        "llama : keep the K/V of sparse attention layers in a mapped file (--kv-offload-dir)",
+        "2026-12-21T15:00:07Z"
+      ],
+      [
+        35305,
+        "kv-offload: page-based KV makes SSD write endurance a non-issue (~35 yrs at 10 conv/day) \u2014 field report from a tested disk-backed KV engine",
+        "closed"
+      ],
+      [
+        34663,
+        "distilled :  Qwen4-35B-A3B Metal Plugin",
+        "open"
+      ],
+      [
+        34315,
+        "Feature Request: Add Configurable RAM Cache for PLE (per_layer_token_embd) with LRU Eviction",
+        "open"
+      ],
+      [
+        21266,
+        "server : disaggregated prefill/decode support",
+        "open"
+      ],
+      [
+        28696,
+        "model : add DeepSeek V4.1 (DeepseekV41ForCausalLM)",
+        "closed"
+      ],
+      [
+        29599,
+        "llama: llama_prefetch_rows",
+        "2026-09-30T12:27:18Z"
+      ],
+      [
+        26408,
+        "server: add --cache-disk for mmap-backed prompt cache state (UMA offloading)",
+        "closed"
+      ],
+      [
+        27742,
+        "model: add Qwen3.8-Flash-Next (qwen4exp)",
+        "2026-08-27T19:32:31Z"
+      ]
+    ],
+    "Qwen4-35B-A3B": {
+      "sha": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "lastModified": "2026-12-08T06:25:25.000Z",
+      "mtp": []
+    },
+    "Qwen4-Exp": "HTTP Error 401: Unauthorized"
+  }
+}

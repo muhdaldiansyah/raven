@@ -1,0 +1,40 @@
+## Hasil audit independen
+
+Saya menghitung ulang langsung dari `EXPERIMENTS.jsonl` dan sembilan berkas `.vm` menggunakan Python, tanpa menjalankan benchmark, mengubah berkas, atau mengakses jaringan.
+
+### 1. Performa warm dan kesesuaian token
+
+Warm menggunakan kasus `01`. TPS dihitung ulang dengan `(predicted_n − 1) × 1000 / predicted_ms`. Seluruh angka cocok dengan laporan server.
+
+| ID | TPS warm | Acceptance | Token cocok¹ | Δ wired GB |
+|---|---:|---:|---:|---:|
+| a1 | 17,14 | — | 48/48 | 7,10 |
+| a2 | 16,74 | — | 48/48 | 7,11 |
+| b | 16,54 | — | 48/48 | 5,54 |
+| b2 | 15,50 | — | 48/48 | 5,55 |
+| mt1 | 18,29 | 20/27 (74,1%) | 48/48 | 7,73 |
+| mt2 | 18,18 | 25/42 (59,5%) | 15/47 | 7,73 |
+| mt3 | 18,04 | 29/53 (54,7%) | 48/48 | 7,72 |
+| mt4 | 15,62 | 29/70 (41,4%) | 48/48 | 7,75 |
+| s16m | 19,25 | 20/26 (76,9%) | 23/48 | 8,72 |
+
+¹ Perbandingan ID token berdasarkan posisi terhadap `a1`. Semua pasangan `00` dan `01` dalam konfigurasi masing-masing identik.
+
+**Anomali penting:** `mt2` merekam 47 token meskipun server melaporkan 48. TPS berdasarkan interval streaming aktual menjadi 17,79. Perbedaan keluaran dimulai pada token ke-16 untuk `mt2` dan ke-21 untuk `s16m`.
+
+### 2. Kontaminasi dan validitas
+
+- Rata-rata baseline `a1/a2` sebesar 16,94 TPS dan `b/b2` sebesar 16,02 TPS.
+- `mt1` unggul 7,99% dan `s16m` 13,64% terhadap baseline A. Hanya ada satu pengukuran warm per varian MTP.
+- Semua permintaan menggunakan prompt identik, temperatur nol, seed 41 dan `cache_n=0`. Cache sistem operasi tetap berpengaruh. Pembacaan disk `a1` mencapai 3,414 GB, sedangkan `a2` hampir nol.
+- Urutan pengujian, perubahan kondisi termal, dan keluaran berbeda membatasi atribusi kausal.
+
+### 3. Memori dan keamanan
+
+Seluruh sembilan proses keluar dengan kode 0 tanpa galat monitor. Pressure selalu 1, thermal maksimum 1, tanpa kenaikan swap atau Swapouts. Swap awal sudah 898,5–930,5 MB.
+
+`summarize.py` memakai puncak sepanjang proses untuk kedua kasus. Wired merupakan perubahan global sistem dengan asumsi halaman 16 KiB. RSS, footprint dan wired tidak boleh dijumlahkan. Sampling berkala dapat melewatkan lonjakan. Pemeriksaan `ps` pada `bench.py` juga tidak tercermin dalam sampel historis.
+
+### Putusan
+
+**`mt1` merupakan kandidat paling defensibel sementara.** `s16m` tercepat, tetapi membutuhkan wired lebih besar dan menghasilkan token berbeda. Bukti belum cukup untuk menyatakan kualitas terjaga secara umum, peningkatan berkelanjutan, atau keamanan memori jangka panjang.

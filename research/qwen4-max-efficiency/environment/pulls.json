@@ -1,0 +1,130 @@
+{
+  "33248": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/33248",
+    "title": "llama_moe_cache: add disk-backed host cache",
+    "status": "open",
+    "head": "8c0513cf5e4fefad2ddbaf51768072fd6a54baf7",
+    "merged": null,
+    "merge_sha": null
+  },
+  "35485": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/35485",
+    "title": "moe-cache : add --moe-cache-host-mib for a pinned host RAM tier",
+    "status": "open",
+    "head": "34cafa119f9bd93dae076349aa5b4bd96a08a936",
+    "merged": null,
+    "merge_sha": null
+  },
+  "35007": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/35007",
+    "title": "moe-cache : read the expert tensors of large batches ahead",
+    "status": "open",
+    "head": "5ba75cd1cacb37a13bfd435eba35b9a3a4ff29ce",
+    "merged": null,
+    "merge_sha": null
+  },
+  "34165": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34165",
+    "title": "metal : avoid redundant blit copies on unified memory (up to 2x faster MoE offload)",
+    "status": "open",
+    "head": "bb41f534838e02028a18a0b5ffce47e5992897f2",
+    "merged": null,
+    "merge_sha": null
+  },
+  "34663": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34663",
+    "title": "distilled :  Qwen4-35B-A3B Metal Plugin",
+    "status": "open",
+    "head": "3ede4287d2a1b3263921628c08790463c6db061d",
+    "merged": null,
+    "merge_sha": null
+  },
+  "34226": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34226",
+    "title": "llama : allow moe cache direct io on macOS",
+    "status": "closed",
+    "head": "faab8bebde002ea61409f0829f5bedd8d8e67c6e",
+    "merged": "2026-12-10T21:17:27Z",
+    "merge_sha": "4f70dda5215ca2e9de1e1c1dd9a920af2a1e6f06"
+  },
+  "34806": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34806",
+    "title": "metal : support ggml_internal_top_k_rows and inline kv_rows in FA",
+    "status": "open",
+    "head": "89fbc131399830b26e940bf2287bb4bea4ed9f3d",
+    "merged": null,
+    "merge_sha": null
+  },
+  "34791": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34791",
+    "title": "convert : fix Qwen4 DFlash draft vocabulary export",
+    "status": "closed",
+    "head": "f9dd46dc1c0b5b06f660a871234a8d1dcdb53c3d",
+    "merged": "2026-12-16T11:21:52Z",
+    "merge_sha": "e24105dc935c74598eb405540d3b7b37a68df1c3"
+  },
+  "33695": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/33695",
+    "title": "qwen4 : Qwen4-35B-A3B - fix Dflash2 support",
+    "status": "closed",
+    "head": "071be6eeb89f21f008c484434031af87c8b3d877",
+    "merged": "2026-12-16T15:07:39Z",
+    "merge_sha": "6d44fea7edb4770532ca2e11ddb2b9cc37841959"
+  },
+  "34318": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34318",
+    "title": "common : add --moe-cache-fit to pick the MoE cache arguments",
+    "status": "closed",
+    "head": "1bf661cfff002dd091422af5dad699adbd3f5397",
+    "merged": "2026-12-17T13:39:20Z",
+    "merge_sha": "0c93da0d76cbbb62489684e048407cfeff73bd31"
+  },
+  "34267": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34267",
+    "title": "moe-cache : compute the CPU share within the graph",
+    "status": "closed",
+    "head": "c1592b0d9fb40425c8264cf08cb048b3e9e45a4e",
+    "merged": "2026-12-16T14:10:05Z",
+    "merge_sha": "d8f2a2a26192c8d4435e72aec71b5859f8f75e0d"
+  },
+  "34174": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34174",
+    "title": "llama : keep the K/V of sparse attention layers in a mapped file (--kv-offload-dir)",
+    "status": "closed",
+    "head": "8372974242ac4ba645a782606d138f8ffe8434eb",
+    "merged": "2026-12-21T15:00:07Z",
+    "merge_sha": "20dfac56581d693f902426bcc1bdf1e38a7283ac"
+  },
+  "29599": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/29599",
+    "title": "llama: llama_prefetch_rows",
+    "status": "closed",
+    "head": "b1b0d72a5e0c74a74210716cc87ddc4b0b7d42cd",
+    "merged": "2026-09-30T12:27:18Z",
+    "merge_sha": "185103dcf53222165ecd15ce8e406606e25bd091"
+  },
+  "34916": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34916",
+    "title": "qwen4exp : reject PLE metadata with overlapping head ranges",
+    "status": "closed",
+    "head": "34d28d5238d7f41a0bb8b0498e6084b5e224706e",
+    "merged": "2026-12-17T23:58:36Z",
+    "merge_sha": "858a5fe92ce14f6609dedddaec987290147a7cac"
+  },
+  "34462": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/34462",
+    "title": "llama : separate the NextN hidden state width from n_embd_out",
+    "status": "closed",
+    "head": "ade836db87982d9f7d060cc2abf107d6e3598d58",
+    "merged": "2026-12-18T08:35:10Z",
+    "merge_sha": "77ea610b2b9e84cc5b97ba6196b7066d0861f192"
+  },
+  "35505": {
+    "url": "https://github.com/ggml-org/llama.cpp/pull/35505",
+    "title": "llama : make -ot apply to TENSOR_READ_LAZY tensors",
+    "status": "open",
+    "head": "8b6a62fd2213be3f973fcb233de920856adbc25f",
+    "merged": null,
+    "merge_sha": null
+  }
+}

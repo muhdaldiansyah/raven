@@ -1,0 +1,21 @@
+raven-ora: startup filter loaded
+0.00.042.478 I srv  llama_server: initializing ...
+0.00.042.485 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.042.594 I srv  init_listene: The UI is disabled
+0.00.042.597 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.042.639 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.044.559 I srv    load_model: loading model '/Users/USER/raven/models/Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf'
+0.00.189.778 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.00.757.192 W resolve_fused_ops: layer 3 is assigned to device MTL0 but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+0.00.757.194 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+0.00.786.860 I cmn          init: llama threadpool init, n_threads = 4
+0.00.786.936 I common_speculative_init_result: creating MTP draft context against the target model '/Users/USER/raven/models/Qwen4-35B-A3B-Ora-2.6bpw-00001-of-00002.gguf'
+0.00.789.962 W resolve_fused_ops: layer 40 is assigned to device MTL0 but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+0.00.789.964 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+0.00.791.083 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.00.893.483 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.00.893.511 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.00.897.641 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.00.897.652 I srv  server_run_i: model loaded
+0.00.897.710 I srv  server_on_li: listening on http://localhost:50012
+0.00.919.859 I srv    operator(): operator(): cleaning up before exit...
