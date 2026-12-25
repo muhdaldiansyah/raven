@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="442" height="408" viewBox="0 0 442 408" role="img" aria-labelledby="title desc">
+  <title id="title">Raven · CSV acceptance transcript</title>
+  <desc id="desc">Typeset excerpt. A query groups all three rows of sales.csv by region. Home totals 3.7 grams and Lab totals 0.3 grams.</desc>
+  <rect x=".5" y=".5" width="441" height="407" rx="14" fill="#101924" stroke="#38495d"/>
+  <path fill="#7ee4c3" transform="translate(20 14) scale(4)" d="M3 0h2v1h1v1h4v1H9v1H8v1H7v1H5v2H4V7H3v1H2V7H1V6H0V4h1V3h2V2H2V1h1Z"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="72" y="36" font-size="20" font-weight="700" fill="#f3f7fc">Raven</text>
+    <text x="422" y="34" text-anchor="end" font-size="12" font-weight="600" letter-spacing="2" fill="#a6bacf">CSV TRANSCRIPT</text>
+  </g>
+  <path d="M20 59H422" stroke="#334357"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#f0f5fa">
+    <text x="20" y="98" font-weight="bold"><tspan fill="#7ee4c3">❯ </tspan>Total grams by region in sales.csv.</text>
+    <text x="20" y="139" fill="#c1d0df" font-size="15"><tspan fill="#89c6ff">[query_csv]</tspan> sales.csv</text>
+    <text x="37" y="163" fill="#c1d0df" font-size="15">data(region TEXT, grams NUMBER), 3 rows</text>
+    <text x="20" y="195" fill="#c1d0df" font-size="15"><tspan fill="#89c6ff">[query_csv]</tspan> sales.csv ·</text>
+    <text x="37" y="219" fill="#c1d0df" font-size="15">SELECT region, SUM(grams) FROM data</text>
+    <text x="37" y="243" fill="#c1d0df" font-size="15">GROUP BY region ORDER BY SUM(grams) DESC</text>
+    <text x="37" y="267" fill="#c1d0df" font-size="15">· <tspan fill="#7ee4c3">3/3 rows</tspan> before grouping</text>
+    <path d="M20 282H422" stroke="#334357"/>
+    <text x="20" y="317" fill="#f0f5fa" font-size="16"><tspan fill="#7ee4c3">◆</tspan> Total grams by region in sales.csv:</text>
+    <text x="40" y="346" fill="#f0f5fa" font-size="16">- Home: <tspan fill="#7ee4c3">3.7 grams</tspan></text>
+    <text x="40" y="375" fill="#f0f5fa" font-size="16">- Lab: <tspan fill="#7ee4c3">0.3 grams</tspan></text>
+  </g>
+</svg>
