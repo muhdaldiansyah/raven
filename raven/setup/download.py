@@ -33,10 +33,13 @@ def _sha256_file(path: Path, *, cancel_event=None) -> str:
         if cancel_event is None:
             return hashlib.file_digest(handle, "sha256").hexdigest()
         digest = hashlib.sha256()
-        while chunk := handle.read(_CHUNK_BYTES):
+        # Reuse the buffer across multi-GiB shards. Check cancellation
+        # between reads, including after the final short block.
+        block = memoryview(bytearray(min(_CHUNK_BYTES, max(1, os.fstat(handle.fileno()).st_size))))
+        while n := handle.readinto(block):
             if cancel_event.is_set():
                 raise KeyboardInterrupt
-            digest.update(chunk)
+            digest.update(block[:n])
         if cancel_event.is_set():
             raise KeyboardInterrupt
         return digest.hexdigest()
