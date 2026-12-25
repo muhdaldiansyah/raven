@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="806" height="340" viewBox="0 0 806 340" role="img" aria-labelledby="title desc">
+  <title id="title">Raven · CSV acceptance transcript</title>
+  <desc id="desc">Typeset excerpt. A query groups all three rows of sales.csv by region. Home totals 3.7 grams and Lab totals 0.3 grams.</desc>
+  <rect x=".5" y=".5" width="805" height="339" rx="14" fill="#101924" stroke="#38495d"/>
+  <path fill="#7ee4c3" transform="translate(31 14) scale(4)" d="M3 0h2v1h1v1h4v1H9v1H8v1H7v1H5v2H4V7H3v1H2V7H1V6H0V4h1V3h2V2H2V1h1Z"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="83" y="36" font-size="20" font-weight="700" fill="#f3f7fc">Raven</text>
+    <text x="775" y="34" text-anchor="end" font-size="12" font-weight="600" letter-spacing="2" fill="#a6bacf">CSV TRANSCRIPT</text>
+  </g>
+  <path d="M31 59H775" stroke="#334357"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" fill="#f0f5fa">
+    <text x="31" y="98" font-weight="bold"><tspan fill="#7ee4c3">❯ </tspan>Total grams by region in sales.csv.</text>
+    <text x="31" y="139" fill="#c1d0df" font-size="17"><tspan fill="#89c6ff">[query_csv]</tspan> sales.csv data(region TEXT, grams NUMBER), 3 rows</text>
+    <text x="31" y="167" fill="#c1d0df" font-size="17"><tspan fill="#89c6ff">[query_csv]</tspan> sales.csv · SELECT region, SUM(grams) FROM data</text>
+    <text x="48" y="195" fill="#c1d0df" font-size="17">GROUP BY region ORDER BY SUM(grams) DESC · <tspan fill="#7ee4c3">3/3 rows</tspan> before grouping</text>
+    <path d="M31 214H775" stroke="#334357"/>
+    <text x="31" y="249" fill="#f0f5fa" font-size="19"><tspan fill="#7ee4c3">◆</tspan> Total grams by region in sales.csv:</text>
+    <text x="51" y="278" fill="#f0f5fa" font-size="19">- Home: <tspan fill="#7ee4c3">3.7 grams</tspan></text>
+    <text x="51" y="307" fill="#f0f5fa" font-size="19">- Lab: <tspan fill="#7ee4c3">0.3 grams</tspan></text>
+  </g>
+</svg>
