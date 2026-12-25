@@ -27,3 +27,4 @@ AGENTS.md
 *.npz
 *.npy
 .pytest_cache/
+/rust/target/
