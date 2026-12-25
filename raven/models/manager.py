@@ -365,9 +365,24 @@ class ModelManager:
             return
         port, alias = self.runtime[:2]
         generation = self._generation
-        if not kapitsa_active or self._preparation_idle_pending:
+        # Ora can compare a completed prefill before discarding it. Never
+        # count against an in-flight llama slot, nor skip an owed idle check.
+        completed_ora = (self.profile is profiles.ORA_M2 and self._warmup is not None
+                         and self._warmup.done and self._warmup.outcome == "done")
+        if completed_ora and not self._preparation_idle_pending:
+            # HTTP completion can precede slot release. Keep the digest
+            # available for matches(), but require idle before fitting.
+            _confirm_idle(port, self.runtime[2], self.profile.cancel_seconds)
+        elif not kapitsa_active or self._preparation_idle_pending:
             self._drain_preparation()
         state = session.state if session is not None else None
+
+        # Optional low-work mode: leave the live slot untouched between
+        # ordinary replies. Startup, reset and explicit tool prefixes stay on.
+        if (self.profile is profiles.ORA_M2 and state and state.turns and not tools
+                and os.environ.get("RAVEN_ORA_WARMUP") == "startup"):
+            self._drain_preparation()
+            return
 
         def stale():
             return (self._generation != generation or (session is not None and session.state is not state)
