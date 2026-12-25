@@ -54,6 +54,7 @@ class ModelManager:
         self.profile = profiles.GENERIC
         self._server = None
         self._warmup: Warmup | None = None
+        self._ora_scope = None
         self._preparation_idle_pending = False
         self._background = background
         self._startup_thread: threading.Thread | None = None
@@ -365,9 +366,15 @@ class ModelManager:
             return
         port, alias = self.runtime[:2]
         generation = self._generation
+        state = session.state if session is not None else None
+        # An identical payload can outlive a reset or a server restart.
+        scope = None
+        if self.profile is profiles.ORA_M2:
+            scope = (generation, self.runtime, self.runtime_identity, self.context_model_id,
+                     session, state.epoch if state else None)
         # Ora can compare a completed prefill before discarding it. Never
         # count against an in-flight llama slot, nor skip an owed idle check.
-        completed_ora = (self.profile is profiles.ORA_M2 and self._warmup is not None
+        completed_ora = (scope is not None and scope == self._ora_scope and self._warmup is not None
                          and self._warmup.done and self._warmup.outcome == "done")
         if completed_ora and not self._preparation_idle_pending:
             # HTTP completion can precede slot release. Keep the digest
@@ -375,14 +382,6 @@ class ModelManager:
             _confirm_idle(port, self.runtime[2], self.profile.cancel_seconds)
         elif not kapitsa_active or self._preparation_idle_pending:
             self._drain_preparation()
-        state = session.state if session is not None else None
-
-        # Optional low-work mode: leave the live slot untouched between
-        # ordinary replies. Startup, reset and explicit tool prefixes stay on.
-        if (self.profile is profiles.ORA_M2 and state and state.turns and not tools
-                and os.environ.get("RAVEN_ORA_WARMUP") == "startup"):
-            self._drain_preparation()
-            return
 
         def stale():
             return (self._generation != generation or (session is not None and session.state is not state)
@@ -416,6 +415,7 @@ class ModelManager:
             return
         warmup = Warmup(port, payload, self.profile.turn_seconds)
         self._warmup = warmup
+        self._ora_scope = scope
         try:
             warmup.start()
             self.last_warmup = warmup
@@ -547,6 +547,7 @@ class ModelManager:
         finally:
             if self._warmup is warmup and warmup.done:
                 self._warmup = None
+                self._ora_scope = None
         if self._warmup is warmup:
             raise RavenError("The prompt preparation worker did not stop")
 
