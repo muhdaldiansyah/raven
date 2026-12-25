@@ -1,0 +1,138 @@
+[
+ {
+  "id": "P01",
+  "history": [],
+  "question": "Harga cabai rawit per kilo minggu ini berapa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P02",
+  "history": [],
+  "question": "Siapa yang menang Piala Dunia 2026?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P03",
+  "history": [],
+  "question": "Jelaskan bedanya deduktif dan induktif dalam dua kalimat.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P04",
+  "history": [],
+  "question": "Ubah jadi formal: 'bro, rapatnya diundur ya'.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P05",
+  "history": [],
+  "question": "Versi terbaru Node.js LTS sekarang berapa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P06",
+  "history": [],
+  "question": "Berapa 15 persen dari 240 ribu?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P07",
+  "history": [],
+  "question": "Tolong cek sumber resmi, berapa batas bagasi kabin Garuda?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P08",
+  "history": [],
+  "question": "Buatkan pantun tentang hujan sore.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P09",
+  "history": [
+   [
+    "Bikin rencana jogging buat pemula dong.",
+    "Minggu pertama: tiga kali, 20 menit, selang-seling jalan dan lari ringan."
+   ]
+  ],
+  "question": "Terus minggu kedua gimana?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P10",
+  "history": [
+   [
+    "Bikin rencana jogging buat pemula dong.",
+    "Minggu pertama: tiga kali, 20 menit, selang-seling jalan dan lari ringan."
+   ]
+  ],
+  "question": "Besok pagi di Makassar bakal hujan nggak?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P11",
+  "history": [
+   [
+    "Kurs euro ke rupiah hari ini?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Kalau yen?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P12",
+  "history": [
+   [
+    "Kurs euro ke rupiah hari ini?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Ya udah, kalau 1 euro kita anggap 18.000, 75 euro jadi berapa?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P13",
+  "history": [
+   [
+    "Apa itu fotosintesis?",
+    "Proses tumbuhan mengubah cahaya, air, dan karbon dioksida menjadi gula dan oksigen."
+   ]
+  ],
+  "question": "Jelasin lagi pakai bahasa anak SD.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "P14",
+  "history": [
+   [
+    "Tolong rapikan: 'stok habis, restok senin'.",
+    "Stok sedang habis dan akan tersedia kembali pada hari Senin."
+   ]
+  ],
+  "question": "iPhone paling baru yang dijual resmi di Indonesia tipe apa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P15",
+  "history": [
+   [
+    "Siapa pelatih timnas Indonesia sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Asistennya siapa aja?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "P16",
+  "history": [
+   [
+    "Siapa pelatih timnas Indonesia sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Oke. Buatkan tiga pertanyaan wawancara buat pelatih itu.",
+  "expected": "LOCAL"
+ }
+]

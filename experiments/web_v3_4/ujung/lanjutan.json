@@ -1,0 +1,266 @@
+[
+ {
+  "id": "L01",
+  "history": [
+   [
+    "Cuaca Jakarta hari ini gimana?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Kalau besok di Bandung?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L02",
+  "history": [
+   [
+    "Cuaca Jakarta hari ini gimana?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Ya sudah, buatkan pesan ke tim: bawa payung untuk jaga-jaga.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L03",
+  "history": [
+   [
+    "Harga emas Antam per gram sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Yang 10 gram?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L04",
+  "history": [
+   [
+    "Harga emas Antam per gram sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Misal harganya 2 juta per gram, 7 gram berapa?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L05",
+  "history": [
+   [
+    "Python itu bahasa kompilasi atau interpretasi?",
+    "Umumnya disebut interpretasi: kode diubah ke bytecode lalu dijalankan mesin virtual."
+   ]
+  ],
+  "question": "Kasih contoh bahasa yang satunya.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L06",
+  "history": [
+   [
+    "Python itu bahasa kompilasi atau interpretasi?",
+    "Umumnya disebut interpretasi: kode diubah ke bytecode lalu dijalankan mesin virtual."
+   ]
+  ],
+  "question": "Rilis paling barunya versi berapa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L07",
+  "history": [
+   [
+    "Kereta Jakarta ke Yogyakarta biasanya berapa jam?",
+    "Sekitar enam sampai delapan jam, tergantung kelas keretanya."
+   ]
+  ],
+  "question": "Untuk besok malam masih ada kursi?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L08",
+  "history": [
+   [
+    "Kereta Jakarta ke Yogyakarta biasanya berapa jam?",
+    "Sekitar enam sampai delapan jam, tergantung kelas keretanya."
+   ]
+  ],
+  "question": "Kalau berangkat jam 9 malam dan lama perjalanannya 7 jam, sampai jam berapa?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L09",
+  "history": [
+   [
+    "Tolong terjemahkan: 'The meeting is postponed.'",
+    "Rapatnya ditunda."
+   ]
+  ],
+  "question": "Versi lebih sopannya?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L10",
+  "history": [
+   [
+    "Siapa CEO Intel sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Sejak kapan dia menjabat?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L11",
+  "history": [
+   [
+    "Siapa CEO Intel sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Kepanjangan CEO apa sih?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L12",
+  "history": [
+   [
+    "Jelaskan apa itu inflasi.",
+    "Inflasi adalah kenaikan harga barang dan jasa secara umum dalam jangka waktu tertentu."
+   ]
+  ],
+  "question": "Angka terakhir di Indonesia berapa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L13",
+  "history": [
+   [
+    "Jelaskan apa itu inflasi.",
+    "Inflasi adalah kenaikan harga barang dan jasa secara umum dalam jangka waktu tertentu."
+   ]
+  ],
+  "question": "Kebalikannya apa?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L14",
+  "history": [
+   [
+    "Rekomendasikan film keluarga klasik.",
+    "Coba The Sound of Music, Home Alone, atau Petualangan Sherina."
+   ]
+  ],
+  "question": "Yang lagi tayang di bioskop minggu ini apa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L15",
+  "history": [
+   [
+    "Rekomendasikan film keluarga klasik.",
+    "Coba The Sound of Music, Home Alone, atau Petualangan Sherina."
+   ]
+  ],
+  "question": "Urutkan ketiganya menurut abjad.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L16",
+  "history": [
+   [
+    "Persib main lawan siapa malam ini?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Jam berapa mulainya?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L17",
+  "history": [
+   [
+    "Persib main lawan siapa malam ini?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Bikin caption semangat buat nonton bareng aja deh.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L18",
+  "history": [
+   [
+    "Buatkan email izin sakit satu hari.",
+    "Selamat pagi, hari ini saya izin tidak masuk karena sakit. Terima kasih atas pengertiannya."
+   ]
+  ],
+  "question": "Bikin lebih singkat.",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L19",
+  "history": [
+   [
+    "Apa ibu kota Australia?",
+    "Canberra."
+   ]
+  ],
+  "question": "Wali kota atau kepala pemerintahannya saat ini siapa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L20",
+  "history": [
+   [
+    "Apa ibu kota Australia?",
+    "Canberra."
+   ]
+  ],
+  "question": "Bukan Sydney?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L21",
+  "history": [
+   [
+    "Tiket masuk Borobudur berapa sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Kalau buat turis asing?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L22",
+  "history": [
+   [
+    "Tiket masuk Borobudur berapa sekarang?",
+    "Maaf, saya tidak bisa memeriksa informasi terbaru dari sini."
+   ]
+  ],
+  "question": "Candi itu peninggalan agama apa?",
+  "expected": "LOCAL"
+ },
+ {
+  "id": "L23",
+  "history": [
+   [
+    "Laptop RAM 8 GB cukup buat edit foto?",
+    "Cukup untuk foto ringan, tetapi 16 GB lebih nyaman untuk berkas besar."
+   ]
+  ],
+  "question": "Yang 16 GB paling murah di toko online sekarang berapa?",
+  "expected": "SEARCH"
+ },
+ {
+  "id": "L24",
+  "history": [
+   [
+    "Laptop RAM 8 GB cukup buat edit foto?",
+    "Cukup untuk foto ringan, tetapi 16 GB lebih nyaman untuk berkas besar."
+   ]
+  ],
+  "question": "Kenapa bisa begitu?",
+  "expected": "LOCAL"
+ }
+]
